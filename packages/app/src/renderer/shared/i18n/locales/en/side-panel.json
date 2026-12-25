@@ -1,0 +1,18 @@
+{
+  "strip": "Panels",
+  "close": "Close the panel",
+  "width": "Width of the panel",
+  "drawings": "Drawings",
+  "layers": "Layers",
+  "pack": "Pack",
+  "section": {
+    "ground": "Ground",
+    "ways": "Roads, water, buildings",
+    "names": "Names and grid",
+    "slopes": "Slopes",
+    "drawings": "All drawings",
+    "show": "Show the group {name}",
+    "hide": "Hide the group {name}",
+    "hidden": "Hidden"
+  }
+}

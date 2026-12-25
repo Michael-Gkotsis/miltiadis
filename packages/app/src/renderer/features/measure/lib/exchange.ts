@@ -13,7 +13,9 @@
  */
 import { savedDrawingOf, type Geodetic } from '@miltiadis/domain';
 import type { MapFeature, PlaceE8 } from '@miltiadis/domain/exchange';
+import type { Group } from '@/entities/map-project/index.ts';
 import { drawingOf, savedOf, withoutBlanks, type Drawings } from '../model/drawings-part.ts';
+import { isOff } from '../model/in-groups.ts';
 import { hasFill, isOfOne } from '../model/kinds.ts';
 import { firstLookOf } from '../model/look.ts';
 import {
@@ -69,10 +71,13 @@ export interface OutLook {
   readonly noteOf: (drawing: Measurement) => string;
 }
 
-/** The shapes of `drawings` for a file; those that are hidden are left out. */
-export function featuresOf(drawings: Drawings, { palette, nameOf, noteOf }: OutLook): MapFeature[] {
+/** The shapes of `drawings` for a file; those that are hidden, or whose group is, are left out. */
+export function featuresOf(
+  drawings: Drawings,
+  groups: readonly Group[],
+  { palette, nameOf, noteOf }: OutLook): MapFeature[] {
   return withoutBlanks(drawings)
-    .filter(({ isHidden }) => isHidden !== true)
+    .filter((each) => !isOff({ groups }, each))
     .flatMap((drawing) => {
       const { paint, look } = drawing;
       const own = savedOf({ ...drawing, typeId: null, ways: [] }, null);
@@ -152,7 +157,7 @@ export function drawingFrom(feature: MapFeature, id: number, palette: Palette): 
     bends: [],
     ways: [],
     rings: [],
-    group: null,
+    groupId: null,
     typeId: null,
     isLocked: false,
   };

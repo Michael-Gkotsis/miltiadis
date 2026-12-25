@@ -6,6 +6,7 @@ import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
 import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
+import sidePanel from './locales/en/side-panel.json';
 import statusBar from './locales/en/status-bar.json';
 import terrainTools from './locales/en/terrain-tools.json';
 import topBar from './locales/en/top-bar.json';
@@ -21,6 +22,7 @@ export const EN_WORKSPACE = {
   'add-heights': addHeights,
   'named-views': namedViews,
   'new-pack': newPack,
+  'side-panel': sidePanel,
   'status-bar': statusBar,
   'terrain-tools': terrainTools,
   'top-bar': topBar,

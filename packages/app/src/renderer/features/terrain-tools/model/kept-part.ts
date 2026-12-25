@@ -40,6 +40,7 @@ export type Asked = Pick<
   | 'observerMm'
   | 'targetMm'
   | 'radiusM'
+  | 'groupId'
   | 'isHidden'
 > & { readonly answer: SavedAnswer | null };
 
@@ -148,6 +149,7 @@ export const isSameAsked = (one: Omit<Asked, 'answer'>, other: Omit<Asked, 'answ
   one.label === other.label &&
   one.names.a === other.names.a &&
   one.names.b === other.names.b &&
+  one.groupId === other.groupId &&
   one.isHidden === other.isHidden;
 
 /** What is asked and named in `one`, without any answer. */
@@ -162,9 +164,10 @@ export const questionOf = ({
   observerMm,
   targetMm,
   radiusM,
+  groupId,
   isHidden,
 }: Omit<Asked, 'answer'>): Omit<Asked, 'answer'> => ({
-  ...{ id, kind, number, label, names, a, b, observerMm, targetMm, radiusM, isHidden },
+  ...{ id, kind, number, label, names, a, b, observerMm, targetMm, radiusM, groupId, isHidden },
 });
 
 /** The answer of `kept` in its short form; null where there is none. */

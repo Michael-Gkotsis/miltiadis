@@ -34,7 +34,7 @@ const isNamedPack = ({ files }: DataTransfer): boolean =>
   files.length === 1 && /\.tpack(?:\.zip)?$/i.test(files[0]?.name ?? '');
 
 /**
- * The open pack's section of the layers panel and the dialog that opens another. It opens the last
+ * The open pack's section of the panel Pack and the dialog that opens another. It opens the last
  * pack when it first appears, or shows the dialog.
  */
 export function OpenPack(props: OpenPackProps) {

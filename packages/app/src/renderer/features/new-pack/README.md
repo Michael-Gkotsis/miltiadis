@@ -9,12 +9,12 @@ filled in beforehand (name, the finest heights as the area, where the heights ar
 error), the build and how it ended. A build belongs to the model: the dialog may be closed over it.
 
 `NewPack`: the dialog "New pack from files" in its three steps (files; area and details, with the sources of
-the files; build, with a problem or the finished pack), and a line in the layers panel while a build runs
+the files; build, with a problem or the finished pack), and a line in the panel Pack while a build runs
 behind the closed dialog. Its texts are the namespace `new-pack`.
 
 `createAddHeights({ api, packs })` with `AddedHeights` and `AddHeightsButton`: the same for better heights. The model takes the files and
 what is said about them, adds them to the open pack and takes them away; the component is a section of the
-layers panel with what lies over the pack, its outlines on the map and the dialog "Add better heights". Its
+panel Pack with what lies over the pack, its outlines on the map and the dialog "Add better heights". Its
 texts are the namespace `add-heights`. What both share is in `model/files.ts`, `ui/steps.tsx`,
 `ui/heights-fields.tsx` and `ui/area-picture.tsx`.
 

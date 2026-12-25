@@ -21,6 +21,7 @@ import type {
   R1000Request,
   R1000Run,
 } from '../../../src/renderer/app/perf-scenarios/api.ts';
+import { showPanel } from '../../fixtures/pack.ts';
 import { expect, test } from '../../fixtures/app.ts';
 import {
   choose,
@@ -90,6 +91,7 @@ test('bench pan-zoom: the frame times of the scripted camera path @exit:M01-X06'
     await resize(shell);
     await openPack(shell, PACK);
     // Every base layer and the grid are on in a new profile.
+    await showPanel(shell, 'Layers');
     for (const layer of await page.getByRole('switch').all()) await expect(layer).toBeChecked();
     size = await sizeOf(page);
     const figures = await page.evaluate(
@@ -116,6 +118,7 @@ test('bench pack-open: from the request to the first complete frame @exit:M01-X0
     await resize(shell);
     await loadScenarios(page);
     await choose(shell, PACK);
+    await showPanel(shell, 'Pack');
     await shell.press(page.getByRole('button', { name: 'Open terrain pack…' }));
     // The library of the profile keeps the folder for the later launches.
     if (run === 0) {

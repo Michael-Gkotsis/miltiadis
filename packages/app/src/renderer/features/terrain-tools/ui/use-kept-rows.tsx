@@ -1,22 +1,21 @@
 /**
- * The kept lines and views as text, for the list of what is drawn on the map (M2 plan, T31).
+ * The kept lines and views as rows for a list of everything on the map (M2 plan, T31).
  *
  * @remarks
- * Owns: a row for each, with what it says, and the menu that opens, renames, hides and deletes it.
- * Does not own: the list's place beside the measurements (`widgets/layers-panel`) or the cards.
+ * Owns: what the row of each says and shows.
+ * Does not own: the list, the groups and the menu of a row (`widgets/side-panel`), or the cards.
  * Runs in: Electron renderer.
  */
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
-import { COLORS, List, ListRow } from '@/shared/ui/index.ts';
+import { COLORS } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { isSeen } from '../lib/overlay.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
 import { isOffMap, type Kept } from '../model/kept.ts';
 import { areasOf } from '../model/areas.ts';
-import { terrainToolsOf } from '../model/terrain-tools.ts';
-import { KeptMenu } from './kept-menu.tsx';
+import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import styles from './terrain-tools.module.css';
 import { useNames } from './use-names.ts';
@@ -76,8 +75,28 @@ function useDetail(): (kept: Kept) => string {
   };
 }
 
-export function KeptList({ map, terrain, api }: TerrainToolsProps) {
-  const { t } = useTranslation('terrain-tools');
+export interface KeptRow {
+  readonly id: number;
+  readonly groupId: number | null;
+  readonly name: string;
+  readonly detail: string;
+  readonly picture: ReactNode;
+  /** Its card is open. */
+  readonly isSelected: boolean;
+  readonly isOff: boolean;
+}
+
+export interface KeptRows {
+  readonly tools: TerrainTools;
+  /** In the order of the list. */
+  readonly items: readonly Pick<KeptRow, 'id' | 'groupId' | 'name'>[];
+  /** The row of one of them, for those in sight. */
+  readonly rowOf: (id: number) => KeptRow | null;
+  /** Shows what several views see together, from the view `id` on; `null` for a line or one off the map. */
+  readonly onSeveral: (id: number) => (() => void) | null;
+}
+
+export function useKeptRows({ map, terrain, api }: TerrainToolsProps): KeptRows {
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const { subscribe, getState } = tools.store;
@@ -86,45 +105,35 @@ export function KeptList({ map, terrain, api }: TerrainToolsProps) {
   const openView = useSyncExternalStore(subscribe, () => getState().openView);
   const words = useNames();
   const detailOf = useDetail();
-  if (kept.length === 0) return null;
-  return (
-    <List label={t('kept.list')}>
-      {kept.map((each) => {
-        const { id, kind } = each;
-        const isOpen = id === openLine || id === openView;
-        return (
-          <ListRow
-            key={id}
-            label={titleOf(each, words)}
-            detail={detailOf(each)}
-            mark={
-              <span
-                className={styles['mark']}
-                data-kind={kind}
-                style={{ background: colorOf(each) }}
-              />
-            }
-            isSelected={isOpen}
-            onPress={() => {
-              if (!isOpen) tools.open(id);
-              else if (id === openLine) tools.clearLine();
-              else tools.clearView();
-            }}
-          >
-            <KeptMenu
-              kept={each}
-              tools={tools}
-              {...(kind === 'view' && !isOffMap(each) ? { onSeveral: overview.openAll } : {})}
-            />
-          </ListRow>
-        );
-      })}
-    </List>
-  );
-}
-
-/** Whether anything is kept, for a list that would else say that it is empty. */
-export function useHasKept({ map, terrain, api }: TerrainToolsProps): boolean {
-  const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
-  return useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().kept.length > 0);
+  return {
+    tools,
+    items: kept.map((each) => ({
+      id: each.id,
+      groupId: each.groupId,
+      name: titleOf(each, words),
+    })),
+    rowOf(id) {
+      const its = kept.find((each) => each.id === id);
+      if (its === undefined) return null;
+      return {
+        id,
+        groupId: its.groupId,
+        name: titleOf(its, words),
+        detail: detailOf(its),
+        picture: (
+          <span
+            className={styles['mark']}
+            data-kind={its.kind}
+            style={{ background: colorOf(its) }}
+          />
+        ),
+        isSelected: id === openLine || id === openView,
+        isOff: isOffMap(its),
+      };
+    },
+    onSeveral(id) {
+      const its = kept.find((each) => each.id === id);
+      return its?.kind === 'view' && !isOffMap(its) ? overview.openAll : null;
+    },
+  };
 }

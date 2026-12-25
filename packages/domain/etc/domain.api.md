@@ -653,7 +653,14 @@ export declare const LAYER_GROUP_IDS: readonly [
     'range-rings',
     'analysis'
 ];
+export declare const LAYER_SECTION_IDS: readonly [
+    'ground',
+    'ways',
+    'names',
+    'drawings'
+];
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
+export type LayerSectionId = (typeof LAYER_SECTION_IDS)[number];
 export interface LineFigure {
     readonly small: string;
     readonly main: string;
@@ -1621,6 +1628,12 @@ export type Result<T, E> = {
     readonly ok: false;
     readonly error: E;
 };
+export declare const SIDE_PANEL_IDS: readonly [
+    'drawings',
+    'layers',
+    'pack',
+    'views'
+];
 export declare const SLOPE_BAND_EDGES_V1: readonly number[];
 export type SavedDrawing = ProjectDrawings['drawings'][number];
 export type SavedDrawingType = ProjectDrawings['types'][number];
@@ -1638,6 +1651,15 @@ export declare const SettingDefaults: {
     };
     readonly 'library.lastPack': null;
     readonly 'map.layers.visible': {};
+    readonly 'map.layers.hiddenSections': [
+    ];
+    readonly 'ui.sidePanel': {
+        readonly panel: 'drawings';
+        readonly isOpen: true;
+        readonly widthPx: null;
+        readonly folded: [
+        ];
+    };
     readonly 'map.reference.system': 'wgs84-mgrs';
     readonly 'map.mgrs.digits': 5;
     readonly 'map.bearing.reference': 'grid';
@@ -1697,6 +1719,23 @@ export declare const SettingSchemas: {
         roads: "roads";
         water: "water";
     }> & z.core.$partial, z.ZodMiniBoolean<boolean>>;
+    readonly 'map.layers.hiddenSections': z.ZodMiniArray<z.ZodMiniEnum<{
+        drawings: "drawings";
+        ground: "ground";
+        names: "names";
+        ways: "ways";
+    }>>;
+    readonly 'ui.sidePanel': z.ZodMiniObject<{
+        panel: z.ZodMiniEnum<{
+            drawings: "drawings";
+            layers: "layers";
+            pack: "pack";
+            views: "views";
+        }>;
+        isOpen: z.ZodMiniBoolean<boolean>;
+        widthPx: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        folded: z.ZodMiniArray<z.ZodMiniString<string>>;
+    }, z.core.$strict>;
     readonly 'map.reference.system': z.ZodMiniEnum<{
         "ed50-mgrs": "ed50-mgrs";
         "ggrs87-tm87": "ggrs87-tm87";
@@ -1784,6 +1823,7 @@ export interface SheetPlan {
     readonly across: number;
     readonly down: number;
 }
+export type SidePanelId = (typeof SIDE_PANEL_IDS)[number];
 export declare const SpikeReport: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"spike-report">;
     schemaVersion: z.ZodMiniLiteral<1>;

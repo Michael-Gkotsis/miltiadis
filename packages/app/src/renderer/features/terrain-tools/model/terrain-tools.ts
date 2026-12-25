@@ -20,6 +20,7 @@
  */
 import type { PackManifest, Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { Group } from '@/entities/map-project/index.ts';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainLayer } from '@/shared/worker-client/index.ts';
@@ -129,6 +130,12 @@ export interface TerrainTools {
   readonly open: (id: number, isNaming?: boolean) => void;
   readonly rename: (id: number, to: Partial<Pick<Kept, 'label' | 'names'>>) => void;
   readonly setHidden: (id: number, isHidden: boolean) => void;
+  /** Says how the groups of the project are now: which are hidden, and which are locked. */
+  readonly followGroups: (groups: readonly Group[]) => void;
+  /** The group that takes what is kept next, unless it is hidden or locked then. */
+  readonly setNextGroup: (groupId: number | null) => void;
+  /** Shows these alone, or with `null` again all that is not hidden; it is not saved. */
+  readonly showOnly: (ids: readonly number[] | null) => void;
   readonly remove: (id: number) => void;
   /**
    * Puts `kept` in the place of all that is kept: one that asks something new comes without an answer. The
@@ -188,16 +195,32 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       return id === openLine || id === openView;
     },
   });
+  let groups: readonly Group[] = [];
+  const groupOf = (id: number | null): Group | undefined => groups.find((each) => each.id === id);
+  /** Whether what is open is kept from this change: it is then let go of, and stays as it is. */
+  const isHeld = (id: number, to: Partial<Kept>): boolean => {
+    const its = store.getState().kept.find((each) => each.id === id);
+    if (its === undefined || groupOf(its.groupId)?.isLocked !== true) return false;
+    // SAFETY: the keys of a part of a kept one are those of its type.
+    return Object.keys(to).some((key) => {
+      const [now, next] = [its[key as keyof Kept], to[key as keyof Kept]];
+      return JSON.stringify(now) !== JSON.stringify(next);
+    });
+  };
   /** Writes the places and the heights of now into what is open. */
   const stamp = (): void => {
     const { places, openLine, openView } = store.getState();
     const { observerMm, targetMm, radiusM } = settings.store.getState();
     const { line, observer } = places;
     if (openLine !== null && line?.b != null) {
-      amend(openLine, { kind, a: line.a, b: line.b, observerMm, targetMm });
+      const to = { kind, a: line.a, b: line.b, observerMm, targetMm };
+      if (isHeld(openLine, to)) store.setState({ openLine: null });
+      else amend(openLine, to);
     }
     if (openView !== null && observer !== null) {
-      amend(openView, { a: observer, observerMm, targetMm, radiusM });
+      const to = { a: observer, observerMm, targetMm, radiusM };
+      if (isHeld(openView, to)) store.setState({ openView: null });
+      else amend(openView, to);
     }
   };
   const refreshAll = (): void => {
@@ -386,17 +409,38 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     });
   };
 
+  let nextGroup: number | null = null;
+  let onlyIds: ReadonlySet<number> | null = null;
+  const isAwayOf = ({ id, groupId }: Pick<Kept, 'id' | 'groupId'>): boolean =>
+    onlyIds === null ? groupOf(groupId)?.isHidden === true : !onlyIds.has(id);
+  /** Takes off the map what is away now, and puts back what is not. */
+  const sortOut = (): void => {
+    const before = store.getState().kept;
+    const kept = before.map((each) => {
+      const isAway = isAwayOf(each);
+      return isAway === each.isAway ? each : { ...each, isAway };
+    });
+    const changed = kept.filter((each, i) => each !== before[i]);
+    if (changed.length === 0) return;
+    store.setState({ kept });
+    for (const { id, isAway } of changed) if (isAway) putAway(id);
+    keptWork.refresh(changed.filter((each) => !isOffMap(each)).map(({ id }) => id));
+  };
+
   let lastId = 0;
   const numberFor = (its: TerrainTool): number =>
     1 + Math.max(0, ...store.getState().kept.map((each) => (each.kind === its ? each.number : 0)));
   /** A new one with the heights of now, without an answer yet. */
-  const newKept = (its: TerrainTool, a: Geodetic, b: Geodetic | null): Kept => {
+  const newKept = (which: TerrainTool, a: Geodetic, b: Geodetic | null): Kept => {
     const { observerMm, targetMm, radiusM } = settings.store.getState();
     lastId += 1;
+    if (onlyIds !== null) onlyIds = new Set([...onlyIds, lastId]);
+    const its = groupOf(nextGroup);
+    const groupId = its === undefined || its.isHidden || its.isLocked ? null : its.id;
     return {
       id: lastId,
-      kind: its,
-      number: numberFor(its),
+      kind: which,
+      number: numberFor(which),
       label: '',
       names: { a: '', b: '' },
       a,
@@ -404,7 +448,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       observerMm,
       targetMm,
       radiusM,
+      groupId,
       isHidden: false,
+      isAway: false,
       isLeftOut: false,
       problem: null,
       line: null,
@@ -661,11 +707,24 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       if (isHidden) putAway(id);
       else keptWork.refresh([id]);
     },
+    setNextGroup(groupId) {
+      nextGroup = groupId;
+    },
+    followGroups(now) {
+      groups = now;
+      sortOut();
+    },
+    showOnly(ids) {
+      onlyIds = ids === null ? null : new Set(ids);
+      sortOut();
+    },
     remove(id) {
       store.setState(({ kept }) => ({ kept: kept.filter((each) => each.id !== id) }));
       putAway(id);
     },
-    replaceKept(kept, last, isAnew) {
+    replaceKept(list, last, isAnew) {
+      if (isAnew) onlyIds = null;
+      const kept = list.map((each) => ({ ...each, isAway: isAwayOf(each) }));
       const before = store.getState();
       const isOther = (id: number | null): boolean => {
         const was = before.kept.find((each) => each.id === id);

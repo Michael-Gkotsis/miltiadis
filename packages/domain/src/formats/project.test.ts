@@ -3,6 +3,7 @@ import { toHex } from '../bytes/hex.ts';
 import { sha256 } from '../hash/sha256.ts';
 import { ProjectDrawingsV1, type ProjectDrawings, type SavedDrawing } from '../schemas/drawings.ts';
 import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
+import { ProjectGroupsV1, type ProjectGroups } from '../schemas/project-groups.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
@@ -16,6 +17,7 @@ import {
   PROJECT_MANIFEST_MAX_BYTES,
   projectDrawingsEntry,
   projectMapEntry,
+  projectGroupsEntry,
   projectTerrainEntry,
   readProject,
   writeProject,
@@ -95,7 +97,7 @@ const course: SavedDrawing = {
   strip: null,
   marker: null,
   rings: [],
-  group: 'North',
+  groupId: 2,
   typeId: 1,
   isLocked: false,
   isHidden: true,
@@ -136,6 +138,16 @@ const drawings: ProjectDrawings = {
   ],
 };
 
+const groups: ProjectGroups = {
+  kind: 'project-groups',
+  schemaVersion: 1,
+  lastId: 3,
+  groups: [
+    { id: 3, name: 'Βορράς', isHidden: false, isLocked: true },
+    { id: 2, name: 'North', isHidden: true, isLocked: false },
+  ],
+};
+
 const terrain: ProjectTerrain = {
   kind: 'project-terrain',
   schemaVersion: 1,
@@ -153,6 +165,7 @@ const terrain: ProjectTerrain = {
       observerMm: 2000,
       targetMm: 1000,
       radiusM: 800,
+      groupId: 2,
       isHidden: false,
       answer: {
         pack: 'a'.repeat(64),
@@ -227,12 +240,14 @@ test(
       unknown,
       projectMapEntry(map),
       projectDrawingsEntry(drawings),
+      projectGroupsEntry(groups),
       projectTerrainEntry(terrain),
     ];
     const files = writeProject(head, entries);
     expect([...files.keys()]).toEqual([
       'manifest.json',
       'drawings.json',
+      'groups.json',
       'map.json',
       'sheets/later.bin',
       'terrain.json',
@@ -243,9 +258,11 @@ test(
       head,
       map,
       drawings,
+      groups,
       terrain,
       entries: [
         projectDrawingsEntry(drawings),
+        projectGroupsEntry(groups),
         projectMapEntry(map),
         unknown,
         projectTerrainEntry(terrain),
@@ -260,6 +277,7 @@ test(
         head: { ...head, pack: null },
         map: null,
         drawings: null,
+        groups: null,
         terrain: null,
         entries: [],
       },
@@ -424,7 +442,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | \`<name>.miltiadis\`, a zip; its files are the entries below |
 | \`kind\`, \`schemaVersion\` | \`project\`, \`1\`; each entry has a kind and a version of its own |
-| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectTerrainV1\`](../../packages/domain/src/schemas/kept-terrain.ts) |
+| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectGroupsV1\`](../../packages/domain/src/schemas/project-groups.ts), [\`ProjectTerrainV1\`](../../packages/domain/src/schemas/kept-terrain.ts) |
 | Reader and writer | [\`readProject\` and \`writeProject\`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -454,6 +472,12 @@ ${fieldTable(ProjectMapV1)}
 Of class \`map\`. Every field is required. A place is on WGS 84 in 10^-8 degree. A drawing whose size, sign or number of points is not that of its kind is refused, and so is an id that is there twice or above the highest.
 
 ${fieldTable(ProjectDrawingsV1)}
+
+## \`groups.json\`
+
+Of class \`map\`. Every field is required. Drawings and what is kept name their group by its id; an id that is not here counts as none. An id that is there twice or above the highest is refused.
+
+${fieldTable(ProjectGroupsV1)}
 
 ## \`terrain.json\`
 

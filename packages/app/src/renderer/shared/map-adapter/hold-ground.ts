@@ -1,0 +1,45 @@
+/**
+ * Keeps the ground where it is on the screen while the left edge of the map moves
+ * (`docs/plans/left-panel.md` section 2).
+ *
+ * @remarks
+ * Owns: following the size of the map's element, in place of MapLibre's `trackResize`, which waits up to
+ * 50 ms and keeps the centre, so that the ground would slide while a panel is dragged wider.
+ * Does not own: a change of the right or lower edge, which keeps the centre as MapLibre does.
+ * Runs in: Electron renderer.
+ *
+ * In a tilted view the place at the centre is exact and the rest nearly so: the perspective turns with it.
+ */
+import type { Map as MapLibreMap } from 'maplibre-gl';
+
+/** A left edge and a width, in CSS pixels. */
+interface Span {
+  readonly left: number;
+  readonly width: number;
+}
+
+/** How far the view has to move to the right, in pixels, so that the ground stays. */
+export const shiftOf = (before: Span, after: Span): number =>
+  before.left === after.left ? 0 : after.left - before.left + (after.width - before.width) / 2;
+
+/** Follows the size of `map` for as long as it lives. */
+export function holdGround(map: MapLibreMap): void {
+  const element = map.getContainer();
+  let last: Span | null = null;
+  // Once a frame, after the layout and before it is painted.
+  const watching = new ResizeObserver(() => {
+    const { left, width } = element.getBoundingClientRect();
+    if (width === 0) return;
+    const shift = last === null || last.width === 0 ? 0 : shiftOf(last, { left, width });
+    last = { left, width };
+    // A flight goes on to where it is bound.
+    const isFlying = map.isMoving();
+    map.resize();
+    if (shift !== 0 && !isFlying) map.panBy([shift, 0], { duration: 0 });
+    map.redraw();
+  });
+  watching.observe(element);
+  map.once('remove', () => {
+    watching.disconnect();
+  });
+}

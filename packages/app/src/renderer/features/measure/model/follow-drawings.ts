@@ -16,6 +16,7 @@ import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
 import { PALETTE } from '../lib/paints.ts';
 import { drawingPicture } from '../lib/pictures.ts';
 import { metresText, riseText, summaryOf, wordingOf, type Wording } from '../lib/readout.ts';
+import { isOff } from './in-groups.ts';
 import type { MeasureSession } from './measure-session.ts';
 import { riseOf, type MeasureState } from './measure-state.ts';
 import type { Measurement } from './measurement.ts';
@@ -37,8 +38,6 @@ const LEAST_ZOOM = 0.05;
 const hasMarks = ({ look }: Measurement): boolean =>
   look.line === 'arrows' || look.start !== 'none' || look.end !== 'none';
 
-const isDrawn = ({ isHidden }: Measurement): boolean => isHidden !== true;
-
 /** Puts the drawings of `session` on `map` until the returned function is called. */
 export function followDrawings(
   map: MapAdapter,
@@ -53,17 +52,20 @@ export function followDrawings(
   let words = wording();
   let { metresPerPixel: metresPerPx } = map.camera.view();
 
+  const drawn = (): readonly Measurement[] => {
+    const state = store.getState();
+    return state.committed.filter((each) => !isOff(state, each));
+  };
   const writeLines = (): void => {
     const state = store.getState();
     const text = (drawing: Measurement): string => textOf(words, state, drawing);
     const scene = { metresPerPx, palette: PALETTE };
-    lines.setData(measureFeatures(state.committed.filter(isDrawn), text, scene));
+    lines.setData(measureFeatures(drawn(), text, scene));
   };
   const writeRings = (): void => {
-    const shown = store.getState().committed.filter(isDrawn);
     rings.setData(
       ringFeatures(
-        shown,
+        drawn(),
         ({ label, radiusM }) => linesOf(label, metresText(words, radiusM)),
         PALETTE,
       ),
@@ -84,10 +86,14 @@ export function followDrawings(
       metresPerPx = metresPerPixel;
       if (store.getState().committed.some(hasMarks)) writeLines();
     }),
-    store.subscribe(({ committed, rises }, before) => {
-      if (committed === before.committed && rises === before.rises) return;
+    store.subscribe(({ committed, groups, onlyIds, rises }, before) => {
+      const isSame =
+        committed === before.committed &&
+        groups === before.groups &&
+        onlyIds === before.onlyIds;
+      if (isSame && rises === before.rises) return;
       writeLines();
-      if (committed !== before.committed) writeRings();
+      if (!isSame) writeRings();
     }),
     () => {
       i18n.off('languageChanged', writeAll);

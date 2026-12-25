@@ -14,7 +14,12 @@
  * INVARIANT: every change that a person makes comes through `apply`, so that nothing is left out of the undo.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { ProjectDocument } from '@/entities/map-project/index.ts';
+import {
+  createGroups,
+  type Group,
+  type Groups,
+  type ProjectDocument,
+} from '@/entities/map-project/index.ts';
 import {
   DRAWINGS_PART,
   withoutBlanks,
@@ -26,6 +31,8 @@ import {
 import type { Measurement } from './measurement.ts';
 
 export interface DrawingsState extends Drawn {
+  /** The groups of the project, in the order of their list. */
+  readonly groups: readonly Group[];
   /** Whether the project has a step to take back, of the drawings or of anything else. */
   readonly canUndo: boolean;
   readonly canRedo: boolean;
@@ -34,6 +41,7 @@ export interface DrawingsState extends Drawn {
 export const NOTHING_DRAWN: DrawingsState = {
   committed: [],
   ownTypes: [],
+  groups: [],
   canUndo: false,
   canRedo: false,
 };
@@ -51,6 +59,10 @@ export type Restoring = (write: () => void, isOpened: boolean) => void;
 
 export interface DrawingsStore {
   readonly store: StoreApi<DrawingsState>;
+  /** The groups that the drawings are sorted into; the store tells of their changes too. */
+  readonly groups: Groups;
+  /** Runs changes of the drawings and of the groups as one step of the undo. */
+  readonly inOneStep: (run: () => void) => void;
   readonly apply: (change: DrawingsChange) => void;
   /**
    * Writes what no person changed, which the undo passes over: the ways found along roads, and a text that
@@ -93,10 +105,11 @@ function isSameList(one: Drawings, other: Drawings): boolean {
 
 /** The drawings of the project that `document` is the content of. */
 export function createDrawings(document: ProjectDocument): DrawingsStore {
+  const groups = createGroups(document);
   const read = (): DrawingsState => {
     const { committed, ownTypes } = document.get(DRAWINGS_PART);
     const { canUndo, canRedo } = document.store.getState();
-    return { committed, ownTypes, canUndo, canRedo };
+    return { committed, ownTypes, groups: groups.list(), canUndo, canRedo };
   };
   const store = createStore<DrawingsState>()(read);
   let restoring: Restoring = (write) => {
@@ -133,10 +146,11 @@ export function createDrawings(document: ProjectDocument): DrawingsStore {
   document.store.subscribe(() => {
     if (isWriting) return;
     const now = document.get(DRAWINGS_PART);
-    const { canUndo, canRedo } = store.getState();
+    const { canUndo, canRedo, groups: before } = store.getState();
     const next = document.store.getState();
     if (now === seen) {
-      if (canUndo !== next.canUndo || canRedo !== next.canRedo) show();
+      const isOther = groups.list() !== before;
+      if (isOther || canUndo !== next.canUndo || canRedo !== next.canRedo) show();
       return;
     }
     checkWays();
@@ -162,6 +176,8 @@ export function createDrawings(document: ProjectDocument): DrawingsStore {
 
   return {
     store,
+    groups,
+    inOneStep: document.inOneStep,
     apply({ recipe, key = null }) {
       const before = document.get(DRAWINGS_PART);
       const { committed, ownTypes } = recipe(before);

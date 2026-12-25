@@ -1,4 +1,4 @@
-/* The "Terrain pack" section of the layers panel; the dialog's sections follow `s_diag.py`. */
+/* The "Terrain pack" section of the panel Pack; the dialog's sections follow `s_diag.py`. */
 @layer components {
   .current {
     display: flex;

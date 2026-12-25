@@ -12,6 +12,7 @@
 import type { StoreApi } from 'zustand/vanilla';
 import {
   createMapProject,
+  GROUPS_PART,
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
@@ -47,7 +48,7 @@ import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
-const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART];
+const PARTS: readonly AnyProjectPart[] = [MAP_PART, GROUPS_PART, DRAWINGS_PART, KEPT_PART];
 
 /** What the project of the window works with. */
 export interface ProjectDeps {

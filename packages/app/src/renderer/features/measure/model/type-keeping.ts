@@ -22,16 +22,16 @@ export interface TypeKeeping {
   readonly removeType: (id: number) => void;
 }
 
-const given = (each: Measurement, type: OwnType): Measurement =>
-  each.isLocked || !canBeOf(each.kind, type) ? each : ofType(each, type);
+const given = (each: Measurement, type: OwnType, isKept: boolean): Measurement =>
+  isKept || !canBeOf(each.kind, type) ? each : ofType(each, type);
 
-export function createTypeKeeping({ store, drawings, change, together }: Desk): TypeKeeping {
+export function createTypeKeeping({ store, drawings, isLocked, change, together }: Desk): TypeKeeping {
   return {
     addType(type, giveTo) {
       const kept: OwnType = { ...type, id: drawings.newTypeId() };
       drawings.apply({
         recipe: ({ committed, ownTypes }) => ({
-          committed: committed.map((each) => (each.id === giveTo ? given(each, kept) : each)),
+          committed: committed.map((each) => (each.id === giveTo ? given(each, kept, isLocked(each.id)) : each)),
           ownTypes: [...ownTypes, kept],
         }),
       });
@@ -46,14 +46,14 @@ export function createTypeKeeping({ store, drawings, change, together }: Desk): 
           const next = (each: Measurement): Measurement =>
             each.typeId !== type.id
               ? each
-              : fitting(isNewLook ? given(each, type) : each, ownTypes);
+              : fitting(isNewLook ? given(each, type, isLocked(each.id)) : each, ownTypes);
           return { committed: committed.map(next), ownTypes };
         },
       });
     },
     giveType(id, typeId) {
       const type = store.getState().ownTypes.find((each) => each.id === typeId);
-      change(id, (each) => (type === undefined ? { ...each, typeId: null } : given(each, type)));
+      change(id, (each) => (type === undefined ? { ...each, typeId: null } : given(each, type, false)));
     },
     removeType(id) {
       const forget = ({ committed, ownTypes }: Drawn): Drawn => ({

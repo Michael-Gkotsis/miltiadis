@@ -103,7 +103,7 @@ export function MeasureEditor({
       <ChangeEditor session={session} words={words} chosen={[measurement]} />
     </>
   );
-  if (measurement.isLocked) return <div className={styles['editor']}>{changes}</div>;
+  if (session.isLocked(id)) return <div className={styles['editor']}>{changes}</div>;
   return (
     <div className={styles['editor']}>
       <TextField

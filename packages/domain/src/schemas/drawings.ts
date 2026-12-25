@@ -198,7 +198,9 @@ const DrawingV1 = z.strictObject({
       }),
     )
     .check(z.maxLength(100), z.describe('Range rings; empty for other kinds.')),
-  group: z.nullable(text(400)).check(z.describe('Name of its group; null for none.')),
+  groupId: z
+    .nullable(id)
+    .check(z.describe('Identifier of its group in `groups.json`; null for none.')),
   typeId: z
     .nullable(id)
     .check(z.describe('Identifier of the type in `types` that it is of; null for none.')),

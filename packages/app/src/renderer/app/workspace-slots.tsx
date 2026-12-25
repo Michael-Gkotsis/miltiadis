@@ -23,7 +23,7 @@ interface ProjectProps {
 }
 
 const chrome = () => import('./workspace-chrome.ts');
-const LayersPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.LayersPanel })));
+const SidePanel = lazy(() => chrome().then((loaded) => ({ default: loaded.SidePanel })));
 const MapControls = lazy(() => chrome().then((loaded) => ({ default: loaded.MapControls })));
 const ScaleBar = lazy(() => chrome().then((loaded) => ({ default: loaded.ScaleBar })));
 const StatusBar = lazy(() => chrome().then((loaded) => ({ default: loaded.StatusBar })));
@@ -81,7 +81,7 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
     topBar: slot(<Bar {...ofProject} />),
     side: slot(<Versions {...ofProject} />),
     messages: slot(<Messages {...ofProject} />),
-    panel: slot(<LayersPanel {...props} />),
+    panel: slot(<SidePanel {...props} />),
     toolRail: slot(<ToolRail {...props} />),
     controls: slot(<Controls {...props} project={project} />),
     results: slot(<TerrainResults {...props} />),

@@ -1,0 +1,58 @@
+/*
+ * A thin edge over the end of what it belongs to. It lies on the free margin beside it, so that it covers
+ * no control; by touch a grip of the least target size stands at its foot.
+ */
+@layer components {
+  .edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    z-index: 1;
+    width: var(--space-10);
+    outline: none;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .edge::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--space-3);
+    content: '';
+  }
+
+  .edge:focus-visible::before,
+  .edge:active::before {
+    background: var(--accent);
+  }
+
+  @media (hover: hover) {
+    .edge:hover::before {
+      background: var(--accent);
+    }
+  }
+
+  @media (any-pointer: coarse) {
+    .edge::after {
+      position: absolute;
+      bottom: var(--space-20);
+      left: 0;
+      box-sizing: border-box;
+      width: var(--size-target-min);
+      height: var(--size-target-min);
+      border: var(--size-border) solid var(--line);
+      border-left: 0;
+      border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+      background:
+        linear-gradient(var(--ink-2), var(--ink-2)) 40% center / var(--space-2) var(--space-16)
+          no-repeat,
+        linear-gradient(var(--ink-2), var(--ink-2)) 60% center / var(--space-2) var(--space-16)
+          no-repeat,
+        var(--surface-overlay);
+      content: '';
+    }
+  }
+}

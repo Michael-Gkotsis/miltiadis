@@ -15,7 +15,7 @@ import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 
 /** Longer than the time after which Chromium takes a press for a long one. */
@@ -47,6 +47,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   await expect(tool('Viewshed')).toBeEnabled();
 
   await test.step('slopes are drawn, with their legend', async () => {
+    await showPanel(shell, 'Layers');
     const plain = await drawn(() => map.screenshot());
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
     await expect(page.getByRole('list', { name: 'Classes of slope' })).toContainText('13–24°');
@@ -54,6 +55,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       .poll(async () => (await drawn(() => map.screenshot())).equals(plain), { timeout: 10_000 })
       .toBe(false);
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
+    await showPanel(shell, 'Drawings');
   });
 
   const [alpha, gamma] = await Promise.all([

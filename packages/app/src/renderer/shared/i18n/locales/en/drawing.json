@@ -146,8 +146,8 @@
     "toCorridor": "Make it a corridor",
     "along": "Markers every, in metres",
     "alongGroup": "Along {name}",
-    "group": "Group name",
-    "groupHelp": "Drawings with the same group name are listed and chosen together.",
+    "group": "Group",
+    "noGroup": "Not in a group",
     "locked": "Locked: nothing changes it until it is unlocked.",
     "remove": "Remove"
   },

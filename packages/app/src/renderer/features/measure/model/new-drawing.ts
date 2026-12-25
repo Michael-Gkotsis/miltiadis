@@ -11,6 +11,7 @@ import type { ViewState } from '@/shared/map-adapter/index.ts';
 import type { Line } from '../lib/course.ts';
 import { madeOf } from '../lib/figures.ts';
 import { simplified } from '../lib/stroke.ts';
+import { openGroup } from './in-groups.ts';
 import { isEdge, isPath, isStroke, isWords, MEASURE_KINDS, type MeasureKind } from './kinds.ts';
 import { firstLookOf } from './look.ts';
 import type { MeasureState } from './measure-state.ts';
@@ -52,7 +53,7 @@ interface MadeFrom {
  * one of its kind that was drawn.
  */
 export function newDrawing(
-  { committed, nextShape, nextRings, draftWays, ownTypes, nextTypeId }: MeasureState,
+  { committed, nextShape, nextRings, draftWays, ownTypes, nextTypeId, groups, nextGroupId }: MeasureState,
   kind: MeasureKind,
   { id, points, view }: MadeFrom,
 ): Measurement {
@@ -88,7 +89,7 @@ export function newDrawing(
     bends: [],
     ways: draftWays,
     rings: kind === 'rings' ? nextRings : [],
-    group: null,
+    groupId: openGroup(groups, nextGroupId),
     typeId: null,
     isLocked: false,
   };

@@ -13,7 +13,7 @@ const VersionButton = lazy(() =>
 export interface PlanSlots {
   /** The row across the top. */
   readonly topBar: ReactNode;
-  /** The column at the left. */
+  /** The column at the left, as wide as it makes itself. */
   readonly panel: ReactNode;
   /** The column at the right, which takes no room while it is empty. */
   readonly side: ReactNode;

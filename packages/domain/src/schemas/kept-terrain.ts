@@ -59,6 +59,9 @@ const KeptV1 = z.strictObject({
   observerMm: heightMm.check(z.describe('Height of the eye above the ground, in millimetres.')),
   targetMm: heightMm.check(z.describe('Height of the target above the ground, in millimetres.')),
   radiusM: whole(1, 1_000_000).check(z.describe('How far a view looks, in metres.')),
+  groupId: z
+    .nullable(id)
+    .check(z.describe('Identifier of its group in `groups.json`; null for none.')),
   isHidden: z.boolean().check(z.describe('Whether it is left off the map.')),
   answer: z.nullable(AnswerV1).check(z.describe('The last answer; null for none.')),
 });

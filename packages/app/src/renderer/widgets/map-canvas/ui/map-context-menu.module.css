@@ -1,12 +1,11 @@
 /* The design system's `MapNotice`, top-centre over the map: what "copy" put on the clipboard. */
 @layer components {
-  /* The map stands to the right of the layers panel, so its middle is half a panel to the right. */
+  /* Its middle is said where it is shown: the panel beside the map can be of any width. */
   .notice {
     position: fixed;
     top: var(--space-14);
-    left: calc(50% + var(--size-layers-panel) / 2);
     width: max-content;
-    max-width: calc(100% - var(--size-layers-panel) - 2 * var(--space-20));
+    max-width: var(--size-message);
     margin: 0;
     padding: var(--space-6) var(--space-12);
     border: var(--size-border) solid var(--accent);

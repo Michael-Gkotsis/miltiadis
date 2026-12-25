@@ -8,7 +8,7 @@
  */
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, TextField } from '@/shared/ui/index.ts';
+import { Button, Select, TextField } from '@/shared/ui/index.ts';
 import {
   canSimplify,
   conversionsOf,
@@ -18,6 +18,7 @@ import {
   simpler,
 } from '../lib/changes.ts';
 import { metresText, nameOf, type Wording } from '../lib/readout.ts';
+import { groupOf } from '../model/in-groups.ts';
 import type { MeasureKind } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
@@ -35,38 +36,31 @@ interface ChangeEditorProps {
 const SIMPLIFY_PX = 2;
 const ALONG_M = 1_000;
 
-interface GroupFieldProps {
-  readonly value: string;
-  readonly onChange: (name: string) => void;
-}
+const NO_GROUP = 'none';
 
-/**
- * The name of a group; it counts from `Enter`, or when the field is left. A letter that counted at once would
- * move the drawing into another group of the list, and this field with it.
- */
-function GroupField({ value, onChange }: GroupFieldProps) {
+/** The group that the chosen ones are in; the choice of another moves them there. */
+function GroupChoice({ session, chosen }: Pick<ChangeEditorProps, 'session' | 'chosen'>) {
   const { t } = useTranslation('drawing');
-  const [typed, setTyped] = useState<string | null>(null);
-  const set = (): void => {
-    if (typed === null) return;
-    setTyped(null);
-    if (typed.trim() !== value) onChange(typed.trim());
-  };
+  const { subscribe, getState } = session.store;
+  const groups = useSyncExternalStore(subscribe, () => getState().groups);
+  const its = new Set(chosen.map((each) => groupOf(groups, each)?.id ?? null));
+  const [first] = its;
+  if (groups.length === 0) return null;
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        set();
+    <Select
+      label={t('change.group')}
+      options={[
+        { value: NO_GROUP, label: t('change.noGroup') },
+        ...groups.map(({ id, name }) => ({ value: String(id), label: name })),
+      ]}
+      value={its.size > 1 || first == null ? NO_GROUP : String(first)}
+      onChange={(id) => {
+        session.arrange.group(
+          chosen.map((each) => each.id),
+          id === NO_GROUP ? null : Number(id),
+        );
       }}
-      onBlur={set}
-    >
-      <TextField
-        label={t('change.group')}
-        description={t('change.groupHelp')}
-        value={typed ?? value}
-        onChange={setTyped}
-      />
-    </form>
+    />
   );
 }
 
@@ -85,7 +79,6 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
   const possible = chosen
     .map(conversionsOf)
     .reduce((all, each) => all.filter((kind) => each.includes(kind)));
-  const groups = new Set(chosen.map(({ group }) => group));
   return (
     <>
       <span className={styles['pairs']}>
@@ -175,12 +168,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
           }}
         />
       )}
-      <GroupField
-        value={groups.size === 1 ? (one?.group ?? '') : ''}
-        onChange={(name) => {
-          arrange.group(ids, name);
-        }}
-      />
+      <GroupChoice session={session} chosen={chosen} />
     </>
   );
 }
@@ -195,7 +183,7 @@ export function ChangeEditor({ session, words, chosen }: ChangeEditorProps) {
   const { arrange } = session;
   const ids = chosen.map(({ id }) => id);
   const [one] = chosen;
-  const isLocked = chosen.every((each) => each.isLocked);
+  const isLocked = chosen.every(({ id }) => session.isLocked(id));
   if (one === undefined) return null;
   return (
     <fieldset className={styles['ring']}>
@@ -235,7 +223,7 @@ export function ChangeEditor({ session, words, chosen }: ChangeEditorProps) {
         >
           {isLocked ? t('change.unlock') : t('change.lock')}
         </Button>
-        {chosen.length > 1 && !isLocked && (
+        {!isLocked && (
           <Button
             variant="danger"
             onPress={() => {

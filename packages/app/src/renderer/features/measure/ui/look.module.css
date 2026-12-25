@@ -15,6 +15,27 @@
     background: var(--map-chip);
   }
 
+  /* In a row of the list. */
+  .small > svg {
+    width: 40px;
+    height: auto;
+  }
+
+  .sign {
+    display: block;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--map-chip);
+    fill: none;
+    stroke: var(--on-accent);
+    stroke-width: 1.8; /* the stroke of the design system's icon set */
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .looks {
     display: flex;
     flex-wrap: wrap;

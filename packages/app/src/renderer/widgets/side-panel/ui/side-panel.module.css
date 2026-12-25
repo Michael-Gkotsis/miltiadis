@@ -1,0 +1,77 @@
+/* The left side of the Map workspace (`docs/plans/left-panel.md`). */
+@layer components {
+  /* The edge hangs over the map from here. */
+  .side {
+    position: relative;
+    display: flex;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .panels {
+    display: flex;
+    min-height: 0;
+  }
+
+  /* Never over half of the window, so that a width chosen on a large screen fits a small one. */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: clamp(
+      var(--size-side-panel-min),
+      var(--side-panel-width, var(--size-side-panel)),
+      max(var(--size-side-panel-min), 50vw)
+    );
+    min-height: 0;
+    border-right: var(--size-border) solid var(--line);
+    background: var(--surface);
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  @media (width <= 1100px) {
+    .panel {
+      width: clamp(
+        var(--size-side-panel-min),
+        var(--side-panel-width, var(--size-side-panel-min)),
+        max(var(--size-side-panel-min), 50vw)
+      );
+    }
+  }
+
+  .header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--size-topbar);
+    padding: 0 var(--space-8) 0 var(--space-14);
+    border-bottom: var(--size-border) solid var(--line);
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+  }
+
+  /* The buttons of the status bar reach up over the foot of the panel. */
+  .body {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: var(--space-16);
+    overflow-y: auto;
+  }
+
+  .row {
+    padding: 0 var(--space-14);
+  }
+
+  .pack {
+    padding: var(--space-12) var(--space-14) 0;
+  }
+}

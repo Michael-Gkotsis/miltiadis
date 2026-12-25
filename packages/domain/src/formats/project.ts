@@ -28,6 +28,7 @@ import {
   type ProjectDrawings,
   type SavedDrawing,
 } from '../schemas/drawings.ts';
+import { ProjectGroupsV1, type ProjectGroups } from '../schemas/project-groups.ts';
 import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import {
   ProjectManifestV1,
@@ -50,6 +51,9 @@ const MAP_MAX_BYTES = 4_194_304;
 /** The largest `drawings.json` that is read, in bytes. */
 const DRAWINGS_MAX_BYTES = 67_108_864;
 
+/** The largest `groups.json` that is read, in bytes. */
+const GROUPS_MAX_BYTES = 8_388_608;
+
 /** The largest `terrain.json` that is read, in bytes. */
 const TERRAIN_MAX_BYTES = 33_554_432;
 
@@ -60,6 +64,7 @@ const MANIFEST = 'manifest.json';
 const META = 'meta.json';
 const MAP = 'map.json';
 const DRAWINGS = 'drawings.json';
+const GROUPS = 'groups.json';
 const TERRAIN = 'terrain.json';
 
 /** What a project is, beside its entries. */
@@ -79,6 +84,8 @@ export interface Project {
   readonly map: ProjectMap | null;
   /** The parsed `drawings.json`; null when the file has none. */
   readonly drawings: ProjectDrawings | null;
+  /** The parsed `groups.json`; null when the file has none. */
+  readonly groups: ProjectGroups | null;
   /** The parsed `terrain.json`; null when the file has none. */
   readonly terrain: ProjectTerrain | null;
 }
@@ -136,6 +143,15 @@ export function savedDrawingOf(fields: unknown): SavedDrawing | null {
   const parsed = SavedDrawingV1.safeParse(fields);
   return parsed.success ? parsed.data : null;
 }
+
+/** `groups` as an entry of a project. */
+export function projectGroupsEntry(groups: ProjectGroups): ProjectEntry {
+  return { path: GROUPS, class: 'map', items: groups.groups.length, data: canonicalJson(groups) };
+}
+
+/** Reads the bytes of a `groups.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectGroups = (bytes: Uint8Array): Result<ProjectGroups, DataError> =>
+  readEntry(GROUPS, 'project-groups', ProjectGroupsV1, GROUPS_MAX_BYTES, bytes);
 
 /** `terrain` as an entry of a project. */
 export function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry {
@@ -242,6 +258,8 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
   if (!map.ok) return map;
   const drawings = mapPart(held, DRAWINGS, parseProjectDrawings);
   if (!drawings.ok) return drawings;
+  const groups = mapPart(held, GROUPS, parseProjectGroups);
+  if (!groups.ok) return groups;
   const terrain = mapPart(held, TERRAIN, parseProjectTerrain);
   if (!terrain.ok) return terrain;
   const head = { uid, name, marking, pack };
@@ -250,6 +268,7 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
     entries: held,
     map: map.value,
     drawings: drawings.value,
+    groups: groups.value,
     terrain: terrain.value,
   });
 }

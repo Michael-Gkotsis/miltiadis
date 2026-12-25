@@ -33,7 +33,7 @@ export interface Holding {
 }
 
 export function createHolding(
-  { map, store, find, change }: Desk,
+  { map, store, find, isLocked, change }: Desk,
   { movedTo }: Joining,
   { chosenIds }: Selecting,
   { alter }: Arranging,
@@ -41,7 +41,7 @@ export function createHolding(
   return {
     move(from, at, reachPx = JOIN_PX) {
       const shown = find(store.getState().shownId);
-      if (shown === undefined || shown.isLocked) return;
+      if (shown === undefined || isLocked(shown.id)) return;
       store.setState({ moving: { from, to: movedTo(shown, from, at, reachPx) } });
     },
     endMove(isKept) {

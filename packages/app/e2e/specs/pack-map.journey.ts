@@ -13,9 +13,9 @@ import { copyFileSync, cpSync, rmSync, truncateSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { answerFolder, drawn, openPack, PACK, PACK_NAME } from '../fixtures/pack.ts';
+import { answerFolder, drawn, openPack, PACK, PACK_NAME, showPanel } from '../fixtures/pack.ts';
 
-/** The rows of "Base terrain" for this pack, which has no imagery. */
+/** The switches of the terrain for this pack, which has no imagery. */
 const LAYERS = [
   'Hillshade',
   'Contours',
@@ -81,6 +81,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
   });
 
   await test.step('each layer of the terrain is switched off and on', async () => {
+    await showPanel(shell, 'Layers');
     const before = await drawn(picture);
     for (const layer of LAYERS) {
       const toggle = page.getByRole('switch', { name: layer });
@@ -101,6 +102,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
   });
 
   await test.step('a pack with a missing archive is refused and the open one stays', async () => {
+    await showPanel(shell, 'Pack');
     const before = await drawn(picture);
     const damaged = join(shell.userData, '..', 'damaged.tpack');
     cpSync(PACK, damaged, { recursive: true });
@@ -128,6 +130,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
   });
 
   await test.step('contours are switched off', async () => {
+    await showPanel(shell, 'Layers');
     await press(page.getByText('Contours', { exact: true }));
     await expect(page.getByRole('switch', { name: 'Contours' })).not.toBeChecked();
   });
@@ -137,9 +140,11 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
 
   await test.step('the next start opens the same pack, with contours still off', async () => {
     const next = await launch({ reopensPack: true });
-    await expect(next.page.getByRole('region', { name: 'Terrain pack' })).toContainText(PACK_NAME);
+    // The panel that was open last is open again.
     await expect(next.page.getByRole('switch', { name: 'Contours' })).not.toBeChecked();
     await expect(next.page.getByRole('switch', { name: 'Hillshade' })).toBeChecked();
+    await showPanel(next, 'Pack');
+    await expect(next.page.getByRole('region', { name: 'Terrain pack' })).toContainText(PACK_NAME);
     expect(await next.problems()).toEqual(NOTHING);
 
     // From here on errors are wanted, so `problems` is not asked again.

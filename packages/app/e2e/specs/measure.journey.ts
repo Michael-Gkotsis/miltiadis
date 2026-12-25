@@ -13,7 +13,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 import { view } from '../fixtures/view.ts';
 
@@ -120,7 +120,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
         page.getByRole('toolbar', { name: 'Measure' }),
         page.getByRole('toolbar', { name: 'Zoom' }),
         page.getByRole('toolbar', { name: 'North and tilt' }),
-        page.getByRole('region', { name: 'Layers' }),
+        page.getByRole('region', { name: 'Drawings', exact: true }),
         radii,
         page.getByRole('button', { name: 'Set', exact: true }),
       ]) {
@@ -294,12 +294,14 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect(main).toHaveText(BASELINE);
     await expect(row('Distance 7')).toBeVisible();
     // With its layer off, a drawing has no readout to act on it.
+    await showPanel(shell, 'Layers');
     const layers = page.getByRole('region', { name: 'Layers' });
     const layer = layers.locator('label').filter({ hasText: 'Measurements' });
     await press(layer);
     await expect(chip).toBeHidden();
     await press(layer);
     await expect(main).toHaveText(BASELINE);
+    await showPanel(shell, 'Drawings');
   });
 
   await test.step('with the keyboard alone: a tool key, arrows and Enter, twice at the end', async () => {

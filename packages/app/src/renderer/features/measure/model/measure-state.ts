@@ -60,6 +60,10 @@ export interface MeasureState extends DrawingsState {
   readonly carrying: { readonly from: Geodetic; readonly to: Geodetic } | null;
   /** The type of what is drawn next with the tool in hand. */
   readonly nextTypeId: number | null;
+  /** The group that new drawings go into; one that is gone counts as none. */
+  readonly nextGroupId: number | null;
+  /** While not `null` the map shows these alone, whatever is hidden; it is not saved. */
+  readonly onlyIds: ReadonlySet<number> | null;
   /** The dialog for a type is open: for a new one, or for the one with this number. */
   readonly typeInHand: 'new' | 'of-chosen' | number | null;
   /** The card "What it means" is open: for what is chosen, or for the signs of the map. */
@@ -117,6 +121,8 @@ export const initialState = (nextRings: readonly Ring[]): MeasureState => ({
   isChoosingSeveral: false,
   carrying: null,
   nextTypeId: null,
+  nextGroupId: null,
+  onlyIds: null,
   typeInHand: null,
   meaningOf: null,
   copiedLook: null,
