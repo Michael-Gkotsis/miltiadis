@@ -353,6 +353,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'help':
       case 'saveFile':
       case 'projects':
+      case 'studio':
       case null:
     }
   };

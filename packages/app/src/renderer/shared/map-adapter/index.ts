@@ -50,25 +50,22 @@ import { createPictureMap, type PictureMap, type PictureOptions } from './pictur
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
-import {
-  boundsOf,
-  buildStyle,
-  isUpright,
-  type BasePack,
-  type MapLook,
-} from './style/build-style.ts';
+import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
 import { grown } from './style/grown.ts';
 import {
   createOverlays,
   givePictures,
+  isAsleep,
+  isUpright,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
   type OverlayPicture,
 } from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
+import { createSharpGround } from './relief/sharp-ground.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
@@ -253,10 +250,10 @@ export function createMapAdapter({
   const hidden = new Set<LayerGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  const style = (pack = shown, times = relief.get()) =>
+  const style = (pack = shown, times = relief.get(), over = overlays.all) =>
     buildStyle(pack, {
       ...{ look, hidden, imageryOpacity },
-      ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
+      ...{ tileUrl: protocol.tileUrl, overlays: over },
       ...relief.style(),
       relief: times,
     });
@@ -298,8 +295,10 @@ export function createMapAdapter({
   let isStyleLoaded = false;
   // A style that is still loading cannot be compared with, so it is replaced.
   const restyle = (diff = isStyleLoaded): void => {
+    overlays.settle();
     map.setMaxPitch(relief.get() === null ? FLAT_MAX_PITCH : RAISED_MAX_PITCH);
     map.setStyle(style(), { diff });
+    if (diff) sharpGround.apply(relief.get() !== null);
     points.restore();
     analysis.restore();
     air.restore();
@@ -311,7 +310,13 @@ export function createMapAdapter({
       restyle();
     },
   );
-  const overlays = createOverlays((id) => map.getSource(id), restyle);
+  const overlays = createOverlays(
+    (id) => map.getSource(id),
+    restyle,
+    ({ group, layers }) => {
+      for (const { id } of layers) if (map.getLayer(id) !== undefined) show(id, !hidden.has(group));
+    },
+  );
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
   const map = new MapLibreMap({
@@ -326,6 +331,7 @@ export function createMapAdapter({
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   const pointer = createPointer(map);
+  const sharpGround = createSharpGround(map, 'imagery');
   const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
   const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
@@ -360,14 +366,20 @@ export function createMapAdapter({
     const view = viewOf(map);
     for (const listener of moveEndListeners) listener(view);
   });
+  /** Shows or hides a layer; one that sleeps on raised ground stays asleep. */
   const show = (id: string, visible: boolean): void => {
-    map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+    const sleeps = [...overlays.all].some((overlay) =>
+      overlay.layers.some((layer) => layer.id === id && isAsleep(overlay, layer)),
+    );
+    const isShown = visible && !(sleeps && relief.get() !== null);
+    map.setLayoutProperty(id, 'visibility', isShown ? 'visible' : 'none');
   };
   // A group may be switched, or an overlay drawn, while a new style loads; the style then has the
   // earlier choice and data.
   map.on('style.load', () => {
     isStyleLoaded = true;
     overlays.restore();
+    sharpGround.apply(relief.get() !== null);
     if (map.getLayer(IMAGERY_LAYER) !== undefined) {
       map.setPaintProperty(IMAGERY_LAYER, 'raster-opacity', imageryOpacity);
     }
@@ -501,7 +513,9 @@ export function createMapAdapter({
     createPictureMap({ hasGround = true, isRaised, without = [], grow = 1, ...size }) {
       const now = relief.get();
       const times = (isRaised ?? now !== null) ? (now ?? 1) : null;
-      const { layers, ...rest } = style(hasGround ? shown : null, times);
+      // What is empty now may have something to draw at a later moment of a video.
+      const awake = new Set([...overlays.all].map((overlay) => ({ ...overlay, isUsed: true })));
+      const { layers, ...rest } = style(hasGround ? shown : null, times, awake);
       const left = layers.filter(
         ({ id }) => !without.includes(id) && (hasGround || id !== 'background'),
       );
