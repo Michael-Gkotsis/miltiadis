@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { MeasureSession } from '@/features/measure/index.ts';
 import type { TerrainTools } from '@/features/terrain-tools/index.ts';
 import { useCommands, type Shortcut } from '@/shared/lib/index.ts';
-import type { ListActions } from '../model/list-actions.ts';
+import { rowOfKey, type ListActions } from '../model/list-actions.ts';
 import { keysInHand, type ListStore } from '../model/list-state.ts';
 import type { PanelId, PanelStore } from '../model/panel-store.ts';
 
@@ -65,6 +65,12 @@ export function useListKeys({ panels, list, actions, session, tools }: ListKeysP
       return undefined;
     },
     group: on((keys) => {
+      const isLocked = (key: string): boolean => {
+        const { of, id } = rowOfKey(key);
+        return of === 'drawing' && session.isLocked(id);
+      };
+      // What is locked stays where it is, so that the new group would have nothing in it.
+      if (keys.every(isLocked)) return t('said.locked');
       const id = actions.makeGroup(keys, (number) => t('list.groupName', { number }));
       session.store.setState({ isChoosingSeveral: false });
       list.setState({ renaming: String(id), ticked: [] });

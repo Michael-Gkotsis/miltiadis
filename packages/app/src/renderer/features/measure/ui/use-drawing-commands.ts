@@ -8,8 +8,9 @@
  * (`use-input.ts`), which come first.
  * Runs in: Electron renderer.
  */
+import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCommands, type Shortcut } from '@/shared/lib/index.ts';
+import { useCommands, type Commands, type Shortcut } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import {
   boxOf,
@@ -23,9 +24,10 @@ import {
 import { centreOf, pointerOf } from '../lib/places.ts';
 import { createClipboard } from '../model/clipboard.ts';
 import type { MeasureKind } from '../model/kinds.ts';
-import { idOfChosen, type MeasureState } from '../model/measure-state.ts';
+import type { MeasureState } from '../model/measure-state.ts';
 import type { Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
+import { canHaveType } from '../model/own-types.ts';
 
 /** What shows least goes first: nothing that lies nearer to the line than this. */
 export const SIMPLIFY_PX = 2;
@@ -33,29 +35,24 @@ export const SIMPLIFY_PX = 2;
 /** One for the window, so that what was copied can be pasted in the project that is opened next. */
 const clipboard = createClipboard();
 
+const NONE: Commands = {};
+
 type Chosen = readonly Measurement[];
 type Words = string | undefined;
 const idsOf = (chosen: Chosen): readonly number[] => chosen.map(({ id }) => id);
 
 /** The drawings that a command acts on: those that are chosen, else the one whose card shows. */
 function chosenOf(session: MeasureSession): Chosen {
-  const state = session.store.getState();
-  const shown = idOfChosen(state);
-  const chosen = session.chosenIds();
-  const ids = chosen.length > 0 || shown === null ? chosen : [shown];
-  return state.committed.filter(({ id }) => ids.includes(id) && session.isShownOnMap(id));
+  const ids = session.inHand();
+  const { committed } = session.store.getState();
+  return committed.filter(({ id }) => ids.includes(id) && session.isShownOnMap(id));
 }
 
-/** Starts a leg at the point nearest to the pointer; who draws by key goes on at the last one. */
-function addLeg(map: MapAdapter, session: MeasureSession): void {
+/** Where a leg starts: at the point nearest to the pointer; who draws by key goes on at the last one. */
+function startOfLeg(map: MapAdapter, session: MeasureSession) {
   const { draft, isByKeys } = session.store.getState();
   const at = isByKeys && draft.tool !== 'select' ? null : pointerOf(map);
-  if (at === null) {
-    session.extend();
-    return;
-  }
-  session.extend(session.startNear(at));
-  session.store.setState({ isByKeys: false });
+  return at === null ? session.nextLeg() : session.startNear(at);
 }
 
 export function useDrawingCommands(map: MapAdapter, session: MeasureSession): void {
@@ -94,9 +91,40 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
       arrange.order(idsOf(chosen), to);
       return to === 'front' ? t('said.toFront') : t('said.toBack');
     });
-  /** The shape of a line belongs to these tools: with another tool in hand its letters do nothing. */
+  /** The shape of a line belongs to these tools: with a terrain tool in hand its letters do nothing. */
   const ofLine = (act: () => Words) => (): Words =>
-    store.getState().isSuspended ? undefined : act();
+    store.getState().isSuspended ? t('said.otherTool') : act();
+  const isDrawing = (): boolean => store.getState().draft.points.length > 0;
+  const shape = (its: 'curved' | 'roads') =>
+    ofLine(() => {
+      if (session.toggleShape(its)) return undefined;
+      const [one] = chosenOf(session);
+      if (one !== undefined && session.isLocked(one.id)) return t('said.locked');
+      return its === 'roads' && session.hasNoRoads() ? t('said.noRoads') : t('said.noLine');
+    });
+
+  // In the search box too, `undo` means what its key does at that moment (`use-input.ts`).
+  const isDrawingNow = useSyncExternalStore(store.subscribe, isDrawing);
+  useCommands(
+    isDrawingNow
+      ? {
+          undo() {
+            session.send({ type: 'back' });
+            return undefined;
+          },
+          redo: () => t('said.finishFirst'),
+        }
+      : NONE,
+  );
+  // A field that was asked for and never came is not asked for of the next drawing.
+  useEffect(
+    () =>
+      store.subscribe((now, before) => {
+        const isOther = now.shownId !== before.shownId || now.several !== before.several;
+        if (isOther && now.askedField !== null) store.setState({ askedField: null });
+      }),
+    [store],
+  );
 
   useCommands({
     select: choose('select'),
@@ -114,26 +142,28 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
       return undefined;
     },
     addLeg: ofLine(() => {
-      if (session.nextLeg() === undefined) return t('said.chooseFirst');
-      addLeg(map, session);
+      if (isDrawing()) return t('said.finishFirst');
+      const start = startOfLeg(map, session);
+      if (start === undefined) return t('said.noLine');
+      if (session.isLocked(start.id)) return t('said.locked');
+      session.extend(start);
+      if (pointerOf(map) !== null) store.setState({ isByKeys: false });
       map.focus();
       return undefined;
     }),
     addPoint: ofLine(() => {
-      if (!session.addPoint(pointerOf(map) ?? centreOf(map))) return t('said.noLeg');
+      if (isDrawing()) return t('said.finishFirst');
+      const at = pointerOf(map) ?? centreOf(map);
+      if (!session.addPoint(at)) {
+        return session.isLocked(session.under(at)?.id ?? null) ? t('said.locked') : t('said.noLeg');
+      }
       map.focus();
       return undefined;
     }),
-    curved: ofLine(() => {
-      session.toggleShape('curved');
-      return undefined;
-    }),
-    roads: ofLine(() => {
-      if (session.hasNoRoads()) return t('said.noRoads');
-      session.toggleShape('roads');
-      return undefined;
-    }),
+    curved: shape('curved'),
+    roads: shape('roads'),
     bend: ofLine(() => {
+      if (isDrawing()) return t('said.finishFirst');
       session.setBending(!store.getState().isBending);
       return undefined;
     }),
@@ -149,7 +179,9 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
       const { committed, draft } = store.getState();
       if (draft.points.length > 0) return t('said.finishFirst');
       const ids = idsOf(committed).filter(session.isShownOnMap);
-      if (ids.length === 0) return t('said.nothing');
+      if (ids.length === 0) {
+        return committed.length === 0 ? t('said.nothing') : t('said.noneShown');
+      }
       session.send({ type: 'choose', tool: 'select' });
       session.pickAll(ids);
       return t('said.chosen', { count: ids.length });
@@ -172,7 +204,7 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
       if (store.getState().draft.points.length > 0) return t('said.finishFirst');
       if (clipboard.isEmpty()) return t('said.nothingCopied');
       arrange.paste(clipboard.heldFor(store.getState()), pointerOf(map) ?? centreOf(map));
-      return undefined;
+      return session.chosenIds().every(session.isShownOnMap) ? undefined : t('said.pastedUnseen');
     },
     duplicate: on((chosen) => {
       arrange.duplicate(idsOf(chosen));
@@ -194,12 +226,16 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
       const isOn = !chosen.every((each) => each.isLocked);
       arrange.lock(idsOf(chosen), isOn);
       const count = chosen.length;
+      if (!isOn && chosen.some(({ id }) => session.isLocked(id))) return t('said.inLocked');
       return isOn ? t('said.isLocked', { count }) : t('said.isUnlocked', { count });
     }, 'all'),
     join: on((chosen) => (arrange.connect(idsOf(chosen)) ? undefined : t('said.twoLines'))),
     toFront: order('front'),
     toBack: order('back'),
-    giveType: on((chosen) => (chosen.length === 1 ? ask('type')() : t('said.one'))),
+    giveType: on((chosen) => {
+      if (chosen.length !== 1) return t('said.one');
+      return chosen.every(({ kind }) => canHaveType(kind)) ? ask('type')() : t('said.noType');
+    }),
 
     toLine: convert('line'),
     toArea: convert('closed'),

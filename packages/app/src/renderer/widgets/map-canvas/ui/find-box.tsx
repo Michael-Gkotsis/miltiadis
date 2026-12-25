@@ -176,11 +176,10 @@ export function FindBox({ map, packs, api, onClose }: FindBoxProps) {
           </ul>
         )}
         {!arePlacesFirst && places}
-        {isNone && (
-          <p className={styles['note']} role="status">
-            {isReading ? t('find.reading') : t('find.none')}
-          </p>
-        )}
+        {/* On the page before its text, since a reader hears only what changes in it. */}
+        <p className={styles['none']} role="status">
+          {isNone && (isReading ? t('find.reading') : t('find.none'))}
+        </p>
       </div>
       <p className={styles['note']}>{t('find.help')}</p>
     </section>

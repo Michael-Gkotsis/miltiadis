@@ -244,18 +244,24 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
         );
       };
       /**
-       * The keys by which a browser loads its page again. Here that would take the undo away, and with work
-       * that is not saved yet it could not be told from closing.
+       * The keys that load the page again or close the window, here through the hidden menu of Electron.
+       * `docs/design/keys.md` keeps them without use, so that a slip or a habit does no harm: a reload would
+       * take the undo away, and with work that is not saved yet it could not be told from closing.
        */
       const stayOnPage = (event: KeyboardEvent): void => {
-        const isReload = (event.ctrlKey || event.metaKey) && event.code === 'KeyR';
-        if (isReload || event.code === 'F5') event.preventDefault();
+        const { ctrlKey, metaKey, code, key } = event;
+        // By the place and by the letter, since the menu goes by the letter that a layout gives the key.
+        const isKeptFree =
+          (ctrlKey || metaKey) &&
+          (['KeyR', 'KeyW', 'KeyQ'].includes(code) || ['r', 'w', 'q'].includes(key.toLowerCase()));
+        if (isKeptFree || code === 'F5') event.preventDefault();
       };
       window.addEventListener('beforeunload', hold);
-      window.addEventListener('keydown', stayOnPage);
+      // Before all other listeners, so that a window or a text field that is open does not hold it back.
+      window.addEventListener('keydown', stayOnPage, true);
       return () => {
         window.removeEventListener('beforeunload', hold);
-        window.removeEventListener('keydown', stayOnPage);
+        window.removeEventListener('keydown', stayOnPage, true);
       };
     },
   };

@@ -90,7 +90,7 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
   );
   const keyOf = useKeyOf();
   useCommands({
-    // Not while something is being drawn: its listener stands before this one and takes the key.
+    // Not while something is being drawn: `features/measure` then offers both itself.
     undo() {
       document.undo();
       return canUndo ? undefined : t('said.nothingToUndo');

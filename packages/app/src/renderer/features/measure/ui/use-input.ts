@@ -224,6 +224,8 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
     const isOnMap = target === document.body || target instanceof HTMLCanvasElement;
     if (!isOnMap || draft.tool === 'select') return;
     event.preventDefault();
+    // Held down it is one press: that which chose the tool in the search box, or put the last point.
+    if (event.repeat) return;
     const at = centreOf(map);
     const last = draft.points.at(-1);
     const isAtLast =

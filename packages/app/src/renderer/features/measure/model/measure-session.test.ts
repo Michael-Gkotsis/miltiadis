@@ -360,7 +360,7 @@ test(
     expect(list().at(-1)?.id).toBe(5);
 
     // What is copied is pasted with its middle where it is asked for, in one step and as it was. It keeps
-    // its group only where that group is: another project counts its own from 1 too.
+    // its group in the same project, and not one of the same name and number in another.
     const clipboard = createClipboard();
     const group = arrange.newGroup([1, 2], 'Way in');
     clipboard.hold(list().slice(0, 2), store.getState());
@@ -375,7 +375,7 @@ test(
     session.undo();
     expect(list()).toHaveLength(5);
     document.load(new Map([[DRAWINGS_PART.path, DRAWINGS_PART.empty]]));
-    expect(arrange.newGroup([], 'Way out')).toBe(group);
+    expect(arrange.newGroup([], 'Way in')).toBe(group);
     expect(groupsAfterPaste()).toEqual([null, null]);
     const lons = list().flatMap(({ points }) => points.map(({ lonDeg }) => lonDeg));
     expect((Math.min(...lons) + Math.max(...lons)) / 2).toBeCloseTo(25, 6);

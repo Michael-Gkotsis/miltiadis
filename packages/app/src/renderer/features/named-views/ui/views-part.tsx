@@ -24,8 +24,7 @@ export function ViewsPart({ views, isOpen }: ViewsPartProps) {
     },
     goToView(digit) {
       const list = views.list();
-      // From the search box, without a digit, it is the first.
-      const view = list[Math.max(1, digit) - 1];
+      const view = list[digit - 1];
       if (view === undefined) {
         return list.length === 0 ? t('said.none') : t('said.noSuch', { number: String(digit) });
       }

@@ -56,9 +56,15 @@ function useGroups(): {
   const { t } = useTranslation('map-canvas');
   const { titles, words } = useShortcutWords();
   const row = (group: GroupId, label: string, ...ways: string[]) => ({ group, label, ways });
+  const [draw] = presses.draw;
   // What no key does, and the map library's own keys.
   const others: readonly (Row & { readonly group: GroupId })[] = [
     row('tools', t('shortcuts.borrow'), t('press.toolHeld')),
+    ...(draw === undefined
+      ? []
+      : [
+          row('tools', t('shortcuts.inPalette'), t('press.thenLetter', { key: textOfPress(draw) })),
+        ]),
     row('drawing', t('shortcuts.addPoint'), t('press.click')),
     row('drawing', t('shortcuts.angles'), t('press.ctrlHeld')),
     row('drawing', t('shortcuts.noJoin'), t('press.altHeld')),

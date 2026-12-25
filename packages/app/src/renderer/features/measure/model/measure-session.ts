@@ -112,6 +112,7 @@ function create(map: MapAdapter, settings: Settings, document: ProjectDocument):
     typingId: null,
     onto: null,
     rises: new Map(),
+    openings: store.getState().openings + 1,
   });
   /** What is chosen without what is off the map. */
   const whatIsSeen = (

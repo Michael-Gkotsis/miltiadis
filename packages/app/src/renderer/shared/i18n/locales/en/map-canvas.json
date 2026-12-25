@@ -146,7 +146,7 @@
     "drawingsLayer": "Drawings",
     "ringsLayer": "Range rings on the map",
     "fullScreen": "Full screen",
-    "inPalette": "In the drawing tools: the letter in the corner of a tool"
+    "inPalette": "Any drawing tool, by the letter in its corner"
   },
   "press": {
     "click": "Click",
@@ -168,7 +168,8 @@
     "ctrlClick": "Ctrl + click",
     "spaceHeld": "Hold Space and drag",
     "toolHeld": "Hold its key",
-    "firstToLast": "{first} … {last}"
+    "firstToLast": "{first} … {last}",
+    "thenLetter": "{key}, then its letter"
   },
   "scale": {
     "name": "Scale bar:",

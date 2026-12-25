@@ -81,6 +81,7 @@
   },
   "said": {
     "chooseFirst": "Choose a drawing first",
+    "locked": "Locked: unlock it first",
     "hidden": "{count, plural, one {1 hidden} other {{count} hidden}}",
     "allShown": "Everything is shown"
   }

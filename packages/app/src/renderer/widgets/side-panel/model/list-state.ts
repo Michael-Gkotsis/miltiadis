@@ -24,7 +24,7 @@ export type ListStore = StoreApi<ListState>;
 export const createListState = (): ListStore =>
   createStore<ListState>()(() => ({ renaming: null, ticked: [], isFindAsked: false }));
 
-/** What a key acts on: what is chosen, else the kept line or view whose card is open. */
+/** What a key acts on: what is chosen, else the kept line, the view or the drawing whose card is open. */
 export function keysInHand(
   list: ListStore,
   session: MeasureSession,
@@ -36,6 +36,11 @@ export function keysInHand(
     ...session.chosenIds().map((id) => keyOf('drawing', id)),
     ...(session.store.getState().isChoosingSeveral ? list.getState().ticked.filter(isKept) : []),
   ];
+  if (chosen.length > 0) return chosen;
   const open = openLine ?? openView;
-  return chosen.length > 0 || open === null ? chosen : [keyOf('kept', open)].filter(isKept);
+  if (open !== null) return [keyOf('kept', open)].filter(isKept);
+  return session
+    .inHand()
+    .filter(session.isShownOnMap)
+    .map((id) => keyOf('drawing', id));
 }

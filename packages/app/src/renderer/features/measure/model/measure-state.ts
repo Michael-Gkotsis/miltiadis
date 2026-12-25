@@ -84,6 +84,8 @@ export interface MeasureState extends DrawingsState {
   /** The field of the chosen drawing that a key asked for: it opens and takes the keyboard. */
   readonly askedField: 'type' | 'turn' | 'size' | 'along' | null;
   /** What "Copy look" took. */
+  /** How many projects were opened so far: a number of a group or a type means nothing in another one. */
+  readonly openings: number;
   readonly copiedLook: Pick<Measurement, 'look' | 'paint' | 'labelStyle'> | null;
   /** The shape of the distance that is being drawn, or is drawn next. */
   readonly nextShape: LineShape;
@@ -141,6 +143,7 @@ export const initialState = (nextRings: readonly Ring[]): MeasureState => ({
   typeInHand: null,
   meaningOf: null,
   askedField: null,
+  openings: 0,
   copiedLook: null,
   isCtrlHeld: false,
   isAngleFixed: false,
