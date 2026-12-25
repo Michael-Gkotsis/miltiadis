@@ -50,8 +50,12 @@
     display: none;
   }
 
-  /* Seen on the button, a key is learnt while the button is used (ADR-0087). */
-  .key {
+  /*
+   * Seen on the button, a key is learnt while the button is used (ADR-0087). Drawn, not text: the name
+   * of the button already says it, and what is text beside the label would have to stand in the name.
+   */
+  .button[data-key]::after {
+    content: attr(data-key);
     position: absolute;
     right: var(--space-4);
     bottom: var(--space-2);
@@ -62,12 +66,12 @@
     line-height: 1;
   }
 
-  .button[data-selected] .key {
+  .button[data-key][data-selected]::after {
     color: var(--accent);
   }
 
   /* The switch in the list of keys (`shared/config/keymap-settings.ts`). */
-  :global(:root[data-keys='off']) .key {
+  :global(:root[data-keys='off']) .button[data-key]::after {
     display: none;
   }
 

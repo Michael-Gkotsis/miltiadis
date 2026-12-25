@@ -43,14 +43,10 @@ export function IconButton(all: IconButtonProps) {
           {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
           aria-label={shortcut === undefined ? label : `${label} (${shortcut})`}
           className={styles['button'] ?? ''}
+          {...(shortcut?.length === 1 ? { 'data-key': shortcut } : {})}
         >
           <span className={styles['icon']}>{icon}</span>
           <span className={styles['label']}>{label}</span>
-          {shortcut?.length === 1 && (
-            <kbd aria-hidden="true" className={styles['key']}>
-              {shortcut}
-            </kbd>
-          )}
         </Element>
       )}
     </Tooltip>
