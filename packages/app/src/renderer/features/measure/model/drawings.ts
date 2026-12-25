@@ -83,7 +83,10 @@ function isSameList(one: Drawings, other: Drawings): boolean {
       if (its === undefined || each === its) return its !== undefined;
       // SAFETY: the keys of a drawing are those of its type.
       const keys = Object.keys({ ...each, ...its }) as (keyof Measurement)[];
-      return keys.every((key) => key === 'ways' || each[key] === its[key]);
+      return keys.every(
+        // A drawing that does not say whether it is hidden is shown.
+        (key) => key === 'ways' || (each[key] ?? false) === (its[key] ?? false),
+      );
     })
   );
 }
