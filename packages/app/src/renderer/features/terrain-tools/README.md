@@ -44,12 +44,8 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `ui/use-direction.ts`: the bearing from A to B, from the chosen north, and the angle up or down to the target.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
-- `model/height-origin.ts`, `ui/use-heights.ts`: what heights count from where they are read: sea level, a spot
-  picked in the menu of the map or a height that was typed. It changes words only, never a calculation, and
-  lasts until the application is closed. `ui/origin-choice.tsx` is the choice, `ui/origin-mark.tsx` the spot on the map.
-- `model/ground.ts`, `lib/ground-kinds.ts`, `ui/area-readout.tsx`: what kind of ground lies under the pointer: what
-  the map draws there, else what a satellite saw (the `landcover` layer), the shape of the land within 1 km
-  and the nearest named place (ADR-0072).
+- The kind of ground along a line is asked of `entities/ground`; what heights count from where they are read is
+  `entities/height-origin`.
 - `model/folds.ts`, `ui/card-header.tsx`: the cards fold to one line. On a screen under 1,600 by 900 pixels the card
   that opens folds the others.
 - `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the cards, the switch of the

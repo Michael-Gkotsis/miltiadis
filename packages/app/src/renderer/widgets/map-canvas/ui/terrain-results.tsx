@@ -1,6 +1,6 @@
 import type { FC } from 'react';
+import { OriginMark } from '@/entities/height-origin/index.ts';
 import {
-  OriginMark,
   OverviewCard,
   PathCard,
   PlaceHandles,
@@ -16,7 +16,7 @@ export const TerrainResults: FC<MapPartProps> = ({ map, terrain, api }) =>
   map === null ? null : (
     <div className={styles['results']}>
       <PlaceHandles map={map} terrain={terrain} api={api} />
-      <OriginMark map={map} terrain={terrain} api={api} />
+      <OriginMark map={map} terrain={terrain} settings={api.settings} />
       <PathCard map={map} terrain={terrain} api={api} />
       <SectionCard map={map} terrain={terrain} api={api} />
       <SeenFromCard map={map} terrain={terrain} api={api} />

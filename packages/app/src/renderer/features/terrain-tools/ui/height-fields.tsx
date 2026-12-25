@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AnalysisSettingsStore } from '../model/analysis-settings.ts';
-import { NumberField } from './number-field.tsx';
+import { NumberField } from '@/shared/ui/index.ts';
 
 /** The highest eye that the settings take, and the highest target that a cell of a viewshed can tell, in metres. */
 const MAX_EYE_M = 500;

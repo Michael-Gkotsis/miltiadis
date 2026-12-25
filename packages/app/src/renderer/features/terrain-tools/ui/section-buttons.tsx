@@ -1,11 +1,11 @@
 import type { Settings } from '@miltiadis/domain';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useKindWord } from '@/entities/ground/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { Button, ContextMenu, type ContextMenuItem } from '@/shared/ui/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { kindWord } from '../lib/ground-words.ts';
 import { sectionCsv } from '../lib/section-csv.ts';
 import { sectionPicture } from '../lib/section-picture.ts';
 import styles from './terrain-tools.module.css';
@@ -32,6 +32,7 @@ export function SectionButtons(props: SectionButtonsProps) {
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [note, setNote] = useState<Note>(null);
   const { shown, cursor } = view;
+  const kindWord = useKindWord();
   const { marks } = words;
   if (shown === null || marks === null) return null;
 
@@ -68,7 +69,7 @@ export function SectionButtons(props: SectionButtonsProps) {
         latitude: t('table.latitude'),
         longitude: t('table.longitude'),
         reference: t('table.reference'),
-        kindOf: (kind) => kindWord(t, kind),
+        kindOf: kindWord,
       }),
     );
   };

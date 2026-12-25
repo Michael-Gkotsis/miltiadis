@@ -1,7 +1,7 @@
 import { packFrameOf } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import { placeOf } from '../lib/places.ts';
+import { placeOf } from '@/shared/lib/index.ts';
 import { createOverview, type OverviewDeps } from './overview.ts';
 
 test(

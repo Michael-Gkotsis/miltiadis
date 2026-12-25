@@ -1,40 +1,13 @@
 /**
- * Places of the map as places of the open pack's grid, and back.
+ * What of the open pack's grid is in view, and where the middle of the view and the pointer are.
  *
  * @remarks
- * Owns: `gridPointOf`, `placeOf`, and the box of grid places in view.
- * Does not own: the projection (`@miltiadis/domain`).
+ * Owns: the box of grid places in view, the centre, the pointer, and whether two places are near on the screen.
+ * Does not own: a place on the grid (`shared/lib`) or the projection (`@miltiadis/domain`).
  * Runs in: Electron renderer.
  */
-import {
-  geodeticFromGridMm,
-  GeoStatus,
-  gridMmFromGeodetic,
-  type Geodetic,
-  type PackFrame,
-} from '@miltiadis/domain';
+import { GeoStatus, gridMmFromGeodetic, type Geodetic, type PackFrame } from '@miltiadis/domain';
 import type { MapAdapter, ViewState } from '@/shared/map-adapter/index.ts';
-
-/** Millimetres east and north of the south-western corner of the grid. */
-export interface GridPlace {
-  readonly xMm: number;
-  readonly yMm: number;
-}
-
-/** Null off the grid. */
-export function gridPointOf(frame: PackFrame, { latDeg, lonDeg }: Geodetic): GridPlace | null {
-  const out = new Int32Array(2);
-  if (gridMmFromGeodetic(frame, latDeg, lonDeg, out) !== GeoStatus.Ok) return null;
-  const [xMm = 0, yMm = 0] = out;
-  const isOn = xMm >= 0 && yMm >= 0 && xMm < frame.widthM * 1000 && yMm < frame.heightM * 1000;
-  return isOn ? { xMm, yMm } : null;
-}
-
-export function placeOf(frame: PackFrame, { xMm, yMm }: GridPlace): Geodetic | null {
-  const out = new Float64Array(2);
-  if (geodeticFromGridMm(frame, xMm, yMm, out) !== GeoStatus.Ok) return null;
-  return { latDeg: out[0] ?? 0, lonDeg: out[1] ?? 0 };
-}
 
 export interface GridBox {
   readonly west: number;

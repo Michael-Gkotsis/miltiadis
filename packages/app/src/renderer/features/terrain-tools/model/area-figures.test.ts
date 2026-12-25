@@ -1,9 +1,9 @@
 import { packFrameOf, type Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
+import { placeOf } from '@/shared/lib/index.ts';
 import type { TerrainClient, TerrainState } from '@/shared/worker-client/index.ts';
 import { cellsWithin, MOST_CELLS } from '../lib/area-cells.ts';
-import { placeOf } from '../lib/places.ts';
 import { areaFiguresOf } from './area-figures.ts';
 import { TILE_CELLS } from './slope-tiles.ts';
 
