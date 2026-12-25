@@ -111,14 +111,14 @@ export function idOf(name: string): string {
 }
 
 /** The contours for heights with cells of `cellMm`: fine data carries lines that lie closer. */
-function contoursFor(cellMm: number): PackBuildConfig['contours'] {
+export function contoursFor(cellMm: number): PackBuildConfig['contours'] {
   if (cellMm <= 6000) return { intervalM: 5, indexEvery: 5, fromCellM: 10 };
   if (cellMm <= 15_000) return { intervalM: 10, indexEvery: 5, fromCellM: 15 };
   return { intervalM: 20, indexEvery: 5, fromCellM: 30 };
 }
 
 /** Texts one after another, each once, cut to what the manifest takes. */
-const together = (texts: readonly string[], most: number): string =>
+export const together = (texts: readonly string[], most: number): string =>
   [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
 
 /** Kept free of the disk that takes the pack, in bytes. */

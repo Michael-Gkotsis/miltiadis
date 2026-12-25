@@ -27,6 +27,8 @@ export interface VectorPart {
   readonly place: readonly [column: number, row: number];
   /** The ground of the pack in the square of the tile that is made; `null` for all of it. */
   readonly areas: readonly Convex[] | null;
+  /** Names of layers that are left out. */
+  readonly without?: ReadonlySet<string>;
 }
 
 /** UNITS: tiles. What is drawn at the edge of a tile, such as a wide line, starts this far outside it. */
@@ -200,7 +202,8 @@ function addLayer(bytes: Uint8Array, part: VectorPart, into: Map<string, JoinedL
     return true;
   });
   // Only compared: names of the pack builder are plain letters.
-  const key = name.join();
+  const key = String.fromCharCode(...name);
+  if (part.without?.has(key) === true) return;
   const joined = into.get(key) ?? { name, extent, version, features: [], keys: [], values: [] };
   into.set(key, joined);
   const [firstKey, firstValue] = [joined.keys.length, joined.values.length];

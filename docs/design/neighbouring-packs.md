@@ -73,7 +73,7 @@ In Greece the border between zones 34 and 35 is the meridian of 24° east. A fra
 
 ### Building
 
-The files are read once, then the packs are built one after another into a folder of their own, which the library shows. Each is a whole pack: it can be opened, copied or removed alone, and no field of the manifest says that it belongs to others. A build that is stopped keeps the finished packs and goes on later. Heights are taken from the files beyond the cut, and contours from a strip beyond it, so that both meet at the edge. The overview (d) is made from the same files.
+The files are read once, then the packs are built one after another into a folder of their own, which the library shows. Each is a whole pack: it can be opened, copied or removed alone. Its manifest names the area and which part of how many it is (`area`), and a joined pack names the packs it was made of (`joinedFrom`): the owner chose on 25 December 2026 to record both, in manifest version 4. Whoever is given a pack can read those names. A build that is stopped keeps the finished packs and goes on later. Heights are taken from the files beyond the cut, and contours from a strip beyond it, so that both meet at the edge. The overview (d) is made from the same files.
 
 Work: 4 tasks, more than a small addition, because of stopping, going on and the screen.
 

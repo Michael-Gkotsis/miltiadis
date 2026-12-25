@@ -21,9 +21,21 @@ import { grid, type BuiltGrid } from './steps/grid.ts';
 import { imagery } from './steps/imagery.ts';
 import { magnetic } from './steps/magnetic.ts';
 import { writeManifest, type Archives, type StepTime } from './steps/manifest.ts';
+import type { VectorArchive } from './steps/pmtiles-archive.ts';
 import { originals } from './steps/originals.ts';
 import { validate, type PackError, type Validated } from './steps/validate.ts';
 import { verifyPack } from './verify.ts';
+
+/** What a build of joined packs takes from them instead of making it (`join/join-packs.ts`). */
+export interface JoinedParts {
+  /** The error of each elevation input, as its pack states it, in millimetres. */
+  readonly errorsMm: readonly number[];
+  /** The map of the packs; `outline` is the archive that the build made, with the outline of the new pack. */
+  readonly map: (
+    framing: PackFraming,
+    outline: VectorArchive,
+  ) => Promise<Result<Pick<Archives, 'basemap' | 'contours' | 'joinedPictures'>, PackError>>;
+}
 
 /** What the pipeline needs besides the configuration. */
 export interface BuildContext {
@@ -36,6 +48,7 @@ export interface BuildContext {
   readonly kernelsFile?: string;
   /** The geoid EGM96; that of the repository when left out. Only files above the ellipsoid need it. */
   readonly geoidFile?: string;
+  readonly joined?: JoinedParts;
   /** Told the name of each step as it starts. */
   readonly onStep?: (name: string) => void;
 }
@@ -79,12 +92,22 @@ export async function buildGrid(
   );
 }
 
+/**
+ * The error of joined heights: the largest of the packs, each with what bringing it onto the new cells changed.
+ * Heights that were copied changed by nothing and keep their error.
+ */
+function joinedErrorMm(errorsMm: readonly number[], differences: BuiltGrid['differences']): number {
+  const errors = errorsMm.map((own, i) => Math.hypot(own, differences[i]?.rmsMm ?? 0));
+  return Math.ceil(Math.max(1, ...errors));
+}
+
 /** Runs the steps of one build; the first failure ends it. */
 export async function buildPack(
-  config: PackBuildConfig,
+  wanted: PackBuildConfig,
   context: BuildContext,
 ): Promise<Result<PackBuild, PackError>> {
-  const { runner } = context;
+  let config = wanted;
+  const { runner, joined } = context;
   const workDir = resolve(context.workDir);
   const outDir = resolve(context.outDir);
   const manifestFile = join(outDir, 'manifest.json');
@@ -124,12 +147,21 @@ export async function buildPack(
     ),
   );
   if (!analysis.ok) return analysis;
-  const lines = await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
+  if (joined !== undefined && config.grid !== null) {
+    const verticalErrorMm = joinedErrorMm(joined.errorsMm, analysis.value?.differences ?? []);
+    config = { ...config, grid: { ...config.grid, verticalErrorMm } };
+  }
+  // Joined packs bring their contours, which took most of the time of their builds.
+  const lines = joined
+    ? ok(null)
+    : await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
   if (!lines.ok) return lines;
   const map = await step('basemap', () =>
     basemap(config, validated.value, framing.value, runner, workDir, outDir),
   );
   if (!map.ok) return map;
+  const tiles = joined && (await step('join', () => joined.map(framing.value, map.value)));
+  if (tiles?.ok === false) return tiles;
   const native = analysis.value?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0;
   const gridCellMm = analysis.value === null ? null : analysis.value.frame.cellMm << native;
   const heights = await step('elevation', () =>
@@ -149,8 +181,9 @@ export async function buildPack(
   if (!north.ok) return north;
 
   const archives: Archives = {
-    basemap: map.value,
-    contours: lines.value,
+    basemap: tiles?.value.basemap ?? map.value,
+    joinedPictures: tiles?.value.joinedPictures ?? null,
+    contours: tiles?.value.contours ?? lines.value,
     elevation: heights.value,
     imagery: pictures.value,
     grid: analysis.value,

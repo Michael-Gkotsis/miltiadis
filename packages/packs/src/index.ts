@@ -45,6 +45,12 @@ export { previewHeights, type Preview } from './from-files/preview.ts';
 export { GridFile } from './grid/grid-file.ts';
 export { builtGridKernels, dumpGrid } from './grid/read-layer.ts';
 export { writeGridLayer, type GridLayerFile, type NativeTile } from './grid/write-layer.ts';
+export {
+  joinPacks,
+  type JoinedPack,
+  type JoinedPatch,
+  type JoinWishes,
+} from './join/join-packs.ts';
 export type { PackQuality } from './quality.ts';
 export { sha256NodeFactory } from './hash/sha256-node.ts';
 export { forLargeAreas } from './large-areas.ts';

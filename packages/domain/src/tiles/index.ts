@@ -3,9 +3,10 @@
  * (M16 plan T04).
  *
  * @remarks
- * Owns: the public surface of the sub-path: ground in convex pieces, vector tiles and pixel tiles of several
+ * Owns: the public surface of the sub-path: ground in convex pieces, which
+ * pack gives which ground of a tile, vector tiles and pixel tiles of several
  * packs written as one.
- * Does not own: which pack gives which ground, reading archives, or decoding pictures (the callers: the map of
+ * Does not own: the order of the packs, reading archives, or decoding pictures (the callers: the map of
  * `app`, the pack builder).
  * Runs in: every runtime. No DOM, no Node imports.
  *
@@ -16,6 +17,8 @@
 
 export { boxOf, boxShape, cut, meets, outsideOf } from './convex.ts';
 export type { Convex, SquareBox, SquarePoint } from './convex.ts';
+export { frameGround, sharesOf } from './ground.ts';
+export type { TileShare } from './ground.ts';
 export { eachField, WireReader } from './wire.ts';
 export { joinVectorTiles, TILE_MARGIN } from './join-vector.ts';
 export type { VectorPart } from './join-vector.ts';

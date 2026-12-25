@@ -33,11 +33,22 @@ import { stableJson } from '../stable-json.ts';
 import type { ElevationArchive, HeightArchives } from './elevation.ts';
 import type { PackFraming } from './frame.ts';
 import type { BuiltGrid } from './grid.ts';
-import type { ImageryArchive } from './imagery.ts';
+import type { ImageryArchive, ImageryFormat } from './imagery.ts';
 import { IMAGERY_TILE_PX } from './imagery.ts';
 import type { Originals } from './originals.ts';
 import type { VectorArchive } from './pmtiles-archive.ts';
 import { BUILDER_VERSION, type Validated } from './validate.ts';
+
+/** An archive of photos that was put together from those of other packs, with their source. */
+export interface JoinedImagery {
+  readonly path: string;
+  readonly format: ImageryFormat;
+  readonly sourceCellMm: number | null;
+  readonly source: Pick<
+    PackManifest['sources'][number],
+    'title' | 'licence' | 'attribution' | 'fileSha256' | 'fileCount'
+  >;
+}
 
 /** The archives of a build. */
 export interface Archives {
@@ -45,6 +56,8 @@ export interface Archives {
   readonly contours: VectorArchive | null;
   readonly elevation: HeightArchives;
   readonly imagery: ImageryArchive | null;
+  /** The photos of joined packs, which the configuration knows nothing of. */
+  readonly joinedPictures: JoinedImagery | null;
   readonly grid: BuiltGrid | null;
   readonly originals: Originals | null;
 }
@@ -147,6 +160,20 @@ async function layersOf(
       }),
     );
   }
+  if (archives.joinedPictures !== null) {
+    const { path, format, sourceCellMm } = archives.joinedPictures;
+    layers.push(
+      await layerOf(path, {
+        key: 'imagery',
+        encoding: format,
+        tileSizePx: IMAGERY_TILE_PX,
+        sourceCellMm,
+        demStepInv: null,
+        noDataFilled: false,
+        ...unknown,
+      }),
+    );
+  }
   return layers;
 }
 
@@ -163,7 +190,7 @@ function filesOf(
 function sourcesOf(
   config: PackBuildConfig,
   validated: Validated,
-  { grid, originals }: Archives,
+  { grid, originals, joinedPictures }: Archives,
 ): PackManifest['sources'] {
   const inputs = [
     ...config.elevation.map((input) => ({ ...input, role: 'elevation' as const })),
@@ -182,21 +209,39 @@ function sourcesOf(
   const ids = sourceIds(config);
   // The error is stated for all heights of the build: without one of the surface, no sight line has a margin.
   const isHeight = (i: number): boolean => i < config.elevation.length || ids[i] === 'dsm';
-  return inputs.map(({ title, role, licence, attribution, acquiredOn }, i) => ({
-    id: ids[i] ?? '',
-    title,
-    role,
-    licence,
-    attribution,
-    acquiredOn,
-    fileSha256: validated.fileSha256[i] ?? '',
-    fileCount: 1,
-    ...filesOf(originals, ids[i]),
-    verticalErrorMm: isHeight(i) ? verticalErrorMm : null,
-    verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
-    nativeCellMm: validated.cellsMm[i] ?? null,
-    difference: grid?.differences[i] ?? null,
-  }));
+  const made: PackManifest['sources'] = inputs.map(
+    ({ title, role, licence, attribution, acquiredOn }, i) => ({
+      id: ids[i] ?? '',
+      title,
+      role,
+      licence,
+      attribution,
+      acquiredOn,
+      fileSha256: validated.fileSha256[i] ?? '',
+      fileCount: 1,
+      ...filesOf(originals, ids[i]),
+      verticalErrorMm: isHeight(i) ? verticalErrorMm : null,
+      verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
+      nativeCellMm: validated.cellsMm[i] ?? null,
+      difference: grid?.differences[i] ?? null,
+    }),
+  );
+  if (joinedPictures === null) return made;
+  // After the others, whose positions the layers of the grid name.
+  const { source, sourceCellMm } = joinedPictures;
+  return [
+    ...made,
+    {
+      id: 'imagery',
+      ...source,
+      role: 'imagery',
+      acquiredOn: null,
+      verticalErrorMm: null,
+      verticalErrorBasis: null,
+      nativeCellMm: sourceCellMm,
+      difference: null,
+    },
+  ];
 }
 
 /** The analysis grid as the manifest holds it. */

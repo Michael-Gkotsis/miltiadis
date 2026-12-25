@@ -52,11 +52,14 @@ const ONE_FILE = [
 ];
 
 /** The GDAL name and the file extension of each format. */
-const FORMATS = {
+export const FORMATS = {
   png: { driver: 'PNG', extension: 'png' },
   webp: { driver: 'WEBP', extension: 'webp' },
   jpeg: { driver: 'JPEG', extension: 'jpg' },
 } as const;
+
+/** How the tiles of a photo are written. */
+export type ImageryFormat = keyof typeof FORMATS;
 
 /** The archive the step writes. */
 export interface ImageryArchive {
