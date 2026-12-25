@@ -11,7 +11,13 @@
  * what it leaves open. A pack without that layer says only what its map knows.
  */
 import type { Geodetic } from '@miltiadis/domain';
-import { featuresOfTile, TILE_UNITS, tileUnitsOf } from '@/shared/lib/index.ts';
+import {
+  featuresOfTile,
+  TILE_UNITS,
+  tileUnitsOf,
+  gridPointOf,
+  type GridPlace,
+} from '@/shared/lib/index.ts';
 import type { BasemapTiles, MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainState } from '@/shared/worker-client/index.ts';
 import {
@@ -27,7 +33,6 @@ import {
   type NamedPlace,
   type NearestPlace,
 } from '../lib/ground-kinds.ts';
-import { gridPointOf, type GridPlace } from '../lib/places.ts';
 import { PLACE_ZOOM, placesOfTile } from './place-names.ts';
 
 export interface GroundArea {

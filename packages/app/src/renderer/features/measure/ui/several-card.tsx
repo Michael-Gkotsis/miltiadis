@@ -50,7 +50,8 @@ export function SeveralCard({
             </Button>
             <Button
               onPress={() => {
-                if (first === undefined) session.pickAll(committed.map(({ id }) => id));
+                if (first === undefined)
+                  session.pickAll(committed.map(({ id }) => id).filter(session.isShownOnMap));
                 else session.dismiss();
               }}
             >

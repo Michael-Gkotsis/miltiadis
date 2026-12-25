@@ -4,18 +4,17 @@
  * @remarks
  * Owns: asking for them and counting them up, and the shares of kinds of ground along a line.
  * Does not own: which cells lie in the area (`../lib/area-cells.ts`), what kind of ground is where
- * (`ground.ts`), the service (`shared/worker-client`) or words (`../ui/drawn-figures.tsx`).
+ * (`entities/ground`), the service (`shared/worker-client`) or words (`../ui/drawn-figures.tsx`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';
+import type { GroundKind, GroundTeller } from '@/entities/ground/index.ts';
+import { placeOf } from '@/shared/lib/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { cellsWithin, type AreaCells } from '../lib/area-cells.ts';
 import type { GradeClass } from '../lib/grade.ts';
-import type { GroundKind } from '../lib/ground-kinds.ts';
 import { SLOPE_CLASSES } from '../lib/looks.ts';
-import { placeOf } from '../lib/places.ts';
 import type { Problem } from './answers.ts';
-import type { GroundTeller } from './ground.ts';
 import { TILE_CELLS } from './slope-tiles.ts';
 
 /** A part of the whole, 0 to 1. */
@@ -32,8 +31,8 @@ export interface AreaFigures {
   /** The largest first. */
   readonly slopes: readonly Share<GradeClass>[];
   readonly ground: readonly Share<GroundKind | null>[];
-  /** Side of the cells that it was read in. */
-  readonly cellMm: number;
+  /** From one place that was read to the next. */
+  readonly everyMm: number;
   /** Some of it lies off the pack or where no height is known. */
   readonly hasGaps: boolean;
 }
@@ -103,7 +102,7 @@ export async function areaFiguresOf(
     nativeLevel: grid?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0,
   });
   if (area === null) return 'outside';
-  const { cells, cellMm, isCut } = area;
+  const { cells, cellMm, everyMm, isCut } = area;
   const middles = cells.map(([col, row]) => ({
     xMm: Math.round((col + 0.5) * cellMm),
     yMm: Math.round((row + 0.5) * cellMm),
@@ -123,7 +122,7 @@ export async function areaFiguresOf(
   }
   if (known === 0) return 'outside';
   const slopes = await slopesIn(terrain, area);
-  if (slopes === null) return 'failed';
+  if (slopes === null || !isWanted()) return 'failed';
 
   const step = Math.max(1, cells.length / GROUND_PLACES);
   const asked = Array.from({ length: Math.ceil(cells.length / step) }, (_, i) => {
@@ -136,7 +135,7 @@ export async function areaFiguresOf(
     meanMm: sumMm / known,
     slopes: sharesOf(slopes),
     ground: sharesOf(await teller.kindsAt(asked)),
-    cellMm,
+    everyMm,
     hasGaps: isCut || known < cells.length,
   };
 }

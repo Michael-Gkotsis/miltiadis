@@ -1065,7 +1065,7 @@ Client to worker: `init { module, memory, kernelPref, checked }` (validated once
 
 ## 8. User interface
 
-**Screens** (approved mock-ups): Map workspace (tool rail entries Elevation profile `P`, Line of sight `L`, Viewshed `S`; the profile panel); Terrain analysis and routes (the Viewshed block and the Slope row of the left panel; the map legend); Import terrain data (the three-step dialog). The Mobility and Exposure rows, the route planner and "Combine all observers" stay disabled until M5.
+**Screens** (approved mock-ups): Map workspace (tool rail entries Elevation profile `P`, Line of sight `W`, Viewshed `S`; the profile panel); Terrain analysis and routes (the Viewshed block and the Slope row of the left panel; the map legend); Import terrain data (the three-step dialog). The Mobility and Exposure rows, the route planner and "Combine all observers" stay disabled until M5.
 
 | Component | Slice | Notes |
 |---|---|---|
@@ -1362,7 +1362,7 @@ Both Playwright projects, the packaged end-to-end flavour, `fixture-tiny` with g
 | Slope layer | The toggle shows four classes; the status-bar slope reads the band under the pointer |
 | Import a patch | Three steps; the seam report; the viewshed over the mound recomputes and its summary changes; the patch is listed |
 | Refused patch | The wrong-zone file is offered for conversion, converted and added |
-| Keyboard only | `L`, `S`, `P`; arrows move a focused handle by one cell, Shift by ten; the live region announces the class |
+| Keyboard only | `W`, `S`, `P`; arrows move a focused handle by one cell, Shift by ten; the live region announces the class |
 | Kernel set | One journey runs with `terrain.kernelSet` = `ts` and passes, and the overlay says so; the other flows are not repeated on `ts` (`test-strategy.md` C9) |
 | Offline | Zero non-local requests and zero `csp.violation` while a viewshed, a profile and an import run |
 
@@ -1437,6 +1437,12 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T36 | Heights counted from a spot (owner, 25 December 2026, 09:47 UTC, by card with a picture): the menu of a place makes it the zero of every height that is read, under the pointer, in the charts and in their tables; a typed height does the same; sea level is the default at every start. The elevation always stands beside it, and no calculation changes | T35 |
 | T37 | More of the map on a small screen (owner, 25 December 2026, 09:47 UTC, by card with a picture): each card folds to one line that keeps its answer, and on a small screen the card that opens folds the others; the credits of the pack behind "Sources"; a build that is handed out to be tried shows its name, such as "Test 5" | T35 |
 | T38 | The kind of ground under the pointer (owner, 25 December 2026, 11:13 UTC, by card with a picture): wood, fields, built-up, water or a building, the shape of the land and the nearest named place, in the status bar after the slope; from the map, and from ESA WorldCover 2021 in the `landcover` layer where the map says nothing (ADR-0072) | T37 |
+| T39 | The map in 3D (owner, 25 December 2026, 11:07 to 11:18 UTC; ADR-0073): the ground raised by the heights of the pack in the one map, by a button and `Z`; heights shown at 1, 2 or 3 times, for the eye only and always said beside the scale; slopes, viewshed, imagery, grid and names on the hills; the flat map draws as before | T38 |
+| T40 | A sight line in the air in 3D: seen part, the place and height at which it meets the ground, the part behind it, and how high something must stand at the far end; the same gap between line and ground as in the calculation, with the curve of the earth or without | T39 |
+| T41 | Everything of M1 and M2 works in 3D: drawing, choosing, moving, bending, joining, the live line on the ground, places by key, menus, touch; a place behind the camera is never drawn | T39 |
+| T42 | 3D from every pack: made in the application, opened from a zip, and with better heights added, which then shape the ground too | T39 |
+| T43 | A pack from a drone survey: elevation and orthophoto of a public survey, in the application, seen in 3D; what textured models of buildings would need, with cost, for the owner to decide | T42 |
+| T44 | Proof of 3D: a journey by mouse and touch, frame times of the flat map unchanged, frame times and memory of 3D on the reference machine, a build for the owner to try | T40 to T43 |
 | T60 | The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line | T38 |
 | T61 | Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery | T60 |
 | T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.9): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
@@ -1475,6 +1481,10 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T145 | The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
 | T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |
 | T155 | Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2 | T64, T127, T128, T129, T145, T150 |
+| T170 | Shortcuts, part 1 (owner, 25 December 2026, 14:09 and 14:20 UTC, by cards with pictures; ADR-0087, `docs/design/keys.md`): one list of keys that a planner can change, keys on the buttons, line of sight on `W`, a held key that borrows a tool, `Space` with a drag, north and tilt | T61 |
+| T171 | Shortcuts, part 2: the keys of `docs/design/keys.md` for drawings, layers, views, project, files and the side panel, with cut, copy and paste, full screen, and the short line that says what a key did | T170, T127, T129 |
+| T172 | The box that finds commands, places and positions (`Ctrl+K`), which shows the key of each command | T171 |
+| T173 | The keys of the studio, together with its screen | T106, T171 |
 | T180 | Speed and memory of sight lines and viewsheds on 4 m and 8 m cells, and on cells of a drone survey; from them the rule for the cell of an exact pack, the finest cell of the format and the length over which a slope is measured (section 1.9; ADR-0088) | T26 |
 | T181 | Manifest version 3: exact or smaller, the measured difference, kept originals, finer cells; format page, digests, `pack verify`; packs of version 2 still open | T180 |
 | T182 | Heights without loss: exact positions, cubic where they have to be turned, equal where they lie on the grid; the finest file counts at each place; the difference to the source measured in every build | T180, T181 |
@@ -1537,7 +1547,7 @@ Where this table and an earlier section differ, this table wins.
 | `app://bundle/~pack/<id>/…` | `~pack/<mountId>/<file>`, manifest-named flat names only | The allow-list extension of section 11 |
 | Long-press map menu | `widgets/map-canvas/ui/map-context-menu.tsx` on `shared/ui/context-menu`; right click and the context-menu key open it too | M2 adds its two items there |
 | `entities/terrain-pack`, `features/toggle-layers` | Exist (`model/pack-store.ts`, `model/layer-store.ts`); the layers panel defers "Analysis" and "Elevation source" to M2 | Extended as planned; those two panel sections arrive with the slope toggle and the patch list |
-| Tool keys `P`, `L`, `S` | All three are free: M1's "add a leg" is on `E` | Rows in `shortcuts.ts`; all keys are in `docs/design/keys.md` |
+| Tool keys `P`, `W`, `S` | All three are free: M1's "add a leg" is on `E` | Rows in `shortcuts.ts`; all keys are in `docs/design/keys.md` |
 | Two new menu items | The map menu begins with the actions on a drawing while they apply (`useMeasureMenu`) | M2's items come after them; the tools follow shared decisions 6.3, so the profile panel and the readouts stand at the edge of the map |
 | One feature drags on the map | `MapPointer.setClaim` holds one claimant, and M1's drawings set it | M2's handles need it too: it becomes an ordered list of claimants, as `onWheel` already is |
 | `fixture-tiny` | 4,096 m at 2 m cells, zone 34 forced, committed | Rebuilt with grids, plus a copy with patch `p0001`, through `pnpm golden:update` |
@@ -1550,7 +1560,7 @@ Where this table and an earlier section differ, this table wins.
 4. **Q4 The marginal factor.** "Within twice the stated vertical error" (PA-9). Fixed, or a user setting saved with each product? Answered on 25 December 2026 (owner, card): within half of it (ADR-0064), and fixed.
 5. **Q5 Viewshed range.** Default 800 m; the interface allows up to 5 km through range bands. Is a longer maximum needed?
 6. **Q6 Memory on 8 GB machines.** The target class reserves 1,472 MiB for terrain. Acceptable when other heavy applications share the machine, or should the default be the small class?
-7. **Q7 Keys.** Answered on 24 December 2026: line of sight has `L`, route `R`, bookmark `B`, and M1 moved its own (shared decisions 2.16).
+7. **Q7 Keys.** Answered on 24 December 2026: line of sight had `L` (`W` since ADR-0087), route `R`, bookmark `B`, and M1 moved its own (shared decisions 2.16).
 8. **Q8 Elevation files in another projection.** The import refuses them and shows a `gdalwarp` command (sections 1.3 and 4.16); for a vertical offset, BigTIFF, JPEG and odd variants it shows `gdal_calc` or `gdal_translate` (sections 11 and 13.1). With GDAL in the application nobody has it installed any more, so these commands help no one. Answered on 24 December 2026 (owner, card): the application converts the file itself and then adds it. Where a later section still names a command to copy, this answer replaces it.
 9. **Q9 Test allowance.** The 120 tests and 4 journeys of M2 were counted before T26 to T30 existed, and M15 has no row in `test-strategy.md` section 7: M1's row was to cover the sheet import, and all 40 journeys are given out. Neither milestone may test less for that. Proposed: M2 states at its start what T26, T28 and T30 need, and the owner gives M2 and M15 their own allowance from the reserve, or raises the journey limit. The same day's decisions also add tests to M3 (drawings), M4 (drawing to graphic) and M6 (prints in two more systems); each of them states its need at its start in the same way. The strategy gives the reserve as 50 tests in section 3 and as 100 in section 7: settle that first.
 
@@ -1580,7 +1590,7 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 **Demo script** (`docs/demos/M2-demo.md`).
 
 1. On a connected machine, rebuild the public sample pack with its `grid` block (`pnpm tools pack build --config packs/sample-public-01.json --out out/sample-public-01.tpack`), run `pnpm tools pack verify`, and note the content hash. Copy it and `fixture-analytic` to the target machine and disconnect every network.
-2. Open `fixture-analytic`. Press `L` and draw a sight line across the ridge from x = 0 to x = 1,000 with eye 2 m and target 1 m: the readout says hidden, with a required target height of 38.03 m (38.00 m with curvature off), as the script states [C].
+2. Open `fixture-analytic`. Press `W` and draw a sight line across the ridge from x = 0 to x = 1,000 with eye 2 m and target 1 m: the readout says hidden, with a required target height of 38.03 m (38.00 m with curvature off), as the script states [C].
 3. Press `P` and drag the target along the ridge, by mouse and then by touch: the profile follows inside a frame.
 4. Open the sample pack. Press `S`, place an observer, and run 800 m and then 2 km viewsheds. Read the timing line and the performance overlay; repeat one and see "Computed earlier · 0 ms".
 5. Move the target-height slider: dead ground and the marginal band change at once, with no recomputation.

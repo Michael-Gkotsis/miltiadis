@@ -22,7 +22,7 @@ look of its own; and the planner's own types with what they mean.
 - `lib/drawn-look.ts`: `lookOf(drawing, palette)` gives colours, widths, dashes and fill as plain data, for
   everything that shows or writes a drawing. `lib/features.ts` turns a drawing into features from it, whole or
   a part of its line (`from`, `share`, `opacity`). `lib/paints.ts` is the one place that names the colours.
-- `lib/figures.ts` and `lib/marks.ts`: the outlines of figures, and arrow heads and ticks as shapes on the
+- `lib/figures.ts`, `lib/strip.ts` and `lib/marks.ts`: the outlines of figures, of corridors and wide arrows, and arrow heads and ticks as shapes on the
   ground, so that they lie on a slope in 3D as their line does. `lib/changes.ts`: moving, turning, sizing,
   splitting, joining and converting whole drawings.
 - `lib/readout.ts` and `lib/compute.ts`: the figures (geodesic length, the grid length when it differs by
@@ -37,8 +37,9 @@ Drawings of one list lie over each other in its order, area over area and line o
 every line lies over every area, and every label over both, since each is a layer of the map.
 
 ## How it is used
+
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
-(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T`, `Q` (freehand) and `M` (marker) choose a
+(two fingers, the middle button, `Space` with a drag, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T`, `Q` (freehand) and `M` (marker) choose a
 tool, and `X` opens the card with the drawing tools; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
 `E` starts a leg at the point nearest to the pointer, or at the chosen one, `I` puts a point on the
 line under the pointer, and `Delete` removes
@@ -71,6 +72,7 @@ of the drawings, a removal too, and `Ctrl`+`Y` makes it again. "By numbers" give
 kilometres from ten on.
 
 ## Public interface
+
 `MeasureTools({ map, api })`, `MeasureList({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
 `measureSessionOf(map, settings)`, `followDrawings(map, session, settings, i18n, moment)`,
 `drawingsAt(session, settings, i18n, moment, metresPerPx)` for one frame of a video (`lib/at-moment.ts`),
@@ -78,4 +80,5 @@ kilometres from ten on.
 `useMeasureMenu(session, at)`, `useDistances(session, give)`.
 
 ## Must not import
+
 `widgets`, `pages`, `app`, another feature; MapLibre (`shared/map-adapter` is its door).

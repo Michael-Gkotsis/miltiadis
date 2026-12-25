@@ -4,51 +4,33 @@ import { TextField } from '../text-field/text-field.tsx';
 export interface NumberFieldProps {
   readonly label: string;
   readonly value: number;
-  readonly least: number;
-  readonly most: number;
-  /** Shown under the field while what is typed is no number from `least` to `most`. */
-  readonly errorText: string;
+  readonly min: number;
+  readonly max: number;
+  readonly error: string;
   readonly onChange: (value: number) => void;
 }
 
-/** A number with a point or a comma, as it is typed in Greek and in English. */
-const read = (text: string): number =>
-  /^\s*[-−]?\d+([.,]\d+)?\s*$/.test(text)
-    ? Number(text.replace(',', '.').replace('−', '-'))
-    : Number.NaN;
-
-/** A number that is typed; it counts from `Enter`, or when the field is left. */
-export function NumberField({ label, value, least, most, errorText, onChange }: NumberFieldProps) {
-  // `null` while the field follows `value`.
+/** A figure in a decimal comma or point; it counts as soon as what is typed is one within the limits. */
+export function NumberField({ label, value, min, max, error, onChange }: NumberFieldProps) {
   const [typed, setTyped] = useState<string | null>(null);
-  const [isWrong, setIsWrong] = useState(false);
-  const set = (): void => {
-    if (typed === null) return;
-    const next = read(typed);
-    const isRight = next >= least && next <= most;
-    setIsWrong(!isRight);
-    if (!isRight) return;
-    onChange(next);
-    setTyped(null);
+  const read = (text: string): number | null => {
+    const found = /^\s*\d+([.,]\d*)?\s*$/.test(text) ? Number(text.replace(',', '.')) : null;
+    return found !== null && found >= min && found <= max ? found : null;
   };
+  const own = typed === null ? null : read(typed);
+  // What was typed stays as it was typed, until the value is another one.
+  const isTyped = typed !== null && (own === null || own === value);
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        set();
+    <TextField
+      label={label}
+      value={isTyped ? typed : String(value)}
+      isMono
+      onChange={(text) => {
+        setTyped(text);
+        const next = read(text);
+        if (next !== null && next !== value) onChange(next);
       }}
-      onBlur={set}
-    >
-      <TextField
-        label={label}
-        value={typed ?? String(Math.round(value * 100) / 100)}
-        onChange={(next) => {
-          setTyped(next);
-          setIsWrong(false);
-        }}
-        {...(isWrong ? { error: errorText } : {})}
-        isMono
-      />
-    </form>
+      {...(isTyped && own === null ? { error } : {})}
+    />
   );
 }

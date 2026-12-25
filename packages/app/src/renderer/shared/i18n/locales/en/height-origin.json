@@ -1,0 +1,16 @@
+{
+  "metres": "{value} m",
+  "label": "Heights count from",
+  "sea": "Sea level",
+  "seaHint": "The default",
+  "spot": "A spot on the map",
+  "unnamed": "the chosen spot",
+  "spotHint": "Right-click a place on the map, or press it long, and choose “Count heights from here”.",
+  "typed": "A height I type",
+  "typedField": "Height that reads as 0, m",
+  "elevation": "Elevation {metres} m",
+  "name": "Name of the spot",
+  "same": "This changes only how heights read. Sight lines, viewsheds, slopes and climb stay the same.",
+  "both": "{height} (elevation {elevation})",
+  "typedError": "0 to {max}"
+}

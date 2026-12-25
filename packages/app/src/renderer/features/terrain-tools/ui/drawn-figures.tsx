@@ -12,21 +12,19 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { groundOf, useKindWord, type GroundKind } from '@/entities/ground/index.ts';
+import { useHeights } from '@/entities/height-origin/index.ts';
 import { formatMeasure, roundedRise } from '@/shared/lib/index.ts';
 import { Button } from '@/shared/ui/index.ts';
 import type { GradeClass } from '../lib/grade.ts';
-import type { GroundKind } from '../lib/ground-kinds.ts';
 import { groundPartsOf } from '../lib/ground-runs.ts';
-import { kindWord } from '../lib/ground-words.ts';
 import { distanceMmAt, figuresOf } from '../lib/section.ts';
 import type { Problem } from '../model/answers.ts';
 import { areaFiguresOf, sharesOf, type AreaFigures, type Share } from '../model/area-figures.ts';
 import { drawnLinesOf, type PathAnswer } from '../model/drawn-lines.ts';
-import { groundOf } from '../model/ground.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import styles from './terrain-tools.module.css';
-import { useHeights } from './use-heights.ts';
 import { useMetres } from './use-metres.ts';
 
 /** A drawing as these figures need it. */
@@ -171,6 +169,7 @@ interface Row {
 
 function useRows(props: TerrainToolsProps, drawing: DrawnGround) {
   const { t, i18n } = useTranslation('terrain-tools');
+  const kindWord = useKindWord();
   const metres = useMetres();
   const heights = useHeights(props.api.settings);
   const { area, ways, ground, problem, isWorking } = useFigures(props, drawing);
@@ -189,7 +188,7 @@ function useRows(props: TerrainToolsProps, drawing: DrawnGround) {
     const [most, rest] = [shares.slice(0, MOST_KINDS), shares.slice(MOST_KINDS)];
     const parts = most.map(({ kind, share }) =>
       t('tells.share', {
-        name: kind === null ? t('tells.notKnown') : kindWord(t, kind),
+        name: kind === null ? t('tells.notKnown') : kindWord(kind),
         share: percent(share),
       }),
     );
@@ -245,7 +244,7 @@ function useRows(props: TerrainToolsProps, drawing: DrawnGround) {
   const shares = area?.ground ?? ground;
   if (shares !== null) add(t('tells.ground'), groundText(shares));
 
-  const cells = [area?.cellMm ?? 0, ...(ways ?? []).map(({ section }) => section.cellMm)];
+  const cells = [area?.everyMm ?? 0, ...(ways ?? []).map(({ section }) => section.cellMm)];
   const cellMm = Math.max(...cells);
   const hasGaps = area?.hasGaps === true || ways?.some((way) => way.hasGaps) === true;
   const trouble =

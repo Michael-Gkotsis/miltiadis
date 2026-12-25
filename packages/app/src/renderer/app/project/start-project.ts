@@ -4,7 +4,8 @@
  *
  * @remarks
  * Owns: the list of the parts that a project saves, telling the project which pack is on the map, joining
- * what works on the map to it, opening the last project at the start, and the exchange of its drawings with files of other map programs.
+ * what works on the map to it, opening the last project at the start, and the exchange of its drawings with
+ * files of other map programs.
  * Does not own: the project (`entities/map-project`), the windows (`features/manage-projects`) or bringing
  * the pack of a project (`pack-of-project.ts`).
  * Runs in: Electron renderer, in the chunk of the workspace's parts.
@@ -13,6 +14,7 @@ import type { i18n as I18n } from 'i18next';
 import type { StoreApi } from 'zustand/vanilla';
 import {
   createMapProject,
+  TITLE,
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
@@ -84,6 +86,8 @@ export interface WindowProject {
   readonly exchange: DrawingExchange;
   /** Views of its map with a name. */
   readonly views: NamedViews;
+  /** What its marking is now; empty for none. */
+  readonly markingOf: () => string;
   /** What another pack than its own changed of its answers. */
   readonly answers: StoreApi<AnswerChanges>;
   readonly pack: PackOfProject;
@@ -202,5 +206,16 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     marksOf: marksOfVideos(project.document, i18n, creditsNow),
   });
   const saving = createSaving({ studio, mapNow, scene, saves: api.export });
-  return { windows, exchange, views, answers, pack, pictures, studio, saving };
+  const markingOf = (): string => project.document.get(TITLE).marking;
+  return {
+    windows,
+    exchange,
+    views,
+    markingOf,
+    answers,
+    pack,
+    pictures,
+    studio,
+    saving,
+  };
 }

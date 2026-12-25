@@ -55,9 +55,9 @@ function TimeFields({ studio, video, step }: StepProps) {
         <NumberField
           label={t('step.begins')}
           value={step.startMs / 1000}
-          least={0}
-          most={MOST_S}
-          errorText={errorText}
+          min={0}
+          max={MOST_S}
+          error={errorText}
           onChange={(seconds) => {
             set({ startMs: Math.round(seconds * 1000) });
           }}
@@ -65,9 +65,9 @@ function TimeFields({ studio, video, step }: StepProps) {
         <NumberField
           label={t('step.takes')}
           value={step.lengthMs / 1000}
-          least={0}
-          most={MOST_S}
-          errorText={errorText}
+          min={0}
+          max={MOST_S}
+          error={errorText}
           onChange={(seconds) => {
             set({ lengthMs: Math.round(seconds * 1000) });
           }}

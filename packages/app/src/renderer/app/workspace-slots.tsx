@@ -74,6 +74,10 @@ function Controls({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'pr
   return <MapControls {...props} views={use(project).views} />;
 }
 
+function Results({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
+  return <TerrainResults {...props} markingOf={use(project).markingOf} />;
+}
+
 function Versions({ project }: ProjectProps) {
   return <VersionsPanel windows={use(project).windows} />;
 }
@@ -139,7 +143,7 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
     panel: slot(<LayersPanel {...props} />),
     toolRail: slot(<ToolRail {...props} />),
     controls: slot(<Controls {...props} project={project} />),
-    results: slot(<TerrainResults {...props} />),
+    results: slot(<Results {...props} project={project} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),
   };

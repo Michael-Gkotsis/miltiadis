@@ -46,12 +46,8 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `ui/use-direction.ts`: the bearing from A to B, from the chosen north, and the angle up or down to the target.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
-- `model/height-origin.ts`, `ui/use-heights.ts`: what heights count from where they are read: sea level, a spot
-  picked in the menu of the map or a height that was typed. It changes words only, never a calculation, and
-  lasts until the application is closed. `ui/origin-choice.tsx` is the choice, `ui/origin-mark.tsx` the spot on the map.
-- `model/ground.ts`, `lib/ground-kinds.ts`, `ui/area-readout.tsx`: what kind of ground lies under the pointer: what
-  the map draws there, else what a satellite saw (the `landcover` layer), the shape of the land within 1 km
-  and the nearest named place (ADR-0072).
+- The kind of ground along a line is asked of `entities/ground`; what heights count from where they are read is
+  `entities/height-origin`.
 - `model/folds.ts`, `ui/card-header.tsx`: the cards fold to one line. On a screen under 1,600 by 900 pixels the card
   that opens folds the others.
 - `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the cards, the switch of the
@@ -60,7 +56,7 @@ along a line, what can be seen from a place (viewshed), and slopes.
 `terrainToolsOf(…).pick(answer)` asks for one place, on the map or a kept one, for such a question; `Esc` or another
 tool calls it off (`model/picking.ts`).
 
-Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
+Keys: `W` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
 the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
 for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves
@@ -74,14 +70,14 @@ names are read from the map tiles at the first search, `model/pack-places.ts`). 
 setting `map.strengths`; `features/toggle-layers` puts it on the map.
 
 ## Public interface
+
 `TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
 `OverviewCard` and `SeenFromCard`, `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
-`useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
-`useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from. `AreaReadout({ map, terrain })`: the kind of ground.
+`useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place.
 `KEPT_PART`, `keepInProject(tools, terrain, project, packOnMap)` and `keepQuestions(areas, tools, drawn, project)`: what is
 kept, and what is asked of several places or of a drawn line (`areasOf`), as a part of the project.
 `DrawnFigures({ map, terrain, api, drawing })`: what the ground under one drawing is like.
-`usePlaceSearch(map, pack, text)` and `FoundPlaces`: places by name, for the field of `widgets/status-bar`.
 
 ## Must not import
+
 `widgets`, `pages`, `app`, another feature; MapLibre; run-time code of `@miltiadis/terrain`.

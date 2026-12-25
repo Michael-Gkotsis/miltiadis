@@ -59,7 +59,7 @@
     "title": "Name and marking",
     "name": "Name",
     "marking": "Marking",
-    "markingHelp": "Printed on every picture, video and page that leaves the application. Empty for none.",
+    "markingHelp": "Stands on every picture and in every file of drawings that leaves the application. Empty for none.",
     "apply": "Apply"
   },
   "removeProject": {

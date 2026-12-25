@@ -279,6 +279,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         event.preventDefault();
         const { isPaletteOpen } = session.store.getState();
         session.store.setState({ isPaletteOpen: !isPaletteOpen });
+        if (isPaletteOpen) map.focus();
         return;
       }
       case 'finish':
@@ -295,7 +296,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         if (isDrawing) event.preventDefault();
         return;
       case 'duplicate': {
-        const ids = session.chosenIds();
+        const ids = session.chosenIds().filter(session.isShownOnMap);
         event.preventDefault();
         if (!isDrawing && ids.length > 0 && !event.repeat) session.arrange.duplicate(ids);
         return;
@@ -346,6 +347,9 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'profile':
       case 'view':
       case 'wholeMap':
+      case 'relief':
+      case 'northUp':
+      case 'tilt':
       case 'help':
       case 'saveFile':
       case 'projects':

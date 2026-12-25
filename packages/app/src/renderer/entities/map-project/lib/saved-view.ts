@@ -19,14 +19,23 @@ import type { CameraPose } from '@/shared/map-adapter/index.ts';
 const MILLI = 1000;
 const TURN = 360 * MILLI;
 
-export function savedView({ center, zoom, bearingDeg, pitchDeg }: CameraPose): SavedMapView {
+export function savedView({
+  center,
+  zoom,
+  bearingDeg,
+  pitchDeg,
+  relief,
+}: CameraPose): SavedMapView {
   const [latE8, lonE8] = savedPlace(center);
   return {
-    ...{ latE8, lonE8 },
+    latE8,
+    lonE8,
     zoomMilli: heldWhole(zoom * MILLI, 0, 30 * MILLI),
     bearingMilliDeg: savedTurn(bearingDeg),
     pitchMilliDeg: heldWhole(pitchDeg * MILLI, 0, 90 * MILLI),
-    ...{ is3d: false, heightScaleMilli: MILLI, centreHeightMm: null },
+    is3d: relief !== null,
+    heightScaleMilli: heldWhole((relief ?? 1) * MILLI, MILLI, 3 * MILLI),
+    centreHeightMm: null,
   };
 }
 
@@ -35,6 +44,7 @@ export const poseOf = (view: SavedMapView): CameraPose => ({
   zoom: view.zoomMilli / MILLI,
   bearingDeg: view.bearingMilliDeg / MILLI,
   pitchDeg: view.pitchMilliDeg / MILLI,
+  relief: view.is3d ? view.heightScaleMilli / MILLI : null,
 });
 
 /** About a metre: what the map makes of a place on its way to pixels and back is far less. */

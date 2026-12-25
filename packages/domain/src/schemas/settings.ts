@@ -80,9 +80,28 @@ export const SettingSchemas = {
   'map.rings.radiiM': z
     .array(z.number().check(z.int(), z.gte(1), z.lte(100_000)))
     .check(z.maxLength(8), z.describe('Radii of the range rings that are put on the map, metres.')),
+  'map.relief.times': z
+    .union([z.literal(1), z.literal(2), z.literal(3)])
+    .check(z.describe('How many times their height the hills of the 3D map are shown.')),
   'map.strengths': z
     .strictObject({ slopes: Strength, viewshed: Strength, imagery: Strength })
     .check(z.describe('How strongly slopes, viewsheds and imagery are drawn, in percent.')),
+  'keys.singleLetters': z
+    .boolean()
+    .check(z.describe('Whether a letter without Ctrl or Alt is a shortcut (WCAG 2.2, 2.1.4).')),
+  'keys.onButtons': z
+    .boolean()
+    .check(z.describe('Whether buttons show the key that does the same.')),
+  'keys.own': z
+    .record(
+      z.string().check(z.maxLength(32)),
+      z.string().check(z.regex(/^((Shift\+|Ctrl\+|Ctrl\+Shift\+|Alt\+)?Key[A-Z])?$/)),
+    )
+    .check(
+      z.describe(
+        "The shortcuts with a key of the person's own, by the place of the letter on the keyboard: `KeyD`, or with `Shift+`, `Ctrl+`, `Ctrl+Shift+` or `Alt+` before it; empty for none.",
+      ),
+    ),
   'terrain.kernelSet': z
     .enum(['auto', 'wasm', 'ts'])
     .check(
@@ -137,7 +156,11 @@ export const SettingDefaults = {
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],
+  'map.relief.times': 1,
   'map.strengths': { slopes: 60, viewshed: 60, imagery: 100 },
+  'keys.singleLetters': true,
+  'keys.onButtons': true,
+  'keys.own': {},
   'terrain.kernelSet': 'auto',
   'terrain.memoryClass': 'auto',
   // Placeholders of the mock-up, not values of a unit: a person sets their own.

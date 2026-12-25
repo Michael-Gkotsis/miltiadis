@@ -247,9 +247,9 @@ export function ChangeFields({ studio, video, step, change, sort }: ChangeFields
         <NumberField
           label={t('change.radius')}
           value={(change.radiusMm ?? FIRST.radiusMm) / 1000}
-          least={1}
-          most={MOST_RADIUS_M}
-          errorText={t('step.error', { least: '1', most: String(MOST_RADIUS_M) })}
+          min={1}
+          max={MOST_RADIUS_M}
+          error={t('step.error', { least: '1', most: String(MOST_RADIUS_M) })}
           onChange={(metres) => {
             set({ radiusMm: Math.round(metres * 1000) });
           }}

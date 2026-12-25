@@ -10,7 +10,14 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test, type Shell } from '../fixtures/app.ts';
-import { answerFolder, LANDMARKS, openPack, pointOf, type Place } from '../fixtures/pack.ts';
+import {
+  answerFolder,
+  closeGraphicsNotice,
+  LANDMARKS,
+  openPack,
+  pointOf,
+  type Place,
+} from '../fixtures/pack.ts';
 
 const { alpha: from, bravo: to } = LANDMARKS;
 const place = ({ lonDeg, latDeg }: Place): string => `${String(lonDeg)},${String(latDeg)}`;
@@ -91,9 +98,7 @@ test('projects: work is there after a crash, and a version brings back what was 
   await test.step('one undo goes back through drawings and kept lines alike', async () => {
     const { page, press, pressAt } = first;
     const { lines, kept, undo, redo, bar } = partsOf(first);
-    // On a machine without graphics the notice of it would lie over the cards.
-    const notice = page.getByRole('button', { name: 'Dismiss' });
-    if ((await notice.count()) > 0) await press(notice);
+    await closeGraphicsNotice(first);
     await expect(undo).toBeDisabled();
     await page.keyboard.press('d');
     await pressAt(alpha);

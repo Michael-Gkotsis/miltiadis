@@ -52,6 +52,11 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     const radius = page.getByRole('textbox', { name: 'Radius in metres' });
     await radius.fill('300');
     await radius.press('Enter');
+    // A number that is taken back does not count, though the field is left.
+    await radius.fill('77');
+    await radius.press('Escape');
+    await expect(radius).not.toBeFocused();
+    await expect(radius).not.toHaveValue('77');
     // Pi times 300 squared is 282,743; its edge has 96 corners, so it covers a little less.
     await expect(row('Circle 1')).toContainText(/Radius 300 m.*Area 0\.28\d km²/);
     // What the pack says of the ground in it, and of nothing outside it.

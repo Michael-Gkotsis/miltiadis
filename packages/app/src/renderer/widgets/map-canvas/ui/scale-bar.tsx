@@ -5,8 +5,9 @@ import { VisuallyHidden } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import type { MapPartProps } from './part-props.ts';
 import styles from './scale-bar.module.css';
+import { useRelief } from './use-relief.ts';
 
-/** The scale bar (M1 plan 8), at the bottom right of the map. */
+/** The scale bar (M1 plan 8), at the bottom right of the map. It says when hills are shown too high. */
 export const ScaleBar: FC<MapPartProps> = ({ map }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const bar = useRef<HTMLSpanElement>(null);
@@ -26,9 +27,14 @@ export const ScaleBar: FC<MapPartProps> = ({ map }) => {
     });
   }, [map, t, locale]);
 
+  const { times } = useRelief(map);
+
   if (map === null) return null;
   return (
     <div className={styles['scale']}>
+      {times !== null && times !== 1 && (
+        <span className={styles['raised']}>{t('scale.raised', { times })}</span>
+      )}
       <span ref={bar} className={styles['bar']} />
       <VisuallyHidden>{t('scale.name')}</VisuallyHidden>
       <span ref={length} />

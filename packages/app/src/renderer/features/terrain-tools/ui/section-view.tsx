@@ -11,11 +11,11 @@
  */
 import type { Settings } from '@miltiadis/domain';
 import { useTranslation } from 'react-i18next';
+import type { Heights } from '@/entities/height-origin/index.ts';
 import { Button, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import { SectionChart } from './section-chart.tsx';
 import { SectionTable } from './section-table.tsx';
 import styles from './terrain-tools.module.css';
-import type { Heights } from './use-heights.ts';
 import type { SectionViewState } from './use-section-view.ts';
 import type { SectionWords } from './use-section-words.ts';
 

@@ -49,7 +49,7 @@ export interface NamedViews {
 /** The views of the project in `document`, for the map that `mapNow` gives. */
 export function createNamedViews(
   document: ProjectDocument,
-  mapNow: () => Pick<MapAdapter, 'camera' | 'onMoveEnd'> | null,
+  mapNow: () => Pick<MapAdapter, 'camera' | 'onMoveEnd' | 'relief'> | null,
 ): NamedViews {
   const list = (): readonly NamedView[] => document.get(MAP_PART).views;
   const change = (recipe: (views: readonly NamedView[]) => readonly NamedView[]): void => {
@@ -73,7 +73,13 @@ export function createNamedViews(
     list,
     present,
     canKeep,
-    onPresent: (changed) => mapNow()?.onMoveEnd(changed) ?? (() => undefined),
+    onPresent(changed) {
+      const map = mapNow();
+      const stops = map === null ? [] : [map.onMoveEnd(changed), map.relief.onChange(changed)];
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
     nextNumber: () => document.get(MAP_PART).lastViewId + 1,
     keep(name) {
       const view = present();

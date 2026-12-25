@@ -10,17 +10,17 @@
 import type { Settings } from '@miltiadis/domain';
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Heights } from '@/entities/height-origin/index.ts';
+import { useKindWord } from '@/entities/ground/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { formatMeasure, positionText } from '@/shared/lib/index.ts';
 import { COLORS } from '@/shared/ui/index.ts';
 import { gradeLengthsOf, partFiguresOf, type GradeClass } from '../lib/grade.ts';
 import { groundAt } from '../lib/ground-runs.ts';
 import { lengthText } from '../lib/length-text.ts';
-import { kindWord } from '../lib/ground-words.ts';
 import { SLOPE_CLASSES } from '../lib/looks.ts';
 import { GRADE_WIDTHS, type SectionMarks } from '../lib/paint-section.ts';
 import { distanceMmAt } from '../lib/section.ts';
-import type { Heights } from './use-heights.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import type { SectionViewState } from './use-section-view.ts';
 
@@ -55,6 +55,7 @@ export function useSectionWords(
 ): SectionWords {
   const { t, i18n } = useTranslation('terrain-tools');
   const metres = useMetres();
+  const kindWord = useKindWord();
   const lengthOf = useLength();
   const locale = i18n.language;
   const { store } = mapSettingsOf(settings);
@@ -69,9 +70,9 @@ export function useSectionWords(
             metres: (value: number) => lengthText(t, locale, value),
             ...{ heights, along: shown.along, part, runs },
             grades: hasSlopes ? grades : null,
-            kind: (kind: Parameters<SectionMarks['kind']>[0]) => kindWord(t, kind),
+            kind: kindWord,
           },
-    [shown, t, locale, heights, part, runs, hasSlopes, grades],
+    [shown, t, locale, heights, kindWord, part, runs, hasSlopes, grades],
   );
   const scaleOf = (times: number): string =>
     Math.abs(times - 1) < ALIKE
@@ -142,7 +143,7 @@ export function useSectionWords(
           : degrees > 0
             ? t('grades.up', { degrees: slope })
             : t('grades.down', { degrees: slope }),
-      kind == null ? null : kindWord(t, kind),
+      kind == null ? null : kindWord(kind),
       place === null ? null : positionText(system, place, 5).text,
     ]
       .filter((each) => each !== null)

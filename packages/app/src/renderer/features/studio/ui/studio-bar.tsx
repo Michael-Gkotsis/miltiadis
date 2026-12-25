@@ -62,9 +62,9 @@ function AboutVideo({ studio, video }: { readonly studio: Studio; readonly video
         <NumberField
           label={t('bar.length')}
           value={video.lengthMs / 1000}
-          least={0.1}
-          most={MOST_S}
-          errorText={t('step.error', { least: '0.1', most: String(MOST_S) })}
+          min={0.1}
+          max={MOST_S}
+          error={t('step.error', { least: '0.1', most: String(MOST_S) })}
           onChange={(seconds) => {
             videos.change(video.id, { lengthMs: seconds * 1000 });
           }}
