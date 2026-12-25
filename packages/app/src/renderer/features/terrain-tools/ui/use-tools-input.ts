@@ -14,10 +14,10 @@ function followGestures(map: MapAdapter, { store, send, follow }: TerrainTools):
       if (store.getState().tool === null) return;
       const { type } = gesture;
       if (type === 'cancel') send({ type: 'abort' });
-      else if (type === 'tap' || type === 'dragMove' || type === 'dragEnd') {
-        send({ type, at: gesture.at });
-      } else if (type === 'dragStart') {
-        const { from, at, pointer } = gesture;
+      else if (type === 'dragMove' || type === 'dragEnd') send({ type, at: gesture.at });
+      else if (type === 'tap' || type === 'dragStart') {
+        const { at, pointer } = gesture;
+        const from = type === 'tap' ? at : gesture.from;
         const reach = pointer === 'touch' ? GRAB_PX.touch : GRAB_PX.mouse;
         send({ type, from, at, isOn: (place) => isNear(map, place, from, reach) });
       }
@@ -37,12 +37,13 @@ function followGestures(map: MapAdapter, { store, send, follow }: TerrainTools):
 
 /**
  * The keys: `L`, `P` and `S` take a tool up; `Enter` puts a place at the centre of the map; `Esc` lets go
- * of what the tool has made, then of the tool.
+ * of an end that was picked up, then of what the tool has made, then of the tool.
  */
 function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
   const cancel = (): void => {
     const { tool, places } = tools.store.getState();
-    if (tool === 'view' && places.observer !== null) tools.clearView();
+    if (places.held !== null) tools.letGo();
+    else if (tool === 'view' && places.observer !== null) tools.clearView();
     else if (tool !== 'view' && places.line !== null) tools.clearLine();
     else tools.choose(null);
   };

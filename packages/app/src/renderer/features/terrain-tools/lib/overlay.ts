@@ -44,7 +44,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
     type: 'circle',
     filter: ['==', ['get', 'role'], 'place'],
     paint: {
-      'circle-radius': 7,
+      'circle-radius': ['case', ['get', 'isHeld'], 11, 7],
       'circle-color': color.accent,
       'circle-stroke-color': color['paper-ink'],
       'circle-stroke-width': 2,
@@ -103,10 +103,12 @@ export interface Drawn {
   /** What is known of the line: where it is blocked, or null for a line without a sight line. */
   readonly sight: { readonly isSeen: boolean; readonly blockedAt: Geodetic | null } | null;
   readonly observer: Geodetic | null;
+  /** The end that was picked up. */
+  readonly held: 'a' | 'b' | null;
   readonly names: { readonly a: string; readonly b: string; readonly observer: string };
 }
 
-export function featuresOf({ line, sight, observer, names }: Drawn): OverlayData {
+export function featuresOf({ line, sight, observer, held, names }: Drawn): OverlayData {
   const features: OverlayFeature[] = [];
   if (line !== null) {
     const { a, b } = line;
@@ -116,10 +118,12 @@ export function featuresOf({ line, sight, observer, names }: Drawn): OverlayData
         features.push(segment(a, blockedAt, 'open'), segment(blockedAt, b, 'blocked'));
         features.push(point(blockedAt, { role: 'mark' }));
       } else features.push(segment(a, b, sight?.isSeen === true ? 'open' : 'plain'));
-      features.push(point(b, { role: 'place', name: names.b }));
+      features.push(point(b, { role: 'place', name: names.b, isHeld: held === 'b' }));
     }
-    features.push(point(a, { role: 'place', name: names.a }));
+    features.push(point(a, { role: 'place', name: names.a, isHeld: held === 'a' }));
   }
-  if (observer !== null) features.push(point(observer, { role: 'place', name: names.observer }));
+  if (observer !== null) {
+    features.push(point(observer, { role: 'place', name: names.observer, isHeld: false }));
+  }
   return { type: 'FeatureCollection', features };
 }

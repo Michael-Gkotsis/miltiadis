@@ -2,13 +2,14 @@
  * The terrain tools: sight line, height profile, what can be seen from a place, and slopes (M2 plan 8).
  *
  * @remarks
- * Owns: the public API of the `terrain-tools` slice: the buttons, the two cards, the switch of the slopes and
- * the tools of a map, which the menu of a place works too.
+ * Owns: the public API of the `terrain-tools` slice: the buttons, the places for the keyboard, the two cards,
+ * the switch of the slopes and the tools of a map, which the menu of a place works too.
  * Does not own: where they stand (`widgets/`), the map (`shared/map-adapter`) or working anything out
  * (`shared/worker-client`).
  * Runs in: Electron renderer.
  */
 export { terrainToolsOf, type TerrainTools } from './model/terrain-tools.ts';
+export { PlaceHandles } from './ui/place-handles.tsx';
 export { SectionCard } from './ui/section-card.tsx';
 export { SlopeSwitch } from './ui/slope-switch.tsx';
 export { TerrainToolbar, type TerrainToolsProps } from './ui/terrain-toolbar.tsx';

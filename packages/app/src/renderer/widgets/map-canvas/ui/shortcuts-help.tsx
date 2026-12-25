@@ -61,6 +61,7 @@ function useGroups(): readonly Group[] {
     row('editing', t('shortcuts.choose'), t('press.click')),
     row('editing', t('shortcuts.movePoint'), t('press.drag')),
     row('editing', t('shortcuts.ring'), t('press.wheelOver')),
+    row('editing', t('shortcuts.movePlace'), t('press.arrows'), t('press.shiftArrows')),
     row('map', t('shortcuts.pan'), t('press.wheelHeld'), t('press.arrows')),
     row('map', t('shortcuts.zoom'), t('press.wheel'), t('press.plusMinus')),
     row('map', t('shortcuts.rotate'), t('press.rightDrag'), t('press.shiftSideways')),

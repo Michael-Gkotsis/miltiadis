@@ -94,6 +94,7 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 4.10: `structures` leaves trees out | Trees are stored on the native level only (section 3.1) | On a coarser level every object blocks, so a preview and the far bands may hide more, never less (T23) |
 | Section 5.6: overlay rows for the cache hit rate and the queue depth | Hits are not counted, which would cost an atomic for each pin | Tiles loaded, jobs waiting, time and nanoseconds a sample of the last viewshed (T23) |
 | Section 5.6: a job that fails when a TypeScript kernel is de-optimised | It is the fallback, and what V8 does changes with each version | Checked by hand; the result is in `docs/performance/terrain-M2.md` (T23) |
+| Section 8: two cards may be open at once | At 1,280 by 800 they cover about half of the map, and a place under a card cannot be reached by pointer | Built as in the mockup; places can be moved by keys. A way to fold the cards is to be shown to the owner as a mockup (T24) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

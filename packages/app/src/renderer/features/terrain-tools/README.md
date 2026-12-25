@@ -12,17 +12,20 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `model/analysis-settings.ts`: heights of eye and target, range, dead ground (`analysis.*` settings).
 - `lib/looks.ts`: the colours and patterns of the classes; `lib/section.ts`, `lib/paint-section.ts`: the
   chart along a line.
-- `ui/`: the buttons, the two cards, the switch of the slopes.
+- `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
+- `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the two cards, the switch of the
+  slopes. An end of a line moves by a drag, or by a tap on it and a tap on its new place.
 
 Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
-go of what was made, then of the tool. What a tool made stays on the map until its card is closed. Another
+go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
+the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed. Another
 pack takes it away; heights that are added to the pack or removed have it worked out anew.
 
 A class is told by a pattern as well as by its colour. "Uncertain" is a gap within twice the vertical
 error that the pack states.
 
 ## Public interface
-`TerrainToolbar`, `SectionCard`, `ViewCard` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
+`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
 `terrainToolsOf(map, terrain, settings)`.
 
 ## Must not import

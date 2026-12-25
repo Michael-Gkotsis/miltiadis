@@ -12,6 +12,7 @@ import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import { distanceMmAt, figuresOf, stationsOf, type Section } from '../lib/section.ts';
 import { terrainToolsOf, type LineAnswer } from '../model/terrain-tools.ts';
+import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { SectionChart } from './section-chart.tsx';
 import styles from './terrain-tools.module.css';
@@ -102,6 +103,10 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
     tools.store.subscribe,
     tools.store.getState,
   );
+  const { blockMode } = useSyncExternalStore(
+    tools.settings.store.subscribe,
+    tools.settings.store.getState,
+  );
   const [part, setPart] = useState<number | null>(null);
   const [isTable, setIsTable] = useState(false);
   const metres = useMetres();
@@ -171,6 +176,11 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
               </p>
             )}
             <p className={styles['detail']}>{words === null ? summary : words.detail}</p>
+            {places.held !== null && (
+              <p className={styles['detail']}>
+                {t('line.held', { end: places.held === 'a' ? 'A' : 'B' })}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -199,6 +209,7 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
                   ground: ground === null ? '—' : metres(ground, 1),
                 })}
           </p>
+          <DataLine terrain={terrain} blockMode={kind === 'sight' ? blockMode : null} />
         </>
       )}
       {kind === 'sight' && (

@@ -13,6 +13,7 @@ import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, CLOSE_GLYPH, IconButton, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
+import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { NumberField } from './number-field.tsx';
 import { Swatch } from './swatch.tsx';
@@ -62,7 +63,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
     tools.store.subscribe,
     tools.store.getState,
   );
-  const { radiusM, showDeadGround } = useSyncExternalStore(
+  const { radiusM, showDeadGround, blockMode } = useSyncExternalStore(
     tools.settings.store.subscribe,
     tools.settings.store.getState,
   );
@@ -90,10 +91,16 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
             ? t('view.stopped')
             : view.tookMs === null
               ? t('view.preview')
-              : t('view.took', {
-                  ms: formatMeasure(locale, view.tookMs),
-                  metres: formatMeasure(locale, view.cellMm / 1000, view.cellMm < 1000 ? 1 : 0),
-                });
+              : [
+                  view.isCached
+                    ? t('view.cached')
+                    : t('view.took', { ms: formatMeasure(locale, view.tookMs) }),
+                  t('view.cells', {
+                    metres: formatMeasure(locale, view.cellMm / 1000, view.cellMm < 1000 ? 1 : 0),
+                  }),
+                  t('view.workers', { count: view.workers }),
+                  view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
+                ].join(' · ');
   return (
     <section className={styles['card']} aria-label={t('view.title')}>
       <header className={styles['header']}>
@@ -126,6 +133,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
           )}
         </dl>
       )}
+      {view !== null && <DataLine terrain={terrain} blockMode={blockMode} />}
       <div className={styles['fields']}>
         <HeightFields settings={tools.settings} />
         <NumberField

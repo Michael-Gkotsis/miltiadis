@@ -40,6 +40,7 @@
   "line": {
     "first": "Click the first place on the map.",
     "second": "Click the second place.",
+    "held": "Click the new place of {end}.",
     "close": "Clear the line",
     "figures": "{length} long, from {lowest} to {highest} high; {climb} up, {descent} down",
     "cells": "{length} · heights every {cell}",
@@ -57,6 +58,20 @@
     "margin": "A gap under {metres} counts as uncertain.",
     "errorNotStated": "The pack does not state the error of its heights."
   },
+  "data": {
+    "heights": "Heights: {sources}.",
+    "source": "{title}, error {metres} m",
+    "sourceNotStated": "{title}, error not stated",
+    "bare": "Only the ground blocks.",
+    "surface": "Ground, buildings and trees block.",
+    "structures": "Ground and buildings block, trees do not."
+  },
+  "handles": {
+    "a": "Place A",
+    "b": "Place B",
+    "observer": "Place of the eye",
+    "hint": "Arrow keys move it by one cell, with Shift by ten. Enter picks it up."
+  },
   "table": {
     "show": "Table",
     "distance": "Distance",
@@ -70,7 +85,12 @@
     "progress": "Working out what can be seen",
     "stop": "Stop",
     "stopped": "Stopped. The map shows what was worked out until then.",
-    "took": "Worked out in {ms} ms, heights every {metres} m",
+    "took": "Worked out in {ms} ms",
+    "cached": "Worked out earlier",
+    "cells": "heights every {metres} m",
+    "workers": "{count, plural, one {# worker} other {# workers}}",
+    "wasm": "WebAssembly kernels",
+    "ts": "TypeScript kernels",
     "seen": "Visible",
     "marginal": "Uncertain",
     "hidden": "Dead ground",

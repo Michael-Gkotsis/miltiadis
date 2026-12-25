@@ -22,6 +22,7 @@ import type { TerrainClient, TerrainLayer } from '@/shared/worker-client/index.t
 import { viewLooks } from '../lib/looks.ts';
 import { gridPointOf, placeOf } from '../lib/places.ts';
 import type { Section } from '../lib/section.ts';
+import { heightCellMm } from '../lib/sources.ts';
 import {
   createAnalysisSettings,
   type AnalysisSettings,
@@ -29,8 +30,10 @@ import {
 } from './analysis-settings.ts';
 import {
   NO_PLACES,
+  withEndAt,
   withEvent,
   type PlaceEvent,
+  type PlaceName,
   type Places,
   type TerrainTool,
 } from './tool-points.ts';
@@ -63,6 +66,9 @@ export interface ViewAnswer {
   /** It was stopped, and shows what there was until then. */
   readonly isStopped: boolean;
   readonly isCached: boolean;
+  /** Workers that did it. */
+  readonly workers: number;
+  readonly kernels: 'wasm' | 'ts';
 }
 
 export interface ToolsState {
@@ -86,6 +92,12 @@ export interface TerrainTools {
   readonly send: (event: PlaceEvent) => void;
   /** Where the loose end of a line is; null off the map. */
   readonly follow: (at: Geodetic | null) => void;
+  /** Moves a place by whole cells of the heights, as its arrow keys do; it stays on the grid. */
+  readonly nudge: (end: PlaceName, east: number, north: number) => void;
+  /** Takes a place up with its tool: the next tap or `Enter` puts it down. */
+  readonly hold: (end: PlaceName) => void;
+  /** Puts down, where it was, the end of a line that was picked up. */
+  readonly letGo: () => void;
   /** Works a tool from a place, as the menu of the map does. */
   readonly from: (tool: TerrainTool, at: Geodetic) => void;
   readonly clearLine: () => void;
@@ -217,7 +229,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     const state = terrain.store.getState();
     const { observer } = store.getState().places;
     if (state.status !== 'ready' || observer === null) return;
-    const { frame, engine } = state;
+    const { frame, engine, kernels } = state;
     const place = gridPointOf(frame, observer);
     // An answer for a place of a moment ago is shown: a drag would else show none.
     const isCurrent = (): boolean =>
@@ -272,6 +284,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
         tookMs: null,
         isStopped: false,
         isCached: layer.isCached && before?.isCached !== false,
+        ...{ workers: engine.workers, kernels },
       };
       latest.answer = answer;
       store.setState({ view: answer, viewProblem: null });
@@ -311,10 +324,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     store.setState({ places: { ...places, observer: null }, view: null, viewProblem: null });
   };
 
-  const send = (event: PlaceEvent): void => {
+  /** Takes the new places and asks about what is other in them. */
+  const change = (next: Places): void => {
     const { tool, places } = store.getState();
-    if (tool === null) return;
-    const next = withEvent(places, tool, event);
     if (next === places) return;
     store.setState({ places: next, loose: null });
     if (next.line !== places.line) {
@@ -326,6 +338,10 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       if (next.observer === null) clearView();
       else askViewAnew(next.drag === null ? 'full' : 'quick');
     }
+  };
+  const send = (event: PlaceEvent): void => {
+    const { tool, places } = store.getState();
+    if (tool !== null) change(withEvent(places, tool, event));
   };
 
   const take = (tool: TerrainTool): void => {
@@ -390,17 +406,41 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       store.setState({ loose: at });
       askLine(undefined);
     },
+    nudge(end, east, north) {
+      const state = terrain.store.getState();
+      const { places } = store.getState();
+      const now = end === 'observer' ? places.observer : places.line?.[end];
+      const place = now == null || state.status !== 'ready' ? null : gridPointOf(state.frame, now);
+      if (place === null || state.status !== 'ready') return;
+      const { frame } = state;
+      const stepMm = heightCellMm(state.manifest);
+      const within = (mm: number, sizeM: number): number =>
+        Math.min(Math.max(mm, 0), sizeM * 1000 - 1);
+      const at = placeOf(frame, {
+        xMm: within(place.xMm + east * stepMm, frame.widthM),
+        yMm: within(place.yMm + north * stepMm, frame.heightM),
+      });
+      if (at !== null) change(withEndAt(places, end, at));
+    },
+    hold(end) {
+      if (terrain.store.getState().status !== 'ready') return;
+      take(end === 'observer' ? 'view' : kind);
+      if (end !== 'observer') send({ type: 'hold', end });
+    },
+    letGo() {
+      send({ type: 'hold', end: null });
+    },
     from(tool, at) {
       if (terrain.store.getState().status !== 'ready') return;
       take(tool);
       const { places } = store.getState();
-      if (tool !== 'view') store.setState({ places: { ...places, line: null } });
+      if (tool !== 'view') store.setState({ places: { ...places, line: null, held: null } });
       send({ type: 'tap', at });
     },
     clearLine() {
       const { places } = store.getState();
       store.setState({
-        places: { ...places, line: null, drag: null },
+        places: { ...places, line: null, held: null, drag: null },
         ...{ loose: null, line: null, lineProblem: null },
       });
     },

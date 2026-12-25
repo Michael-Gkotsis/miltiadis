@@ -1,0 +1,38 @@
+import { useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatMeasure } from '@/shared/lib/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import { hasObjects, heightSources } from '../lib/sources.ts';
+import type { AnalysisSettings } from '../model/analysis-settings.ts';
+import styles from './terrain-tools.module.css';
+
+interface DataLineProps {
+  readonly terrain: TerrainClient;
+  /** What blocks a sight line; null where nothing is looked along. */
+  readonly blockMode: AnalysisSettings['blockMode'] | null;
+}
+
+/** What an answer rests on: the sources of the heights with their error, and what blocks. */
+export function DataLine({ terrain, blockMode }: DataLineProps) {
+  const { t, i18n } = useTranslation('terrain-tools');
+  const state = useSyncExternalStore(terrain.store.subscribe, terrain.store.getState);
+  if (state.status !== 'ready') return null;
+  const sources = heightSources(state.manifest, state.patches).map(({ title, errorMm }) =>
+    errorMm === null
+      ? t('data.sourceNotStated', { title })
+      : t('data.source', { title, metres: formatMeasure(i18n.language, errorMm / 1000, 1) }),
+  );
+  // A key is written out where it is used.
+  const blocks = {
+    bare: t('data.bare'),
+    surface: t('data.surface'),
+    structures: t('data.structures'),
+  };
+  const mode = hasObjects(state.manifest) ? blockMode : 'bare';
+  return (
+    <p className={styles['detail']}>
+      {t('data.heights', { sources: sources.join('; ') })}
+      {blockMode !== null && mode !== null && ` ${blocks[mode]}`}
+    </p>
+  );
+}

@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
-import { placeOf } from '../lib/places.ts';
+import { gridPointOf, placeOf } from '../lib/places.ts';
 import { figuresOf, stationsOf } from '../lib/section.ts';
 import { terrainToolsOf } from './terrain-tools.ts';
 
@@ -27,6 +27,10 @@ function setUp() {
   const ready = {
     status: 'ready',
     ...{ frame, kernels: 'ts', marginsMm: [500] },
+    // Heights of 2 m on cells of half a metre.
+    manifest: {
+      analysisGrid: { frame: { cellMm: 500 }, layers: [{ key: 'elevation', nativeLevel: 2 }] },
+    },
     engine: { memory: { buffer: new ArrayBuffer(1_048_576) }, memoryClass: 'small', workers: 1 },
   } as unknown as TerrainState;
   const held = new Set<string>();
@@ -183,6 +187,25 @@ test(
       ...{ lowestMm: 1000, highestMm: 5000, climbMm: 6000, descentMm: 0 },
     });
     expect.soft(section && stationsOf(section, 3)).toEqual([0, 2, 4]);
+
+    // A tap on an end picks it up and the next one puts it down; keys move it by cells of the heights,
+    // up to the edge of the grid.
+    const eastM = () => {
+      const place = tools.store.getState().places.line?.b;
+      return place == null ? null : Math.round((gridPointOf(frame, place)?.xMm ?? -1) / 1000);
+    };
+    tools.send({ type: 'tap', at: at(500, 100), isOn: (place) => place === line?.b });
+    expect.soft([tools.store.getState().places.held, eastM()]).toEqual(['b', 500]);
+    tools.send({ type: 'tap', at: at(700, 100) });
+    expect.soft([tools.store.getState().places.held, eastM()]).toEqual([null, 700]);
+    tools.choose(null);
+    tools.nudge('b', 10, 0);
+    expect.soft(eastM()).toBe(720);
+    tools.nudge('b', 10_000, 0);
+    expect.soft(eastM()).toBe(4000);
+    await settle();
+    expect.soft(profiles.at(-1)).toBe(4000);
+    tools.choose('profile');
     tools.send({ type: 'tap', at: at(50, 50) });
     expect.soft(tools.store.getState().places.line?.b).toBeNull();
     expect.soft(tools.store.getState().line).toBeNull();

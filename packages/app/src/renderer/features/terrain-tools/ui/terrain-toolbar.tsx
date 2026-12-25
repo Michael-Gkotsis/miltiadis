@@ -68,7 +68,8 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
               isSeen: seen === 'visible' || seen === 'marginal-visible',
               blockedAt: line.blockedAt,
             };
-      overlay.setData(featuresOf({ line: end, sight, observer: places.observer, names }));
+      const { observer, held } = places;
+      overlay.setData(featuresOf({ line: end, sight, observer, held, names }));
     };
     draw();
     const stop = tools.store.subscribe(draw);
