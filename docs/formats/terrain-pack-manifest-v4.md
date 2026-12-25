@@ -21,7 +21,8 @@ The rules of [version 3](terrain-pack-manifest-v3.md) and the versions before it
 - An archive `objects` comes only with `analysisGrid.objects`.
 - `isEstimate` is general: it marks the canopy map and the outlines whose heights were worked out, and also ground that a filter found among laser points.
 - The counts of a joined pack are the sums of its parts, so a building across a border may count twice.
-- `area.part` is at most `area.parts`. `joinedFrom` and `area` are outside `contentHash`.
+- `area.part` is at most `area.parts`.
+- `contentHash` covers `analysisGrid.objects` where it is not null; `isEstimate`, `joinedFrom` and `area` are outside it.
 
 ## Fields
 

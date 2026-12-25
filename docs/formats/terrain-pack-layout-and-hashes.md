@@ -60,8 +60,8 @@ id. A tile that several ids share is hashed once for each.
 
 | Layer | Payload |
 |---|---|
-| `basemap`, `contours` | The tile after gunzip |
-| `elevation` | The decoded pixels, 3 bytes each (R, G, B), row after row |
+| `basemap`, `contours`, `objects` | The tile after gunzip |
+| `elevation`, `surface` | The decoded pixels, 3 bytes each (R, G, B), row after row |
 | `imagery` | The stored bytes |
 
 Decoded payloads keep the hash independent of the deflate of a system and of the directory layout.
@@ -74,7 +74,8 @@ pack under the first 16 digits.
 With an analysis grid the object also has `"analysisGrid": {"classes": [{"code", "key"}, …], "frameHash": …,
 "layers": [{"contentHash", "key", "verticalErrorMm"}, …]}`, the classes in the order of the manifest and the
 layers sorted by key. A pack without one has the hash that it had in version 1 of the manifest, so the
-`schemaVersion` inside stays 1.
+`schemaVersion` inside stays 1. Where the grid has estimated buildings and woods, its object also has
+`"objects"`, as the manifest gives it.
 
 **`inputsHash`**: the canonical JSON of `{"config", "builder", "gdal", "proj"}`. `config` is the
 [build configuration](pack-build-config-v1.md) as read, with each input `path` replaced by the SHA-256 of

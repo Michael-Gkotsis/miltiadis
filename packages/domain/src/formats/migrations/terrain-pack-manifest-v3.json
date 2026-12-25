@@ -149,8 +149,13 @@
       "title": "Synthetic surface",
       "verticalErrorBasis": "declared-by-user",
       "verticalErrorMm": 100,
-      "fileCount": 1,
-      "difference": null
+      "fileCount": 2,
+      "difference": {
+        "rmsMm": 13,
+        "p95Mm": 25,
+        "largestMm": 410,
+        "places": 1000000
+      }
     },
     {
       "acquiredOn": null,
@@ -168,6 +173,19 @@
     }
   ],
   "verticalDatum": "EPSG:3855",
-  "quality": null,
-  "originals": []
+  "quality": "exact",
+  "originals": [
+    {
+      "sourceIx": 0,
+      "name": "Υψόμετρα.tif",
+      "path": "originals/0/dem.tif",
+      "bytes": 10,
+      "sha256": "e1f8d3a0997edb3257a621c7700e6c06a15c9e73b28762a71fe7c69b04048fbd",
+      "said": {
+        "crs": "EPSG:2100",
+        "shapes": "wood",
+        "verticalDatum": null
+      }
+    }
+  ]
 }

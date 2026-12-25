@@ -45,9 +45,9 @@ type HashedLayer = Pick<PackLayer, 'key' | 'contentHash' | 'minZoom' | 'maxZoom'
 
 /**
  * The content hash of a pack: its frame, for each layer the content hash and zooms, and for each layer
- * of the analysis grid its content hash and stated error, with the classes of the land cover. Name,
+ * of the analysis grid its content hash and stated error, with the classes of the land cover and what is known of estimated buildings. Name,
  * dates and the magnetic block are outside it. A pack without an analysis grid keeps the hash that it
- * had in version 1 of the manifest.
+ * had in version 1 of the manifest, and one without estimates that of version 3.
  */
 export function packContentHash(
   frame: PackManifest['frame'],
@@ -63,6 +63,8 @@ export function packContentHash(
     layers: grid.layers
       .map(({ contentHash, key, verticalErrorMm }) => ({ contentHash, key, verticalErrorMm }))
       .sort((a, b) => (a.key < b.key ? -1 : 1)),
+    // It decides whether an answer is dead ground or probably hidden.
+    ...(grid.objects === null ? {} : { objects: grid.objects }),
   };
   const hashed = { frame, layers: sorted, schemaVersion: 1 };
   const text = sortedJson(analysis === null ? hashed : { ...hashed, analysisGrid: analysis });

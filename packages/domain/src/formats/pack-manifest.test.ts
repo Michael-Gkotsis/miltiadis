@@ -14,6 +14,7 @@ import frozenV1AsV4 from './migrations/terrain-pack-manifest-v1-as-v4.json?raw';
 import frozenV1 from './migrations/terrain-pack-manifest-v1.json?raw';
 import frozenV2AsV4 from './migrations/terrain-pack-manifest-v2-as-v4.json?raw';
 import frozenV2 from './migrations/terrain-pack-manifest-v2.json?raw';
+import frozenV3AsV4 from './migrations/terrain-pack-manifest-v3-as-v4.json?raw';
 import frozenV3 from './migrations/terrain-pack-manifest-v3.json?raw';
 import { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './pack-manifest.ts';
 import { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './terrain-patch.ts';
@@ -233,8 +234,7 @@ test(
     for (const [old, asV4] of [
       [frozenV1, frozenV1AsV4],
       [frozenV2, frozenV2AsV4],
-      // Version 2 one step on, so it ends in the same place.
-      [frozenV3, frozenV2AsV4],
+      [frozenV3, frozenV3AsV4],
     ] as const) {
       const read = parsePackManifest(utf8(old));
       expect(read).toEqual({ ok: true, value: JSON.parse(asV4) as unknown });
@@ -397,6 +397,31 @@ test(
         'the third of two parts',
         { ...good, area: { id: 'large', name: 'Large', part: 3, parts: 2 } },
         'pack.invalid area area.part',
+      ],
+      [
+        'no typical height, though one pack was built',
+        withGrid({
+          layers: [gridLayer, surface, landcover],
+          objects: { ...objects, typicalMm: null },
+        }),
+        `pack.invalid objects ${at}.objects`,
+      ],
+      [
+        'one of three parts of an area, itself joined from packs of other typical heights',
+        {
+          ...withGrid({
+            layers: [gridLayer, surface, landcover],
+            objects: { ...objects, typicalMm: null },
+          }),
+          joinedFrom: [{ id: 'west', name: 'West', contentHash: manifest.contentHash }],
+          area: { id: 'large', name: 'Large', part: 3, parts: 3 },
+        },
+        'ok',
+      ],
+      [
+        'a kept file of heights',
+        { ...good, originals: [{ ...kept, said: { ...kept.said, shapes: 'height' } }] },
+        'ok',
       ],
       ['a file kept', { ...good, originals: [kept] }, 'ok'],
       [
@@ -626,7 +651,8 @@ The rules of [version 3](terrain-pack-manifest-v3.md) and the versions before it
 - An archive \`objects\` comes only with \`analysisGrid.objects\`.
 - \`isEstimate\` is general: it marks the canopy map and the outlines whose heights were worked out, and also ground that a filter found among laser points.
 - The counts of a joined pack are the sums of its parts, so a building across a border may count twice.
-- \`area.part\` is at most \`area.parts\`. \`joinedFrom\` and \`area\` are outside \`contentHash\`.
+- \`area.part\` is at most \`area.parts\`.
+- \`contentHash\` covers \`analysisGrid.objects\` where it is not null; \`isEstimate\`, \`joinedFrom\` and \`area\` are outside it.
 
 ## Fields
 

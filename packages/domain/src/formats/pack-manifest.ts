@@ -116,10 +116,13 @@ function brokenGridRule(manifest: PackManifest): Result<never, DataError> | unde
   const isNamed = keys.has('landcover') === codes.size > 0 && !names.has('default');
   if (!isDistinct || !isNamed) return invalid('grid-classes', 'analysisGrid.surfaceClasses');
   // What is estimated stands in the surface; counts without it would promise what the pack lacks.
-  const hasObjects = grid.objects !== null;
-  return hasObjects && !keys.has('surface')
-    ? invalid('objects', 'analysisGrid.objects')
-    : undefined;
+  const { objects } = grid;
+  if (objects === null) return undefined;
+  // Only packs that were joined can have had different typical heights.
+  const isOneHeight = objects.typicalMm !== null && objects.floorMm !== null;
+  return keys.has('surface') && (isOneHeight || manifest.joinedFrom.length > 0)
+    ? undefined
+    : invalid('objects', 'analysisGrid.objects');
 }
 
 /** The first rule across fields that `manifest` breaks, or undefined. */
