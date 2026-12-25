@@ -28,4 +28,4 @@ Prints, pictures and files that leave the application always have the usual colo
 - Option (a) dims the lines as much as the ground and leaves white paper grey. Option (c) would lose what is being drawn.
 
 ### Confirmation
-`colors.test.ts` (contrast in each look), `paints.test.ts`, `follow-look.test.ts`, `build-style.test.ts`. In the packaged application the drawings journey chooses Night and Dark again, and looks at the ground and at a drawing; the terrain journey does so with the graph of heights. Colours for colour-blind readers were measured once; the figures are in the evidence of M02-T150.
+`colors.test.ts` (contrast in each look), `paints.test.ts`, `follow-look.test.ts`, `build-style.test.ts`. In the packaged application the drawings journey chooses Night and Dark again, and looks at the ground and at a drawing; the terrain journey does so with the graph of heights, and the 3D journey with the raised ground. `air-layer.test.ts` holds the line in the air. Colours for colour-blind readers were measured once; the figures are in the evidence of M02-T150.

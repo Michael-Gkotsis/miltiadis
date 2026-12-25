@@ -61,11 +61,17 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   });
 
   await test.step('another look changes the colours and leaves the hills raised', async () => {
-    const before = await picture();
+    // A piece of bare ground: the cards and buttons over the map change their colours without it.
+    const box = await map.boundingBox();
+    if (box === null) throw new Error('the map has no box');
+    const [x, y] = [box.x + box.width * 0.15, box.y + box.height * 0.79];
+    const clip = { x, y, width: 24, height: 24 };
+    const ground = () => drawn(() => page.screenshot({ clip }));
+    const before = await ground();
     await press(button('Display'));
     await press(page.getByText('Night', { exact: true }));
     await page.keyboard.press('Escape');
-    expect((await picture()).equals(before)).toBe(false);
+    await expect.poll(async () => (await ground()).equals(before)).toBe(false);
     await expect(relief).toHaveAttribute('aria-pressed', 'true');
     expect(await sight.innerText()).toBe(figures);
   });
