@@ -35,12 +35,16 @@ function reachAt(map: MapAdapter, at: Geodetic): number {
 
 type Paths = readonly (readonly Geodetic[])[];
 
-/** Ways that say of every leg that it has no road. */
-const withoutRoads = (paths: Paths): readonly Way[] =>
+const isSame = (one: Geodetic, other: Geodetic): boolean =>
+  one.latDeg === other.latDeg && one.lonDeg === other.lonDeg;
+
+/** Ways that say of every leg that it has no road, but of those in `known`. */
+const withoutRoads = (paths: Paths, known: readonly Way[] = []): readonly Way[] =>
   paths.flatMap((path) =>
     path.slice(1).map((b, i): Way => {
       const a = path[i] ?? b;
-      return { a, b, points: [a, b], isRoad: false };
+      const way = known.find((each) => isSame(each.a, a) && isSame(each.b, b));
+      return way ?? { a, b, points: [a, b], isRoad: false };
     }),
   );
 
@@ -49,6 +53,8 @@ interface Asked extends Pick<Measurement, 'points' | 'branches'> {
   readonly tiles: BasemapTiles | null;
   /** A tile could not be read: next time every leg is asked again. */
   hasFailed: boolean;
+  /** Its ways were written; when they are gone since, as after an undo, they are looked up again. */
+  isAnswered: boolean;
 }
 
 export function createRoadFollower(
@@ -67,7 +73,8 @@ export function createRoadFollower(
     isOver: () => boolean,
   ): Promise<readonly Way[] | null> => {
     const { tiles, reachM } = asked;
-    if (tiles === null) return withoutRoads(paths);
+    // A saved line shows the course it was saved with until there is a map with roads.
+    if (tiles === null) return withoutRoads(paths, known);
     try {
       const { followRoads } = await import('../lib/roads/follow.ts');
       return await followRoads(tiles, paths, { reachM, known, isOver });
@@ -90,13 +97,14 @@ export function createRoadFollower(
     const last = asked.get(id);
     const tiles = roadTiles();
     const reachM = last?.reachM ?? reachAt(map, first);
-    const now: Asked = { points, branches, reachM, tiles, hasFailed: false };
+    const now: Asked = { points, branches, reachM, tiles, hasFailed: false, isAnswered: false };
     asked.set(id, now);
     // A newer question, another shape or the end of the drawing takes this one's place.
     const isOver = (): boolean => asked.get(id) !== now;
     const isKnown = last === undefined || (last.tiles === tiles && !last.hasFailed);
     const ways = await find([points, ...branches], now, isKnown ? before : [], isOver);
     if (ways === null || isOver()) return;
+    now.isAnswered = true;
     refine((committed) => committed.map((each) => (each.id === id ? { ...each, ways } : each)));
   };
 
@@ -105,7 +113,7 @@ export function createRoadFollower(
     if (first === undefined) return;
     const last = askedDraft;
     const [reachM, tiles] = [reachAt(map, first), roadTiles()];
-    const now: Asked = { points, branches: [], reachM, tiles, hasFailed: false };
+    const now: Asked = { points, branches: [], reachM, tiles, hasFailed: false, isAnswered: false };
     askedDraft = now;
     const isOver = (): boolean => askedDraft !== now;
     const known = last?.hasFailed === true ? [] : store.getState().draftWays;
@@ -120,8 +128,9 @@ export function createRoadFollower(
     for (const id of asked.keys()) if (!roads.some((each) => each.id === id)) asked.delete(id);
     for (const drawing of roads) {
       const last = asked.get(drawing.id);
-      const { points, branches } = drawing;
-      if (last?.points !== points || last.branches !== branches || last.tiles !== tiles) {
+      const { points, branches, ways } = drawing;
+      const isLost = last?.isAnswered === true && ways.length === 0 && points.length > 1;
+      if (last?.points !== points || last.branches !== branches || last.tiles !== tiles || isLost) {
         void followDrawing(drawing);
       }
     }

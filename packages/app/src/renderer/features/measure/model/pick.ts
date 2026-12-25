@@ -10,7 +10,7 @@ import type { Geodetic } from '@miltiadis/domain';
 import { isSamePlace, nearestPoint, pathsOf, type Leg, type PointOf } from '../lib/shape.ts';
 import { bendUnder, drawingUnder, legUnder, pointUnder } from '../lib/under-pointer.ts';
 import type { Desk } from './desk.ts';
-import type { Drawings } from './history.ts';
+import type { Drawings } from './drawings-part.ts';
 import { isPath } from './kinds.ts';
 import type { MeasureState, Target } from './measure-state.ts';
 import type { Measurement } from './measurement.ts';

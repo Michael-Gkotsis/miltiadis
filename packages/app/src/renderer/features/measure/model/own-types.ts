@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: what a type gives to a drawing, and which drawings can be of it.
- * Does not own: the list of types and its undo (`drawings.ts`).
+ * Does not own: the list of types (`drawings.ts`).
  * Runs in: Electron renderer, without the DOM.
  */
 import { hasFill, isPath, type MeasureKind } from './kinds.ts';

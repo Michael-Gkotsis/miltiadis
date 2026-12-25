@@ -866,8 +866,16 @@
         "M02-T31"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "pnpm check: static ok; Vitest 311 of 312, the one failure the format page of this task, written again and then 4 of 4 in project.test.ts; pnpm check --group gates: ok",
+        "packages/domain/src/formats/project.test.ts: canonical text, round trip with an unknown entry, 21 refusals by name, format page docs/formats/project-v1.md",
+        "Commit da7849c.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ],
+      "notes": [
+        "claude-opus-5-6. Text is not normalised to NFC in domain, because the engine rules refuse it (SIM-DET-02): the interface does it when text is typed. The manifest counts the things of each entry instead of holding a summary"
+      ]
     },
     {
       "id": "M02-T121",
@@ -876,8 +884,13 @@
         "M02-T120"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "packages/app/src/main/projects/project-store.test.ts (4) and projects.test.ts (3): a cut after every step of a save, a damaged state, which versions stay, a file changed elsewhere",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commits 439e80b, 31a11c2.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ]
     },
     {
       "id": "M02-T122",
@@ -886,8 +899,15 @@
         "M02-T120"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The drawings and own types (measure/model/drawings-part.ts), kept sight lines, profiles and views (terrain-tools/model/kept-part.ts) are parts of the project. Commits 8f8fb84, d12d076, 4b78017.",
+        "Independent review (milestone-reviewer, 25 December 2026): merge after fixes; every point mended in ce81404, 5c70824 and ed32e14, and written out in 7262b05.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ],
+      "notes": [
+        "The fields of T62 to T64 come with those tasks."
+      ]
     },
     {
       "id": "M02-T123",
@@ -897,8 +917,15 @@
         "M02-T122"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "entities/map-project/model/map-project.test.ts (3): 40 random series of changes undone and redone, saving within a second and again after a full disk, opening another project after the last change",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit e095e9f.",
+        "One undo for drawings and kept items; saving within a second of a change. Joined with T122 in 4b78017.",
+        "Independent review (milestone-reviewer, 25 December 2026): merge after fixes; every point mended in ce81404, 5c70824 and ed32e14, and written out in 7262b05.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ]
     },
     {
       "id": "M02-T124",
@@ -907,8 +934,13 @@
         "M02-T121"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "12 channels in ipc-contract/projects.ts, all in the contract test; the project file is read by the guarded zip reader",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit f8c1fa8.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ]
     },
     {
       "id": "M02-T125",
@@ -918,8 +950,15 @@
         "M02-T124"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Tried in the running application on 9fec30e's code with a script (fixture pack, software graphics, mouse and keys): name, version, undo and redo by key, go back, version as a new project, new project, search, duplicate, delete, save to a file, the file changed elsewhere, quitting right after a change, and the last project open again at the next start",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit 9ed2616.",
+        "The journey `projects` by mouse (b0de5d1) and by touch (5964d1c). The view of the map, flat or in 3D with its heights, is saved and brought back (map-part.ts, ed32e14).",
+        "Independent review (milestone-reviewer, 25 December 2026): merge after fixes; every point mended in ce81404, 5c70824 and ed32e14, and written out in 7262b05.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ]
     },
     {
       "id": "M02-T126",
@@ -929,8 +968,12 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "changed-answers.ts, pack-of-project.ts and their messages, commit 434d79e; terrain-tools.test.ts and the journey `projects`.",
+        "Independent review (milestone-reviewer, 25 December 2026): merge after fixes; every point mended in ce81404, 5c70824 and ed32e14, and written out in 7262b05.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ]
     },
     {
       "id": "M02-T127",
@@ -940,8 +983,12 @@
         "M02-T126"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The lint rule local/map-part with its failing fixture, 9f5111e; the journey `projects`, 9b80462, by mouse and by touch; READMEs of the new slices, docs/formats/project-v1.md, steps 8 to 10 of docs/demos/M2-demo.md, 8703da1.",
+        "Independent review (milestone-reviewer, 25 December 2026): merge after fixes; every point mended in ce81404, 5c70824 and ed32e14, and written out in 7262b05.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ]
     },
     {
       "id": "M02-T62",
@@ -1012,8 +1059,15 @@
         "M02-T140"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Readers and writers d6e08ed, the channel d82a655, the window with its preview, the worker and the Export menu 8fdd7b5. The accuracy of places that go out and come back is in M2-accuracy.md (measure/lib/exchange.test.ts, 5c70824).",
+        "Independent review (milestone-reviewer, 25 December 2026): merge after fixes; every point mended in ce81404, 5c70824 and ed32e14, and written out in 7262b05.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ],
+      "notes": [
+        "The owner approved the windows and this one channel on a card, 25 December 2026, 13:41 UTC (\"Build both as drawn\"). A point of another program becomes a marker with its name, not a text."
+      ]
     },
     {
       "id": "M02-T129",
@@ -1022,8 +1076,12 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "features/named-views, 481532b, with named-views.test.ts (2). The journey `relief` keeps a raised view and brings it back with heights ×2 (7262b05); the journey `projects` does the flat one.",
+        "Independent review (milestone-reviewer, 25 December 2026): merge after fixes; every point mended in ce81404, 5c70824 and ed32e14, and written out in 7262b05.",
+        "On 475eb87, joined with the 3D map, the shortcuts and the drawings, 25 December 2026: `pnpm check --group static` ok, `--group unit` ok (Vitest 381 of 381), `--group gates` ok (entry chunk 447039 of 450000 bytes). On b0de5d1 (that commit and milestone/m2 at a458a5e, no change of the application): all 14 journeys by mouse, 18 network logs with 0 findings; the static group stops at commitlint for the message of f2a1d84 in milestone/m2, and the steps after it are ok when run by hand (supply chain, offline --static, fixtures, licences, tasks files)."
+      ]
     },
     {
       "id": "M02-T140",

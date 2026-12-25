@@ -96,6 +96,7 @@ function Card({ open, ...props }: SectionCardProps & { readonly open: OpenPath }
       >
         {main !== null && (
           <SectionButtons
+            markingOf={props.markingOf}
             view={view}
             words={words}
             api={api}

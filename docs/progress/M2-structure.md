@@ -53,8 +53,7 @@ none of it. Before M2 closes, all parts are read once more together.
 | `...{ a, b }` to keep lines short hides the shape of an object | The close; none is added |
 | Few headers name their pattern (STD-PAT-00) | Each part, for the files it changes |
 
-## Still to be settled by saving
+## Settled by saving
 
-`map-projects.md` says that an id is never used again, also after an undo, and that an undo restores the
-bytes of the project; ADR-0032 rolls the counter back. These cannot all hold if the counter is part of
-the project. Saving settles it before T120 is built.
+An id is never used again, also after an undo. An undo restores everything but the counters of ids, because
+a video of the studio or an exported file may name one (`map-projects.md` sections 2 and 6).

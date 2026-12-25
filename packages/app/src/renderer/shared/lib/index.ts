@@ -15,6 +15,7 @@ export { formatCount, formatMeasure, isLong } from './format-number.ts';
 export { roundedRise } from './rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
+export { denominatorOf } from './scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
 export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
 export {

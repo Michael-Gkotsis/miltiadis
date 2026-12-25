@@ -175,6 +175,8 @@
     "hidden": "hidden",
     "unknown": "not known",
     "outside": "outside this terrain pack",
+    "heightsFromTo": "{lowest} to {highest}",
+    "noAnswer": "no answer",
     "failed": "could not be worked out",
     "notShown": "not shown",
     "close": "Close the card; it stays on the map"

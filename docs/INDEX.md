@@ -116,8 +116,11 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
 - [entities/ground](../packages/app/src/renderer/entities/ground/README.md): What the ground of the open pack is, and what its places are called (M2 plan, T38 and T61; ADR-0072).
 - [entities/height-origin](../packages/app/src/renderer/entities/height-origin/README.md): What heights count from where they are read: sea level, a spot picked in the menu of the map, or a height that was typed (M2 plan, T36).
+- [entities/map-project](../packages/app/src/renderer/entities/map-project/README.md): The open project: what a planner made on the map, undo and redo for all of it, and saving it after every change (docs/plans/map-projects.md, M02-T123).
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
+- [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and drawing on the map (M1 plan 4.5 to 4.7, 8; ADR-0074): distance (leg by leg, with branches), bearing with mils, area, range rings and text; lines, arrows, areas,...
+- [features/named-views](../packages/app/src/renderer/features/named-views/README.md): Views of the map with a name, and the view that a project is opened with.
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).
 - [features/open-pack](../packages/app/src/renderer/features/open-pack/README.md): Opening a terrain pack: the dialog with the library, the section that says which pack is open, and the reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
 - [features/terrain-tools](../packages/app/src/renderer/features/terrain-tools/README.md): What the open pack's heights say, on the map (M2 plan 8): a sight line from A to B, the height profile along a line, what can be seen from a place (viewshed), and slopes.
@@ -126,6 +129,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [widgets/layers-panel](../packages/app/src/renderer/widgets/layers-panel/README.md): The 272 px panel at the left of the Map workspace (M1 plan 8): "Base terrain" switches, "Imagery" when the pack has it, "Overlays" (the switches of the measurements and range...
 - [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
 - [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press opens go-to), the name of its coordinate reference system beside it (a press...
+- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, and the "Export" menu for...
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
@@ -267,6 +271,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.
 - [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.
+- [Format: project file (version 1)](formats/project-v1.md): Everything a planner made on a map, in one file: drawings, kept sight lines and views, the studio, and later the tactical plan.
 - [Format: settings](formats/settings.md): The application settings: one key each, with a typed value.
 - [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
 - [Format: terrain pack folder and hashes (version 1)](formats/terrain-pack-layout-and-hashes.md): What a .tpack folder holds and how its hashes are computed, so that a pack can be checked without the builder.

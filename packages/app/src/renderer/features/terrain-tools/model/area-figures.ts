@@ -4,7 +4,7 @@
  * @remarks
  * Owns: asking for them and counting them up, and the shares of kinds of ground along a line.
  * Does not own: which cells lie in the area (`../lib/area-cells.ts`), what kind of ground is where
- * (`ground.ts`), the service (`shared/worker-client`) or words (`../ui/drawn-figures.tsx`).
+ * (`entities/ground`), the service (`shared/worker-client`) or words (`../ui/drawn-figures.tsx`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';

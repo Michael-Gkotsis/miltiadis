@@ -95,6 +95,7 @@ export type {
   OverlayLayerSpec,
   OverlayPicture,
 } from './style/overlay.ts';
+export { metresPerPixelAt } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
 export type { Relief } from './relief/relief.ts';

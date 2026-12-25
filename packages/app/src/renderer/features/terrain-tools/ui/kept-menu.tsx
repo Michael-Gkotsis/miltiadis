@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
 import { titleOf } from '../lib/names.ts';
-import type { Kept } from '../model/kept.ts';
+import { isOffMap, type Kept } from '../model/kept.ts';
 import type { TerrainTools } from '../model/terrain-tools.ts';
 import { useNames } from './use-names.ts';
 
@@ -21,7 +21,8 @@ export function KeptMenu({ kept, tools, isInCard = false, onSeveral }: KeptMenuP
   const words = useNames();
   const box = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
-  const { id, kind, isHidden } = kept;
+  const { id, kind } = kept;
+  const isHidden = isOffMap(kept);
   const items: ContextMenuItem[] = [
     ...(isInCard
       ? []

@@ -7,6 +7,8 @@
  * Does not own: where they stand (`widgets/`) or the map (`shared/map-adapter`).
  * Runs in: Electron renderer.
  */
+export { createDrawingExchange, type DrawingExchange } from './model/exchange.ts';
+export { DRAWINGS_PART } from './model/drawings-part.ts';
 export { measureSessionOf, type MeasureSession } from './model/measure-session.ts';
 export { type Rise } from './model/measure-state.ts';
 export type { DrawnGround } from './ui/use-drawn-ground.ts';
@@ -17,3 +19,5 @@ export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';
 export { MeaningCard, type MeaningCardProps } from './ui/meaning-card.tsx';
 export { MeasureTools, type MeasureToolsProps } from './ui/measure-tools.tsx';
+export { BringInWindow } from './ui/bring-in-window.tsx';
+export { useExportItems } from './ui/use-export-items.ts';

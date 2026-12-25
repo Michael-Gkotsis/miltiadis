@@ -8,6 +8,7 @@
 
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-8);
@@ -22,8 +23,9 @@
     min-width: 0;
   }
 
+  /* What stands beside it goes under it where it would leave the text no room, as a long name on touch. */
   .press {
-    flex: 1;
+    flex: 1 1 60%;
     align-items: flex-start;
     justify-content: center;
     min-height: var(--size-target-min);

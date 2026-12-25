@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MeaningCard } from '@/features/measure/index.ts';
+import { ViewsButton, type NamedViews } from '@/features/named-views/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { formatMeasure, shortcutOf, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
@@ -25,8 +26,12 @@ const MINUS = glyph('M5 12h14');
 const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
 const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 
-/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, and the help (M1 plan 8), at the top right of the map. */
-export const MapControls: FC<MapPartProps> = ({ map, api }) => {
+interface MapControlsProps extends MapPartProps {
+  readonly views: NamedViews;
+}
+
+/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, the help (M1 plan 8) and the views, at the top right of the map. */
+export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const keyOf = useKeyOf();
   const [settings] = useState(() => mapSettingsOf(api.settings));
@@ -196,6 +201,11 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           />
         </Toolbar>
         <ShortcutsHelp api={api} />
+        {map !== null && (
+          <Toolbar label={t('controls.views')} orientation="vertical">
+            <ViewsButton views={views} />
+          </Toolbar>
+        )}
       </div>
     </div>
   );

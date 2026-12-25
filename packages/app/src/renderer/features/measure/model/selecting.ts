@@ -8,7 +8,7 @@
  */
 import type { Desk } from './desk.ts';
 import { NONE_CHOSEN, type Target } from './measure-state.ts';
-import { withoutBlanks } from './drawings.ts';
+import { withoutBlanks } from './drawings-part.ts';
 
 export interface Selecting {
   /** What is chosen: one drawing, several or none. */
