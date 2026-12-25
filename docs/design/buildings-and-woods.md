@@ -42,7 +42,7 @@ Woods take the heights of a canopy file, in whole quarter metres. They were as g
 
 ## How sure an answer is
 
-The estimates get no margin. A stated error of 3 m for all buildings would make every line in the tile uncertain, also one over open fields, because a tile knows only its worst source. So the ground alone gives the margin (`TER-MARGIN-V2`): for ranking only, the service counts the error of an estimated source as 0, while the manifest and the cards say that it is not stated. Where one layer holds a measured surface as well, the error of that survey counts for the whole layer.
+The estimates get no margin. A stated error of 3 m for all buildings would make every line in the tile uncertain, also one over open fields, because a tile knows only its worst source. So the ground alone gives the margin (`TER-MARGIN-V2`): for ranking only, the service counts the error of an estimated source as 0 when only `surface` or `canopy` use it, never when the ground does, while the manifest and the cards say that it is not stated. Where one layer holds a measured surface as well, the error of that survey counts for the whole layer.
 
 Instead each question is worked out twice, over the ground alone and with the objects:
 
@@ -107,11 +107,11 @@ A pack with a measured surface in one part and estimates in another gives "Proba
 
 One new version of the manifest. [M16](../plans/M16-neighbouring-packs.md) plans version 4 as well, so both go into one version, by whichever comes first.
 
-- `sources[].isEstimate`: true or false.
-- `analysisGrid.objects`: null, or the counts `withHeight`, `withFloors`, `withTypical`, and `typicalMm`, `floorMm`.
+- `sources[].isEstimate`: whether the heights were worked out by a model or a rule and not measured. [M18](../plans/M18-more-source-files.md) uses it too, for ground that a filter finds among unsorted laser points, so it says nothing about buildings by itself.
+- `analysisGrid.objects`: null, or the counts `withHeight`, `withFloors`, `withTypical`, and `typicalMm`, `floorMm`. Where it is not null, what only the objects hide is "Probably hidden".
 - `layers[].key` takes `objects`.
 
-Agreed with M16 for the same version: this milestone writes the schema of `terrain-pack` and the step from 3 to 4. M16 adds `joinedFrom` (empty after the step) and `area` (null after it), and writes the shape of an overview, a `kind` of its own, in its own file. When packs are joined, the counts add up, and `typicalMm` and `floorMm` become null where the parts differ. A building across the border may then count twice, so the figures of a joined pack read "about". No version for the owner carries version 4 before both sets of fields are in.
+Agreed with M16 for the same version: this milestone writes the schema of `terrain-pack` and the step from 3 to 4. M16 adds `joinedFrom` (empty after the step) and `area` (null after it), and writes the shape of an overview, a `kind` of its own, in its own file. M18 adds the value `height` to the shapes of a file. When packs are joined, the counts add up, and `typicalMm` and `floorMm` become null where the parts differ. A building across the border may then count twice, so the figures of a joined pack read "about". No version for the owner carries version 4 before the fields of all three are in.
 
 The formats of the grid files and of the project, the kernels, the shared memory and the channels stay as they are. Packs made before go on opening and give the same answers. No new package is needed.
 
