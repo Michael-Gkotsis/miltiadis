@@ -167,6 +167,7 @@ export function useStudioKeys(props: KeysProps): void {
     const project: Partial<Record<string, () => void>> = {
       undo: studio.document.undo,
       redo: studio.document.redo,
+      studio: studio.close,
       saveFile: () => {
         latest.current.onSaveProject();
       },

@@ -81,6 +81,7 @@ function useGroups(): {
     tilt: ['map', t('shortcuts.tilt')],
     saveFile: ['application', t('shortcuts.saveFile')],
     projects: ['application', t('shortcuts.projects')],
+    studio: ['application', t('shortcuts.studio')],
     help: ['application', t('shortcuts.help')],
     diagnostics: ['application', t('shortcuts.diagnostics')],
     overlay: ['application', t('shortcuts.overlay')],

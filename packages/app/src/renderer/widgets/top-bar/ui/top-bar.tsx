@@ -65,7 +65,7 @@ const MARK = (
 );
 
 /** The keys of the whole project, wherever the focus is but in a field, a menu or a dialog. */
-function useKeys({ project, show, saveFile }: ProjectWindows): void {
+function useKeys({ project, show, saveFile }: ProjectWindows, openStudio: () => void): void {
   useEffect(() => {
     const actions: Readonly<Partial<Record<Shortcut, () => void>>> = {
       // Not while something is being drawn: its listener stands before this one and takes the key.
@@ -75,6 +75,7 @@ function useKeys({ project, show, saveFile }: ProjectWindows): void {
       projects: () => {
         show({ kind: 'projects' });
       },
+      studio: openStudio,
     };
     const onKey = (event: KeyboardEvent): void => {
       const shortcut = shortcutOf(event);
@@ -88,7 +89,7 @@ function useKeys({ project, show, saveFile }: ProjectWindows): void {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [project, show, saveFile]);
+  }, [project, show, saveFile, openStudio]);
 }
 
 /** The first entry takes the focus, so that the arrows go on from there. */
@@ -130,7 +131,7 @@ export function TopBar({ windows, exchange, pictures, studio, packs, api }: TopB
     document.store.subscribe,
     document.store.getState,
   );
-  useKeys(windows);
+  useKeys(windows, studio.open);
   const { t: tx } = useTranslation('exchange');
   const { t: ts } = useTranslation('studio');
   const settings = mapSettingsOf(api.settings);
