@@ -22,7 +22,9 @@ or changes places here first, never by itself.
 | 9 | Night map and day theme: the switch between the looks and every reader of the colours. Their colours come in early, in a pull request of their own, since nothing on the screen changes with them | T150 to T154 | 0084 | `claude/project-thread-wb0rtg` |
 | 10 | The studio, second pull request: its screen, videos | T105 to T119 | 0075 to 0080 | `claude/project-thread-znsetu` |
 | 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | `claude/project-thread-wb0rtg` |
-| 12 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
+| 12 | The guide in the application: first pull request (the reader, its buttons, the parts that are in) as soon as it is ready; the second, on 3D, drawings, projects, studio and printing, after part 10 and before part 11 | T160 to T169 | 0086 | `claude/project-thread-91aq0p` |
+| 13 | The upgraded shortcuts: first pull request when it is ready; the second after parts 3, 4 and 5 | T170 to T179 | 0087 | `claude/project-thread-v32g9i` |
+| 14 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 
 A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
 
@@ -47,7 +49,7 @@ The session that owns `milestone/m2` merges the pull request and says so to the 
 | Tests and journeys | M2 has 225 new tests and 9 journeys (`docs/plans/test-strategy.md`; the owner's cards, 25 December 2026). At most: studio 26, drawings 20, saving 25 and 14, printing 12, night colours and Greek 6, T62 to T64 5. These are ceilings, not targets. Three journeys are used; the 3D map, the drawings, their meanings, saving, the studio and printing have one each. A part that needs another one says so before it writes it |
 | Time of a journey | 30 s, or what `tests/budget.json` allows by name. `measure.journey` and `terrain.journey` are near their 60 s: new steps go elsewhere |
 | Marking of an output | One function, `outputMarking` of T140. Part 5 needs it for T128, so T140, which waits for nothing, comes in before part 5 as a pull request of its own |
-| Keys | A new key is a row of `docs/design/keys.md` on `milestone/m2` first, asked for with its letter |
+| Keys | `docs/design/keys.md` and `shared/lib/shortcuts.ts` belong to part 13. A new key is agreed with it first, then a row of that table |
 | Project file | One schema, owned by part 5 (saving). Another part that has something to save gives it the fields |
 | Settings | New keys only; an existing key keeps its shape |
 | Channels to the main process | Only those that the owner approved on a card, named in the pull request |

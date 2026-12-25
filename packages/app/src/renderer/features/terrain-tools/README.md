@@ -22,7 +22,7 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `model/overview.ts`, `lib/seen-steps.ts`, `ui/overview-card.tsx`, `ui/along-controls.tsx`: what several kept views
   see together, and what is seen along a drawn line: from one place, which a slider moves (the view of the
   tools), or from the whole line, looked from at most 32 places at even steps. The classes say from how many
-  places a cell is seen for certain (ADR-0081). `model/areas.ts` holds both for a map.
+  places a cell is seen for certain (ADR-0081). `model/eye-on-line.ts` keeps the eye on the line while it is moved. `model/areas.ts` holds both for a map.
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
   about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
   (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
@@ -52,7 +52,7 @@ along a line, what can be seen from a place (viewshed), and slopes.
   slopes. An end of a line moves by a drag, or by a tap on it and a tap on its new place.
 
 `terrainToolsOf(…).pick(answer)` asks for one place, on the map or a kept one, for such a question; `Esc` or another
-tool calls it off.
+tool calls it off (`model/picking.ts`).
 
 Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has

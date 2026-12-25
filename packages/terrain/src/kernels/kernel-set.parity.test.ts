@@ -171,14 +171,22 @@ test(
         const size = { cols: ints.below(15), rows: 1 + ints.below(14) };
         const place = { col: ints.below(24) - 12, row: ints.below(24) - 12 };
         writeRecord(left, params + 256 + i * EXPOSURE_VIEW.BYTES, EXPOSURE_VIEW, {
-          ...{ texels, ...size, ...place },
+          texels,
+          ...size,
+          ...place,
         });
       }
       const first = ints.below(rows);
       writeRecord(left, params, EXPOSURE_PARAMS, {
-        ...{ views: params + 256, viewCount, out: slot(5), cols, rows },
-        ...{ first, end: first + ints.below(rows - first + 1) },
-        ...{ targetMm: ints.below(9000), margins: marginsOf() },
+        views: params + 256,
+        viewCount,
+        out: slot(5),
+        cols,
+        rows,
+        first,
+        end: first + ints.below(rows - first + 1),
+        targetMm: ints.below(9000),
+        margins: marginsOf(),
       });
     };
 

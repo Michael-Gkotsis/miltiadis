@@ -491,8 +491,14 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     const pairs = to
       .filter((_, i) => isNear[i] !== true)
       .map(([bx, by]): LosPair => ({
-        ...{ ax: from[0], ay: from[1], bx, by, eyeAMm: observerHeightMm, tgtBMm: targetHeightMm },
-        ...{ eyeBMm: -1, tgtAMm: targetHeightMm },
+        ax: from[0],
+        ay: from[1],
+        bx,
+        by,
+        eyeAMm: observerHeightMm,
+        tgtBMm: targetHeightMm,
+        eyeBMm: -1,
+        tgtAMm: targetHeightMm,
       }));
     if (!pairs.every((pair) => isRay(pair, rules))) return err({ code: 'terrain.request' });
     const stride = 2 * LOS_OUT.BYTES;
@@ -512,8 +518,15 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
             const margins = at + JOB_AT.margins;
             u32At(memory, margins, 16).set(pack.margins);
             writeRecord(memory, at, LOS_PARAMS, {
-              ...{ pairs: first, count: pairs.length, out, outBytes, margins, cellMm },
-              ...{ cols: fan.cols, rows: fan.rows, ...fan.pages },
+              pairs: first,
+              count: pairs.length,
+              out,
+              outBytes,
+              margins,
+              cellMm,
+              cols: fan.cols,
+              rows: fan.rows,
+              ...fan.pages,
               flags: request.isCurved ? 1 : 0,
             });
             setWords(at, { list: offset, tiles: tiles.length });
@@ -897,8 +910,11 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         const first = parts + countBytes;
         views.forEach(({ plan: { fields }, lease }, i) => {
           writeRecord(memory, first + i * EXPOSURE_VIEW.BYTES, EXPOSURE_VIEW, {
-            ...{ texels: lease.offset, cols: fields.winCols, rows: fields.winRows },
-            ...{ col: fields.winCol - area.col, row: fields.winRow - area.row },
+            texels: lease.offset,
+            cols: fields.winCols,
+            rows: fields.winRows,
+            col: fields.winCol - area.col,
+            row: fields.winRow - area.row,
           });
         });
         const job = submit(options, {
@@ -909,8 +925,15 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
             u32At(memory, margins, 16).set(pack.margins);
             u32At(memory, at + JOB_AT.input, CLASS_TABLE_WORDS).set(classTable(steps));
             writeRecord(memory, at, EXPOSURE_PARAMS, {
-              ...{ views: first, viewCount: views.length, out: words, margins },
-              ...{ cols: area.cols, rows: area.rows, first: 0, end: 0, targetMm: targetHeightMm },
+              views: first,
+              viewCount: views.length,
+              out: words,
+              margins,
+              cols: area.cols,
+              rows: area.rows,
+              first: 0,
+              end: 0,
+              targetMm: targetHeightMm,
             });
             setWords(at, { step, count: area.rows, out: classes.offset, list: parts });
           },
@@ -930,8 +953,13 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         };
         let isHeld = true;
         return ok({
-          ...{ level, cellMm: levelOf(pack, level).cellMm, offset: classes.offset },
-          ...{ originCol: area.col, originRow: area.row, cols: area.cols, rows: area.rows },
+          level,
+          cellMm: levelOf(pack, level).cellMm,
+          offset: classes.offset,
+          originCol: area.col,
+          originRow: area.row,
+          cols: area.cols,
+          rows: area.rows,
           counts: Array.from({ length: classesOf(steps) }, (_, at) => sum(at)),
           release() {
             if (!isHeld) throw new InvariantError('layers.hold');
@@ -1117,7 +1145,14 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       await loadCoarse(open);
       return ok(undefined);
     },
-    ...{ lineOfSight, sightsFrom, profile, heightsAt, viewshed, exposure, slopeTiles, coverTiles },
+    lineOfSight,
+    sightsFrom,
+    profile,
+    heightsAt,
+    viewshed,
+    exposure,
+    slopeTiles,
+    coverTiles,
     cancelStream(stream) {
       newest.delete(stream);
       scheduler.cancelStream(stream);

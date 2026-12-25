@@ -164,7 +164,10 @@ export function exposureViews(memory: WasmMemory, read: ReadField): ExposureView
     const [cols, rows] = [signed(EXPOSURE_VIEW.cols) >>> 0, signed(EXPOSURE_VIEW.rows) >>> 0];
     return {
       texels: { offset: signed(EXPOSURE_VIEW.texels) >>> 0, bytes: 4 * cols * rows },
-      ...{ cols, rows, col: signed(EXPOSURE_VIEW.col), row: signed(EXPOSURE_VIEW.row) },
+      cols,
+      rows,
+      col: signed(EXPOSURE_VIEW.col),
+      row: signed(EXPOSURE_VIEW.row),
     };
   });
 }

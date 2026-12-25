@@ -67,8 +67,15 @@ test(
               [0, half],
             ]) {
               writeRecord(memory, params, EXPOSURE_PARAMS, {
-                ...{ views: records, viewCount: views.length, out: next, cols, rows },
-                ...{ first: first ?? 0, end: end ?? 0, targetMm, margins },
+                views: records,
+                viewCount: views.length,
+                out: next,
+                cols,
+                rows,
+                first: first ?? 0,
+                end: end ?? 0,
+                targetMm,
+                margins,
               });
               expect(set.exposure(ctx, params), `${name}, ${set.id}`).toBe(STATUS.ok);
             }

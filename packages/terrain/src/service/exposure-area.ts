@@ -15,10 +15,10 @@ import { max, min } from '@miltiadis/domain';
 import { MAX_VIEWS } from '../kernels/ts/exposure.ts';
 import { BAND_CELLS } from '../jobs/view-bands.ts';
 
-/** Bytes that the viewsheds of one count take together, at most. */
-const MAX_VIEW_BYTES = 64 << 20;
 /** Cells of the area, at most: those of one viewshed of the longest radius. */
 const MAX_AREA_CELLS = (2 * BAND_CELLS + 1) * (2 * BAND_CELLS + 1);
+/** Bytes that the viewsheds of one count take together, at most: one of the longest radius has room. */
+const MAX_VIEW_BYTES = 4 * MAX_AREA_CELLS;
 
 /** Cells of a level, from the south-west one. */
 export interface CellBox {
@@ -41,7 +41,8 @@ export interface ViewCells {
 export function windowOf({ cols, rows, obsCol, obsRow, radiusCells }: ViewCells): CellBox {
   const [col, row] = [max(0, obsCol - radiusCells), max(0, obsRow - radiusCells)];
   return {
-    ...{ col, row },
+    col,
+    row,
     cols: min(cols, obsCol + radiusCells + 1) - col,
     rows: min(rows, obsRow + radiusCells + 1) - row,
   };
@@ -52,7 +53,8 @@ function boxRound(boxes: readonly CellBox[]): CellBox {
   const col = boxes.reduce((least, box) => min(least, box.col), Infinity);
   const row = boxes.reduce((least, box) => min(least, box.row), Infinity);
   return {
-    ...{ col, row },
+    col,
+    row,
     cols: boxes.reduce((most, box) => max(most, box.col + box.cols), 0) - col,
     rows: boxes.reduce((most, box) => max(most, box.row + box.rows), 0) - row,
   };

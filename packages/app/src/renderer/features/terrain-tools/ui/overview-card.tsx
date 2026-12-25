@@ -17,7 +17,7 @@ import type { SeenStep } from '../lib/seen-steps.ts';
 import { areasOf } from '../model/areas.ts';
 import type { Overview, OverviewState } from '../model/overview.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
-import { AlongControls, useLineName, usePathAnswer } from './along-controls.tsx';
+import { AlongControls, useLineName } from './along-controls.tsx';
 import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
@@ -170,7 +170,6 @@ function Card({
   );
   const line = open.kind === 'along' ? open.line : null;
   const lineName = useLineName(terrain, line);
-  const path = usePathAnswer(terrain, line);
   const metres = useMetres();
   const fold = useFold(map, 'overview', true, open.kind);
   const rows = useRows(state);
@@ -232,15 +231,20 @@ function Card({
               ))}
             </dl>
           )}
-          {open.kind === 'along' && answer !== null && path !== null && answer.places > 1 && (
+          {open.kind === 'along' && answer?.apartMm != null && answer.places > 1 && (
             <p className={styles['detail']}>
               {t('along.places', {
                 count: answer.places,
-                metres: metres(path.section.lengthMm / (answer.places - 1)),
+                metres: metres(answer.apartMm),
               })}
             </p>
           )}
           {open.kind === 'several' && <p className={styles['detail']}>{t('several.own')}</p>}
+          {answer !== null && (
+            <p className={styles['detail']}>
+              {t('overview.cells', { metres: metres(answer.cellMm, answer.cellMm < 1000 ? 1 : 0) })}
+            </p>
+          )}
           {answer !== null && <DataLine terrain={terrain} blockMode={blockMode} />}
           <div className={styles['fields']}>
             <HeightFields settings={tools.settings} hasEye={open.kind === 'along'} />

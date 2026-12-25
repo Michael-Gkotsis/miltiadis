@@ -309,8 +309,15 @@ function viewCases(set: KernelSet, worker: WorkerBlock): string[] {
   });
   const [areaCols, areaRows] = [24, 20];
   writeRecord(memory, params, EXPOSURE_PARAMS, {
-    ...{ views, viewCount: 3, out: area, cols: areaCols, rows: areaRows, first: 0, end: areaRows },
-    ...{ targetMm: 3700, margins },
+    views,
+    viewCount: 3,
+    out: area,
+    cols: areaCols,
+    rows: areaRows,
+    first: 0,
+    end: areaRows,
+    targetMm: 3700,
+    margins,
   });
   const counted = answer(set.exposure(ctx, params), area, 4 * areaCols * areaRows);
   return [window, byRays, bySights, `${answer(status, classes, cells)} ${tally}`, counted];

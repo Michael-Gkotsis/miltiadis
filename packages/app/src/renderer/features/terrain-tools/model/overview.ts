@@ -4,23 +4,30 @@
  *
  * @remarks
  * Owns: which of the two is open and for what, asking the terrain service from how many places each cell is
- * seen, the raster of the answer, and keeping the place of the eye on the line while one place of it is shown.
- * Does not own: the view from one place (`terrain-tools.ts`), the kept views (`kept.ts`), the heights along the
+ * seen, and the raster of the answer.
+ * Does not own: the view from one place (`terrain-tools.ts`) and keeping its eye on the line (`eye-on-line.ts`), the kept views (`kept.ts`), the heights along the
  * line (`drawn-lines.ts`), the classes (`../lib/seen-steps.ts`) or anything on screen (`../ui`).
  * Runs in: Electron renderer.
  *
  * INVARIANT: the answer lies in the memory of the service until the map has let go of it.
  */
-import type { Geodetic } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { exposureLooks } from '../lib/looks.ts';
 import { gridPointOf, type GridPlace } from '../lib/places.ts';
-import { stationsAlong, stepsAlong, stepsForSeveral, type SeenStep } from '../lib/seen-steps.ts';
+import {
+  MOST_ALONG,
+  stationsAlong,
+  stepsAlong,
+  stepsForSeveral,
+  type SeenStep,
+} from '../lib/seen-steps.ts';
 import type { Problem } from './answers.ts';
 import type { DrawnLines, OpenPath, PathAnswer } from './drawn-lines.ts';
+import { createEyeOnLine } from './eye-on-line.ts';
+import type { Kept } from './kept.ts';
 import type { TerrainTools } from './terrain-tools.ts';
 
 export type Overview =
@@ -42,6 +49,10 @@ export interface OverviewAnswer {
   readonly byId: ReadonlyMap<number, number>;
   /** Places that were looked from. */
   readonly places: number;
+  /** Of the line, from one of them to the next; null for kept views. */
+  readonly apartMm: number | null;
+  /** The cells that were counted. */
+  readonly cellMm: number;
 }
 
 export interface OverviewState {
@@ -76,65 +87,58 @@ export const MOST_VIEWS = 64;
 const RASTER = 'overview';
 /** The stream of its questions, apart from those of the viewsheds. */
 const STREAM = 4;
-/** A slider that rests this long is where it was meant to go: the exact view follows. */
-const REST_MS = 150;
-/** The eye that was moved by a key, and not taken elsewhere, stays on the line: in cells of the heights. */
-const NEAR_STATIONS = 12;
-
 const CLOSED: OverviewState = { open: null, answer: null, problem: null, isWorking: false };
-
-/** The station whose place is nearest to `at`. */
-function nearestStation({ places }: PathAnswer, at: Geodetic): number {
-  const east = Math.cos((at.latDeg * Math.PI) / 180);
-  let nearest = 0;
-  let least = Infinity;
-  for (const [i, { lonDeg, latDeg }] of places.entries()) {
-    const square = ((lonDeg - at.lonDeg) * east) ** 2 + (latDeg - at.latDeg) ** 2;
-    if (square < least) [nearest, least] = [i, square];
-  }
-  return nearest;
-}
 
 export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): OverviewWork {
   const store = createStore<OverviewState>()(() => CLOSED);
   let isShown = false;
   /** Another object with every change of the question. */
   let question = {};
-  /** The place where this module put the eye. */
-  let eye: Geodetic | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const dropRaster = (): void => {
     if (isShown) map.analysis.remove(RASTER);
     isShown = false;
   };
-  const pathOf = ({ id, path }: OpenPath): PathAnswer | null => {
-    const found = drawn.store.getState().answers.get(id)?.[path];
-    return typeof found === 'object' ? found : null;
+  /** The heights along the line, why there are none, or undefined while they are worked out. */
+  const pathOf = ({ id, path }: OpenPath): PathAnswer | Problem | undefined =>
+    drawn.store.getState().answers.get(id)?.[path];
+  const eye = createEyeOnLine(tools, () => {
+    const { open } = store.getState();
+    const path = open?.kind === 'along' ? pathOf(open.line) : undefined;
+    return typeof path === 'object' ? path : null;
+  });
+  const fail = (problem: Problem): void => {
+    dropRaster();
+    store.setState({ answer: null, problem, isWorking: false });
   };
 
+  /** The kept views that are counted: one that is hidden is not. */
+  const viewsIn = (ids: readonly number[]): readonly Kept[] =>
+    tools.store.getState().kept.filter(({ id, isHidden }) => ids.includes(id) && !isHidden);
+
   /** The places to look from, with the kept view that each is, and the classes to tell. */
-  const viewsOf = (open: Overview) => {
-    const { observerMm, radiusM } = tools.settings.store.getState();
+  const questionOf = (open: Overview) => {
     if (open.kind === 'several') {
-      const kept = tools.store.getState().kept.filter(({ id }) => open.ids.includes(id));
-      const views = kept.map((each) => ({
-        id: each.id,
-        at: each.a,
-        heightMm: each.observerMm,
-        radiusMm: each.radiusM * 1000,
+      const views = viewsIn(open.ids).map(({ id, a, observerMm, radiusM }) => ({
+        id,
+        at: a,
+        heightMm: observerMm,
+        radiusMm: radiusM * 1000,
       }));
-      return { views, stepsFor: stepsForSeveral };
+      return { views, stepsFor: stepsForSeveral, apartMm: null };
     }
     const path = pathOf(open.line);
-    const stations = path === null ? [] : stationsAlong(path.section.groundMm);
-    const views = stations.flatMap((station) => {
-      const at = path?.places[station];
+    if (typeof path !== 'object') return path;
+    const { observerMm, radiusM } = tools.settings.store.getState();
+    const { groundMm, lengthMm } = path.section;
+    const views = stationsAlong(groundMm).flatMap((station) => {
+      const at = path.places[station];
       return at === undefined
         ? []
         : [{ id: null, at, heightMm: observerMm, radiusMm: radiusM * 1000 }];
     });
-    return { views, stepsFor: stepsAlong };
+    const apartMm = lengthMm / Math.max(1, Math.min(MOST_ALONG, groundMm.length) - 1);
+    return { views, stepsFor: stepsAlong, apartMm };
   };
 
   const work = newestOnly(async () => {
@@ -143,20 +147,23 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
     const { open } = store.getState();
     if (open === null || (open.kind === 'along' && !open.isWhole) || state.status !== 'ready')
       return;
-    // The heights along the line are still being worked out; they ask again.
-    if (open.kind === 'along' && pathOf(open.line) === null) return;
-    const { views, stepsFor } = viewsOf(open);
+    const wanted = questionOf(open);
+    if (wanted === undefined) {
+      // The heights along the line are still being worked out; they ask again.
+      store.setState({ isWorking: true });
+      return;
+    }
+    if (typeof wanted === 'string') {
+      fail(wanted);
+      return;
+    }
+    const { views, stepsFor, apartMm } = wanted;
     const onGrid = views.flatMap((view) => {
       const place: GridPlace | null = gridPointOf(state.frame, view.at);
       return place === null ? [] : [{ ...view, place }];
     });
     if (onGrid.length === 0) {
-      dropRaster();
-      store.setState({
-        answer: null,
-        problem: views.length === 0 ? null : 'outside',
-        isWorking: false,
-      });
+      fail('outside');
       return;
     }
     const steps = stepsFor(onGrid.length);
@@ -181,8 +188,7 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
       return;
     }
     if (!found.ok) {
-      dropRaster();
-      store.setState({ answer: null, problem: 'failed', isWorking: false });
+      fail('failed');
       return;
     }
     const { cellMm, originCol, originRow, cols, rows, offset, counts, byView, release } =
@@ -215,7 +221,7 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
       const all = seen + marginal + hidden + unknown;
       if (id !== null && all > 0) byId.set(id, seen / all);
     }
-    const answer = { steps, counts, byId, places: onGrid.length };
+    const answer = { steps, counts, byId, places: onGrid.length, apartMm, cellMm };
     store.setState({ answer, problem: null, isWorking: false });
   });
   const ask = (): void => {
@@ -224,27 +230,15 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
     work(undefined);
   };
 
-  /** Puts the eye on the line, at `part` of it. */
-  const place = (line: OpenPath, part: number, mode: 'quick' | 'full' | null): void => {
-    const path = pathOf(line);
-    const at = path?.places[Math.round(part * (path.places.length - 1))];
-    if (at === undefined) return;
-    eye = at;
-    tools.moveView(at, mode);
-  };
-
   const close = (): void => {
     const { open } = store.getState();
     if (open === null) return;
-    clearTimeout(timer);
     question = {};
     terrain.cancelStream(STREAM);
     dropRaster();
     store.setState(CLOSED);
-    const isOnePlace = open.kind === 'along' && !open.isWhole;
-    if (!isOnePlace) tools.setAside(false);
-    else if (eye !== null && tools.store.getState().places.observer === eye) tools.clearView();
-    eye = null;
+    if (open.kind === 'along' && !open.isWhole) eye.remove();
+    else tools.setAside(false);
   };
   const start = (open: Overview): void => {
     close();
@@ -257,32 +251,21 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
     const { open } = store.getState();
     if (open === null) return;
     if (open.kind === 'several' && kept !== before.kept) {
-      const ids = open.ids.filter((id) => kept.some((each) => each.id === id));
+      const ids = viewsIn(open.ids).map(({ id }) => id);
       if (ids.length === 0) close();
       else if (ids.length !== open.ids.length) {
         store.setState({ open: { ...open, ids } });
         ask();
       }
     }
-    if (places.observer === before.places.observer || places.observer === eye) return;
-    const path = open.kind === 'along' && !open.isWhole ? pathOf(open.line) : null;
-    if (open.kind !== 'along' || path === null || places.observer === null || eye === null) {
-      // Somebody looks from one place again, or no more.
-      if (places.observer !== null || eye !== null) close();
-      return;
+    const isOnePlace = open.kind === 'along' && !open.isWhole;
+    const part = eye.follow(places, before.places, isOnePlace ? open.part : null);
+    // Somebody looks from one place again, or no more.
+    if (part === 'left') close();
+    else if (part !== 'same' && isOnePlace) {
+      store.setState({ open: { ...open, part } });
+      eye.put(part, null);
     }
-    const last = path.places.length - 1;
-    const station = nearestStation(path, places.observer);
-    const isDragged = places.drag !== null || before.places.drag !== null;
-    const isStep = Math.abs(station - Math.round(open.part * last)) <= NEAR_STATIONS;
-    if (!isDragged && !isStep) {
-      eye = null;
-      close();
-      return;
-    }
-    const part = station / Math.max(1, last);
-    store.setState({ open: { ...open, part } });
-    place(open.line, part, null);
   });
   drawn.store.subscribe(({ lines, answers, isHeld }, before) => {
     const { open } = store.getState();
@@ -296,7 +279,7 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
     if (open.isWhole) {
       if (isOther) ask();
     } else if (isOther || (before.isHeld && !isHeld)) {
-      place(open.line, open.part, isHeld ? 'quick' : 'full');
+      eye.put(open.part, isHeld ? 'quick' : 'full');
     }
   });
   tools.settings.store.subscribe(() => {
@@ -335,14 +318,13 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
     },
     openAlong(line) {
       start({ kind: 'along', line, isWhole: false, part: 0 });
-      place(line, 0, 'full');
+      eye.put(0, 'full');
     },
     setWhole(isWhole) {
       const { open } = store.getState();
       if (open?.kind !== 'along' || open.isWhole === isWhole) return;
-      clearTimeout(timer);
       if (isWhole) {
-        eye = null;
+        eye.forget();
         store.setState({ ...CLOSED, open: { ...open, isWhole } });
         tools.clearView();
         tools.setAside(true);
@@ -354,17 +336,13 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
       dropRaster();
       store.setState({ ...CLOSED, open: { ...open, isWhole } });
       tools.setAside(false);
-      place(open.line, open.part, 'full');
+      eye.put(open.part, 'full');
     },
     moveTo(part) {
       const { open } = store.getState();
       if (open?.kind !== 'along' || open.isWhole) return;
       store.setState({ open: { ...open, part } });
-      place(open.line, part, 'quick');
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        place(open.line, part, 'full');
-      }, REST_MS);
+      eye.slide(part);
     },
   };
 }

@@ -30,7 +30,7 @@ export interface SeenAnswer {
 
 export interface SeenFromState {
   readonly line: OpenPath | null;
-  /** Null until it is chosen; `keptId` names it after a kept view. */
+  /** Null until it is chosen; `keptId` is the kept view that it is the place of, and moves with. */
   readonly eye: { readonly at: Geodetic; readonly keptId: Kept['id'] | null } | null;
   readonly answer: SeenAnswer | null;
   readonly problem: Problem | null;
@@ -97,6 +97,16 @@ export function createSeenFrom(
     const ways = lines.find(({ id }) => id === line.id)?.paths.length ?? 0;
     if (ways <= line.path) close();
     else if (answers.get(line.id) !== before.answers.get(line.id)) ask(undefined);
+  });
+  tools.store.subscribe(({ kept }, before) => {
+    const { eye } = store.getState();
+    if (kept === before.kept || eye?.keptId == null) return;
+    const from = kept.find(({ id }) => id === eye.keptId);
+    // Of a view that is gone its place stays, without its name.
+    if (from === undefined) store.setState({ eye: { ...eye, keptId: null } });
+    else if (from.a === eye.at) return;
+    else store.setState({ eye: { ...eye, at: from.a } });
+    ask(undefined);
   });
   tools.settings.store.subscribe(() => {
     ask(undefined);

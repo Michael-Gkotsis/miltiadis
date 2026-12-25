@@ -4,6 +4,8 @@ import { shortcutOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { centreOf, isNear, pointerOf } from '../lib/places.ts';
 import { keptUnder } from '../lib/under.ts';
+import type { Kept } from '../model/kept.ts';
+import type { Picked } from '../model/picking.ts';
 import type { TerrainTools } from '../model/terrain-tools.ts';
 import type { PlaceName } from '../model/tool-points.ts';
 
@@ -57,6 +59,13 @@ function followWithoutTool(map: MapAdapter, tools: TerrainTools): () => void {
   };
 }
 
+/** The kept view that is there, or else the place itself. */
+function pickedAt(map: MapAdapter, kept: readonly Kept[], at: Geodetic, reachPx: number): Picked {
+  const views = kept.filter(({ kind }) => kind === 'view');
+  const under = keptUnder(map, views, at, reachPx);
+  return { at: under?.a ?? at, kept: under };
+}
+
 /** Feeds the tools from the gestures of the map. */
 function followGestures(
   map: MapAdapter,
@@ -66,11 +75,9 @@ function followGestures(
     map.pointer.onGesture((gesture) => {
       const { tool, isPicking, kept } = store.getState();
       if (isPicking && gesture.type === 'tap') {
-        const { at, pointer } = gesture;
-        const reach = pointer === 'touch' ? GRAB_PX.touch : GRAB_PX.mouse;
-        const views = kept.filter(({ kind }) => kind === 'view');
-        const under = keptUnder(map, views, at, reach);
-        putPicked({ at: under?.a ?? at, kept: under });
+        putPicked(
+          pickedAt(map, kept, gesture.at, GRAB_PX[gesture.pointer === 'touch' ? 'touch' : 'mouse']),
+        );
       }
       if (tool === null) return;
       const { type } = gesture;
@@ -111,7 +118,7 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
   };
   const onKey = (event: KeyboardEvent): void => {
     const shortcut = shortcutOf(event);
-    const { tool, isPicking } = tools.store.getState();
+    const { tool, isPicking, kept } = tools.store.getState();
     const isInUse = tool !== null || isPicking;
     if (shortcut === 'sight' || shortcut === 'profile' || shortcut === 'view') {
       event.preventDefault();
@@ -126,7 +133,7 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
       if (target !== document.body && !(target instanceof HTMLCanvasElement)) return;
       event.preventDefault();
       const at = centreOf(map);
-      if (isPicking) tools.putPicked({ at, kept: null });
+      if (isPicking) tools.putPicked(pickedAt(map, kept, at, GRAB_PX.touch));
       else tools.send({ type: 'tap', at });
     }
   };

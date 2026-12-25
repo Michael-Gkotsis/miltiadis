@@ -276,8 +276,14 @@ function play(ints: SeededInts): { readonly what: string; readonly kernel: Kerne
       });
     });
     return record('exposure', EXPOSURE_PARAMS, {
-      ...{ views, viewCount: 3, out: views + 3 * EXPOSURE_VIEW.BYTES, ...area },
-      ...{ first: 0, end: area.rows, targetMm: heightMm(), margins },
+      views,
+      viewCount: 3,
+      out: views + 3 * EXPOSURE_VIEW.BYTES,
+      ...area,
+      first: 0,
+      end: area.rows,
+      targetMm: heightMm(),
+      margins,
     });
   };
   const texels = { texels: out, count: cells, out: obj + 4 * cells, result: params + 512, margins };

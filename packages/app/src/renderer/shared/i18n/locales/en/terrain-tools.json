@@ -303,12 +303,11 @@
     "add": "Add a place",
     "tap": "Click the new place on the map, or a kept one.",
     "cancel": "Cancel",
-    "none": "Choose at least one place.",
     "chip": "{name} · {share}",
     "more": "Seen by 3 or more",
     "two": "Seen by 2",
     "one": "Seen by 1",
-    "uncertain": "Uncertain for all",
+    "uncertain": "Perhaps seen, by none for certain",
     "hidden": "Seen by none",
     "unknown": "No heights",
     "own": "Each place keeps its own eye height and range.",
@@ -327,7 +326,7 @@
     "quarter": "From a quarter to a half",
     "tenth": "From a tenth to a quarter",
     "some": "From less than a tenth",
-    "uncertain": "Uncertain for all",
+    "uncertain": "Perhaps seen, from nowhere for certain",
     "hidden": "From nowhere",
     "unknown": "No heights",
     "places": "Worked out at {count} places, {metres} apart. What lies between them was not looked at.",
@@ -335,7 +334,8 @@
     "close": "Close what is seen along the line"
   },
   "overview": {
-    "working": "Working out what can be seen."
+    "working": "Working out what can be seen.",
+    "cells": "Counted in cells of {metres}."
   },
   "seenFrom": {
     "title": "{line}, seen from {place}",

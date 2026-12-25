@@ -19,6 +19,7 @@ import { builtKernels } from '../testing/index.ts';
 import { createInlinePool } from './inline-pool.ts';
 import type { PackDescriptor } from './pack.ts';
 import type { ViewshedLayer, ViewshedRequest } from './requests.ts';
+import { exposureArea } from './exposure-area.ts';
 import { createTerrainService } from './terrain-service.ts';
 
 const COLS = GRID_TILE_CELLS;
@@ -314,7 +315,9 @@ test(
     const rest = { ...given, steps: [1, 2, 3] };
     // On either side of the ridge, and on its crest.
     const views = [west, at(580, 500), at(500, 620)].map((place) => ({
-      ...{ observer: place, observerHeightMm, radiusMm },
+      observer: place,
+      observerHeightMm,
+      radiusMm,
     }));
     const two = await service.exposure({ ...rest, views: views.slice(0, 2) });
     const rays = service.counters().r2Samples;
@@ -334,6 +337,9 @@ test(
     const [single = 0, twice = 0, thrice = 0] = counts;
     expect(single + 2 * twice + 3 * thrice).toBe(byView.reduce((sum, { seen }) => sum + seen, 0));
     expect(thrice).toBeGreaterThan(0);
+    // One more place never takes a cell away from what is seen.
+    const seenOf = ([one = 0, by2 = 0, by3 = 0]: readonly number[]): number => one + by2 + by3;
+    expect(seenOf(counts)).toBeGreaterThanOrEqual(seenOf(two.value.counts));
     // One place alone has the classes of its viewshed.
     const alone = await service.exposure({ ...rest, views: views.slice(0, 1) });
     if (!alone.ok) throw new Error(alone.error.code);
@@ -350,6 +356,21 @@ test(
     expect(two.value.counts[1]).toBeLessThan((two.value.counts[0] ?? 0) / 4);
 
     for (const { value } of [two, three]) value.release();
+    // The finest level on which no radius has more than 2,048 cells and the area fits; else none.
+    const levelFor = (radii: readonly number[], apart = 0): number | undefined => {
+      const viewsAt = (level: number) =>
+        radii.map((radius, i) => ({
+          cols: 65_536 >> level,
+          rows: 65_536 >> level,
+          obsCol: (20_000 + i * apart) >> level,
+          obsRow: 20_000 >> level,
+          radiusCells: radius >> level,
+        }));
+      return exposureArea(viewsAt, 0, 3)?.level;
+    };
+    expect([levelFor([2048]), levelFor([2050]), levelFor([20_000])]).toEqual([0, 1, undefined]);
+    expect([levelFor([1000, 1000], 2000), levelFor([1000, 1000], 9000)]).toEqual([0, 1]);
+
     const refused = [
       { ...rest, views: [] },
       { ...rest, views: [{ observer: at(2000, 0), observerHeightMm, radiusMm }] },

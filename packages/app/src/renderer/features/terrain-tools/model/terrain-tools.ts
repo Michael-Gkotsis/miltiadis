@@ -3,10 +3,11 @@
  * (M2 plan 8).
  *
  * @remarks
- * Owns: the tool in use, its places, a place that another part of the feature asks for, asking the terrain service whenever they or the settings change,
- * what can be seen as a raster on the map, and the list of what was kept with which of it is open.
+ * Owns: the tool in use, its places, asking the terrain service whenever they or the settings change, what
+ * can be seen as a raster on the map, and the list of what was kept with which of it is open.
  * Does not own: what an event does to the places (`tool-points.ts`), the settings
- * (`analysis-settings.ts`), what is kept and closed (`kept.ts`), the questions (`answers.ts`), the service (`shared/worker-client`) or anything on screen (`../ui`).
+ * (`analysis-settings.ts`), what is kept and closed (`kept.ts`), a place that is asked for (`picking.ts`),
+ * the questions (`answers.ts`), the service (`shared/worker-client`) or anything on screen (`../ui`).
  * Runs in: Electron renderer.
  *
  * One question of a kind is under way at a time, and the next one is for the newest places
@@ -40,6 +41,7 @@ import {
   type Service,
 } from './answers.ts';
 import { createKeptWork, type Kept } from './kept.ts';
+import { createPicking, type Picked } from './picking.ts';
 import {
   NO_PLACES,
   withEndAt,
@@ -84,13 +86,6 @@ export interface ToolsState {
   readonly isPicking: boolean;
   /** Counts the times that names were asked for, so that their first field takes the focus; 0 for not. */
   readonly naming: number;
-}
-
-/** A place that was asked for by `pick`. */
-export interface Picked {
-  readonly at: Geodetic;
-  /** The kept view that was tapped, if it was one. */
-  readonly kept: Kept | null;
 }
 
 export interface TerrainTools {
@@ -161,7 +156,10 @@ const tools = new WeakMap<MapParts, TerrainTools>();
 
 function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools {
   const store = createStore<ToolsState>()(() => ({
-    ...{ tool: null, kept: [], naming: 0, isPicking: false },
+    tool: null,
+    kept: [],
+    naming: 0,
+    isPicking: false,
     ...NOTHING,
   }));
   const settings = createAnalysisSettings(stored);
@@ -373,37 +371,52 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     keptWork.drop(id);
   };
 
-  let onPicked: ((picked: Picked | null) => void) | null = null;
+  const picking = createPicking((isPicking) => {
+    store.setState({ isPicking });
+  });
   const putPicked = (picked: Picked | null): void => {
-    const then = onPicked;
-    if (then === null) return;
-    onPicked = null;
-    if (store.getState().tool === null) map.pointer.setMode('navigate');
-    store.setState({ isPicking: false });
-    then(picked);
+    picking.answer(picked, () => {
+      if (store.getState().tool === null) map.pointer.setMode('navigate');
+    });
   };
 
   let lastId = 0;
   const numberFor = (its: TerrainTool): number =>
     1 + Math.max(0, ...store.getState().kept.map((each) => (each.kind === its ? each.number : 0)));
+  /** A new one with the heights of now, without an answer yet. */
+  const newKept = (its: TerrainTool, a: Geodetic, b: Geodetic | null): Kept => {
+    const { observerMm, targetMm, radiusM } = settings.store.getState();
+    lastId += 1;
+    return {
+      id: lastId,
+      kind: its,
+      number: numberFor(its),
+      label: '',
+      names: { a: '', b: '' },
+      a,
+      b,
+      observerMm,
+      targetMm,
+      radiusM,
+      isHidden: false,
+      problem: null,
+      line: null,
+      counts: null,
+    };
+  };
   const keep = (what: 'line' | 'view'): void => {
     const { places, line, view, openLine, openView, kept, naming } = store.getState();
-    const { observerMm, targetMm, radiusM } = settings.store.getState();
     const a = what === 'view' ? places.observer : (places.line?.a ?? null);
     const b = what === 'view' ? null : (places.line?.b ?? null);
     const isKept = (what === 'view' ? openView : openLine) !== null;
     if (a === null || (what === 'line' && b === null) || isKept) return;
-    const its = what === 'view' ? 'view' : kind;
-    lastId += 1;
-    const added: Kept = {
-      ...{ id: lastId, kind: its, label: '', names: { a: '', b: '' }, a, b },
-      number: numberFor(its),
-      ...{ observerMm, targetMm, radiusM, isHidden: false, problem: null },
-      line: what === 'line' ? line : null,
-      counts: what === 'view' ? (view?.counts ?? null) : null,
-    };
+    const added: Kept =
+      what === 'view'
+        ? { ...newKept('view', a, b), counts: view?.counts ?? null }
+        : { ...newKept(kind, a, b), line };
     store.setState({
-      ...{ kept: [...kept, added], naming: naming + 1 },
+      kept: [...kept, added],
+      naming: naming + 1,
       ...(what === 'view' ? { openView: added.id } : { openLine: added.id }),
     });
   };
@@ -559,10 +572,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     },
     leave() {
       // The pointer is the other tool's already.
-      const then = onPicked;
-      onPicked = null;
-      if (then !== null) store.setState({ isPicking: false });
-      then?.(null);
+      picking.answer(null);
       store.setState({ tool: null, loose: null });
     },
     send,
@@ -610,23 +620,16 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     pick(then) {
       if (terrain.store.getState().status !== 'ready') return;
       putPicked(null);
-      onPicked = then;
-      store.setState({ tool: null, loose: null, isPicking: true });
+      store.setState({ tool: null, loose: null });
+      picking.ask(then);
       map.pointer.setMode('draw');
     },
     putPicked,
     addView(at) {
-      const { observerMm, targetMm, radiusM } = settings.store.getState();
-      lastId += 1;
-      const id = lastId;
-      const added: Kept = {
-        ...{ id, kind: 'view', number: numberFor('view'), label: '', names: { a: '', b: '' } },
-        ...{ a: at, b: null, observerMm, targetMm, radiusM },
-        ...{ isHidden: false, problem: null, line: null, counts: null },
-      };
+      const added = newKept('view', at, null);
       store.setState(({ kept }) => ({ kept: [...kept, added] }));
-      keptWork.refresh([id]);
-      return id;
+      keptWork.refresh([added.id]);
+      return added.id;
     },
     moveView(at, ask) {
       if (store.getState().openView !== null) closeView();

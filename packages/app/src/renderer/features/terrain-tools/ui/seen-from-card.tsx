@@ -10,12 +10,12 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GeoJsonOverlay } from '@/shared/map-adapter/index.ts';
-import { Button, Slider } from '@/shared/ui/index.ts';
+import { Button, COLORS, Slider } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { kindWord } from '../lib/ground-words.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { titleOf } from '../lib/names.ts';
-import { SEEN_LAYERS, seenFeaturesOf } from '../lib/seen-overlay.ts';
+import { seenFeaturesOf, seenLayers } from '../lib/seen-overlay.ts';
 import { SEEN_CLASSES, seenLengthsOf, type SeenClass } from '../lib/seen-runs.ts';
 import { distanceMmAt, stationAt } from '../lib/section.ts';
 import { areasOf } from '../model/areas.ts';
@@ -50,7 +50,7 @@ function useMarks(
 ): void {
   const overlay = useRef<GeoJsonOverlay | null>(null);
   useEffect(() => {
-    const made = map.createGeoJsonOverlay('seen-from', 'analysis', SEEN_LAYERS);
+    const made = map.createGeoJsonOverlay('seen-from', 'analysis', seenLayers(COLORS.dark));
     overlay.current = made;
     return () => {
       overlay.current = null;
