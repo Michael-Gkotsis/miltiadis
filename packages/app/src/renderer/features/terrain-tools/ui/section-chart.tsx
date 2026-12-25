@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { watchSize } from '@/shared/lib/index.ts';
+import { watchSize } from '@/shared/ui/index.ts';
 import { paintSection, type SectionMarks } from '../lib/paint-section.ts';
 import { layoutOf, type SectionLayout } from '../lib/section-layout.ts';
 import type { Section } from '../lib/section.ts';

@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { watchSize } from '../../lib/index.ts';
+import { watchSize } from '../watch-size/watch-size.ts';
 import styles from './group-list.module.css';
 import {
   groupDropAt,

@@ -61,3 +61,4 @@ export type { SplitEdgeProps } from './split-edge/split-edge.tsx';
 export { VisuallyHidden } from './visually-hidden/visually-hidden.tsx';
 export type { VisuallyHiddenProps } from './visually-hidden/visually-hidden.tsx';
 export { COLORS, TYPE } from './tokens.ts';
+export { watchSize } from './watch-size/watch-size.ts';

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { watchSize } from '@/shared/lib/index.ts';
-import { SplitEdge } from '@/shared/ui/index.ts';
+import { SplitEdge, watchSize } from '@/shared/ui/index.ts';
 import styles from './drawings-part.module.css';
 
 /** The least height of the card, and of the list that it leaves over itself, in CSS pixels. */

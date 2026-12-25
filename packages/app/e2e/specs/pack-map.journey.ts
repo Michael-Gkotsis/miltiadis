@@ -43,7 +43,8 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
   });
   const terrain = page.getByRole('region', { name: 'Terrain pack' });
   const map = page.getByRole('application', { name: 'Map' });
-  const picture = (): Promise<Buffer> => map.screenshot();
+  // Without the toolbars over it: their rounded corners are smoothed anew after a dialog, by two steps of 255.
+  const picture = (): Promise<Buffer> => map.screenshot({ mask: [page.getByRole('toolbar')] });
 
   // A copy, so that the last step may cut its files short.
   const opened = join(shell.userData, '..', 'opened.tpack');

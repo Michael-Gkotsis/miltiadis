@@ -43,4 +43,3 @@ export {
   type TilePoint,
 } from './vector-tile.ts';
 export { useGesture, watchGestures } from './gesture/use-gesture.ts';
-export { watchSize } from './watch-size.ts';
