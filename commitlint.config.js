@@ -12,6 +12,11 @@
  * `subject-case` is off, for the reason given at the rule.
  */
 export default {
+  // The one exception, allowed by the owner on 25 December 2026: the merge commit f2a1d84, which was
+  // pushed before its message was checked. No other message is passed over beside the default ones.
+  ignores: [
+    (message) => message.split('\n')[0] === 'Merge the drawing standard (PR 31, M02-T80 to T84)',
+  ],
   rules: {
     'body-leading-blank': [1, 'always'],
     'body-max-line-length': [2, 'always', 100],
