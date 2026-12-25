@@ -46,8 +46,9 @@ type HashedLayer = Pick<PackLayer, 'key' | 'contentHash' | 'minZoom' | 'maxZoom'
 /**
  * The content hash of a pack: its frame, for each layer the content hash and zooms, and for each layer
  * of the analysis grid its content hash and stated error, with the classes of the land cover and what is
- * known of estimated buildings. Name, dates and the magnetic block are outside it. A pack without an analysis grid keeps the hash that it
- * had in version 1 of the manifest, and one without estimates that of version 3.
+ * known of estimated buildings. Name, dates and the magnetic block are outside it. A pack without an
+ * analysis grid keeps the hash that it had in version 1 of the manifest, and one without estimates that
+ * of version 3.
  */
 export function packContentHash(
   frame: PackManifest['frame'],

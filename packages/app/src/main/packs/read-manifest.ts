@@ -4,7 +4,8 @@
  * @remarks
  * Owns: finding, size-limiting and reading the file.
  * Does not own: its format and the rules across its fields (`parsePackManifest` in
- * `@miltiadis/domain`), what the application can show (`shown-manifest.ts`) or the archives beside it (`open-pack.ts`).
+ * `@miltiadis/domain`), what the application can show (`shown-manifest.ts`) or the archives beside it
+ * (`open-pack.ts`).
  * Runs in: Electron main.
  *
  * SECURITY: the size is taken from the open handle and checked against `PACK_MANIFEST_MAX_BYTES`

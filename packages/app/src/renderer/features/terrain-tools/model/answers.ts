@@ -151,17 +151,20 @@ export async function answerLine(
   const part = block === null || gridMm === 0 ? null : block / gridMm;
   const placeAt = between(frame, from, to);
   const blockedAt = part === null ? null : placeAt(part);
+  // Without the height of one end there is no line at all: every station then has the mark.
+  const stations = [...(profile?.lineMm ?? [])];
   const known = (mm: number): number | null => (mm < NO_HEIGHT_MM ? null : mm);
   const blockMm = [...(profile?.blockMm ?? [])];
   const bareMm = profile?.groundMm ?? null;
   const ground = {
     groundMm: [...(bareMm ?? blockMm)].map(known),
-    lineMm: [...(profile?.lineMm ?? [])],
+    lineMm: stations.some((mm) => mm < NO_HEIGHT_MM) ? null : stations,
   };
   let section: Section = { lengthMm, cellMm, dropMm, ...ground };
   if (bareMm !== null) {
     const buildings = await terrain.profile({ a: from, b: to });
     if (!buildings.ok) return problemOf(buildings.error);
+    // Where the ground has no height, neither has what stands on it.
     const standing = blockMm.map((mm, i) => Math.max(0, mm - (bareMm[i] ?? mm)));
     const isCoarse = Math.max(cellMm, buildings.value.cellMm) > nativeMm;
     section = { ...section, objects: objectsOf(standing, buildings.value, isCoarse) };
