@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
-import { gridPointOf, placeOf } from '../lib/places.ts';
+import { gridPointOf, placeOf } from '@/shared/lib/index.ts';
 import { figuresOf, stationsOf } from '../lib/section.ts';
 import { terrainToolsOf } from './terrain-tools.ts';
 

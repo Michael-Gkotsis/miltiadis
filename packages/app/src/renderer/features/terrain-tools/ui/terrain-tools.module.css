@@ -46,13 +46,6 @@
     white-space: nowrap;
   }
 
-  .origin {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-    width: var(--size-menu);
-  }
-
   .header {
     display: flex;
     align-items: center;
@@ -283,14 +276,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-6);
-  }
-
-  /* In the status bar: it takes the room that is left, so that what follows stands still as it changes. */
-  .area {
-    flex: 1 1 42ch;
-    min-width: 12ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .chips {

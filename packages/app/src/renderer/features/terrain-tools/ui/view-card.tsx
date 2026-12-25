@@ -10,7 +10,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
-import { Button, ProgressBar, Switch } from '@/shared/ui/index.ts';
+import { Button, NumberField, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { placeNames } from '../lib/names.ts';
 import { areasOf } from '../model/areas.ts';
@@ -21,7 +21,6 @@ import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
 import { KeptNames } from './kept-names.tsx';
-import { NumberField } from './number-field.tsx';
 import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';

@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components/Button';
 import type { Settings } from '@miltiadis/domain';
-import { OriginChoice, useHeights } from '@/features/terrain-tools/index.ts';
+import { OriginChoice, useHeights } from '@/entities/height-origin/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Popover, VisuallyHidden } from '@/shared/ui/index.ts';
