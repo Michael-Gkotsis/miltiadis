@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: waiting for the new key, and what is said of one that is taken or cannot be chosen.
- * Does not own: which keys can be chosen and who has them (`shared/lib/shortcuts.ts`) or keeping them
+ * Does not own: which keys can be chosen and who has them (`shared/lib/keys/shortcuts.ts`) or keeping them
  * (`shared/config/keymap-settings.ts`).
  * Runs in: Electron renderer.
  */

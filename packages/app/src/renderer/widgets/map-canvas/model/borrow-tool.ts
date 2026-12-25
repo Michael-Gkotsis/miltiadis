@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: when a held key borrows, and when the earlier tool comes back.
- * Does not own: which key is which (`shared/lib/shortcuts.ts`), taking up a tool (the listeners of the
+ * Does not own: which key is which (`shared/lib/keys/shortcuts.ts`), taking up a tool (the listeners of the
  * features) or listening (`../ui/use-borrowing.ts`).
  * Runs in: Electron renderer.
  *

@@ -15,7 +15,7 @@ export { roundedRise } from './rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
-export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keymap.ts';
+export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
 export {
   defaultKeyOf,
   holderOf,
@@ -28,8 +28,8 @@ export {
   withKey,
   type OwnKeys,
   type Shortcut,
-} from './shortcuts.ts';
-export { WINDOW_SHORTCUTS, type WindowShortcut } from './window-shortcuts.ts';
+} from './keys/shortcuts.ts';
+export { WINDOW_SHORTCUTS, type WindowShortcut } from './keys/window-shortcuts.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
 export {
   FEATURE_TYPE,

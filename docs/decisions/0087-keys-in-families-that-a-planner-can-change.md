@@ -26,7 +26,7 @@ Option (b). The rule and every key are in [keys.md](../design/keys.md).
 
 ### Consequences
 - Good, because a new action finds its place by the rule, and there is room for the later milestones.
-- Good, because a key is written nowhere but in `shared/lib/shortcuts.ts`; buttons, menus, the list and the guide read it.
+- Good, because a key is written nowhere but in `shared/lib/keys/shortcuts.ts`; buttons, menus, the list and the guide read it.
 - Bad, because the same letter means two things on the map and in the studio. The buttons show which.
 - Bad, because the line of sight is no longer on its first letter.
 - Option (a) has no letter left for M4. Option (c) is slower for the tools used most.

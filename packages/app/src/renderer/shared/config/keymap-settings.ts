@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the one read of these settings, following their changes into the keymap of the window, and
  * writing them.
- * Does not own: the keymap (`shared/lib/keymap.ts`), its rules (`shared/lib/shortcuts.ts`) or the
+ * Does not own: the keymap (`shared/lib/keys/keymap.ts`), its rules (`shared/lib/keys/shortcuts.ts`) or the
  * storage (main, over `shared/api`).
  * Runs in: Electron renderer.
  *
