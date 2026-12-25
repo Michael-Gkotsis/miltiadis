@@ -14,7 +14,7 @@ import type { Heights } from '@/entities/height-origin/index.ts';
 import { useKindWord } from '@/entities/ground/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { formatMeasure, positionText } from '@/shared/lib/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
+import type { ColorToken } from '@/shared/ui/index.ts';
 import { gradeLengthsOf, partFiguresOf, type GradeClass } from '../lib/grade.ts';
 import { groundAt } from '../lib/ground-runs.ts';
 import { lengthText } from '../lib/length-text.ts';
@@ -26,7 +26,7 @@ import type { SectionViewState } from './use-section-view.ts';
 
 export interface LegendEntry {
   readonly id: GradeClass;
-  readonly color: string;
+  readonly color: ColorToken;
   /** Of the line in the chart. UNITS: CSS pixels. */
   readonly width: number;
   readonly text: string;
@@ -44,7 +44,7 @@ export interface SectionWords {
   readonly read: string | null;
 }
 
-const FLAT_COLOR = COLORS.dark['ink-2'];
+const FLAT_COLOR: ColorToken = 'ink-2';
 /** Stretched less than this, both are drawn alike as far as the eye can tell. */
 const ALIKE = 0.05;
 

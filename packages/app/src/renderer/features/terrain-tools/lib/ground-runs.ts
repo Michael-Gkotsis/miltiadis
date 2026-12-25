@@ -8,9 +8,7 @@
  * Runs in: Electron renderer.
  */
 import type { GroundKind } from '@/entities/ground/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
-
-const color = COLORS.dark;
+import type { MapColor } from '@/shared/map-adapter/index.ts';
 
 /** More would be narrower in the chart than a few pixels. */
 const MOST_PLACES = 240;
@@ -45,25 +43,26 @@ export function groundRunsOf(kinds: readonly (GroundKind | null)[]): readonly Gr
 export const groundAt = (runs: readonly GroundRun[], part: number): GroundKind | null | undefined =>
   (runs.find(({ to }) => part <= to) ?? runs.at(-1))?.kind;
 
-const FILLS: Readonly<Record<GroundKind, string>> = {
-  building: color['map-building'],
-  sea: color['map-water'],
-  lake: color['map-water'],
-  river: color['map-water'],
-  water: color['map-water'],
-  built: color['map-built'],
-  wood: color['map-wood'],
-  scrub: color['map-scrub'],
-  field: color['map-field'],
-  open: color['map-ground'],
-  grass: color['map-ground'],
-  rock: color['map-rock'],
-  sand: color['map-sand'],
-  bare: color['map-sand'],
-  wetland: color['map-wetland'],
-  mangrove: color['map-wetland'],
-  moss: color['map-ground'],
-  snow: color['map-halo'],
+const FILLS: Readonly<Record<GroundKind, MapColor>> = {
+  building: 'map-building',
+  sea: 'map-water',
+  lake: 'map-water',
+  river: 'map-water',
+  water: 'map-water',
+  built: 'map-built',
+  wood: 'map-wood',
+  scrub: 'map-scrub',
+  field: 'map-field',
+  open: 'map-ground',
+  grass: 'map-ground',
+  rock: 'map-rock',
+  sand: 'map-sand',
+  bare: 'map-sand',
+  wetland: 'map-wetland',
+  mangrove: 'map-wetland',
+  moss: 'map-ground',
+  snow: 'map-drawing-white',
 };
 
-export const groundFill = (kind: GroundKind): string => FILLS[kind];
+/** By name. */
+export const groundFill = (kind: GroundKind): MapColor => FILLS[kind];

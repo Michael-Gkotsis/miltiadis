@@ -5,7 +5,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { storedCellMm, type AddHeightsModel } from '../model/add-heights.ts';
-import { OUTLINE_LAYERS, outlinesOf, showOutline } from '../model/outlines.ts';
+import { outlineLayers, outlinesOf, showOutline } from '../model/outlines.ts';
 import { AddHeightsDialog } from './add-heights-dialog.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
@@ -50,7 +50,7 @@ export function AddedHeights({ isListed, model, packs, terrain, map }: AddedHeig
   useEffect(() => model.connect(), [model]);
   useEffect(() => {
     if (map === null) return undefined;
-    const overlay = map.createGeoJsonOverlay('added-heights', 'analysis', OUTLINE_LAYERS);
+    const overlay = map.createGeoJsonOverlay('added-heights', 'analysis', outlineLayers);
     const draw = (now: ReturnType<TerrainClient['store']['getState']>): void => {
       // The outlines stay while the same pack is opened once more.
       if (now.status !== 'opening') overlay.setData(outlinesOf(now));

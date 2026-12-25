@@ -29,6 +29,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
   expectTypeOf<SettingValue<'map.rings.radiiM'>>().toEqualTypeOf<number[]>();
   expectTypeOf<SettingKey>().toEqualTypeOf<
     | 'ui.locale'
+    | 'ui.look'
     | 'dev.overlay.visible'
     | 'window.bounds'
     | 'library.lastPack'

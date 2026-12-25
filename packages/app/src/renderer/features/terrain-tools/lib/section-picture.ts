@@ -6,12 +6,13 @@
  * Does not own: the chart (`paint-section.ts`) or saving it (`export:saveFile`).
  * Runs in: Electron renderer.
  */
-import { COLORS } from '@/shared/ui/index.ts';
+import { colorsOf, type ColorToken } from '@/shared/ui/index.ts';
 import { paintSection, type SectionMarks } from './paint-section.ts';
 import { layoutOf } from './section-layout.ts';
 import type { Section } from './section.ts';
 
-const color = COLORS.dark;
+/** A picture is passed on, so it is the same whatever look is in use. */
+const color = colorsOf('dark');
 /** UNITS: CSS pixels, each of them two of the picture. */
 const WIDTH = 1200;
 const CHART_HEIGHT = 420;
@@ -30,7 +31,7 @@ export interface SectionPicture {
   /** The sentence on how heights are drawn against lengths. */
   readonly scale: (stretch: number) => string;
   readonly legend: readonly {
-    readonly color: string;
+    readonly color: ColorToken;
     readonly width: number;
     readonly text: string;
   }[];
@@ -85,8 +86,8 @@ export async function sectionPicture(picture: SectionPicture): Promise<Uint8Arra
   context.fillStyle = color['ink-2'];
   for (const [i, text] of above.entries()) context.fillText(text, EDGE, EDGE + 30 + i * LINE);
   let x = EDGE;
-  for (const { color: stroke, width, text } of legend) {
-    context.fillStyle = stroke;
+  for (const { color: name, width, text } of legend) {
+    context.fillStyle = color[name];
     context.fillRect(x, legendTop + 8 - width / 2, 20, width);
     context.fillStyle = color['ink-2'];
     context.fillText(text, x + 28, legendTop);
@@ -95,7 +96,7 @@ export async function sectionPicture(picture: SectionPicture): Promise<Uint8Arra
   context.fillStyle = color.muted;
   for (const [i, text] of below.entries()) context.fillText(text, EDGE, footTop + i * LINE);
   context.translate(EDGE, chartTop);
-  paintSection(context, layout, section, marks);
+  paintSection(context, layout, section, marks, color);
   const blob = await canvas.convertToBlob({ type: 'image/png' });
   return new Uint8Array(await blob.arrayBuffer());
 }

@@ -12,7 +12,7 @@
  */
 import type { OverlayPicture } from '@/shared/map-adapter/index.ts';
 import { MARKERS, PAINTS, type MarkerIcon, type Paint } from '../model/measurement.ts';
-import { colorOf, edgeOf, PALETTE } from './paints.ts';
+import { colorOf, edgeOf, type Palette } from './paints.ts';
 
 const NAME = 'drawing-marker';
 /** UNITS: CSS pixels. The side of the picture that a marker of this size fills. */
@@ -37,7 +37,7 @@ export const markerPictureOf = (icon: MarkerIcon, paint: Paint | null): string =
   `${NAME}/${icon}/${paint ?? 'plain'}`;
 
 /** The picture of that name, or `null` where it is no marker. */
-export function markerPicture(name: string): OverlayPicture | null {
+export function markerPicture(name: string, palette: Palette): OverlayPicture | null {
   const [head, iconName, paintName] = name.split('/');
   const icon = MARKERS.find((each) => each === iconName);
   if (head !== NAME || icon === undefined) return null;
@@ -49,9 +49,9 @@ export function markerPicture(name: string): OverlayPicture | null {
   const form = new Path2D(MARKER_PATHS[icon]);
   context.lineJoin = 'round';
   context.lineWidth = 2.4;
-  context.strokeStyle = edgeOf(paint, PALETTE);
+  context.strokeStyle = edgeOf(paint, palette);
   context.stroke(form);
-  context.fillStyle = colorOf(paint, PALETTE);
+  context.fillStyle = colorOf(paint, palette);
   context.fill(form);
   const { data } = context.getImageData(0, 0, side, side);
   return { width: side, height: side, data: new Uint8Array(data), pixelRatio: PIXEL_RATIO };

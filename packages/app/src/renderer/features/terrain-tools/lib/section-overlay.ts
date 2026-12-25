@@ -7,41 +7,45 @@
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';
-import type { OverlayData, OverlayFeature, OverlayLayerSpec } from '@/shared/map-adapter/index.ts';
-import { COLORS } from '@/shared/ui/index.ts';
+import type {
+  MapPalette,
+  OverlayData,
+  OverlayFeature,
+  OverlayLayerSpec,
+} from '@/shared/map-adapter/index.ts';
 import type { PathMarks } from './paint-section.ts';
 import type { Section } from './section.ts';
 
-const color = COLORS.dark;
-
 /** Over the line itself; `overlayId` starts the ids, since two sections can be open at once. */
-export const sectionLayersOf = (overlayId: string): readonly OverlayLayerSpec[] => [
-  {
-    id: `${overlayId}-part`,
-    type: 'line',
-    filter: ['==', ['get', 'role'], 'part'],
-    layout: { 'line-cap': 'butt' },
-    paint: { 'line-color': color.accent, 'line-width': 11, 'line-opacity': 0.55 },
-  },
-  {
-    id: `${overlayId}-steepest`,
-    type: 'line',
-    filter: ['==', ['get', 'role'], 'steepest'],
-    layout: { 'line-cap': 'round' },
-    paint: { 'line-color': color['map-blocked'], 'line-width': 5 },
-  },
-  {
-    id: `${overlayId}-read`,
-    type: 'circle',
-    filter: ['==', ['get', 'role'], 'read'],
-    paint: {
-      'circle-radius': 7,
-      'circle-color': color['map-halo'],
-      'circle-stroke-color': color['paper-ink'],
-      'circle-stroke-width': 2,
+export const sectionLayersOf =
+  (overlayId: string) =>
+  (color: MapPalette): readonly OverlayLayerSpec[] => [
+    {
+      id: `${overlayId}-part`,
+      type: 'line',
+      filter: ['==', ['get', 'role'], 'part'],
+      layout: { 'line-cap': 'butt' },
+      paint: { 'line-color': color['map-drawing'], 'line-width': 11, 'line-opacity': 0.55 },
     },
-  },
-];
+    {
+      id: `${overlayId}-steepest`,
+      type: 'line',
+      filter: ['==', ['get', 'role'], 'steepest'],
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': color['map-blocked'], 'line-width': 5 },
+    },
+    {
+      id: `${overlayId}-read`,
+      type: 'circle',
+      filter: ['==', ['get', 'role'], 'read'],
+      paint: {
+        'circle-radius': 7,
+        'circle-color': color['map-halo'],
+        'circle-stroke-color': color['map-ink'],
+        'circle-stroke-width': 2,
+      },
+    },
+  ];
 
 interface Marked {
   readonly section: Section;

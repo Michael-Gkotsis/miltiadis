@@ -127,7 +127,7 @@ function MapSigns() {
     {
       name: t('signs.bridge'),
       help: t('signs.bridgeHelp'),
-      strokes: [{ color: 'paper-ink', px: 11 }, ...road],
+      strokes: [{ color: 'map-ink', px: 11 }, ...road],
     },
     {
       name: t('signs.track'),

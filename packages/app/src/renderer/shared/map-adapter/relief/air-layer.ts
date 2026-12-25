@@ -18,13 +18,13 @@ import type {
   Map as MapLibreMap,
 } from 'maplibre-gl';
 import { worldFromGeodetic, type WorldPoint } from '../points/mercator-grid.ts';
-import type { MapPalette } from '../style/look.ts';
+import type { MapColor, MapPalette } from '../style/look.ts';
 import { EQUATOR_M, WORLD_PX } from '../view.ts';
 
 const LAYER_ID = 'air';
 
 /** The colours of these lines, by token name; the values are those of the map's look. */
-export type AirColor = 'success' | 'accent' | 'danger';
+export type AirColor = Extract<MapColor, 'map-seen' | 'map-drawing' | 'map-blocked'>;
 
 /** `#rrggbb` as the graphics card takes it: red, green and blue, 0 to 1. */
 const inkOf = (hex: string): readonly [number, number, number] => {
@@ -174,7 +174,8 @@ export interface AirLayer {
 /** Makes the layer; `restore` puts it on every new style, `lost` forgets the objects of a lost context. */
 export function createAirLayer(
   map: MapLibreMap,
-  palette: MapPalette,
+  /** The colours of now. */
+  palette: () => MapPalette,
   /** How many times its height the ground is raised; null for no lines at all. */
   exaggeration: () => number | null,
   /** The layer under which the lines lie. */
@@ -184,6 +185,7 @@ export function createAirLayer(
   let lines: readonly AirLine[] = [];
   let origin: WorldPoint = { x: 0, y: 0 };
   let isStale = true;
+  let painted = palette();
   let walls = 0;
   let count = 0;
   let held: {
@@ -230,11 +232,16 @@ export function createAirLayer(
     const up = exaggeration();
     if (up === null || lines.length === 0) return;
     held ??= make(gl);
+    // Another look: the colours lie in the buffer.
+    if (painted !== palette()) {
+      painted = palette();
+      isStale = true;
+    }
     if (isStale) {
       isStale = false;
       const first = lines[0]?.points[0];
       origin = first === undefined ? origin : worldFromGeodetic(first.latDeg, first.lonDeg);
-      const made = verticesOf(lines, origin, palette);
+      const made = verticesOf(lines, origin, painted);
       gl.bindBuffer(gl.ARRAY_BUFFER, held.buffer);
       gl.bufferData(gl.ARRAY_BUFFER, made.data, gl.STATIC_DRAW);
       walls = made.walls;
