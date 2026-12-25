@@ -49,6 +49,10 @@ test('each kind of shape keeps the look that the map drew it with', { tags: ['fo
   const double = written({ paint: { 'line-width': 2, 'line-gap-width': 4 }, geometry: line });
   expect(double).toContain('d="M0 -3L13 -3L13 10"');
   expect(double).toContain('d="M0 3L7 3L7 10"');
+  // The outer side of a round corner keeps its distance all the way round.
+  const round = offsetLine(line.line, -3, true).slice(1, -1);
+  expect(round.length).toBeGreaterThan(3);
+  for (const [x, y] of round) expect(Math.hypot(x - 10, y)).toBeCloseTo(3);
 
   const area = written({
     type: 'fill',

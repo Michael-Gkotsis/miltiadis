@@ -44,7 +44,7 @@ export interface ShapeTools {
    * whole zoom below and lets them grow until the next.
    */
   readonly stretch: number;
-  /** The width of a text in ems; the letters of the font are narrower in a larger size. */
+  /** The width of a text in ems, as the map lays it out. */
   readonly widthOf: (text: string, font: TextFont) => number;
   /** The picture `name`; with a size, its middle grown to it. */
   readonly pictureOf: (
@@ -56,7 +56,6 @@ export interface ShapeTools {
 export interface TextFont {
   readonly weight: number;
   readonly isItalic: boolean;
-  readonly sizePx: number;
 }
 
 /** UNITS: ems. The height of a line, and from its middle to the foot of its letters. */
@@ -119,6 +118,7 @@ function lineNodes(shape: DrawnShape, { stretch }: ShapeTools): readonly SvgNode
   const { color, strength } = inkOf(paint['line-color']);
   const gap = numberOf(paint['line-gap-width'], 0);
   const offset = numberOf(paint['line-offset'], 0);
+  const join = textOf(layout['line-join']) || 'miter';
   const dashes = settled(paint['line-dasharray']);
   const all = {
     fill: 'none',
@@ -126,7 +126,7 @@ function lineNodes(shape: DrawnShape, { stretch }: ShapeTools): readonly SvgNode
     'stroke-opacity': strength * numberOf(paint['line-opacity'], 1),
     'stroke-width': width,
     'stroke-linecap': textOf(layout['line-cap']) || 'butt',
-    'stroke-linejoin': textOf(layout['line-join']) || 'miter',
+    'stroke-linejoin': join,
     'stroke-dasharray': Array.isArray(dashes)
       ? dashes.map((dash) => px(numberOf(dash, 0) * width * stretch)).join(' ')
       : undefined,
@@ -137,7 +137,7 @@ function lineNodes(shape: DrawnShape, { stretch }: ShapeTools): readonly SvgNode
   return sides.map((by) =>
     svg('path', {
       d: pathOf(
-        linesOf(shape).map((line) => offsetLine(line, by)),
+        linesOf(shape).map((line) => offsetLine(line, by, join === 'round')),
         false,
       ),
       ...all,
@@ -206,10 +206,10 @@ export function linesIn(
   });
 }
 
-function fontOf(value: unknown, sizePx: number): TextFont {
+function fontOf(value: unknown): TextFont {
   const name = Array.isArray(value) ? textOf(value[0]) : '';
   const weight = name.includes('Bold') ? 700 : name.includes('Medium') || name === '' ? 500 : 400;
-  return { weight, isItalic: name.includes('Italic'), sizePx };
+  return { weight, isItalic: name.includes('Italic') };
 }
 
 /** Points along `line` that are `spacing` apart, or its middle where it is shorter or `spacing` is null. */
@@ -227,7 +227,7 @@ function symbolNodes(shape: DrawnShape, tools: ShapeTools, n: number): readonly 
   const { paint, layout, geometry, thing } = shape;
   const { prefix, widthOf, pictureOf } = tools;
   const size = numberOf(layout['text-size'], TEXT_PX);
-  const font = fontOf(layout['text-font'], size);
+  const font = fontOf(layout['text-font']);
   const measured = (text: string): number => widthOf(text, font);
   const lines = linesIn(
     textOf(layout['text-field']),
