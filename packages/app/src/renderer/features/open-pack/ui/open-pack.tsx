@@ -74,9 +74,13 @@ export function OpenPack(props: OpenPackProps) {
         if (isNoPack) onMapFiles(files);
       });
     };
+    // `dragenter` too: without it Chromium refuses a drop that comes right after what lies under it changed,
+    // such as on a dialog that has just appeared.
+    document.addEventListener('dragenter', over);
     document.addEventListener('dragover', over);
     document.addEventListener('drop', drop);
     return () => {
+      document.removeEventListener('dragenter', over);
       document.removeEventListener('dragover', over);
       document.removeEventListener('drop', drop);
     };

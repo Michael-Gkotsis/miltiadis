@@ -116,15 +116,17 @@ export async function createTouch(page: Page): Promise<Touch> {
   return {
     twoFingers,
     async tap(at) {
-      await send('touchStart', [at]);
-      await send('touchEnd', []);
+      // Chromium answers a touch once the page has dealt with it. A finger does not wait for that: on
+      // a busy machine the tap would last as long as the page is busy, and be a long press.
+      await Promise.all([send('touchStart', [at]), send('touchEnd', [])]);
     },
     async drag(from, to, pace = { steps: STEPS, stepMs: 0 }) {
-      await send('touchStart', [from]);
+      // Not waited for before the first move, as in `tap`.
+      const start = send('touchStart', [from]);
       for (let step = 1; step <= pace.steps; step += 1) {
         const x = along(from.x, to.x, step, pace.steps);
         const y = along(from.y, to.y, step, pace.steps);
-        await send('touchMove', [{ x, y }]);
+        await Promise.all([start, send('touchMove', [{ x, y }])]);
         if (pace.stepMs > 0) await lasting(pace.stepMs);
       }
       await lasting(REST_MS);

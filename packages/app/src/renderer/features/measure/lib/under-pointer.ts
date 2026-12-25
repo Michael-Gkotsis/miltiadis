@@ -18,6 +18,8 @@ import { legsOf, pathsOf, type Leg, type PointOf } from './shape.ts';
 export const GRAB_PX = 22;
 /** A line is thinner than a point and lies among others, so less is near enough. */
 const LINE_PX = 12;
+/** Drawings that differ by less lie in the same place for a hand: the one that comes first is meant. */
+const SAME_PX = 1;
 
 /** How far `p` is from the line between `a` and `b`, and at which part of it, 0 to 1, it is nearest. */
 function nearestOn([x, y]: Pixel, [ax, ay]: Pixel, [bx, by]: Pixel): readonly [number, number] {
@@ -30,6 +32,17 @@ function nearestOn([x, y]: Pixel, [ax, ay]: Pixel, [bx, by]: Pixel): readonly [n
 
 const fromLine = (p: Pixel, a: Pixel, b: Pixel): number => nearestOn(p, a, b)[0];
 
+interface Nearest {
+  readonly found: { readonly id: number } | undefined;
+  readonly least: number;
+}
+
+/** Whether a place of the drawing `id`, `away` from the pointer, takes the place of what was found so far. */
+function isNearer(away: number, id: number, { found, least }: Nearest): boolean {
+  if (found === undefined) return away <= least;
+  return found.id === id ? away < least : away < least - SAME_PX;
+}
+
 /** The point of `measurements` within a finger's reach of `at`, the nearest if there are several. */
 export function pointUnder(
   camera: MapCamera,
@@ -40,12 +53,13 @@ export function pointUnder(
   let found: PointOf | undefined;
   let least = GRAB_PX;
   for (const measurement of measurements) {
+    const { id } = measurement;
     for (const point of pathsOf(measurement).flat()) {
       const [px, py] = pixelOf(camera, point);
       const away = Math.hypot(px - x, py - y);
-      if (away > least || (found !== undefined && away === least)) continue;
+      if (!isNearer(away, id, { found, least })) continue;
       least = away;
-      found = { id: measurement.id, at: point };
+      found = { id, at: point };
     }
   }
   return found;
@@ -89,7 +103,7 @@ export function legUnder(
       const course = (legCourse(measurement, i) ?? []).map((place) => pixelOf(camera, place));
       for (const [k, to] of course.entries()) {
         const [away, part] = nearestOn(pixel, course[k - 1] ?? to, to);
-        if (away >= least) continue;
+        if (!isNearer(away, measurement.id, { found, least })) continue;
         least = away;
         const share = Math.max(0, k - 1 + part) / Math.max(1, course.length - 1);
         found = { id: measurement.id, ...leg, index: i, share };
@@ -115,7 +129,7 @@ export function drawingUnder(
         const to = pixelOf(camera, place);
         const away = fromLine(pixel, from ?? to, to);
         from = to;
-        if (away > least || (found !== undefined && away === least)) continue;
+        if (!isNearer(away, measurement.id, { found, least })) continue;
         least = away;
         found = measurement;
       }

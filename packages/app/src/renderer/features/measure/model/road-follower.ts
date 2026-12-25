@@ -72,12 +72,17 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
     }
   };
 
+  const roadTiles = (): BasemapTiles | null => {
+    const tiles = map.basemapTiles();
+    return tiles?.hasRoads === true ? tiles : null;
+  };
+
   const followDrawing = async (drawing: Measurement): Promise<void> => {
     const { id, points, branches, ways: before } = drawing;
     const [first] = points;
     if (first === undefined) return;
     const last = asked.get(id);
-    const tiles = map.basemapTiles();
+    const tiles = roadTiles();
     const reachM = last?.reachM ?? reachAt(map, first);
     const now: Asked = { points, branches, reachM, tiles, hasFailed: false };
     asked.set(id, now);
@@ -97,7 +102,7 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
     const [first] = points;
     if (first === undefined) return;
     const last = askedDraft;
-    const [reachM, tiles] = [reachAt(map, first), map.basemapTiles()];
+    const [reachM, tiles] = [reachAt(map, first), roadTiles()];
     const now: Asked = { points, branches: [], reachM, tiles, hasFailed: false };
     askedDraft = now;
     const isOver = (): boolean => askedDraft !== now;
@@ -107,7 +112,7 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
   };
 
   const followAll = ({ committed, draft, nextShape }: MeasureState): void => {
-    const tiles = map.basemapTiles();
+    const tiles = roadTiles();
     const roads = committed.filter(({ shape }) => shape === 'roads');
     // Followed again later, a line is with the reach of that time.
     for (const id of asked.keys()) if (!roads.some((each) => each.id === id)) asked.delete(id);
@@ -140,6 +145,6 @@ export function createRoadFollower(map: MapAdapter, store: StoreApi<MeasureState
   });
 
   return {
-    hasNoRoads: (): boolean => map.basemapTiles() === null,
+    hasNoRoads: (): boolean => roadTiles() === null,
   };
 }

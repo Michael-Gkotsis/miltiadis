@@ -308,6 +308,8 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
     async deletePack() {
       const { deletion } = store.getState();
       if (deletion === null || deletion.isUnderWay) return;
+      // A pack that is just being opened, such as one that was dropped meanwhile, may be this one.
+      if (packs.store.getState().status === 'opening') return;
       const { row } = deletion;
       store.setState({ deletion: { row, isUnderWay: true } });
       const { pack } = packs.store.getState();

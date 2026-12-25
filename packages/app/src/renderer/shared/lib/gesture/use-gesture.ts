@@ -40,16 +40,25 @@ export function watchGestures(
 ): () => void {
   let state = IDLE;
   let timer: number | undefined;
+  let frame = 0;
+  const stopTimer = (): void => {
+    window.clearTimeout(timer);
+    window.cancelAnimationFrame(frame);
+  };
   const feed = (event: GestureEvent): void => {
     const next = step(state, event);
     if (next.state !== state) {
       state = next.state;
-      window.clearTimeout(timer);
+      stopTimer();
       const due = timeoutDueAt(state);
       if (due !== null) {
         // `due` comes from `Event.timeStamp`, which is on the clock of `performance.now()`.
         timer = window.setTimeout(() => {
-          feed({ type: 'timeout', t: due });
+          // The browser hands over moves at the next frame. After work that kept the thread busy the
+          // timer comes before them, and a drag that has long begun must not become a long press.
+          frame = window.requestAnimationFrame(() => {
+            feed({ type: 'timeout', t: due });
+          });
         }, due - performance.now());
       }
     }
@@ -117,7 +126,7 @@ export function watchGestures(
   );
   return () => {
     listening.abort();
-    window.clearTimeout(timer);
+    stopTimer();
   };
 }
 

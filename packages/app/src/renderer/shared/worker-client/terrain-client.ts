@@ -103,6 +103,11 @@ export interface TerrainClient {
     tiles: readonly SlopeTileRef[],
     options?: RequestOptions,
   ): Promise<TerrainAnswers['slope']>;
+  /** Codes of the land cover, as `slopeTiles`; ask only for a pack whose manifest has the layer. */
+  coverTiles(
+    tiles: readonly SlopeTileRef[],
+    options?: RequestOptions,
+  ): Promise<TerrainAnswers['cover']>;
   /** Hands each part to `onLayer` as it is finished, the quick answer first. */
   viewshed(
     request: ViewshedRequest,
@@ -242,6 +247,7 @@ export function createTerrainClient({
     profile: (request, options = {}) => ask({ kind: 'profile', request, options }, CANCELLED),
     heightsAt: (points, options = {}) => ask({ kind: 'heights', points, options }, CANCELLED),
     slopeTiles: (tiles, options = {}) => ask({ kind: 'slope', tiles, options }, CANCELLED),
+    coverTiles: (tiles, options = {}) => ask({ kind: 'cover', tiles, options }, CANCELLED),
     viewshed(request, onLayer, options = {}) {
       const run = ask({ kind: 'viewshed', request, options }, null);
       const all = async (): Promise<Result<void, TerrainError>> => {

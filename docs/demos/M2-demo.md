@@ -64,7 +64,9 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
 ## Step 5: slopes, and keys
 
 1. In the **Layers** panel switch on **Slope**. The classes are 6 to 13°, 13 to 24° and over 24°. The status
-   bar reads the slope under the pointer.
+   bar reads the slope under the pointer. Beside it stands the kind of ground there, how the land lies and the
+   nearest named place, such as **Wood · hilly · 1.2 km NW of** a village. A pack made before 25 December 2026
+   knows only what its map drew, and says **Kind of ground not known** elsewhere.
 2. With a line or a viewshed on the map, press `Tab` until a ring stands round a place. The arrow keys move
    it by one cell, with `Shift` by ten.
 

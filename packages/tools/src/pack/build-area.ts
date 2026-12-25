@@ -35,6 +35,7 @@ interface Area {
 interface Inputs {
   readonly release: string;
   readonly dem: readonly string[];
+  readonly cover: readonly string[];
 }
 
 /** The configuration of the public sample pack. */
@@ -42,6 +43,30 @@ const SAMPLE = join(import.meta.dirname, '../../../../packs/sample-public-01.jso
 
 /** The release that the texts of the sample's configuration speak of, with its dates. */
 const SAMPLE_RELEASE = '2026-12-16.0';
+
+/**
+ * The land cover beside the map's own: ESA WorldCover 2021, whose codes are its own. The application knows
+ * the keys (`ground-kinds.ts`) and says them in its own words.
+ */
+const COVER = {
+  title: 'ESA WorldCover 10 m 2021 v200, land cover from Sentinel-1 and Sentinel-2 images of 2021',
+  licence: 'CC-BY-4.0',
+  attribution:
+    '© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium',
+};
+const COVER_CLASSES = [
+  { code: 10, key: 'wood', label: 'Tree cover' },
+  { code: 20, key: 'scrub', label: 'Shrubland' },
+  { code: 30, key: 'grass', label: 'Grassland' },
+  { code: 40, key: 'field', label: 'Cropland' },
+  { code: 50, key: 'built', label: 'Built-up' },
+  { code: 60, key: 'bare', label: 'Bare or sparse vegetation' },
+  { code: 70, key: 'snow', label: 'Snow and ice' },
+  { code: 80, key: 'water', label: 'Permanent water bodies' },
+  { code: 90, key: 'wetland', label: 'Herbaceous wetland' },
+  { code: 95, key: 'mangrove', label: 'Mangroves' },
+  { code: 100, key: 'moss', label: 'Moss and lichen' },
+];
 
 /** A feature with a value of the right type in every property that `packs/fetch_areas.py` writes. */
 export const COLUMNS = {
@@ -76,6 +101,9 @@ function areaOf(file: string, id: string): Area {
   return area ?? fail(`${file} has no area ${id}`);
 }
 
+/** The land cover tiles of an area as one raster. */
+const coverFileOf = (data: string, id: string): string => join(data, id, 'cover.vrt');
+
 /** The text of the build configuration of an area. */
 function configOf(id: string, area: Area, data: string, inputs: Inputs): string {
   const sample = readJson(SAMPLE) as {
@@ -101,7 +129,7 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
       ...sample,
       id,
       name: area.name,
-      description: `${area.about} For testing; not for navigation. ${sources}`,
+      description: `${area.about} For testing; not for navigation. ${sources}${inputs.cover.length === 0 ? '' : ' Land cover: ESA WorldCover 2021, in cells of 10 m.'}`,
       builtOn: new Date().toISOString().slice(0, 10),
       extent: { minLon, minLat, maxLon, maxLat },
       utmZone: area.zone ?? 'auto',
@@ -113,7 +141,12 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
       vector: { ...sample.vector, title, path: join(data, id, 'features.gpkg') },
       // What the source promises for the whole earth: 4 m at 90 % (LE90), over 1.6449 for the RMSE. The
       // sample's own two tiles state less.
-      grid: { verticalErrorMm: 2432, verticalErrorBasis: 'le90-converted' },
+      grid: {
+        ...{ verticalErrorMm: 2432, verticalErrorBasis: 'le90-converted' },
+        ...(inputs.cover.length === 0
+          ? {}
+          : { landcover: { ...COVER, path: coverFileOf(data, id) }, classes: COVER_CLASSES }),
+      },
     },
     null,
     2,
@@ -134,7 +167,7 @@ function parsed(id: string, area: Area, data: string, inputs: Inputs) {
 export function checkAreas(file: string, ids: readonly string[]): void {
   const dem = ['Copernicus_DSM_COG_10_N00_00_E000_00_DEM'];
   for (const id of ids) {
-    const inputs = { release: SAMPLE_RELEASE, dem };
+    const inputs = { release: SAMPLE_RELEASE, dem, cover: [] };
     const { widthM, heightM, utmZone } = parsed(id, areaOf(file, id), '/', inputs).frame;
     console.log(
       `${id}: ${String(widthM / 1000)} by ${String(heightM / 1000)} km, zone ${String(utmZone)}`,
@@ -168,6 +201,12 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
     PROJ_DATA: join(share, 'proj'),
     GDAL_DATA: join(share, 'gdal'),
   };
+  const cover = inputs.cover.map((tile) => join(data, 'cover', `${tile}.tif`));
+  if (cover.length > 0) {
+    execFileSync(join(bin, 'gdalbuildvrt'), ['-overwrite', '-q', coverFileOf(data, id), ...cover], {
+      ...{ env, stdio: 'inherit' },
+    });
+  }
   rmSync(config.vector.path, { force: true });
   // In pieces of 60 MB: GDAL holds about 20 times the size of a GeoJSON file in memory.
   const pieces = join(folder, 'pieces');

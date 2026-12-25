@@ -161,7 +161,7 @@ export interface ViewshedRun {
   cancel(): void;
 }
 
-/** A tile of slope classes, by its place in a level. */
+/** A tile of slope classes or of land cover, by its place in a level. */
 export interface SlopeTileRef {
   readonly level: number;
   readonly col: number;

@@ -128,6 +128,14 @@ export interface TerrainService {
     tiles: readonly SlopeTileRef[],
     options?: RequestOptions,
   ): Promise<Result<Uint8Array[], TerrainError>>;
+  /**
+   * Copies of the land cover tiles, as those of the slopes: the code of a cell, whose meaning the manifest
+   * gives, or 255. Only on the layer's native level; `terrain.no-grid` for a pack without one.
+   */
+  coverTiles(
+    tiles: readonly SlopeTileRef[],
+    options?: RequestOptions,
+  ): Promise<Result<Uint8Array[], TerrainError>>;
   /** Cancels what runs in a stream. */
   cancelStream(stream: number): void;
   /** How many workers take work from now on. */
@@ -156,7 +164,7 @@ interface Pack {
   readonly margins: readonly number[];
 }
 
-const [ELEVATION, SURFACE, CANOPY] = [0, 1, 2];
+const [ELEVATION, SURFACE, CANOPY, LANDCOVER] = [0, 1, 2, 3];
 const TILE_BYTES = GRID_TILE_CELLS * GRID_TILE_CELLS;
 const MAX_RADIUS_MM = 30_000_000;
 const MAX_EYE_MM = 1_000_000;
@@ -766,9 +774,13 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     });
   };
 
-  const slopeTiles: TerrainService['slopeTiles'] = async (tiles, options = {}) => {
-    const pack = open;
-    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+  /** Copies of the tiles that `addressOf` gives. */
+  const copiesOf = async (
+    pack: Pack,
+    tiles: readonly SlopeTileRef[],
+    addressOf: (tile: SlopeTileRef) => TileAddress,
+    options: RequestOptions,
+  ): Promise<Result<Uint8Array[], TerrainError>> => {
     const { map } = pack;
     const isTile = ({ level, col, row }: SlopeTileRef): boolean => {
       if (level < 0 || level >= map.frame.levelCount) return false;
@@ -779,15 +791,13 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     if (!tiles.every(isTile)) return err({ code: 'terrain.outside' });
     if (tiles.length > MAX_LAST_CHUNKS) return err({ code: 'terrain.request' });
     if (tiles.length === 0) return ok([]);
-    const asked = tiles.map(({ level, col, row }) =>
-      map.derivedTile(DERIVED_KIND.slope, level, col, row),
-    );
+    const asked = tiles.map(addressOf);
     const list = listBytes(asked);
     return withLease(list + asked.length * TILE_BYTES, async ({ offset }) => {
       const out = offset + list;
       writeList(offset, asked);
       const job = submit(options, {
-        kind: TERRAIN_JOB.slope,
+        kind: TERRAIN_JOB.copies,
         chunks: [asked.length],
         writeParams(at) {
           setWords(at, { list: offset, tiles: asked.length, out });
@@ -797,6 +807,22 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       if (!result.ok) return result;
       return ok(asked.map((_, i) => u8At(memory, out + i * TILE_BYTES, TILE_BYTES).slice()));
     });
+  };
+  const slopeTiles: TerrainService['slopeTiles'] = async (tiles, options = {}) => {
+    const pack = open;
+    if (pack === undefined) return err({ code: 'terrain.no-grid' });
+    const address = ({ level, col, row }: SlopeTileRef): TileAddress =>
+      pack.map.derivedTile(DERIVED_KIND.slope, level, col, row);
+    return copiesOf(pack, tiles, address, options);
+  };
+  const coverTiles: TerrainService['coverTiles'] = async (tiles, options = {}) => {
+    const pack = open;
+    if (pack === undefined || !hasLayer(pack, LANDCOVER)) return err({ code: 'terrain.no-grid' });
+    const native = pack.map.nativeLevel(LANDCOVER);
+    if (tiles.some(({ level }) => level !== native)) return err({ code: 'terrain.outside' });
+    const address = ({ level, col, row }: SlopeTileRef): TileAddress =>
+      pack.map.tile(LANDCOVER, PLANE.value, level, col, row);
+    return copiesOf(pack, tiles, address, options);
   };
 
   return {
@@ -820,7 +846,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       await loadCoarse(open);
       return ok(undefined);
     },
-    ...{ lineOfSight, profile, heightsAt, viewshed, slopeTiles },
+    ...{ lineOfSight, profile, heightsAt, viewshed, slopeTiles, coverTiles },
     cancelStream(stream) {
       newest.delete(stream);
       scheduler.cancelStream(stream);

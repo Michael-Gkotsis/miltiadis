@@ -120,6 +120,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
                   t('view.workers', { count: view.workers }),
                   view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
                 ].join(' · ');
+  const unfinished = view?.isStopped === true || view?.tookMs === null ? ` · ${status}` : '';
   return (
     <section
       className={styles['card']}
@@ -129,7 +130,9 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
       <CardHeader
         title={t('view.title')}
         fold={fold}
-        brief={all === 0 ? status : t('view.brief', { seen: share(counts?.seen ?? 0) })}
+        brief={
+          all === 0 ? status : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`
+        }
         closeLabel={kept === undefined ? t('view.close') : t('kept.close')}
         onClose={() => {
           tools.clearView();

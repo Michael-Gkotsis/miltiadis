@@ -79,6 +79,7 @@ test(
     const waiting: (() => void)[] = [];
     tiles = {
       zoom: 15,
+      hasRoads: true,
       read: () =>
         new Promise((resolve) => {
           waiting.push(() => {

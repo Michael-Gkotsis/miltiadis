@@ -145,6 +145,9 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(heights).toContainText(/At \d+ m: [\d.]+ m high/);
     await expectAccessible(page);
 
+    // The kind of ground under the pointer, or in the middle of the map after a finger has lifted.
+    await expect(page.locator('[data-area]')).toHaveText(/\S/);
+
     // Counted from a spot: the card and the status bar say from which, beside the elevation.
     const elevation = page.locator('[data-elevation]');
     const origin = page.getByRole('dialog', { name: 'Heights count from' });

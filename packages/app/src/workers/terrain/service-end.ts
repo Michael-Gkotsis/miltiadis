@@ -215,6 +215,12 @@ export async function startService(
           question.tiles,
           question.options,
         )) as TerrainAnswers['slope'];
+      case 'cover':
+        // SAFETY: as those of the slopes.
+        return (await service.coverTiles(
+          question.tiles,
+          question.options,
+        )) as TerrainAnswers['cover'];
       case 'viewshed':
         return startViewshed(question);
       case 'next-layer':

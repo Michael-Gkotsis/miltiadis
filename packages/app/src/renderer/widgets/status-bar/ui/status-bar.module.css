@@ -137,7 +137,9 @@
     color: var(--accent);
   }
 
+  /* The credits give way first: they stand whole behind "Sources". */
   .source {
+    flex: 0 1000 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

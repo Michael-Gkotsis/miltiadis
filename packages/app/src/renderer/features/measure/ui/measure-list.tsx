@@ -18,6 +18,7 @@ import { figuresOf, nameOf, riseText, summaryOf, textOf, type Wording } from '..
 import { legsOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
 import {
+  riseOf,
   measureSessionOf,
   type MeasureSession,
   type Rise,
@@ -151,7 +152,7 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
           measurement={measurement}
           session={session}
           words={words}
-          rise={rises.get(measurement.id)}
+          rise={riseOf(rises, measurement)}
           isShown={measurement.id === shownId}
           picked={measurement.id === picked?.id ? picked : null}
         />

@@ -16,4 +16,12 @@ export { newestOnly } from './newest-only.ts';
 export { positionCopyText, positionText } from './position-text.ts';
 export { shortcutOf, WINDOW_SHORTCUTS, type Shortcut, type WindowShortcut } from './shortcuts.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
+export {
+  FEATURE_TYPE,
+  featuresOfTile,
+  TILE_UNITS,
+  tileUnitsOf,
+  type TileFeature,
+  type TilePoint,
+} from './vector-tile.ts';
 export { useGesture, watchGestures } from './gesture/use-gesture.ts';

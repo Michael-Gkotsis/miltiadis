@@ -84,11 +84,15 @@ export type {
 } from './style/overlay.ts';
 export type { ViewState } from './view.ts';
 
-/** The vector tiles of the pack on the map at their largest zoom, where nothing is simplified. */
+/** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */
 export interface BasemapTiles {
   readonly zoom: number;
-  /** The bytes of one tile, none for a tile without anything in it; a read that fails rejects. */
-  readonly read: (x: number, y: number) => Promise<ArrayBuffer>;
+  readonly hasRoads: boolean;
+  /**
+   * The bytes of one tile of that zoom, or of a smaller one; none for a tile without anything in it. A
+   * read that fails rejects.
+   */
+  readonly read: (x: number, y: number, zoom?: number) => Promise<ArrayBuffer>;
 }
 
 /** What the application does with the map. */
@@ -142,7 +146,7 @@ export interface MapAdapter {
   setBasePack(pack: BasePack | null): Promise<void>;
   /** Calls `listener` once another pack, or none, is on the map; returns the stop. */
   onBasePack(listener: () => void): () => void;
-  /** The tiles with the roads of the pack on the map, or `null` if it has none; new at each opening. */
+  /** The vector tiles of the pack on the map, or `null` if it has none; new at each opening. */
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
@@ -210,13 +214,17 @@ export function createMapAdapter({
   const packListeners = new Set<() => void>();
   const tilesOf = ({ manifest, mountId }: BasePack): BasemapTiles | null => {
     const layer = manifest.layers.find(({ key }) => key === 'basemap');
-    if (layer?.vectorLayers.includes('road') !== true) return null;
-    const { maxZoom, path } = layer;
-    const url = protocol.tileUrl(mountId, path).replace('{z}', String(maxZoom));
+    if (layer === undefined) return null;
+    const { maxZoom, path, vectorLayers } = layer;
+    const url = protocol.tileUrl(mountId, path);
     return {
       zoom: maxZoom,
-      async read(x, y) {
-        const at = url.replace('{x}', String(x)).replace('{y}', String(y));
+      hasRoads: vectorLayers.includes('road'),
+      async read(x, y, zoom = maxZoom) {
+        const at = url
+          .replace('{z}', String(zoom))
+          .replace('{x}', String(x))
+          .replace('{y}', String(y));
         const { data } = await protocol.load({ url: at }, new AbortController());
         return data ?? new ArrayBuffer(0);
       },

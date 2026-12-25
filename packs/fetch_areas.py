@@ -11,6 +11,7 @@ roads that are being built. It also leaves out what no layer of a pack draws.
 
 It writes into the data folder:
   dem/<tile>.tif              the Copernicus GLO-30 tiles, as published; a tile is fetched once
+  cover/<tile>.tif            the ESA WorldCover 2021 tiles, likewise
   <area>/osm.geojsonl         the features of the area, one a line, in a fixed order
   <area>/inputs.json          the box, the release, the rules and the tiles: written last, so it marks a
                               whole fetch
@@ -44,6 +45,9 @@ spec = importlib.util.spec_from_file_location('sample', os.path.join(HERE, 'samp
 sample = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sample)
 
+# Land cover of 2021 in cells of 10 m, CC BY 4.0: https://esa-worldcover.org/en/data-access
+COVER = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map'
+COVER_DEGREES = 3
 # Degrees fetched around the box: the frame of a pack is rounded outward and is turned against the box.
 MARGIN = 0.02
 # The subtypes that the layers of `sample-public-01.json` select. None takes every one.
@@ -159,12 +163,21 @@ def tile_names(box):
             yield f'Copernicus_DSM_COG_10_{north}{abs(lat):02d}_00_{east}{abs(lon):03d}_00_DEM'
 
 
-def fetch_tile(name, folder):
+def cover_names(box):
+    """The land cover tiles, which are named by their south-western corner."""
+    def corners(low, high):
+        return range(math.floor(low / COVER_DEGREES) * COVER_DEGREES, math.floor(high) + 1, COVER_DEGREES)
+
+    for lat in corners(box[1], box[3]):
+        for lon in corners(box[0], box[2]):
+            north, east = 'N' if lat >= 0 else 'S', 'E' if lon >= 0 else 'W'
+            yield f'ESA_WorldCover_10m_2021_v200_{north}{abs(lat):02d}{east}{abs(lon):03d}_Map'
+
+
+def fetch_tile(url, path):
     """Whether the tile exists: one that is all sea is not published."""
-    path = os.path.join(folder, 'dem', f'{name}.tif')
     if os.path.exists(path):
         return True
-    url = f'{sample.DEM}/{name}/{name}.tif'
     try:
         urllib.request.urlopen(urllib.request.Request(url, method='HEAD'), timeout=60).close()
     except urllib.error.HTTPError as error:
@@ -175,6 +188,16 @@ def fetch_tile(name, folder):
         out.write(sample.get(url))
     os.rename(path + '.part', path)
     return True
+
+
+def fetch_tiles(kind, folder, names, url_of):
+    """Which of the tiles exist; those are in `<folder>/<kind>` afterwards."""
+    os.makedirs(os.path.join(folder, kind), exist_ok=True)
+    with futures.ThreadPoolExecutor(6) as pool:
+        found = pool.map(lambda name: fetch_tile(url_of(name), os.path.join(folder, kind, f'{name}.tif')), names)
+        exists = dict(zip(names, found))
+    print(f'fetch: {kind}: {sum(exists.values())} of {len(names)} tiles exist', flush=True)
+    return exists
 
 
 def main(areas_file, folder, *names):
@@ -191,12 +214,12 @@ def main(areas_file, folder, *names):
     if not todo:
         return
     which = release()
-    os.makedirs(os.path.join(folder, 'dem'), exist_ok=True)
 
-    tiles = sorted({tile for box in todo.values() for tile in tile_names(box)})
-    with futures.ThreadPoolExecutor(6) as pool:
-        exists = dict(zip(tiles, pool.map(lambda tile: fetch_tile(tile, folder), tiles)))
-    print(f'fetch: elevation: {sum(exists.values())} of {len(tiles)} tiles exist', flush=True)
+    def named(names_of):
+        return sorted({tile for box in todo.values() for tile in names_of(box)})
+
+    exists = fetch_tiles('dem', folder, named(tile_names), lambda name: f'{sample.DEM}/{name}/{name}.tif')
+    covered = fetch_tiles('cover', folder, named(cover_names), lambda name: f'{COVER}/{name}.tif')
     for name, box in todo.items():
         if not any(exists[tile] for tile in tile_names(box)):
             raise SystemExit(f'{name}: no elevation tile: the area is all sea')
@@ -230,10 +253,13 @@ def main(areas_file, folder, *names):
         features.sort(key=lambda pair: pair[0])
         with open(os.path.join(folder, name, 'osm.geojsonl'), 'w', encoding='utf-8', newline='\n') as out:
             out.writelines(line + '\n' for _, line in features)
-        held = [tile for tile in tile_names(todo[name]) if exists[tile]]
+        held = {
+            'dem': [tile for tile in tile_names(todo[name]) if exists[tile]],
+            'cover': [tile for tile in cover_names(todo[name]) if covered[tile]],
+        }
         marker = os.path.join(folder, name, 'inputs.json')
         with open(marker + '.part', 'w', encoding='utf-8') as out:
-            json.dump({'box': areas[name]['box'], 'release': which, 'rules': with_rules, 'dem': held}, out, indent=2)
+            json.dump({'box': areas[name]['box'], 'release': which, 'rules': with_rules, **held}, out, indent=2)
         os.rename(marker + '.part', marker)
         print(f'fetch: {name}: {len(features)} features', flush=True)
     print(f'fetch: left out: {dict(left_out)}')

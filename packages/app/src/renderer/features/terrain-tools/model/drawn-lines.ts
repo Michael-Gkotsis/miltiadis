@@ -50,6 +50,8 @@ export interface DrawnLinesState {
   readonly lines: readonly DrawnLine[];
   /** By the id of the line; one entry for each of its ways. */
   readonly answers: ReadonlyMap<number, readonly (PathAnswer | Problem)[]>;
+  /** The `key` of the line that each answer was worked out for; the line may run elsewhere by now. */
+  readonly answered: ReadonlyMap<number, object>;
   readonly open: OpenPath | null;
   /** One of the lines is being moved, so that its answer is of a moment. */
   readonly isHeld: boolean;
@@ -66,11 +68,19 @@ export interface DrawnLines {
   readonly read: (part: number | null) => void;
 }
 
+/** Climb and descent, and the `key` of the line that they belong to. */
+export interface LineRise {
+  readonly upM: number;
+  readonly downM: number;
+  readonly of: object;
+}
+
 /** The climb and the descent of each line with all its branches, where all heights are known. */
-export function risesOf(
-  answers: DrawnLinesState['answers'],
-): Map<number, { readonly upM: number; readonly downM: number }> {
-  const rises = new Map<number, { readonly upM: number; readonly downM: number }>();
+export function risesOf({
+  answers,
+  answered,
+}: Pick<DrawnLinesState, 'answers' | 'answered'>): Map<number, LineRise> {
+  const rises = new Map<number, LineRise>();
   for (const [id, ways] of answers) {
     let [upM, downM] = [0, 0];
     const isKnown = ways.every((way) => {
@@ -79,7 +89,8 @@ export function risesOf(
       downM += (figures?.descentMm ?? 0) / 1000;
       return figures !== null;
     });
-    if (isKnown) rises.set(id, { upM, downM });
+    const of = answered.get(id);
+    if (isKnown && of !== undefined) rises.set(id, { upM, downM, of });
   }
   return rises;
 }
@@ -126,45 +137,61 @@ const all = new WeakMap<Service, DrawnLines>();
 
 function create(terrain: Service): DrawnLines {
   const store = createStore<DrawnLinesState>()(() => ({
-    ...{ lines: [], answers: new Map(), open: null, isHeld: false, cursor: null },
+    ...{
+      lines: [],
+      answers: new Map(),
+      answered: new Map(),
+      open: null,
+      isHeld: false,
+      cursor: null,
+    },
   }));
-  /** What each answer was worked out for. */
-  const asked = new Map<number, object>();
 
   const work = newestOnly(async () => {
     const state = terrain.store.getState();
     if (state.status !== 'ready') return;
     for (const { id, key, paths } of store.getState().lines) {
-      const { isHeld, open } = store.getState();
+      const { isHeld, open, answered } = store.getState();
       // While a line is moved only an open card follows it; the release asks for the rest.
-      if (asked.get(id) === key || (isHeld && open?.id !== id)) continue;
+      if (answered.get(id) === key || (isHeld && open?.id !== id)) continue;
       const found: (PathAnswer | Problem)[] = [];
       for (const legs of paths) found.push(await answerPath(terrain, state, legs));
       // Another pack, or heights that came or went: all is asked again by the run that follows.
       if (terrain.store.getState() !== state) return;
       // Gone meanwhile, while a line that only moved on shows where it was a moment ago.
       if (!store.getState().lines.some((each) => each.id === id)) continue;
-      asked.set(id, key);
-      store.setState(({ answers }) => ({ answers: new Map(answers).set(id, found) }));
+      store.setState((now) => ({
+        answers: new Map(now.answers).set(id, found),
+        answered: new Map(now.answered).set(id, key),
+      }));
     }
   });
   terrain.store.subscribe(() => {
-    asked.clear();
-    store.setState({ answers: new Map(), cursor: null });
+    store.setState({ answers: new Map(), answered: new Map(), cursor: null });
     work(undefined);
   });
 
   return {
     store,
     set(lines, isHeld) {
-      const { answers, open } = store.getState();
+      const { lines: before, answers, answered, open } = store.getState();
       const ids = new Set(lines.map(({ id }) => id));
-      for (const id of [...asked.keys()]) if (!ids.has(id)) asked.delete(id);
       const left = new Map([...answers].filter(([id]) => ids.has(id)));
-      const isOpen = lines.some(({ id, paths }) => id === open?.id && open.path < paths.length);
+      const waysOf = (all: readonly DrawnLine[]): number =>
+        all.find(({ id }) => id === open?.id)?.paths.length ?? 0;
+      // With a branch gone, the number of the open one may be that of another: the card closes.
+      const isOpen =
+        open !== null &&
+        open.path < waysOf(lines) &&
+        (open.path === 0 || waysOf(lines) >= waysOf(before));
       store.setState({
         ...{ lines, isHeld },
-        ...(left.size === answers.size ? {} : { answers: left }),
+        ...(left.size === answers.size
+          ? {}
+          : {
+              answers: left,
+              answered: new Map([...answered].filter(([id]) => ids.has(id))),
+            }),
         ...(open !== null && !isOpen ? { open: null, cursor: null } : {}),
       });
       work(undefined);
