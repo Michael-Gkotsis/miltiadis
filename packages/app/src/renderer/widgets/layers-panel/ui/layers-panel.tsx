@@ -94,6 +94,10 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
   });
   const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
 
+  // At each opening: `hasImagery` alone stays the same from one pack with a photo to the next.
+  useEffect(() => {
+    layers.setHasPhoto(hasImagery);
+  }, [layers, pack, hasImagery]);
   useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
   useEffect(
     () => (map === null ? undefined : followStrengths(map, api.settings)),

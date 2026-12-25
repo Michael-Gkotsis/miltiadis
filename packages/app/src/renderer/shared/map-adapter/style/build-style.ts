@@ -84,6 +84,12 @@ export function boundsOf({ extentE7 }: PackManifest): [number, number, number, n
   ];
 }
 
+/** Whether a photo of the ground is drawn: the pack has one and its group is not hidden. */
+export const isPhotoShown = (
+  { layers }: PackManifest,
+  hidden: ReadonlySet<LayerGroupId>,
+): boolean => !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
+
 function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): SourceSpecification {
   const tiles = {
     tiles: [options.tileUrl(pack.mountId, layer.path)],
@@ -177,7 +183,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...(elevation === undefined ? [] : hillshadeLayers(palette)),
     // Flat ground has no contour archive.
     ...(archives.has('contours') ? contourLayers(look, font) : []),
-    ...roadLayers(palette),
+    ...roadLayers(palette, isPhotoShown(manifest, options.hidden)),
     ...buildingLayers(palette),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
     ...labelLayers(look, font, labelLocale),

@@ -54,3 +54,39 @@ test(
     });
   },
 );
+
+test(
+  'a photo takes the place of what would cover it, and the choice of layers comes back without it',
+  { tags: ['hot:view'] },
+  async () => {
+    const settings = createMemorySettings({ 'map.layers.visible': { contours: false } });
+    const layers = createLayerStore(settings);
+    const { shown, ...map } = fakeMap();
+    layers.follow(map);
+    const off = () => [...shown].filter(([, isShown]) => !isShown).map(([group]) => group);
+    // The pack may be open before the stored choice is read.
+    layers.setHasPhoto(true);
+    const covers = ['landcover', 'water', 'hillshade', 'contours', 'buildings'];
+    await vi.waitFor(() => {
+      expect(off().sort()).toEqual(covers.sort());
+    });
+
+    // One is laid over the photo by hand, which changes nothing for the map without the photo.
+    layers.set('hillshade', true);
+    layers.set('hillshade', false);
+    layers.set('buildings', true);
+    expect.soft(off()).not.toContain('buildings');
+    layers.set('imagery', false);
+    expect.soft(off().sort()).toEqual(['contours', 'imagery']);
+    layers.set('imagery', true);
+    expect.soft(off().sort()).toEqual(covers);
+
+    // A pack without a photo has its layers, although the switch of the photo is on.
+    layers.setHasPhoto(false);
+    expect.soft(off()).toEqual(['contours']);
+    await vi.waitFor(async () => {
+      const value = { contours: false, imagery: true };
+      expect(await settings.get('map.layers.visible')).toEqual({ ok: true, value });
+    });
+  },
+);

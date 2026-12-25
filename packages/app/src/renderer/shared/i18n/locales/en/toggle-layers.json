@@ -1,7 +1,7 @@
 {
   "imagery": {
     "label": "Aerial imagery",
-    "description": "Under the land cover",
+    "description": "In place of land cover, shading and buildings",
     "strength": "Strength of the imagery",
     "percent": "{percent} %"
   },

@@ -52,10 +52,12 @@ import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memor
 import {
   boundsOf,
   buildStyle,
+  isPhotoShown,
   isUpright,
   type BasePack,
   type MapLook,
 } from './style/build-style.ts';
+import { roadLayers } from './style/fragments/culture.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
 import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
@@ -344,6 +346,17 @@ export function createMapAdapter({
   const show = (id: string, visible: boolean): void => {
     map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
   };
+  /** Draws the roads of the pack as they are with a photo under them, or without one. */
+  const paintRoads = (): void => {
+    if (shown === null) return;
+    for (const { id, paint } of roadLayers(look.palette, isPhotoShown(shown.manifest, hidden))) {
+      if (map.getLayer(id) === undefined) continue;
+      for (const [name, value] of Object.entries(paint ?? {})) {
+        // SAFETY: names and values come together from the style's own layer.
+        map.setPaintProperty(id, name as 'line-color', value as string);
+      }
+    }
+  };
   // A group may be switched, or an overlay drawn, while a new style loads; the style then has the
   // earlier choice and data.
   map.on('style.load', () => {
@@ -356,6 +369,7 @@ export function createMapAdapter({
       const group = groupOf(map.getLayer(id) ?? {});
       if (group !== undefined) show(id, !hidden.has(group));
     }
+    paintRoads();
     points.restore();
     analysis.restore();
     air.restore();
@@ -463,12 +477,14 @@ export function createMapAdapter({
     basemapTiles: () => tiles,
     isGroupVisible: (group) => !hidden.has(group),
     setGroupVisible(group, visible) {
+      const isChange = visible === hidden.has(group);
       if (visible) hidden.delete(group);
       else hidden.add(group);
       for (const id of map.getLayersOrder()) {
         if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
       }
       if (group === 'analysis') air.restore();
+      if (group === 'imagery' && isChange) paintRoads();
     },
     setImageryStrength(share) {
       imageryOpacity = share;
