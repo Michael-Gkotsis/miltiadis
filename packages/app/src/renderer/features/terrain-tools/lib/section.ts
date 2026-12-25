@@ -16,6 +16,8 @@ export interface Section {
   readonly groundMm: readonly (number | null)[];
   /** The line of sight, with the eye at its left end. */
   readonly lineMm: readonly number[] | null;
+  /** How much lower the far end looks because the earth is round; 0 when it is left out. */
+  readonly dropMm?: number;
 }
 
 export interface SectionFigures {
@@ -61,11 +63,11 @@ export function stationsOf({ groundMm }: Section, count: number): number[] {
 }
 
 /**
- * The angle from the eye to the target, in degrees above the horizontal; null without a line of sight. The
- * heights are already less the curve of the earth where that counts, so the angle is what an instrument reads.
+ * The angle from the eye to the target, in degrees above the horizontal, as an instrument reads it; null
+ * without a line of sight.
  */
-export function sightAngleOf({ lineMm, lengthMm }: Section): number | null {
+export function sightAngleOf({ lineMm, lengthMm, dropMm = 0 }: Section): number | null {
   const [from, to] = [lineMm?.[0], lineMm?.at(-1)];
   if (from === undefined || to === undefined || lengthMm <= 0) return null;
-  return (Math.atan2(to - from, lengthMm) * 180) / Math.PI;
+  return (Math.atan2(to - from - dropMm, lengthMm) * 180) / Math.PI;
 }

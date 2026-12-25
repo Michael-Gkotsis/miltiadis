@@ -35,7 +35,7 @@ export const EpochMs = z
 export const whole = (low: number, high: number): z.ZodMiniNumber =>
   z.number().check(z.int(), z.gte(low), z.lte(high));
 
-/** Text that a planner typed. The limit is above that of every field in the interface. */
+/** Text that a planner typed. Who saves it cuts it to the limit (`savedText`). */
 export const text = (most: number): z.ZodMiniString =>
   z.string().check(
     z.maxLength(most),

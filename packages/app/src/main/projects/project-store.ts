@@ -112,8 +112,11 @@ export interface ProjectStore {
   readonly read: (uid: string) => Promise<Result<Project, DataError>>;
   /** Runs `discard`, which puts the project elsewhere, then removes its folder with every version. */
   readonly remove: (uid: string, discard: (folder: string) => Promise<void>) => Promise<void>;
-  /** Saves a change of the open project. When the promise is fulfilled, the change is on the disk. */
-  readonly save: (change: ProjectChange) => Promise<void>;
+  /**
+   * Saves a change of the open project, which has to be `uid`. When the promise is fulfilled with true, the
+   * change is on the disk; with false another project is open, and nothing was written.
+   */
+  readonly save: (uid: string, change: ProjectChange) => Promise<boolean>;
   /** Keeps the present state of the open project as a version, with a name or as an automatic one. */
   readonly keepVersion: (name: string | null) => Promise<void>;
   /** The versions of the open project, the latest first. */
@@ -217,9 +220,19 @@ async function readWhole(folder: string, digest: string): Promise<Result<Project
   return readProject(files);
 }
 
+/** The names in `folder`; none when there is no such folder. */
+async function namesIn(folder: string): Promise<string[]> {
+  try {
+    return await readdir(folder);
+  } catch (error) {
+    if (isMissing(error)) return [];
+    throw error;
+  }
+}
+
 /** The numbers of the versions below `folder`, the latest first. */
 async function versionNumbers(folder: string): Promise<number[]> {
-  const names = await readdir(join(folder, VERSIONS));
+  const names = await namesIn(join(folder, VERSIONS));
   return names
     .flatMap((name) => VERSION_FILE.exec(name)?.[1] ?? [])
     .map(Number)
@@ -359,10 +372,7 @@ export function createProjectStore({
   ): Promise<Result<{ project: Project; state: ProjectState; from: number }, DataError>> {
     const folder = folderOf(uid);
     let first: Result<never, DataError> | null = null;
-    const kept = await versionNumbers(folder).catch((error: unknown) => {
-      if (isMissing(error)) return [];
-      throw error;
-    });
+    const kept = await versionNumbers(folder);
     const files = [HEAD, NEXT, PREVIOUS].map((name) => join(folder, name));
     for (const [i, file] of [...files, ...kept.map((n) => versionFile(folder, n))].entries()) {
       const state = await readState(file);
@@ -384,6 +394,7 @@ export function createProjectStore({
     if (!found.ok) return found;
     const { project: content, state, from } = found.value;
     const project = begin(uid, folderOf(uid));
+    await makeFolders(project.folder);
     // The last save was cut short between its two renames, or its result was damaged since.
     if (from === 1) await steps.rename(join(project.folder, NEXT), join(project.folder, HEAD));
     project.isHeadWhole = from <= 1;
@@ -393,16 +404,19 @@ export function createProjectStore({
     return ok({ project: content, savedAtMs: state.savedAtMs, isOlder: from > 1 });
   }
 
+  async function makeFolders(folder: string): Promise<void> {
+    for (const name of [OBJECTS, VERSIONS]) {
+      await mkdir(join(folder, name), { recursive: true, mode: 0o700 });
+    }
+  }
+
   /** Makes the folder of `uid` where it is missing, and the content of `project` its present state. */
   async function start(
     uid: string,
     { head, entries }: Pick<ProjectChange, 'head' | 'entries'>,
   ): Promise<void> {
-    const folder = folderOf(uid);
-    for (const name of [OBJECTS, VERSIONS]) {
-      await mkdir(join(folder, name), { recursive: true, mode: 0o700 });
-    }
-    const project = begin(uid, folder);
+    const project = begin(uid, folderOf(uid));
+    await makeFolders(project.folder);
     await saveChange(project, { head, entries, removed: [], isWork: true });
     current = project;
   }
@@ -414,7 +428,10 @@ export function createProjectStore({
     await saveChange(project, { head, entries, removed, isWork: true });
   }
 
-  /** Removes the objects that no state names; none, when a state cannot be read. */
+  /**
+   * Removes the objects that no state names; none, when a newer application wrote a state. What is damaged
+   * names nothing that could be opened again.
+   */
   async function prune(project: Open): Promise<void> {
     const { folder, held } = project;
     project.savesSincePrune = 0;
@@ -424,9 +441,11 @@ export function createProjectStore({
     for (const file of [...files, ...versions]) {
       const state = await readState(file);
       if (state === null) continue;
-      if (!state.ok) return;
-      const read = await readManifest(folder, state.value.manifest);
-      if (!read.ok) return;
+      const read = state.ok ? await readManifest(folder, state.value.manifest) : state;
+      if (!state.ok || !read.ok) {
+        if (!read.ok && read.error.code === 'project.newer-schema') return;
+        continue;
+      }
       named.add(state.value.manifest);
       for (const { sha256: digest } of read.value.manifest.entries) named.add(digest);
     }
@@ -454,10 +473,7 @@ export function createProjectStore({
   return {
     list: () =>
       inTurn(async () => {
-        const names = await readdir(root).catch((error: unknown) => {
-          if (isMissing(error)) return [];
-          throw error;
-        });
+        const names = await namesIn(root);
         const found: ProjectListing[] = [];
         for (const uid of names.filter((name) => UID.test(name))) {
           const folder = join(root, uid);
@@ -528,7 +544,12 @@ export function createProjectStore({
         if (current?.uid === uid) current = null;
         await rm(folder, { recursive: true, force: true });
       }),
-    save: (change) => inTurn(() => saveChange(opened(), change)),
+    save: (uid, change) =>
+      inTurn(async () => {
+        if (current?.uid !== uid) return false;
+        await saveChange(current, change);
+        return true;
+      }),
     keepVersion: (name) => inTurn(() => writeVersion(opened(), name)),
     versions: () =>
       inTurn(async () => {

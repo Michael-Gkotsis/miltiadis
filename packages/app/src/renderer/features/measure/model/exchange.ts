@@ -45,6 +45,8 @@ export interface ExchangeState {
 export interface ExchangeDeps {
   /** The drawings of the map; null before there is a map, and then no action does anything. */
   readonly drawingsOf: () => Pick<DrawingsStore, 'store' | 'apply' | 'newId'> | null;
+  /** Keeps the state before anything is brought in, to go back to; it is brought in all the same without. */
+  readonly keepVersion: () => Promise<unknown>;
   readonly files: DrawingFiles;
   readonly saves: FileExport;
   readonly worker: { readonly read: typeof readInWorker; readonly write: typeof writeInWorker };
@@ -63,7 +65,7 @@ export interface DrawingExchange {
   /** Asks for a file and shows what is in it. */
   readonly open: () => Promise<void>;
   /** Puts the drawings of the preview with these numbers on the map. */
-  readonly accept: (ids: ReadonlySet<number>) => void;
+  readonly accept: (ids: ReadonlySet<number>) => Promise<void>;
   readonly close: () => void;
   /** The planner's own type that `drawing` is of. */
   readonly typeOf: (drawing: Measurement) => OwnType | undefined;
@@ -74,6 +76,7 @@ export interface DrawingExchange {
 /** Makes the exchange of the drawings of one map. */
 export function createDrawingExchange({
   drawingsOf,
+  keepVersion,
   files,
   saves,
   worker,
@@ -113,13 +116,16 @@ export function createDrawingExchange({
   return {
     store,
     open: () => act(read),
-    accept(ids) {
+    async accept(ids) {
       const { window } = store.getState();
       const drawings = drawingsOf();
       if (window?.kind !== 'preview' || drawings === null) return;
       const chosen = window.found.drawings.filter(({ id }) => ids.has(id));
       store.setState({ window: null });
       if (chosen.length === 0) return;
+      store.setState({ isBusy: true });
+      await keepVersion();
+      store.setState({ isBusy: false });
       const first = drawings.newId(chosen.length);
       const made = chosen.map((drawing, i) => ({ ...drawing, id: first + i }));
       drawings.apply({

@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: decoding, tags, attributes, text, entities, and the limits.
- * Does not own: what the elements mean (`read-kml.ts`, `read-gpx.ts`). An element and an attribute are told
+ * Does not own: what the elements mean (`kml.ts`, `gpx.ts`). An element and an attribute are told
  * by their name without its prefix: files in the wild carry many namespaces for the same elements.
  * Runs in: every runtime. No DOM, no Node imports.
  *
@@ -12,7 +12,7 @@
  * (STD-SEC-09).
  */
 import { err, ok, type Result } from '../core/result.ts';
-import type { ExchangeFault } from './features.ts';
+import { EXCHANGE_MAX_BYTES, type ExchangeFault } from './features.ts';
 
 declare const TextDecoder: new (
   label: 'utf-8',
@@ -177,6 +177,7 @@ function walk(text: string, handler: XmlHandler): void {
  * @throws whatever `handler` throws.
  */
 export function readXml(bytes: Uint8Array, handler: XmlHandler): Result<null, ExchangeFault> {
+  if (bytes.length > EXCHANGE_MAX_BYTES) return err('too-large');
   let text: string;
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);

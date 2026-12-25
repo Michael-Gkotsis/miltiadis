@@ -61,6 +61,12 @@ test(
     const written = MAP_PART.write(document.get(MAP_PART));
     const read = written && MAP_PART.read(written.data);
     expect.soft(read).toEqual({ ok: true, value: document.get(MAP_PART) });
+
+    // A map that stands oddly is saved all the same.
+    stand({ center: { latDeg: 91, lonDeg: -181 }, zoom: -1, bearingDeg: 719.999_9, pitchDeg: 99 });
+    views.keep('z'.repeat(999));
+    const odd = MAP_PART.write(document.get(MAP_PART));
+    expect.soft(odd && MAP_PART.read(odd.data).ok).toBe(true);
   },
 );
 
