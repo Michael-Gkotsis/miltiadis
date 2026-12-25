@@ -121,6 +121,7 @@ function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): Sour
       return { type: 'raster', tileSize: layer.tileSizePx ?? 256, ...tiles };
     case 'basemap':
     case 'contours':
+    case 'objects':
       return { type: 'vector', ...tiles };
   }
 }
@@ -173,8 +174,8 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   const archives = new Map(manifest.layers.map((layer) => [layer.key, layer]));
   const sources: Record<string, SourceSpecification> = { frame: frameSource(manifest) };
   for (const [key, layer] of archives) {
-    // The flat map does not show the surface; the raised one has a source of its own for it below.
-    if (key !== 'surface') sources[key] = sourceOf(layer, pack, options);
+    // The flat map shows neither the surface nor blocks; the raised one has a source of its own below.
+    if (key !== 'surface' && key !== 'objects') sources[key] = sourceOf(layer, pack, options);
   }
   const elevation = archives.get('elevation');
   const heights = raisedFrom(manifest.layers);

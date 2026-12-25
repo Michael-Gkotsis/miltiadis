@@ -1,18 +1,19 @@
 # Format: terrain pack folder and hashes (version 1)
 
 What a `.tpack` folder holds and how its hashes are computed, so that a pack can be checked without the
-builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-manifest-v1.md) ([version 2](terrain-pack-manifest-v2.md) adds the analysis grid, [version 3](terrain-pack-manifest-v3.md) the kept files and the measured difference); the code is
+builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-manifest-v1.md) ([version 2](terrain-pack-manifest-v2.md) adds the analysis grid, [version 3](terrain-pack-manifest-v3.md) the kept files and the measured difference, [version 4](terrain-pack-manifest-v4.md) what is estimated); the code is
 `packages/packs/src/`.
 
 ## The folder
 
 | File | Holds |
 |---|---|
-| `manifest.json` | Kind `terrain-pack`, schema 3 (older packs have 1 or 2). Written last: a folder without it is an unfinished build |
+| `manifest.json` | Kind `terrain-pack`, schema 4 (older packs have 1 to 3). Written last: a folder without it is an unfinished build |
 | `basemap.pmtiles` | Vector tiles (MVT, gzip), zooms 8 to 15, written by GDAL |
 | `contours.pmtiles` | Vector tiles, zooms 11 to 15, written by GDAL; absent when the ground gives no contour |
 | `elevation.pmtiles` | Display elevation: 512-pixel PNG tiles, Terrarium, zooms 8 to the source's own |
 | `surface.pmtiles` | Optional, from version 3: the same with trees and buildings, to which the map in 3D raises the ground |
+| `objects.pmtiles` | Optional, from version 4: buildings and woods of estimated height as blocks for the map in 3D |
 | `imagery.pmtiles` | Optional: 256-pixel PNG, WebP or JPEG tiles |
 | `grid/<layer>.tgs` | Optional: the heights that analysis reads, and the surface, trees and land cover on the same cells ([grid store](grid-store-v1.md)) |
 | `originals/<number>/<file>` | Optional: the files that the pack was made of, byte for byte; files that belong together share a number |
@@ -59,8 +60,8 @@ id. A tile that several ids share is hashed once for each.
 
 | Layer | Payload |
 |---|---|
-| `basemap`, `contours` | The tile after gunzip |
-| `elevation` | The decoded pixels, 3 bytes each (R, G, B), row after row |
+| `basemap`, `contours`, `objects` | The tile after gunzip |
+| `elevation`, `surface` | The decoded pixels, 3 bytes each (R, G, B), row after row |
 | `imagery` | The stored bytes |
 
 Decoded payloads keep the hash independent of the deflate of a system and of the directory layout.
@@ -73,7 +74,8 @@ pack under the first 16 digits.
 With an analysis grid the object also has `"analysisGrid": {"classes": [{"code", "key"}, …], "frameHash": …,
 "layers": [{"contentHash", "key", "verticalErrorMm"}, …]}`, the classes in the order of the manifest and the
 layers sorted by key. A pack without one has the hash that it had in version 1 of the manifest, so the
-`schemaVersion` inside stays 1.
+`schemaVersion` inside stays 1. Where the grid has estimated buildings and woods, its object also has
+`"objects"`, as the manifest gives it.
 
 **`inputsHash`**: the canonical JSON of `{"config", "builder", "gdal", "proj"}`. `config` is the
 [build configuration](pack-build-config-v1.md) as read, with each input `path` replaced by the SHA-256 of

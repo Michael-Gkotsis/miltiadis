@@ -5,7 +5,7 @@ import { BenchResult, BudgetFile, PerfBudget } from '../schemas/bench.ts';
 import { BuildManifest } from '../schemas/build-manifest.ts';
 import { DiagnosticRecord } from '../schemas/diagnostics.ts';
 import { HardwareProfile } from '../schemas/hardware-profile.ts';
-import { PackManifestV3 } from '../schemas/pack-manifest-v3.ts';
+import { PackManifestV4 } from '../schemas/pack-manifest-v4.ts';
 import { PrintSettings } from '../schemas/print.ts';
 import { SpikeReport } from '../schemas/spike-report.ts';
 
@@ -87,7 +87,7 @@ const versioned = [
   ['build-manifest', BuildManifest, buildManifest],
   ['spike-report', SpikeReport, spikeReport],
   ['map-print', PrintSettings, mapPrint],
-  ['terrain-pack', PackManifestV3, aPackManifest()],
+  ['terrain-pack', PackManifestV4, aPackManifest()],
 ] as const;
 
 test('every persisted format survives JSON text unchanged', { tags: ['format'] }, () => {
