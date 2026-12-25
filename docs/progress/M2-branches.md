@@ -19,9 +19,9 @@ or changes places here first, never by itself.
 | 6 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
 | 7 | The studio, first pull request: what draws and writes pictures, without its screen | T100 to T104 | 0075 to 0080 | `claude/project-thread-znsetu` |
 | 8 | Printing to scale | T140 to T149 | 0082, 0083 | `claude/project-thread-qrtzxl` |
-| 9 | Night map and day theme | T150 to T154 | 0084 | its own |
+| 9 | Night map and day theme: the switch between the looks and every reader of the colours. Their colours come in early, in a pull request of their own, since nothing on the screen changes with them | T150 to T154 | 0084 | `claude/project-thread-wb0rtg` |
 | 10 | The studio, second pull request: its screen, videos | T105 to T119 | 0075 to 0080 | `claude/project-thread-znsetu` |
-| 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | its own |
+| 11 | Greek for the map part, when every English text is final | T155 to T159 | 0085 | `claude/project-thread-wb0rtg` |
 | 12 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 
 A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
