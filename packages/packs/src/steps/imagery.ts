@@ -91,6 +91,8 @@ export async function imagery(
 
   // Named one by one: with `-dstalpha` GDAL takes a transparency band of the input for one more colour.
   const colours = Array.from({ length: validated.imageryColours }, (_, i) => ['-b', String(i + 1)]);
+  // The runner sets one thread for every other call.
+  const cores = String(availableParallelism());
   const calls: Parameters<GdalRunner['run']>[] = [
     [
       'gdalwarp',
@@ -120,7 +122,9 @@ export async function imagery(
           '--webviewer',
           'none',
           '--num-threads',
-          String(availableParallelism()),
+          cores,
+          '--config',
+          `GDAL_NUM_THREADS=${cores}`,
           warped,
           folder,
         ),
