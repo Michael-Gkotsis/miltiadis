@@ -15,11 +15,12 @@
  * leg differs from the ellipsoid by less than a curve drawn by hand means.
  */
 import type { Geodetic } from '@miltiadis/domain';
+import { isEdge } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 import { isSamePlace, legsOf, withBend, withPoint, type Leg } from './shape.ts';
 
 /** What decides a course; a line that is still being drawn has it too. */
-export type Line = Pick<Measurement, 'points' | 'branches' | 'shape' | 'bends' | 'ways'>;
+export type Line = Pick<Measurement, 'kind' | 'points' | 'branches' | 'shape' | 'bends' | 'ways'>;
 
 type Places = readonly Geodetic[];
 
@@ -90,15 +91,19 @@ export function viaOf({ a, b }: Leg, share: number, at: Geodetic): Geodetic {
 }
 
 /** The course of each leg of one path. */
-function alongPath(path: Places, { shape, bends, ways }: Line): readonly Places[] {
+function alongPath(open: Places, { kind, shape, bends, ways }: Line): readonly Places[] {
   const legs: Places[] = [];
+  const isClosed = isEdge(kind) && open.length >= 3;
+  // The edge of an area comes back to its first corner, and is as smooth there as at any other.
+  const path = isClosed ? [...open, ...open.slice(0, 1)] : open;
+  const [before, after] = isClosed ? [open.at(-1), open[1]] : [];
   for (const [i, b] of path.entries()) {
     const a = path[i - 1];
     if (a === undefined) continue;
     const isOfLeg = (each: { readonly a: Geodetic; readonly b: Geodetic }): boolean =>
       isSamePlace(each.a, a) && isSamePlace(each.b, b);
     let leg: Places = [a, b];
-    if (shape === 'curved') leg = curveOf(path[i - 2], a, b, path[i + 1]);
+    if (shape === 'curved') leg = curveOf(path[i - 2] ?? before, a, b, path[i + 1] ?? after);
     // Until its road is found a leg goes on straight from where the last one ends.
     if (shape === 'roads') leg = ways.find(isOfLeg)?.points ?? [legs.at(-1)?.at(-1) ?? a, b];
     const via = bends.find(isOfLeg)?.via;

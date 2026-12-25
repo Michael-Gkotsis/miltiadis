@@ -83,6 +83,25 @@ export interface LosResult {
   readonly profile: SightProfile | null;
 }
 
+/** From one place to many, such as the stations of a line that somebody drew. */
+export interface SightsRequest extends Pick<
+  LosRequest,
+  'observerHeightMm' | 'targetHeightMm' | 'blockMode' | 'isCurved'
+> {
+  readonly observer: GridPoint;
+  /** At most 16,384. */
+  readonly targets: readonly GridPoint[];
+}
+
+/** The answer to a `SightsRequest`: a class for each target. */
+export interface SightsResult {
+  /** Level of the grid, and the side of its cells: one for all targets. */
+  readonly level: number;
+  readonly cellMm: number;
+  /** A target in the cell of the observer or in one beside it is seen: nothing lies between. */
+  readonly classes: readonly SightClass[];
+}
+
 /** Heights along a line. */
 export interface ProfileRequest {
   readonly a: GridPoint;
@@ -159,6 +178,42 @@ export interface ViewshedRun {
   /** Done and all parts of the layer that is being made. */
   progress(): { readonly done: number; readonly count: number } | undefined;
   cancel(): void;
+}
+
+/** One of the places from which an area is looked at. */
+export type ExposureView = Pick<
+  ViewshedRequest,
+  'observer' | 'observerHeightMm' | 'radiusMm' | 'limits'
+>;
+
+/** From how many of up to 64 places each cell of an area is seen. */
+export interface ExposureRequest extends Pick<
+  ViewshedRequest,
+  'blockMode' | 'isCurved' | 'targetHeightMm'
+> {
+  readonly views: readonly ExposureView[];
+  /**
+   * The classes to tell apart: class i begins at `steps[i]` places that see a cell for certain. Ascending
+   * from 1, at most 13.
+   */
+  readonly steps: readonly number[];
+}
+
+/** The answer to an `ExposureRequest`. */
+export interface ExposureLayer extends Pick<
+  ViewshedLayer,
+  'level' | 'cellMm' | 'originCol' | 'originRow' | 'cols' | 'rows' | 'release'
+> {
+  /**
+   * Byte offset in the shared memory of one byte for each cell, row by row from the south-west: its class,
+   * or 255 where no viewshed reaches. The classes are those of `steps`, then: seen by none for certain but
+   * perhaps by one; hidden from all; not known.
+   */
+  readonly offset: number;
+  /** Cells of each class. */
+  readonly counts: readonly number[];
+  /** What each place sees by itself, in the order of the request. */
+  readonly byView: readonly ClassCounts[];
 }
 
 /** A tile of slope classes or of land cover, by its place in a level. */

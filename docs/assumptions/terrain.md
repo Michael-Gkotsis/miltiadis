@@ -25,5 +25,8 @@ Up to 2,048 cells from the eye a viewshed uses the finest heights. Beyond that e
 ## TER-LEVEL-V1: which heights answer
 An answer comes from the finest heights measured at the eye, or at either end of a line; better heights that were added count first. Where the way leads over coarser data, that data is used and gains no detail. A very long line may be answered from a coarser level. **Effect:** the cards name the cell size that was used.
 
+## TER-EXPOSURE-V1: several places looked from at once
+When it is counted by how many places each spot is seen, all of them are worked out in cells of one size: the finest heights at any of the places, or coarser ones when the places are many, far apart or look very far. What counts as seen is seen for certain by that many. **Effect:** on heights of 30 m nothing changes. On heights of 1 m a count may use coarser cells than one of the places alone, and then hides a little too much. The card names the cell size ([ADR-0081](../decisions/0081-several-viewsheds-counted-on-one-level.md)).
+
 ## TER-SLOPE-V1: how steep the ground is
 Slope is worked out for each cell from its eight neighbours (Horn's method), on the bare ground, and sorted into 16 bands with fixed edges. **Effect:** steps and banks narrower than about two cells look gentler than they are.

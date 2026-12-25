@@ -717,7 +717,7 @@
     },
     {
       "id": "M02-T100",
-      "title": "The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.7): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it",
+      "title": "The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.9): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it",
       "needs": [
         "M02-T38"
       ],
@@ -824,6 +824,358 @@
       "evidence": []
     },
     {
+      "id": "M02-T80",
+      "title": "The drawing standard (owner, 25 December 2026, 12:02 UTC, by card \"Build all of it\", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T81",
+      "title": "The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn",
+      "needs": [
+        "M02-T80"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T82",
+      "title": "What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock",
+      "needs": [
+        "M02-T81"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T83",
+      "title": "Types of the planner's own, with a look and a meaning, and the card \"What it means\". Official meanings are given later (owner, 25 December 2026, 12:14 UTC): until then the card says that none is provided, and they come from one data file",
+      "needs": [
+        "M02-T82"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T84",
+      "title": "What a drawing tells: heights, slopes and kinds of ground of areas and lines, a view or a profile started from a drawing; everything tried together, flat and in 3D, by mouse and by touch",
+      "needs": [
+        "M02-T83"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T120",
+      "title": "Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2)",
+      "needs": [
+        "M02-T31"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "pnpm check: static ok; Vitest 311 of 312, the one failure the format page of this task, written again and then 4 of 4 in project.test.ts; pnpm check --group gates: ok",
+        "packages/domain/src/formats/project.test.ts: canonical text, round trip with an unknown entry, 21 refusals by name, format page docs/formats/project-v1.md",
+        "Commit da7849c."
+      ],
+      "notes": [
+        "claude-opus-5-6. Text is not normalised to NFC in domain, because the engine rules refuse it (SIM-DET-02): the interface does it when text is typed. The manifest counts the things of each entry instead of holding a summary"
+      ]
+    },
+    {
+      "id": "M02-T121",
+      "title": "The store of projects in main: objects, head and the one before it, versions and which of them stay, recovery (sections 4, 5)",
+      "needs": [
+        "M02-T120"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "packages/app/src/main/projects/project-store.test.ts (4) and projects.test.ts (3): a cut after every step of a save, a damaged state, which versions stay, a file changed elsewhere",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commits 439e80b, 31a11c2."
+      ]
+    },
+    {
+      "id": "M02-T122",
+      "title": "Drawings, own types and kept items as entries, with the pack they belong to and the last answer (sections 2, 3); after the drawings of T80 on are settled",
+      "needs": [
+        "M02-T120"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The saved form of the drawings stands (schemas/drawings.ts), and kept sight lines, profiles and views are saved, undone and read back (terrain.json, keep-in-project.ts, terrain-tools.test.ts). Left: joining the drawings of the interface, once T80 to T84 are in milestone/m2, and the fields of T62 to T64."
+      ]
+    },
+    {
+      "id": "M02-T123",
+      "title": "Undo and redo for all map work, and autosave on every change (section 4)",
+      "needs": [
+        "M02-T121",
+        "M02-T122"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "entities/map-project/model/map-project.test.ts (3): 40 random series of changes undone and redone, saving within a second and again after a full disk, opening another project after the last change",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit e095e9f."
+      ],
+      "notes": [
+        "Undo, redo and saving stand. The drawings and kept items join with T122."
+      ]
+    },
+    {
+      "id": "M02-T124",
+      "title": "The channels between the window and main; reading and writing the project file through the guarded zip reader",
+      "needs": [
+        "M02-T121"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "12 channels in ipc-contract/projects.ts, all in the contract test; the project file is read by the guarded zip reader",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit f8c1fa8."
+      ]
+    },
+    {
+      "id": "M02-T125",
+      "title": "The top bar, the windows for projects and versions, save, open and recovery, by mouse, touch and keyboard, as the owner's picture shows them",
+      "needs": [
+        "M02-T123",
+        "M02-T124"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "Tried in the running application on 9fec30e's code with a script (fixture pack, software graphics, mouse and keys): name, version, undo and redo by key, go back, version as a new project, new project, search, duplicate, delete, save to a file, the file changed elsewhere, quitting right after a change, and the last project open again at the next start",
+        "On 9fec30e `pnpm check --group static` and `--group unit` are green (Vitest 325 of 325). `--group gates` ran on 31a11c2: every counter passed but the entry chunk (453108 of 450000 bytes); on 9ed2616 that one is 449312 and passes, and nothing that the other counters measure changed in between.",
+        "Commit 9ed2616."
+      ],
+      "notes": [
+        "Left: touch, the journey (T127), and the view of the map, which follows once 3D has brought its reader of the view."
+      ]
+    },
+    {
+      "id": "M02-T126",
+      "title": "Another pack or none: the message, the answers that changed, courses along roads, drawings outside (section 3)",
+      "needs": [
+        "M02-T122",
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T127",
+      "title": "The lint rule that keeps the map part free of the tactical part, with its fixture; the journey of section 6; format pages, READMEs, demo steps",
+      "needs": [
+        "M02-T125",
+        "M02-T126"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The lint rule stands (local/map-part, with fixtures/boundaries/map-part.fixture.ts). Left: the journey, the READMEs and the demo steps, after T126."
+      ]
+    },
+    {
+      "id": "M02-T62",
+      "title": "\"Seen from…\" on a drawn line (`map-finish.md` section 2): its seen, uncertain and hidden parts on the map, in the height profile and as lengths. Picture for the owner first",
+      "needs": [
+        "M02-T61"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "The kernel `tk_los_batch` for all stations in one question (`sightsFrom`); `terrain-service.test.ts` holds it to single sight lines.",
+        "Tried on a pack of 100 km by mouse, also with a kept viewshed as the place and with keys on the slider; the terrain journey asks for it by mouse and by touch.",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
+    },
+    {
+      "id": "M02-T63",
+      "title": "Several observers together (`map-finish.md` section 2): by how many each place is seen, with `tk_exposure_accumulate` in Rust and TypeScript. Picture for the owner first",
+      "needs": [
+        "M02-T62"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "`tk_exposure_accumulate` in Rust and TypeScript with vectors, parity and fuzz case; assumption `TER-EXPOSURE-V1` (ADR-0081, proposed, for the owner at the close).",
+        "The terrain journey keeps a place, adds a second one and reads the count by mouse and by touch. By touch it found rows squeezed by long button texts: `IconButton` now takes a shorter text (`words`).",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
+    },
+    {
+      "id": "M02-T64",
+      "title": "What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; what was asked in T62 to T64 is kept in the project",
+      "needs": [
+        "M02-T63",
+        "M02-T122"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "One place by a slider and by dragging the eye, and the whole line from at most 32 places, tried on a pack of 100 km: about 1.5 s for a whole line on heights of 30 m. In the terrain journey by mouse and by touch.",
+        "Open: keeping what was asked in the project, with M02-T122.",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
+    },
+    {
+      "id": "M02-T65",
+      "title": "Accuracy of every figure, from the file it comes from to the screen (owner, 25 December 2026, 14:21 UTC): heights, profiles, slopes, lengths, bearings, areas, coordinates, sight lines and viewsheds held against references that share no code with the application, by a script that can be run again; then once more with all parts in, also in 3D, in a saved project and in exports. `docs/progress/M2-accuracy.md` says in plain words how exact each figure is and where it is not",
+      "needs": [
+        "M02-T64"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T128",
+      "title": "Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview",
+      "needs": [
+        "M02-T122",
+        "M02-T123",
+        "M02-T140"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The readers and writers stand (domain/exchange), and `drawings:openFile` gives the file that was chosen, a KMZ through the guarded zip reader. The owner approved the windows and this one channel on a card, 25 December 2026, 13:41 UTC (\"Build both as drawn\"). Left: the worker, the window with its preview, the Export menu and the shapes of rings, sectors and arrows, after the drawings are in milestone/m2."
+      ]
+    },
+    {
+      "id": "M02-T129",
+      "title": "Named views in the project (`map-finish.md` section 4)",
+      "needs": [
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T140",
+      "title": "The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries",
+      "needs": [
+        "M02-T31"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Commits afe6b40 and e35d1ed. Five tests (`sheet-layout.test.ts`, `marking.test.ts`) and the row of `formats.test.ts`. On e35d1ed, 25 Dec 2026: `node ci/check.mjs` groups static (22 of 31 steps), gates (5 of 31) and unit: ok.",
+        "Independent review (milestone-reviewer, 25 Dec 2026, 38be3b0): 7 findings on T140 and T143, all fixed in e35d1ed. For T140: at 1:5 000 a sheet could lie between two kilometres without a figure; every line has one now."
+      ]
+    },
+    {
+      "id": "M02-T141",
+      "title": "The fit of the map picture to the grid (`map-print.md` section 3), with the look for paper and the drawing in strips; after T103 of the studio",
+      "needs": [
+        "M02-T140"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T142",
+      "title": "The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings with their sizes and words on paper (`map-finish.md` section 5); after T104 of the studio",
+      "needs": [
+        "M02-T141"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T143",
+      "title": "First the spike S-M6-1 of the M6 plan (Greek in the header of every page); then the hidden window, the channels, the PDF, and the printer if it works offline on both systems (`map-print.md` section 5)",
+      "needs": [
+        "M02-T140"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "Commit e35d1ed. Spike S-M6-1 passed with Electron 45.8.2 on Linux: Greek in the header of every page. In the built application: 26 pages of A3 saved in 1.0 s; a line of 100 mm measured 100.1 mm (at 100 dots per inch) after CUPS, for a wide A3 and a standing A4; no request left the application; it ends with its own window.",
+        "Three tests (`print.test.ts`) and the rows of `ipc-contract.test.ts`. On e35d1ed: checks as for T140; the ten journeys on the end-to-end package of e35d1ed, by mouse and by touch: 10 passed each, 13 network logs each, 0 findings."
+      ],
+      "notes": [
+        "Open: the print dialog on Windows, which the owner tries with the next test version. Nothing in the window calls the channels before T144."
+      ]
+    },
+    {
+      "id": "M02-T144",
+      "title": "The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project",
+      "needs": [
+        "M02-T125",
+        "M02-T142",
+        "M02-T143"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T145",
+      "title": "The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler",
+      "needs": [
+        "M02-T144"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T150",
+      "title": "Night map style and day theme (`map-finish.md` section 6). Picture for the owner first",
+      "needs": [
+        "M02-T61"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026, the colours only; the switch and the readers of the colours follow after the 3D map and the drawings. The owner approved the looks on pictures (cards of 13:14 and 13:28 UTC: dimmed night panels too). An independent review confirmed that every value on today's screen is the same as before.",
+        "Colour-blind readers: in Night the nine kinds of ground are at least 3.3 apart (CIEDE2000 on Machado simulations) with normal, protan, deutan and tritan vision; today's map has 1.2. The six colours of drawings are at least 5.4 apart; today's 3.5.",
+        "Open for the switch: gentle and steep slope are 2.8 apart at night for deutan readers (today 7.4) and need other strengths there; the words of the ground strip, the class unknown of a view, the words of the tools and the blue of what is chosen need map names; an automatic contrast check of Day and Night. In Night accent, danger, hostile-ink, fire and key-event on `selected` are 4.0 to 4.4 to 1; no module writes them there."
+      ]
+    },
+    {
+      "id": "M02-T155",
+      "title": "Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2",
+      "needs": [
+        "M02-T64",
+        "M02-T127",
+        "M02-T128",
+        "M02-T129",
+        "M02-T145",
+        "M02-T150"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: the owner approved the terms (13:14 UTC); they are in docs/glossary/el-terms.csv with the status owner. The Greek texts themselves follow the last English text of M2."
+      ]
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -925,6 +1277,33 @@
         "M02-T106",
         "M02-T107",
         "M02-T108",
+        "M02-T80",
+        "M02-T81",
+        "M02-T82",
+        "M02-T83",
+        "M02-T84",
+        "M02-T120",
+        "M02-T121",
+        "M02-T122",
+        "M02-T123",
+        "M02-T124",
+        "M02-T125",
+        "M02-T126",
+        "M02-T127",
+        "M02-T62",
+        "M02-T63",
+        "M02-T64",
+        "M02-T65",
+        "M02-T128",
+        "M02-T129",
+        "M02-T140",
+        "M02-T141",
+        "M02-T142",
+        "M02-T143",
+        "M02-T144",
+        "M02-T145",
+        "M02-T150",
+        "M02-T155",
         "M02-StopB",
         "M02-T26",
         "M02-T28"
@@ -1008,6 +1387,24 @@
     {
       "id": "M02-X12",
       "text": "The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X13",
+      "text": "Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X14",
+      "text": "The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X15",
+      "text": "Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).",
       "passes": false,
       "evidence": []
     }

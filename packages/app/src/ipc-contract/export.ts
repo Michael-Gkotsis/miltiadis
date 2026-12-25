@@ -14,8 +14,8 @@ import * as z from 'zod/mini';
 import { defineChannel, type RequestOf } from './define-channel.ts';
 import { CHANNEL_NAMES } from './names.ts';
 
-/** What can be saved: a picture, or a table that a spreadsheet opens. */
-export const EXPORT_KINDS = ['png', 'csv'] as const;
+/** What can be saved: a picture, a table that a spreadsheet opens, or drawings for other map programs. */
+export const EXPORT_KINDS = ['png', 'csv', 'geojson', 'kml', 'gpx'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
 /** UNITS: bytes. A picture of a chart has well under one million, the longest table about one. */

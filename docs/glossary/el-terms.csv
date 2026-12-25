@@ -1,0 +1,58 @@
+key,English,Greek,status
+grid,Grid,Τετραγωνισμός,owner
+grid-north,Grid north,Βορράς τετραγωνισμού,owner
+bearing,Bearing,Αζιμούθιο,owner
+mils,Mils,Χιλιοστά,owner
+line-of-sight,Line of sight,Γραμμή ορατότητας,owner
+viewshed,Viewshed,Ορατή περιοχή,owner
+dead-ground,Dead ground,Αθέατο έδαφος,owner
+elevation-profile,Elevation profile,Μηκοτομή,owner
+range-rings,Range rings,Κύκλοι αποστάσεων,owner
+terrain-pack,Terrain pack,Πακέτο εδάφους,owner
+elevation,Elevation,Υψόμετρο,owner
+height-above-ground,Height above the ground,Ύψος από το έδαφος,owner
+mean-sea-level,Mean sea level,Μέση στάθμη θάλασσας,owner
+contour,Contour,Ισοϋψής,owner
+index-contour,Index contour,Κύρια ισοϋψής,owner
+slope,Slope,Κλίση,owner
+climb,Climb,Ανάβαση,owner
+descent,Descent,Κατάβαση,owner
+hillshade,Hillshade,Σκίαση ανάγλυφου,owner
+cell,Cell (of the heights),Κελί,owner
+true-north,True north,Αληθής βορράς,owner
+magnetic-north,Magnetic north,Μαγνητικός βορράς,owner
+coordinate-reference-system,Coordinate reference system,Σύστημα συντεταγμένων,owner
+greek-grid,Greek Grid TM87,ΕΓΣΑ87,owner
+scale,Scale,Κλίμακα,owner
+go-to-position,Go to a position,Μετάβαση σε θέση,owner
+distance,Distance,Απόσταση,owner
+leg,Leg (of a line),Σκέλος,owner
+area,Area,Εμβαδόν,owner
+perimeter,Perimeter,Περίμετρος,owner
+label,Label,Ετικέτα,owner
+outline,Outline,Περίγραμμα,owner
+along-roads,Along roads,Κατά μήκος δρόμων,owner
+measurements,Measurements,Μετρήσεις,owner
+eye-height,Eye height,Ύψος ματιού,owner
+target-height,Target height,Ύψος στόχου,owner
+visible,Visible,Ορατό,owner
+hidden,Hidden,Αθέατο,owner
+uncertain,Uncertain,Αβέβαιο,owner
+layers,Layers,Επίπεδα,owner
+land-cover,Land cover,Κάλυψη εδάφους,owner
+wood,Wood,Δάσος,owner
+scrub,Scrub,Θαμνώδης έκταση,owner
+built-up,Built-up,Δομημένη έκταση,owner
+aerial-imagery,Aerial imagery,Αεροφωτογραφίες,owner
+map-3d,3D map,Τρισδιάστατος χάρτης,owner
+heights-times,Heights ×2 (hills drawn higher),Υψόμετρα ×2,owner
+undo,Undo,Αναίρεση,owner
+redo,Redo,Επανάληψη,owner
+project,Project,Έργο,owner
+version,Version,Έκδοση,owner
+export,Export,Εξαγωγή,owner
+studio,Studio,Στούντιο,owner
+tactical,Tactical (the switch),Τακτικά,owner
+look-day,Day,Ημέρα,owner
+look-dark,Dark,Σκούρο,owner
+look-night,Night,Νύχτα,owner

@@ -65,12 +65,12 @@ test(
     const folded = (): string[] => [...folds.store.getState().folded].sort();
     folds.open('section');
     folds.open('view');
-    expect(folded()).toStrictEqual(['path', 'section']);
+    expect(folded()).toStrictEqual(['overview', 'path', 'section', 'seenFrom']);
     folds.fold('view');
     folds.open('section');
-    expect(folded()).toStrictEqual(['path', 'view']);
+    expect(folded()).toStrictEqual(['overview', 'path', 'seenFrom', 'view']);
     isSmall = false;
     folds.open('view');
-    expect(folded()).toStrictEqual(['path']);
+    expect(folded()).toStrictEqual(['overview', 'path', 'seenFrom']);
   },
 );

@@ -11,8 +11,14 @@ const VersionButton = lazy(() =>
 
 /** The places round the map (mock-up "Map workspace"), filled by `app/`. */
 export interface PlanSlots {
+  /** The row across the top. */
+  readonly topBar: ReactNode;
   /** The column at the left. */
   readonly panel: ReactNode;
+  /** The column at the right, which takes no room while it is empty. */
+  readonly side: ReactNode;
+  /** Over the top of the map, under `notice`. */
+  readonly messages: ReactNode;
   /** Over the top left corner of the map. */
   readonly toolRail: ReactNode;
   /** Over the top right corner of the map. */
@@ -47,6 +53,7 @@ export function PlanPage(props: PlanPageProps) {
       <h1 className={styles['title']}>{t('workspace')}</h1>
       {blocker === null ? (
         <>
+          <div className={styles['topBar']}>{slots.topBar}</div>
           <div className={styles['panel']}>{slots.panel}</div>
           <div className={styles['area']}>
             <MapCanvas map={map} settings={settings} />
@@ -54,8 +61,12 @@ export function PlanPage(props: PlanPageProps) {
             <div className={styles['controls']}>{slots.controls}</div>
             <div className={styles['results']}>{slots.results}</div>
             <div className={styles['scale']}>{slots.scale}</div>
-            {notice !== null && <div className={styles['notice']}>{notice}</div>}
+            <div className={styles['notice']}>
+              {notice}
+              {slots.messages}
+            </div>
           </div>
+          <div className={styles['side']}>{slots.side}</div>
           <div className={styles['statusBar']}>{slots.statusBar}</div>
         </>
       ) : (

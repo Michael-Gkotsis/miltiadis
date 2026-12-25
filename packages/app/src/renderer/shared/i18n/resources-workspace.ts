@@ -1,17 +1,29 @@
+import mapCanvas from './locales/en/map-canvas.json';
+import manageProjects from './locales/en/manage-projects.json';
+import exchange from './locales/en/exchange.json';
+import drawing from './locales/en/drawing.json';
 import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
+import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
 import statusBar from './locales/en/status-bar.json';
 import terrainTools from './locales/en/terrain-tools.json';
+import topBar from './locales/en/top-bar.json';
 import type { i18n as I18n } from 'i18next';
 
 /** The English messages that only the parts round the map show. */
 export const EN_WORKSPACE = {
+  'manage-projects': manageProjects,
+  'map-canvas': mapCanvas,
+  drawing,
+  exchange,
   measure,
   'add-heights': addHeights,
+  'named-views': namedViews,
   'new-pack': newPack,
   'status-bar': statusBar,
   'terrain-tools': terrainTools,
+  'top-bar': topBar,
 } as const;
 
 /** Puts them in `i18n`, unless they are there. */

@@ -9,6 +9,6 @@
  * Runs in: Electron renderer, in the chunk of the workspace's parts, which `app/` loads after the
  * shell, so the dialog is not in what the page loads first.
  */
-export { openPackOf } from './model/open-pack.ts';
+export { openPackOf, type OpenPackModel } from './model/open-pack.ts';
 export { OpenPack } from './ui/open-pack.tsx';
 export type { OpenPackProps } from './ui/open-pack.tsx';

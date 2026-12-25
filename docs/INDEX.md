@@ -30,7 +30,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Use mil-sym-ts for unit symbols and multipoint tactical graphics, emitting GeoJSON for MapLibre](decisions/0007-mil-sym-ts-for-symbols-and-tactical-graphics.md): The tool needs unit symbols and multipoint tactical graphics in a military symbol standard.
 - [Use Electron as the desktop shell, with every non-local request blocked and a strict content security policy](decisions/0008-electron-desktop-shell.md): The tool is an offline desktop application for Windows and Linux with a map-heavy interface.
 - [Build the app with React and Feature-Sliced Design, on a document store where every edit is a command](decisions/0009-react-feature-sliced-design-and-command-store.md): The map application needs a structure for its panels, editors and pages, and a way to change the scenario that supports undo and redo, feeds the tactics recorder, and becomes...
-- [Store a scenario as a folder or zip bundle of JSON, GeoJSON and CSV with a schema version and forward migrations](decisions/0010-scenario-as-a-folder-or-zip-bundle.md): A scenario must be saved, reopened, compared and shared, and must survive changes of the tool.
+- [Store a scenario as a folder or zip bundle of JSON, GeoJSON and CSV with a schema version and forward migrations](decisions/0010-scenario-as-a-folder-or-zip-bundle.md): Being replaced in part by ADR-0075 (25 December 2026): one project file for map and tactical work.
 - [Make every model a named, versioned module that reads its parameters from tables](decisions/0011-versioned-models-reading-parameter-tables.md): A simulated outcome is always a model run under a named, hashed set of assumptions, never a forecast.
 - [Use one adjudication interface with three resolvers: manual umpire, stochastic and batch](decisions/0012-one-adjudication-interface-three-resolvers.md): Outcomes of engagements can be decided by a person (an umpire), by a random draw, or by many random draws over many seeds.
 - [Model a unit hierarchy in which any unit is simulated either as entities or as an aggregate](decisions/0013-unit-hierarchy-entities-or-aggregate.md): A platoon run needs soldiers and vehicles as individual entities.
@@ -93,7 +93,13 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Ship our own small build of GDAL, with GEOS as a file that users can replace](decisions/0070-a-small-gdal-that-ships.md): ADR-0057 puts GDAL into the application so that a planner can make packs from files.
 - [Keep one pack builder for the tools and the application](decisions/0071-one-pack-builder-for-the-tools-and-the-application.md): The steps that make a terrain pack were part of tools.
 - [Say the kind of ground from the map first and from a satellite's land cover where the map is silent](decisions/0072-the-kind-of-ground-under-the-pointer.md): The owner wants to see what the pointer passes over: wood, fields, a town and its name, a building, hills.
+- [Keep one standard for everything drawn on the map](decisions/0074-one-standard-for-drawings.md): M1 could measure: distance, bearing, area, range rings and text, in five colours and one dashed line.
+- [Save map and tactical work in one project file whose parts have versions of their own](decisions/0075-one-project-file-for-map-and-tactical-work.md): ADR-0010 saves a scenario, from M3 on.
+- [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
 - [Draw each frame of a video anew and write WebM and MP4 with our own small writers](decisions/0080-videos-and-pictures-drawn-frame-by-frame.md): The owner wants a studio in the map part of the application: drawings appear in an order, a route fills up along its direction, things change and leave, the view moves, and the...
+- [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
+- [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
+- [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
 
 ## Decision sources
 
@@ -107,8 +113,11 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15, packaging of M00-T17, the pack...
 - [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14 and storage of M00-T15; the React shell of M00-T16;...
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
+- [entities/map-project](../packages/app/src/renderer/entities/map-project/README.md): The open project: what a planner made on the map, undo and redo for all of it, and saving it after every change (docs/plans/map-projects.md, M02-T123).
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
-- [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and marking on the map (M1 plan 4.5 to 4.7, 8): distance (leg by leg, with branches), bearing with mils, area, range rings and text; what was drawn is changed on the...
+- [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
+- [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and drawing on the map (M1 plan 4.5 to 4.7, 8; ADR-0074): distance (leg by leg, with branches), bearing with mils, area, range rings and text; lines, arrows, areas,...
+- [features/named-views](../packages/app/src/renderer/features/named-views/README.md): Views of the map with a name, and the view that a project is opened with.
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).
 - [features/open-pack](../packages/app/src/renderer/features/open-pack/README.md): Opening a terrain pack: the dialog with the library, the section that says which pack is open, and the reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
 - [features/terrain-tools](../packages/app/src/renderer/features/terrain-tools/README.md): What the open pack's heights say, on the map (M2 plan 8): a sight line from A to B, the height profile along a line, what can be seen from a place (viewshed), and slopes.
@@ -117,6 +126,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [widgets/layers-panel](../packages/app/src/renderer/widgets/layers-panel/README.md): The 272 px panel at the left of the Map workspace (M1 plan 8): "Base terrain" switches, "Imagery" when the pack has it, "Overlays" (the switches of the measurements and range...
 - [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
 - [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press opens go-to), the name of its coordinate reference system beside it (a press...
+- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, and the "Export" menu for...
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
@@ -147,21 +157,24 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M1 Offline map: technical plan](plans/M01-offline-map.md): Written 10 December 2026.
 - [M2 Terrain analysis: technical plan](plans/M02-terrain-analysis.md): Written 10 December 2026.
 - [M3 Scenario and forces: technical plan](plans/M03-scenario-and-forces.md): Written 9 December 2026.
-- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): Written 10 December 2026.
-- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): Written 9 December 2026.
-- [M6 Platoon planning workflow and products: technical plan](plans/M06-planning-workflow-and-products.md): Written 9 December 2026.
-- [M7 Rehearsal mode: technical plan](plans/M07-rehearsal-mode.md): Written 9 December 2026; headings 1 to 3 reconciled on 10 December 2026 with the finished M0 to M6 plans, whose names, paths and formats are used throughout.
-- [M8 Headless simulation core: technical plan](plans/M08-headless-simulation-core.md): Written 10 December 2026.
-- [M9 Simulation in the app: technical plan](plans/M09-simulation-in-the-app.md): Written 10 December 2026.
-- [M10 Adjudication machinery: technical plan](plans/M10-adjudication-machinery.md): Written 10 December 2026.
-- [M11 Opposing force: technical plan](plans/M11-opposing-force.md): Written 10 December 2026.
-- [M12 Replay and after-action review: technical plan](plans/M12-replay-and-review.md): Written 10 December 2026.
-- [M13 Batch runs and analytics: technical plan](plans/M13-batch-runs-and-analytics.md): Written 10 December 2026.
-- [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): Written 10 December 2026.
+- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): Part (shared decisions 2.20, map-projects.md): tactical, except map files read directly (T25 to T27 and T29), which are the map part's.
+- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M6 Platoon planning workflow and products: technical plan](plans/M06-planning-workflow-and-products.md): Part (shared decisions 2.20, map-projects.md): tactical, except the radio link check, which is the map part's.
+- [M7 Rehearsal mode: technical plan](plans/M07-rehearsal-mode.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M8 Headless simulation core: technical plan](plans/M08-headless-simulation-core.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M9 Simulation in the app: technical plan](plans/M09-simulation-in-the-app.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M10 Adjudication machinery: technical plan](plans/M10-adjudication-machinery.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M11 Opposing force: technical plan](plans/M11-opposing-force.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M12 Replay and after-action review: technical plan](plans/M12-replay-and-review.md): Part (shared decisions 2.20, map-projects.md): tactical; clips reuse the exporter of the studio, which is the map part's.
+- [M13 Batch runs and analytics: technical plan](plans/M13-batch-runs-and-analytics.md): Part (shared decisions 2.20, map-projects.md): tactical.
+- [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): Part (shared decisions 2.20, map-projects.md): tactical, except packaging and hardening, which concern both.
 - [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Neighbouring packs as one map: technical plan](plans/M16-neighbouring-packs.md): When.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
+- [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
+- [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.
+- [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
 
 ## Research
@@ -203,6 +216,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Part U: design system, mockups and their fit to the plans](reviews/2026-12-10-foundation/part-U-design-and-ui.md): Scope: docs/design/, heading 8 of M00 to M14, docs/build-plan/01-milestones.md.
 - [What M1 as it was built means for the later milestones](reviews/2026-12-24-m1-effects-on-later-plans.md): Checked on 24 December 2026, at the owner's request, on milestone/m1 at c165f45: the changes and the polish of M1, and the pack decisions of ADR-0057, against the plans of M2...
 - [M1: the unverified items of the plan, answered](reviews/2026-12-24-m1-unverified-items.md): For the milestone report (M1 plan 13.2 and exit item M01-X09).
+- [What a pack keeps of a planner's files, and which files it takes](reviews/2026-12-25-pack-quality-and-formats.md): The owner, 25 December 2026, 14:11 UTC: keep as much of the quality of the source data as possible, and build packs from as many formats and in as many ways as possible.
 
 ## Security
 
@@ -246,9 +260,11 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
 - [Format: kernel capture (version 1)](formats/kernel-capture-v1.md): One call of a kernel in a file, <name>.kcap: its parameters, every byte it read and every byte it should have written.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
+- [Map print settings, version 1](formats/map-print-v1.md): What the print window was set to.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.
 - [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.
+- [Format: project file (version 1)](formats/project-v1.md): Everything a planner made on a map, in one file: drawings, kept sight lines and views, the studio, and later the tactical plan.
 - [Format: settings](formats/settings.md): The application settings: one key each, with a typed value.
 - [Format: spike report (version 1)](formats/spike-report.md): The result of the M0 spikes on one system: for each spike its outcome against the criterion, the numbers it recorded and a short note.
 - [Format: terrain pack folder and hashes (version 1)](formats/terrain-pack-layout-and-hashes.md): What a .tpack folder holds and how its hashes are computed, so that a pack can be checked without the builder.

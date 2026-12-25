@@ -1,0 +1,133 @@
+/**
+ * The one project of the window: made once, on the pack that is on the map, and opened again at the start
+ * (`docs/plans/map-projects.md`; `docs/progress/M2-structure.md` decision 3).
+ *
+ * @remarks
+ * Owns: the list of the parts that a project saves, telling the project which pack is on the map, joining
+ * what works on the map to it, opening the last project at the start, and the exchange of its drawings with files of other map programs.
+ * Does not own: the project (`entities/map-project`), the windows (`features/manage-projects`) or bringing
+ * the pack of a project (`pack-of-project.ts`).
+ * Runs in: Electron renderer, in the chunk of the workspace's parts.
+ */
+import type { StoreApi } from 'zustand/vanilla';
+import {
+  createMapProject,
+  type AnyProjectPart,
+  type ProjectPack,
+} from '@/entities/map-project/index.ts';
+import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
+import {
+  createDrawingExchange,
+  DRAWINGS_PART,
+  measureSessionOf,
+  type DrawingExchange,
+  type MeasureSession,
+} from '@/features/measure/index.ts';
+import {
+  createNamedViews,
+  keepPresentView,
+  MAP_PART,
+  type NamedViews,
+} from '@/features/named-views/index.ts';
+import { openPackOf } from '@/features/open-pack/index.ts';
+import {
+  areasOf,
+  createAnswerChanges,
+  drawnLinesOf,
+  keepInProject,
+  keepQuestions,
+  KEPT_PART,
+  terrainToolsOf,
+  type AnswerChanges,
+} from '@/features/terrain-tools/index.ts';
+import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
+import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
+import type { MapHost } from '../map-host/host-store.ts';
+import { followProject, type PackOfProject } from './pack-of-project.ts';
+
+/** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
+const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART];
+
+/** What the project of the window works with. */
+export interface ProjectDeps {
+  readonly api: Api;
+  readonly packs: PackStore;
+  readonly terrain: TerrainClient;
+  readonly host: Pick<MapHost, 'store'>;
+}
+
+/** The project and what is done with it as a whole. */
+export interface WindowProject {
+  readonly windows: ProjectWindows;
+  /** Its drawings, for and from other map programs. */
+  readonly exchange: DrawingExchange;
+  /** Views of its map with a name. */
+  readonly views: NamedViews;
+  /** What another pack than its own changed of its answers. */
+  readonly answers: StoreApi<AnswerChanges>;
+  readonly pack: PackOfProject;
+}
+
+/** Makes the project for as long as the application runs, and opens the last one. */
+export function startProject({ api, packs, terrain, host }: ProjectDeps): WindowProject {
+  const projects = createIpcProjects();
+  const project = createMapProject(projects, PARTS);
+  const windows = createProjectWindows(projects, project);
+
+  const packOnMap = (): ProjectPack => {
+    const { pack, patches } = packs.store.getState();
+    return (
+      pack && {
+        id: pack.manifest.id,
+        name: pack.manifest.name,
+        contentHash: pack.manifest.contentHash,
+        patches: patches.map(({ contentHash }) => contentHash),
+      }
+    );
+  };
+  const followPack = (): void => {
+    project.setPack(packOnMap());
+  };
+  packs.store.subscribe(followPack);
+  followPack();
+
+  const answers = createAnswerChanges();
+  /** Joins what works on the map to the project, once there is a map. */
+  let session: MeasureSession | null = null;
+  const join = (): void => {
+    const { map } = host.store.getState();
+    if (session !== null || map === null) return;
+    // First of all: the drawings of a session that was made without the project would not be saved.
+    session = measureSessionOf(map, api.settings, project.document);
+    const { drawings } = session;
+    const sayPack = (): void => {
+      const { pack } = packs.store.getState();
+      if (pack !== null) drawings.setPack(pack.manifest.contentHash);
+    };
+    packs.store.subscribe(sayPack);
+    sayPack();
+    const tools = terrainToolsOf(map, terrain, api.settings);
+    keepInProject(tools, terrain, project, packOnMap, answers);
+    const areas = areasOf(map, terrain, api.settings);
+    keepQuestions(areas, tools, drawnLinesOf(terrain), project);
+    const { packChanged } = keepPresentView(map, project, () => packOnMap()?.id ?? null);
+    // The map put the new pack in view before, because it was made before the project joined it.
+    packs.store.subscribe(packChanged);
+  };
+  host.store.subscribe(join);
+  join();
+
+  const exchange = createDrawingExchange({
+    drawingsOf: () => session?.drawings ?? null,
+    files: createIpcDrawings(),
+    saves: api.export,
+    worker: { read: readInWorker, write: writeInWorker },
+  });
+
+  const pack = followProject(project, openPackOf(api, packs));
+  windows.guardClosing();
+  void windows.openLast();
+  const views = createNamedViews(project.document, () => host.store.getState().map);
+  return { windows, exchange, views, answers, pack };
+}

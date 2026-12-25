@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: reading the two figures and the place that such a leg ends at.
- * Does not own: the fields (`../ui/numbers-card.tsx`) or adding the leg (`../model/measure-session.ts`).
+ * Does not own: the fields (`../ui/numbers-card.tsx`) or adding the leg (`../model/drafting.ts`).
  * Runs in: Electron renderer, without the DOM.
  */
 import { geodesicDirect, trueBearingFromDegrees, type Geodetic } from '@miltiadis/domain';

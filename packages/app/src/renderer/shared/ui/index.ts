@@ -12,6 +12,8 @@ export { Button } from './button/button.tsx';
 export type { ButtonProps } from './button/button.tsx';
 export { Callout } from './callout/callout.tsx';
 export type { CalloutAction, CalloutProps } from './callout/callout.tsx';
+export { Checkbox } from './checkbox/checkbox.tsx';
+export type { CheckboxProps } from './checkbox/checkbox.tsx';
 export { ContextMenu } from './context-menu/context-menu.tsx';
 export type { ContextMenuItem, ContextMenuProps } from './context-menu/context-menu.tsx';
 export { Dialog } from './dialog/dialog.tsx';

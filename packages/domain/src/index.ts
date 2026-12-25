@@ -2,8 +2,8 @@
  * Domain core shared by every runtime.
  *
  * @remarks
- * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parsers of the terrain pack and terrain patch manifests, the classes of slope, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack and its analysis grid, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
- * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`); the layout of the kernel memory (sub-path `@miltiadis/domain/layout`).
+ * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted files, the parsers of the terrain pack and terrain patch manifests, the project file and canonical JSON, the classes of slope, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic declination, the frame of a terrain pack and its analysis grid, the coordinate reference systems ED50 and Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
+ * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers (sub-path `@miltiadis/domain/testing`); files of other map programs (sub-path `@miltiadis/domain/exchange`); the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`); the layout of the kernel memory (sub-path `@miltiadis/domain/layout`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
  * INVARIANT: this package imports no other workspace package; Zod is its only run-time dependency.
@@ -54,6 +54,13 @@ export type {
   PackSummary,
 } from './ports/pack-catalogue.ts';
 export { catalogueSources } from './ports/pack-catalogue.ts';
+export {
+  MOST_SHEETS,
+  PRINT_PAPERS,
+  PRINT_SCALES,
+  PRINT_TURNS,
+  PrintSettings,
+} from './schemas/print.ts';
 export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
 export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
@@ -93,6 +100,36 @@ export {
 export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
 export type { TerrainPatch } from './schemas/terrain-patch.ts';
 export { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './formats/terrain-patch.ts';
+export { MapViewV1, ProjectManifestV1, ProjectMapV1, ProjectStateV1 } from './schemas/project.ts';
+export type {
+  ProjectEntryFacts,
+  ProjectManifest,
+  ProjectMap,
+  ProjectState,
+  SavedMapView,
+} from './schemas/project.ts';
+export { ProjectTerrainV1 } from './schemas/kept-terrain.ts';
+export type { ProjectTerrain, SavedKept } from './schemas/kept-terrain.ts';
+export { ProjectDrawingsV1 } from './schemas/drawings.ts';
+export type { ProjectDrawings, SavedDrawing, SavedDrawingType } from './schemas/drawings.ts';
+export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
+export {
+  parseProjectDrawings,
+  parseProjectManifest,
+  parseProjectMap,
+  parseProjectState,
+  parseProjectTerrain,
+  savedDrawingOf,
+  PROJECT_MANIFEST_MAX_BYTES,
+  projectDrawingsEntry,
+  projectEntryFacts,
+  projectMapEntry,
+  projectTerrainEntry,
+  readProject,
+  writeProject,
+  writeProjectManifest,
+} from './formats/project.ts';
+export { canonicalJson } from './formats/canonical-json.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
 export type { Ellipsoid } from './geo/ellipsoid.ts';
 export type { TmGrid } from './geo/transverse-mercator.ts';
@@ -176,3 +213,26 @@ export {
 } from './geo/crs.ts';
 export type { CoordError, CoordinateText } from './geo/coordinate-text.ts';
 export { parseCoordinateText, parseReferenceText } from './geo/coordinate-text.ts';
+export type {
+  GridRectMm,
+  LineFigure,
+  PaperId,
+  PaperRect,
+  PaperTurn,
+  PrintScale,
+  Sheet,
+  SheetFormat,
+  SheetLine,
+  SheetPlan,
+} from './print/sheet-layout.ts';
+export {
+  figureOf,
+  plannedGroundMm,
+  printGridSpacingM,
+  scaleForOneSheet,
+  sheetFormat,
+  sheetGridLines,
+  sheetsFor,
+  sheetsOf,
+} from './print/sheet-layout.ts';
+export { outputMarking } from './core/marking.ts';

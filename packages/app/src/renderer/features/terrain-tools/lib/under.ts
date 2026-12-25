@@ -8,7 +8,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import type { Kept } from '../model/kept.ts';
+import { isOffMap, type Kept } from '../model/kept.ts';
 
 type Pixel = readonly [number, number];
 
@@ -37,7 +37,7 @@ export function keptUnder(
   let nearest: Kept | null = null;
   let nearestPx = reachPx;
   for (const each of kept) {
-    if (each.isHidden) continue;
+    if (isOffMap(each)) continue;
     const a = pixelOf(each.a);
     const px = distanceToPiece(p, a, each.b === null ? a : pixelOf(each.b));
     if (px <= nearestPx) [nearest, nearestPx] = [each, px];

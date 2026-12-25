@@ -62,9 +62,20 @@ function useRefusal(code: IpcError['code'], hasPack: boolean): string {
     case 'ipc.bad-sender':
     case 'ipc.handler-failed':
     case 'user.cancelled':
+    // Only the projects give these.
+    case 'project.missing':
+    case 'project.invalid':
+    case 'project.newer-schema':
+    case 'project.no-space':
+    case 'project.not-saved':
     // Only making a pack gives these.
     case 'new-pack.tools-missing':
     case 'new-pack.failed':
+    // Only printing gives these.
+    case 'print.no-job':
+    case 'print.busy':
+    case 'print.no-printer':
+    case 'print.failed':
       return t('pack.other');
   }
 }

@@ -141,6 +141,16 @@ export async function startService(
     for (const layer of fetched.ready.splice(0)) layer.release();
   };
 
+  /** What the window gets of a layer: a number in place of the function that ends the hold on it. */
+  const handOver = <T extends { readonly release: () => void }>({
+    release,
+    ...plain
+  }: T): Omit<T, 'release'> & { readonly id: number } => {
+    const id = nextId();
+    held.set(id, release);
+    return { ...plain, id };
+  };
+
   const startViewshed = ({
     request,
     options,
@@ -181,10 +191,7 @@ export async function startService(
       drop(id, fetched);
       return fetched.end?.ok === false ? fetched.end : ok(null);
     }
-    const layerId = nextId();
-    const { release, ...plain } = layer;
-    held.set(layerId, release);
-    const message: LayerMessage = { ...plain, id: layerId };
+    const message: LayerMessage = handOver(layer);
     return ok(message);
   };
 
@@ -205,6 +212,12 @@ export async function startService(
       }
       case 'sight':
         return service.lineOfSight(question.request, question.options);
+      case 'sights':
+        return service.sightsFrom(question.request, question.options);
+      case 'exposure': {
+        const found = await service.exposure(question.request, question.options);
+        return found.ok ? ok(handOver(found.value)) : found;
+      }
       case 'profile':
         return service.profile(question.request, question.options);
       case 'heights':

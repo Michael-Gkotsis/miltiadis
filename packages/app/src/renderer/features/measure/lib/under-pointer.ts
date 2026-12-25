@@ -12,7 +12,8 @@ import type { Measurement } from '../model/measurement.ts';
 import { pixelOf, type Pixel } from './draw-live.ts';
 import { outlinesOf } from './features.ts';
 import { legCourse } from './course.ts';
-import { legsOf, pathsOf, type Leg, type PointOf } from './shape.ts';
+import { gripsOf } from './figures.ts';
+import { legsOf, type Leg, type PointOf } from './shape.ts';
 
 /** A finger takes a point from this far off: half of the minimum target. */
 export const GRAB_PX = 22;
@@ -54,7 +55,7 @@ export function pointUnder(
   let least = GRAB_PX;
   for (const measurement of measurements) {
     const { id } = measurement;
-    for (const point of pathsOf(measurement).flat()) {
+    for (const point of gripsOf(measurement)) {
       const [px, py] = pixelOf(camera, point);
       const away = Math.hypot(px - x, py - y);
       if (!isNearer(away, id, { found, least })) continue;

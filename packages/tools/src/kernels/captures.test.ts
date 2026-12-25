@@ -11,7 +11,7 @@ test(
   { tags: ['determinism'] },
   () => {
     const samples = sampleCaptures();
-    expect(samples.size).toBe(13);
+    expect(samples.size).toBe(14);
     for (const [name, bytes] of samples) {
       // Compared without compression, which may differ between versions of zlib.
       const [committed, made] = [readFileSync(new URL(name, folder)), bytes].map((file) => {

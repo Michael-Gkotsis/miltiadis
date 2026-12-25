@@ -5,12 +5,12 @@
  * Owns: the start-up order: the diagnostics log and main's top-level handlers first, the command-line
  * switches and the privileged scheme (before `ready`), then after `ready` the root registry, the
  * `app://` handler, the lock-down, the database thread, the one read of the build manifest, the
- * hardware probe's system facts, the maker of packs, the IPC handlers and the window; when the library is scanned (at
+ * hardware probe's system facts, the maker of packs, the printing, the IPC handlers and the window; when the library is scanned (at
  * start and when the window regains focus); on quit the end of a build and the clean close of the database
  * and of the open packs; which events each part logs; that the window hears of a serious fault; and that
  * one instance runs at a time.
  * Does not own: what each part does (`diagnostics/`, `protocol/`, `security/`, `ipc/`, `pack-builder/`, `packs/`,
- * `probe/`, `storage/`, `window/`).
+ * `print/`, `probe/`, `storage/`, `window/`).
  * Runs in: Electron main.
  *
  * A build made with `--mode spike` (`pnpm spike <id>`) also runs one platform canary (a page, or a
@@ -42,12 +42,16 @@ import { PROBE_FILE_BYTES } from '../ipc-contract/probe-pattern.ts';
 import { exportDiagnostics } from './diagnostics/export.ts';
 import { saveExport } from './export/save-file.ts';
 import { createVideoSaver, type VideoSaver } from './export/video-file.ts';
+import { createProjects, type Projects } from './projects/projects.ts';
+import { PROJECT_FILE_ENDING } from './projects/project-file.ts';
 import { createFaultNotice } from './diagnostics/fault-notice.ts';
 import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { createRestart } from './restart.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
+import { DRAWING_FILE_ENDINGS } from './exchange/drawing-file.ts';
 import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
+import { registerDrawingHandlers } from './ipc/handlers/drawings.ts';
 import { registerExportHandlers } from './ipc/handlers/export.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerLibraryHandlers } from './ipc/handlers/library.ts';
@@ -55,13 +59,19 @@ import { registerAddedHeights } from './ipc/handlers/added-heights.ts';
 import { registerNewPackHandlers } from './ipc/handlers/new-pack.ts';
 import { registerPackHandlers } from './ipc/handlers/packs.ts';
 import { registerPerfHandlers } from './ipc/handlers/perf.ts';
+import { registerPrintHandlers } from './ipc/handlers/print.ts';
 import { registerProbeHandlers } from './ipc/handlers/probe.ts';
+import { registerProjectHandlers } from './ipc/handlers/projects.ts';
 import { registerSettingsHandlers } from './ipc/handlers/settings.ts';
 import { createRegisterChannel } from './ipc/register.ts';
 import { createSenderCheck } from './ipc/sender.ts';
 import { createBuilderClient } from './pack-builder/builder-client.ts';
 import { checkGdalFiles } from './pack-builder/gdal-files.ts';
 import { createPackMaker, type PackMaker } from './pack-builder/pack-maker.ts';
+import { createPrintFiles } from './print/print-files.ts';
+import { createPrintFonts } from './print/print-fonts.ts';
+import { createPrintService, type PrintService } from './print/print-service.ts';
+import { createPrintWindows } from './print/print-window.ts';
 import { createPackMounts, type PackMounts } from './packs/mounts.ts';
 import { createHardwareProbe, type HardwareProbe } from './probe/hardware-probe.ts';
 import { readMachine } from './probe/machine.ts';
@@ -152,6 +162,13 @@ interface Storage {
   readonly catalogue: CatalogueCall;
 }
 
+/** Whether `contents` are those of the application's window, which has none once it is closed. */
+function isMainWindow(contents: unknown): boolean {
+  return (
+    mainWindow !== undefined && !mainWindow.isDestroyed() && contents === mainWindow.webContents
+  );
+}
+
 /** Sends an event to the window, when there is one. */
 function sendToWindow(name: string, payload: unknown): void {
   if (mainWindow === undefined || mainWindow.isDestroyed()) return;
@@ -239,6 +256,63 @@ async function chooseZip(): Promise<string | null> {
       ? await dialog.showOpenDialog(options)
       : await dialog.showOpenDialog(mainWindow, options);
   return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
+/** Asks the person for a project file; `null` when they cancel. */
+async function chooseProject(): Promise<string | null> {
+  const options = {
+    properties: ['openFile' as const],
+    filters: [{ name: app.getName(), extensions: [PROJECT_FILE_ENDING] }],
+  };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
+/** Asks the person for a file with drawings; `null` when they cancel. */
+async function chooseDrawings(): Promise<string | null> {
+  const options = {
+    properties: ['openFile' as const],
+    filters: [{ name: 'KML, KMZ, GeoJSON, GPX', extensions: DRAWING_FILE_ENDINGS }],
+  };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
+/** Makes the projects of this user, which are closed, with their file written, before the end. */
+function startProjects(): Projects {
+  const projects = createProjects({
+    root: join(app.getPath('userData'), 'projects'),
+    now: Date.now,
+    newUid: () => randomUUID().replaceAll('-', ''),
+    appVersion: app.getVersion(),
+    chooseTarget: (name) => chooseExportTarget(name, PROJECT_FILE_ENDING),
+    chooseFile: chooseProject,
+    trash: (path) => shell.trashItem(path),
+  });
+  let closing: 'no' | 'now' | 'done' = 'no';
+  app.on('will-quit', (event) => {
+    if (closing === 'done') return;
+    event.preventDefault();
+    if (closing === 'now') return;
+    closing = 'now';
+    void projects
+      .close()
+      // What was changed is in the store already; only the version of this closing is missing.
+      .catch((error: unknown) => {
+        reportFault(log, 'main', 'projects-close', error);
+      })
+      .finally(() => {
+        closing = 'done';
+        app.quit();
+      });
+  });
+  return projects;
 }
 
 /** Asks the person for map files; empty when they cancel. */
@@ -335,7 +409,7 @@ function startBuildInfo(): Promise<BuildManifest | null> {
 /** Asks the person where to save the export; `null` when they cancel. */
 async function chooseExportTarget(
   suggestedName: string,
-  kind: 'zip' | ExportKind | VideoKind = 'zip',
+  kind: 'zip' | 'pdf' | typeof PROJECT_FILE_ENDING | ExportKind | VideoKind = 'zip',
 ): Promise<string | null> {
   const filters = [{ name: kind.toUpperCase(), extensions: [kind] }];
   const options = { defaultPath: suggestedName, filters };
@@ -377,14 +451,30 @@ function startProbe(manifest: Promise<BuildManifest | null>, roots: RootRegistry
     now: Date.now,
     log,
   });
-  app.on('render-process-gone', (_event, _contents, { reason }) => {
-    // A window that is closed on purpose ends its process too.
-    if (reason !== 'clean-exit') probe.windowGone();
+  app.on('render-process-gone', (_event, contents, { reason }) => {
+    // A window that is closed on purpose ends its process too; the hidden one for printing is not meant.
+    if (reason !== 'clean-exit' && isMainWindow(contents)) probe.windowGone();
   });
   app.on('will-quit', () => {
     probe.quit();
   });
   return probe;
+}
+
+/** Makes the printing, whose hidden window must end with the application's own. */
+function startPrint(): PrintService {
+  const files = createPrintFiles(() => {
+    log('warn', 'main', 'protocol.rejected', { status: 404, reason: 'not-found' });
+  });
+  return createPrintService({
+    files,
+    openWindow: createPrintWindows(files, reportBlocked),
+    fonts: createPrintFonts(join(bundleDir, 'assets')),
+    chooseTarget: (name) => chooseExportTarget(name, 'pdf'),
+    failed: (error) => {
+      reportFault(log, 'main', 'print', error);
+    },
+  });
 }
 
 /** Makes the table of the open packs, whose handles are closed at quit. */
@@ -401,12 +491,11 @@ function registerIpc(
   { settings, catalogueVersion, catalogue }: Storage,
   roots: RootRegistry,
   packMounts: PackMounts,
+  print: PrintService,
 ): void {
   const register = createRegisterChannel({
     ipcMain,
-    isAllowedSender: createSenderCheck(
-      (contents) => mainWindow !== undefined && contents === mainWindow.webContents,
-    ),
+    isAllowedSender: createSenderCheck(isMainWindow),
     // Channel and code only, never the payload (M0 plan 7.4).
     report: ({ channel, code }) => {
       log('warn', 'main', 'ipc.rejected', { channel, code });
@@ -424,11 +513,14 @@ function registerIpc(
   });
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
+  registerDrawingHandlers(register, chooseDrawings);
   registerExportHandlers(
     register,
     (request) => saveExport({ chooseTarget: chooseExportTarget }, request),
     startVideoSaver(),
   );
+  registerProjectHandlers(register, { projects: startProjects(), now: Date.now });
+  registerPrintHandlers(register, print);
   const packsFolder = join(app.getPath('userData'), 'packs');
   const patchesFolder = join(app.getPath('userData'), 'terrain-patches');
   const makers = startPackMakers(catalogue, packsFolder);
@@ -483,6 +575,17 @@ function registerIpc(
         now: Date.now,
       }),
   });
+}
+
+/** Records a request that a page made to anything but the application. */
+function reportBlocked(url: string): void {
+  let scheme = 'unparsable';
+  try {
+    scheme = new URL(url).protocol.slice(0, -1);
+  } catch {
+    // an unparsable URL is blocked all the same; the scheme is all that is logged
+  }
+  log('warn', 'main', 'net.blocked', { scheme });
 }
 
 /** Records a window whose page did not load. */
@@ -540,17 +643,7 @@ async function main(): Promise<void> {
       },
     }),
   );
-  applyLockdown(app, session.defaultSession, {
-    onBlocked: (url) => {
-      let scheme = 'unparsable';
-      try {
-        scheme = new URL(url).protocol.slice(0, -1);
-      } catch {
-        // an unparsable URL is blocked all the same; the scheme is all that is logged
-      }
-      log('warn', 'main', 'net.blocked', { scheme });
-    },
-  });
+  applyLockdown(app, session.defaultSession, { onBlocked: reportBlocked });
 
   const spike = spikeBuild ? readSpikeRequest(process.argv) : null;
   if (spike !== null) {
@@ -559,8 +652,13 @@ async function main(): Promise<void> {
   }
   // The thread and the window start together (M0 plan 2.7); a settings call waits for the thread.
   const storage = startStorage();
-  registerIpc(storage, roots, packMounts);
+  const print = startPrint();
+  registerIpc(storage, roots, packMounts, print);
   mainWindow = createMainWindow(BrowserWindow, { preloadPath }, reportLoadFailure);
+  mainWindow.once('closed', print.close);
+  // A page that is gone or loaded again no longer knows its job, whose pictures would stay in memory.
+  mainWindow.webContents.on('render-process-gone', print.close);
+  mainWindow.webContents.on('did-finish-load', print.close);
   // The page's script has run by then, so a fault that came before is not sent into nothing.
   mainWindow.webContents.once('did-finish-load', faultNotice.windowReady);
   log('info', 'main', 'window.created', {});

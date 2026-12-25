@@ -5,7 +5,7 @@ export const LAYOUT_VERSION = 2;
 /** First word of the header. */
 export const LAYOUT_MAGIC = 0x304d4b54;
 /** Hash of the layout: the module and the memory must carry the same. */
-export const LAYOUT_HASH = 0x9436e7ad;
+export const LAYOUT_HASH = 0xd01315dc;
 
 /** The regions of the fixed part: byte offset and size. */
 export const REGIONS = {
@@ -481,6 +481,44 @@ export const CLASSIFY_RESULT = {
   notComputed: 0x10,
 } as const;
 
+/** One viewshed of a count: its texels and where they lie in the counted area. Byte offsets of the fields; `BYTES` is the size. */
+export const EXPOSURE_VIEW = {
+  BYTES: 0x14,
+  /** u32: Offset of the texels, a `u32` each, row by row. */
+  texels: 0x0,
+  /** u32: Texels in a row. */
+  cols: 0x4,
+  /** u32: Rows of texels. */
+  rows: 0x8,
+  /** i32: Column of the area in which the first texel lies. */
+  col: 0xc,
+  /** i32: Row of the area in which the first texel lies. */
+  row: 0x10,
+} as const;
+
+/** Parameters of the count of the observers that see each cell of an area. Byte offsets of the fields; `BYTES` is the size. */
+export const EXPOSURE_PARAMS = {
+  BYTES: 0x24,
+  /** u32: Offset of the `ExposureView` records. */
+  views: 0x0,
+  /** u32: How many there are, at most 64. */
+  viewCount: 0x4,
+  /** u32: Offset of a `u32` for each cell of the area: how many see it, are uncertain, do not see it, do not know, a byte each from the lowest. */
+  out: 0x8,
+  /** u32: Cells in a row of the area. */
+  cols: 0xc,
+  /** u32: Rows of the area. */
+  rows: 0x10,
+  /** u32: First row that this call counts. */
+  first: 0x14,
+  /** u32: One beyond its last row. */
+  end: 0x18,
+  /** u32: Top of the target above the ground. */
+  targetMm: 0x1c,
+  /** u32: Offset of 16 words: the margin of each source rank. */
+  margins: 0x20,
+} as const;
+
 /** Parameters of the slope bands of one tile. Byte offsets of the fields; `BYTES` is the size. */
 export const SLOPE_PARAMS = {
   BYTES: 0x20,
@@ -607,4 +645,5 @@ export const COUNTERS = {
   virtualTiles: 24,
   pyramidCells: 25,
   kernelCalls: 26,
+  exposureCells: 27,
 } as const;

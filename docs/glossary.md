@@ -1,7 +1,8 @@
 # Glossary
 
 The domain terms that comments, names and screens use (STD-CMT-14). The Greek column is for the owner's
-glossary and stays empty until the owner fills it.
+glossary and stays empty until the owner fills it. The Greek words of the map part, which the owner has
+approved, are in [el-terms.csv](glossary/el-terms.csv).
 
 | Term | Meaning | Greek |
 |---|---|---|

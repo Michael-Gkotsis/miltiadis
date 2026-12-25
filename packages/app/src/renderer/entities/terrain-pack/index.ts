@@ -10,6 +10,7 @@
  * Runs in: Electron renderer.
  */
 export { datumName } from './lib/datum-name.ts';
+export { isOnPack } from './lib/is-on-pack.ts';
 export { sizeInUnits } from './lib/pack-figures.ts';
 export { createPackStore } from './model/pack-store.ts';
 export type { OpenPack, PackEvent, PackState, PackStore } from './model/pack-store.ts';

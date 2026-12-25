@@ -36,9 +36,9 @@ function publishView(map: MapAdapter, region: HTMLElement): () => void {
 
 export function MapCanvas({ map, settings }: MapCanvasProps) {
   const region = useRef<HTMLDivElement>(null);
-  const { t } = useTranslation('map-canvas');
-  const label = t('label');
-  const keys = t('keys');
+  const { t, i18n } = useTranslation('shell');
+  const label = t('map.label');
+  const keys = t('map.keys');
   useEffect(() => {
     map?.setLabel(label, keys);
   }, [map, label, keys]);
@@ -63,5 +63,17 @@ export function MapCanvas({ map, settings }: MapCanvasProps) {
       grid?.stop();
     };
   }, [map, settings]);
+  useEffect(() => {
+    if (map === null) return undefined;
+    let stop: (() => void) | undefined;
+    let isGone = false;
+    void import('../model/drawings-on-map.ts').then(({ showDrawings }) => {
+      if (!isGone) stop = showDrawings(map, settings, i18n);
+    });
+    return () => {
+      isGone = true;
+      stop?.();
+    };
+  }, [map, settings, i18n]);
   return <div ref={region} className={styles['region']} role="application" aria-label={label} />;
 }

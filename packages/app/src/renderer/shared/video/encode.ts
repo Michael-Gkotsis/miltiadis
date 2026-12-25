@@ -1,5 +1,5 @@
 /**
- * Makes a video from pictures, frame by frame, in the page's own encoder (M2 plan 1.7).
+ * Makes a video from pictures, frame by frame, in the page's own encoder (M2 plan 1.9).
  *
  * @remarks
  * Owns: the choice of codec, level and bit rate, the pace at which frames are taken, and the pieces in

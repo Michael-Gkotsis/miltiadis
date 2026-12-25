@@ -32,8 +32,17 @@ const IPC_ERROR_CODES = [
   'zip.no-pack',
   'zip.several-packs',
   'zip.no-space',
+  'project.missing',
+  'project.invalid',
+  'project.newer-schema',
+  'project.no-space',
+  'project.not-saved',
   'new-pack.tools-missing',
   'new-pack.failed',
+  'print.no-job',
+  'print.busy',
+  'print.no-printer',
+  'print.failed',
 ] as const;
 
 /** A failed call. */
@@ -47,6 +56,9 @@ export type PackErrorCode = Extract<IpcError['code'], `pack.${string}`>;
 
 /** Why a zipped pack was not unpacked (M2 plan 1.6). */
 export type ZipErrorCode = Extract<IpcError['code'], `zip.${string}`>;
+
+/** Why pages were not saved or printed (ADR-0083). */
+export type PrintErrorCode = Extract<IpcError['code'], `print.${string}` | 'user.cancelled'>;
 
 /** What channel `C` answers. */
 export type IpcReply<C extends AnyChannel> = Result<ResponseOf<C>, IpcError>;

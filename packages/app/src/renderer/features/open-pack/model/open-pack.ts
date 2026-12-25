@@ -111,6 +111,11 @@ export interface OpenPackModel {
    * or it cannot be opened.
    */
   readonly restore: () => Promise<void>;
+  /** Opens the pack with this uid and content, once no other is being opened; false when it is not there. */
+  readonly openKnown: (known: {
+    readonly uid: string;
+    readonly contentHash: string;
+  }) => Promise<boolean>;
 }
 
 export interface OpenPackDeps {
@@ -225,6 +230,15 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       markPackRequest();
       const reply = await api.packs.open(item);
       return reply.ok ? ok({ item, ...reply.value }) : err(reply.error);
+    });
+
+  /** Resolves at the next change of the pack store. */
+  const settled = (): Promise<void> =>
+    new Promise((resolve) => {
+      const stop = packs.store.subscribe(() => {
+        stop();
+        resolve();
+      });
     });
 
   /** The item that holds the pack of `last` now, or `null`. */
@@ -361,6 +375,12 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       if (packs.store.getState().status !== 'none') return;
       if (item === null) reveal(last === null ? null : { kind: 'last-pack-missing' });
       else if (!(await openItem(item))) reveal(null);
+    },
+    async openKnown(known) {
+      const item = await find(known);
+      while (packs.store.getState().status === 'opening') await settled();
+      if (packs.store.getState().pack?.manifest.contentHash === known.contentHash) return true;
+      return item !== null && openItem(item);
     },
   };
 }

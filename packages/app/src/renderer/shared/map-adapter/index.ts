@@ -56,9 +56,11 @@ import { groupOf } from './style/group.ts';
 import { grown } from './style/grown.ts';
 import {
   createOverlays,
+  givePictures,
   setOverlayData,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
+  type OverlayPicture,
 } from './style/overlay.ts';
 import { viewOf, type ViewState } from './view.ts';
 
@@ -91,7 +93,9 @@ export type {
   OverlayData,
   OverlayFeature,
   OverlayLayerSpec,
+  OverlayPicture,
 } from './style/overlay.ts';
+export { metresPerPixelAt } from './view.ts';
 export type { ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */
@@ -165,12 +169,14 @@ export interface MapAdapter {
   isGroupVisible(group: LayerGroupId): boolean;
   /**
    * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
-   * on the map. The data and the group's visibility last through every later style.
+   * on the map. The data and the group's visibility last through every later style. `pictures` makes
+   * the pictures that the layers name, each when it is first drawn.
    */
   createGeoJsonOverlay(
     id: string,
     group: LayerGroupId,
     layers: readonly OverlayLayerSpec[],
+    pictures?: (name: string) => OverlayPicture | null,
   ): GeoJsonOverlay;
   /**
    * Makes a second map, hidden and of a fixed size, with what is on this one now: the pack, the groups
@@ -327,6 +333,8 @@ export function createMapAdapter({
     points.restore();
     analysis.restore();
   });
+  // A new style has none of the pictures of the one before, and asks again.
+  givePictures(map, overlays.picture);
   // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
   map.on('webglcontextlost', () => {
     isStyleLoaded = false;
@@ -446,6 +454,9 @@ export function createMapAdapter({
       );
       return createPictureMap(size, {
         style: { ...rest, layers: grow === 1 ? left : grown(left, grow) },
+        prepare: (on) => {
+          givePictures(on, overlays.picture);
+        },
         addRasters(on) {
           const copy = createAnalysisLayer(on, overAnalysis(on), () => true);
           if (hasGround) analysis.copyTo(copy);

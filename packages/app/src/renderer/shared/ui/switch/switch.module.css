@@ -1,6 +1,8 @@
 /* The design system's `Switch`, in the row of its `SettingRow`. */
 @layer components {
   .row {
+    /* Its hidden input stays with it: else it hangs on the page, which could then scroll. */
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -44,7 +46,7 @@
     width: var(--size-switch-thumb);
     height: var(--size-switch-thumb);
     border-radius: var(--radius-pill);
-    background: var(--ink);
+    background: var(--switch-off-thumb);
     transition: translate var(--motion-short);
   }
 

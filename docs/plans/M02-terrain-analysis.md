@@ -47,13 +47,13 @@ The build plan's goal is kept: **correct, fast terrain kernels on a tiled grid s
 
 ### 1.3 Out of scope
 
-- Mobility, cost tiles, routes, exposure from several observers (M5). M2 hands on the derived-tile store, the slope-band tiles and the viewshed raster they need.
+- Mobility, cost tiles, routes (M5; several observers came into M2 on 25 December 2026, section 1.8). M2 hands on the derived-tile store, the slope-band tiles and the viewshed raster they need.
 - The disk tier of the layer cache (IMP-17, M6). M2 creates the table and the key; no cache file is written.
 - Any GPU analysis path (M5, GPU-09). M2 fixes the raster layout a GPU path must reproduce.
 - A probable viewshed (repeated runs over simulated error fields). The marginal class covers PA-9.
 - Resampling or reprojecting in our own code. A patch that is not in the pack's UTM zone, or not on the pack's cell ladder, is converted by the GDAL in the application and then checked again (Q8, answered on 24 December 2026; section 4.16).
 - Smoothing or feathering of patch seams. Seams are measured, reported and marked.
-- Greek text for the new screens (M3 brings every screen to Greek); strings are externalised now.
+- Greek text for the new screens: changed on 25 December 2026, now in M2 (section 1.8).
 - Model content for engagement outcomes. Heights and slope classes used here are terrain geometry and interface defaults, flagged as placeholders where they are values.
 
 ### 1.4 Changes against the approved build plan
@@ -140,7 +140,15 @@ Every way must also follow "detail follows the screen" (shared decisions 2.17): 
 
 T30 sets the limits, loads a margin ahead (first the direction of movement; MapLibre has no setting for it, so T30 compares ways, such as reading the tiles into a small byte cache of our own before they are asked for), and gives memory back. It measures first and keeps only what helps: on a scripted path over the sample pack, frames with blank ground, the time until the ground is sharp, memory, and the frame times of M1, before and after. None may get worse. New budgets are proposed to the owner with the figures of the reference machine.
 
-### 1.7 The studio (added 25 December 2026; ADR-0080)
+### 1.7 Map projects (added 25 December 2026; ADR-0075, ADR-0076)
+
+By the owner's card of 25 December 2026, 12:32 UTC, saving of all map work is part of M2: projects, versions, autosave, recovery, undo and redo, with the top bar. The design is [map-projects.md](map-projects.md), which is binding. Tasks T120 to T127; T120 to T122 build on the drawings of T80 on only where the shape of a drawing is saved.
+
+### 1.8 The map part completed (added 25 December 2026)
+
+By the owner's card of 25 December 2026, 12:45 UTC, M2 also takes what the later plans held for the map part: seeing a drawn line, several observers, moving along a line, drawings in and out, named views, the printed map, night and day colours, and Greek. The design is [map-finish.md](map-finish.md), which is binding. Tasks T62 to T64 and T128, T129, T140 to T145, T150, T155.
+
+### 1.9 The studio (added 25 December 2026; ADR-0080)
 
 The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by card to have all of it in M2 (12:43 UTC). The card also approved the screens, the channel `export:video`, one journey beyond the 40, and MP4 beside WebM.
 
@@ -593,7 +601,7 @@ New setting keys (M0 registry, per machine):
 | Pack manifest | `schemaVersion` 2 | A migration function |
 | Patch manifest | 1 | A migration function |
 | Memory layout | `layoutVersion` 2 and hash | Attach is refused on mismatch; nothing is persisted |
-| Kernel ABI | `abi_version()` 2 | `abi.json` and the generated TypeScript change together |
+| Kernel ABI | `abi_version()` 3 (2 until T63) | `abi.json` and the generated TypeScript change together |
 | Terrain model | `terrainModelVersion` 1: the set of `TER-*` assumptions (section 4.1) | Every cache key changes; goldens need a written reason |
 | Capture file | 1 | Old vectors are regenerated |
 | Catalogue | `user_version` 3; pack indexer 2 | DB-39, DB-41 |
@@ -629,6 +637,7 @@ The modelling choices are named, versioned assumptions. Together they are `terra
 | `TER-BANDS-V1` | Beyond 2,048 cells a viewshed continues at the next coarser level, with the max plane as blocking surface |
 | `TER-LEVEL-V1` | A job runs at the finest level with real data at the observer (for a sight line, at either end). Missing tiles at that level are bilinear upsamples of the finest coarser data |
 | `TER-SLOPE-V1` | Slope by Horn's 3 × 3 method on bare earth, classed into 16 bands by the committed edge table |
+| `TER-EXPOSURE-V1` | All viewsheds that are counted together have the cells of one level, the finest that has measured heights at a place and on which they fit fixed limits (T63, ADR-0081) |
 
 ### 4.2 Deterministic math (`domain/src/det-math`, TypeScript)
 
@@ -945,7 +954,7 @@ export interface KernelSet {
 
 `--kernels=ts|wasm` on every tools command and the `terrain.kernelSet` setting choose the set (WASM-11, WASM-41).
 
-### 7.3 Wasm exports (ABI version 2; listed in `crates/kernels-wasm/abi.json`)
+### 7.3 Wasm exports (ABI version 3; listed in `crates/kernels-wasm/abi.json`)
 
 All arguments are `u32` byte offsets or counts; all return a `u32` status unless noted. The module imports only `env.memory`.
 
@@ -960,6 +969,7 @@ All arguments are `u32` byte offsets or counts; all return a `u32` status unless
 | `tk_viewshed_r2_sector` | `ctx, params, sector` | |
 | `tk_viewshed_r3_rows` | `ctx, params, row0, row1` | |
 | `tk_classify_clearance` | `ctx, params` | |
+| `tk_exposure_accumulate` | `ctx, params` | T63: by how many of up to 64 viewsheds each cell of some rows of an area is seen |
 | `tk_slope_band_tile` | `ctx, params` | |
 | `tk_profile`, `tk_sample_points` | `ctx, params` | |
 | `tk_crc32` | `offset, length` | Returns the CRC |
@@ -1232,7 +1242,7 @@ export function pinResident(t: SharedTables, page: PageIndex): number {
 
 ## 10. Test plan
 
-**Test allowance** (`test-strategy.md` section 7): up to 120 new tests across all layers, of which up to 4 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 4 journeys; more needs reserve released by the owner, or redundant tests removed first.
+**Test allowance** (`test-strategy.md` section 7): up to 145 new tests across all layers, of which up to 5 end-to-end journeys (25 tests and one journey moved here from M3 with saving). `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 5 journeys; more needs reserve released by the owner, or redundant tests removed first.
 
 Names follow STD-TEST-03. Unit, property, parity and golden tests get no retries (STD-TEST-11). Values marked [C] were computed for this plan by a throwaway script that follows section 4 exactly; [A] by hand. Kernel tests run on the Wasm set, the one that ships; the TypeScript set is covered by the parity test of 10.3 and by the start-up self-test (`test-strategy.md` C4).
 
@@ -1407,7 +1417,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T38 | The kind of ground under the pointer (owner, 25 December 2026, 11:13 UTC, by card with a picture): wood, fields, built-up, water or a building, the shape of the land and the nearest named place, in the status bar after the slope; from the map, and from ESA WorldCover 2021 in the `landcover` layer where the map says nothing (ADR-0072) | T37 |
 | T60 | The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line | T38 |
 | T61 | Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery | T60 |
-| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.7): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
+| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.9): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
 | T101 | A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors | T100 |
 | T102 | A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application | T101 |
 | T103 | The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it | T102 |
@@ -1416,6 +1426,33 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T106 | The studio's screen as in the owner's pictures: the list, the time line, the step's settings, playing from any moment, "Take this view", following a line, the save window; one journey by mouse and by touch that makes a short video | T105 |
 | T107 | Videos of the 3D map: the height of the view's centre frozen, 2D to 3D as a step, the line in the air drawn partly; the time for each frame measured and said before a long video starts | T106 |
 | T108 | The studio used as a planner would, on Linux and by the owner on Windows; texts in both languages, the demo, and the plans of M12 and M14 true to what exists | T107 |
+| T80 | The drawing standard (owner, 25 December 2026, 12:02 UTC, by card "Build all of it", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D | T38 |
+| T81 | The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn | T80 |
+| T82 | What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock | T81 |
+| T83 | Types of the planner's own, with a look and a meaning, and the card "What it means". Official meanings are given later (owner, 25 December 2026, 12:14 UTC): until then the card says that none is provided, and they come from one data file | T82 |
+| T84 | What a drawing tells: heights, slopes and kinds of ground of areas and lines, a view or a profile started from a drawing; everything tried together, flat and in 3D, by mouse and by touch | T83 |
+| T120 | Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2) | T31 |
+| T121 | The store of projects in main: objects, head and the one before it, versions and which of them stay, recovery (sections 4, 5) | T120 |
+| T122 | Drawings, own types and kept items as entries, with the pack they belong to and the last answer (sections 2, 3); after the drawings of T80 on are settled | T120 |
+| T123 | Undo and redo for all map work, and autosave on every change (section 4) | T121, T122 |
+| T124 | The channels between the window and main; reading and writing the project file through the guarded zip reader | T121 |
+| T125 | The top bar, the windows for projects and versions, save, open and recovery, by mouse, touch and keyboard, as the owner's picture shows them | T123, T124 |
+| T126 | Another pack or none: the message, the answers that changed, courses along roads, drawings outside (section 3) | T122, T125 |
+| T127 | The lint rule that keeps the map part free of the tactical part, with its fixture; the journey of section 6; format pages, READMEs, demo steps | T125, T126 |
+| T62 | "Seen from…" on a drawn line (`map-finish.md` section 2): its seen, uncertain and hidden parts on the map, in the height profile and as lengths. Picture for the owner first | T61 |
+| T63 | Several observers together (`map-finish.md` section 2): by how many each place is seen, with `tk_exposure_accumulate` in Rust and TypeScript. Picture for the owner first | T62 |
+| T64 | What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; what was asked in T62 to T64 is kept in the project | T63, T122 |
+| T65 | Accuracy of every figure, from the file it comes from to the screen (owner, 25 December 2026, 14:21 UTC): heights, profiles, slopes, lengths, bearings, areas, coordinates, sight lines and viewsheds held against references that share no code with the application, by a script that can be run again; then once more with all parts in, also in 3D, in a saved project and in exports. `docs/progress/M2-accuracy.md` says in plain words how exact each figure is and where it is not | T64 |
+| T128 | Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview | T122, T123, T140 |
+| T129 | Named views in the project (`map-finish.md` section 4) | T125 |
+| T140 | The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries | T31 |
+| T141 | The fit of the map picture to the grid (`map-print.md` section 3), with the look for paper and the drawing in strips; after T103 of the studio | T140 |
+| T142 | The sheet as SVG (`map-print.md` section 2): margin, foot, overview, neighbours, drawings with their sizes and words on paper (`map-finish.md` section 5); after T104 of the studio | T141 |
+| T143 | First the spike S-M6-1 of the M6 plan (Greek in the header of every page); then the hidden window, the channels, the PDF, and the printer if it works offline on both systems (`map-print.md` section 5) | T140 |
+| T144 | The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project | T125, T142, T143 |
+| T145 | The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
+| T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |
+| T155 | Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2 | T64, T127, T128, T129, T145, T150 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
@@ -1499,6 +1536,9 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 10. The owners of the M5, M6 and M7 plans have the changes listed in section 1.5; the owner has seen the demo and answered, or deferred, Q1 to Q9.
 11. A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).
 12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
+13. Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).
+14. The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.
+15. Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).
 
 **Demo script** (`docs/demos/M2-demo.md`).
 

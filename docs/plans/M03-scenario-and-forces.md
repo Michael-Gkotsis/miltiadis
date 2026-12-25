@@ -11,6 +11,17 @@ Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, t
 - A CI check that every capability CSV committed to the repository carries the `fictional` flag (shared decisions 2.10, public repository).
 - The day theme (shared decisions 2.10, themes) and the clipped-text walker in both languages at the minimum window (shared decisions 6.3; review U4).
 
+**Changed on 25 December 2026** (owner's card; shared decisions 2.20; `map-projects.md`, which wins over the text below). Saving is built in M2, so M3 adds to it:
+- The bundle of section 3.2 is the project file. M3 adds the entries of the tactical part. `drawings.json` is M2's, and class `notes` is class `map`. The endings `.scn` and `.scnz` are replaced.
+- T25 is done by M2. Of T18 M3 keeps what a scenario adds to the windows. Of T02, T04, T05, T07, T09, T10 and T11 it keeps the tactical share: CSV, forces, capability, conditions, hashes, the commands with their recipes, and the journal if whole entries prove too large.
+- M3 builds the Tactical switch and the one module by which the tactical part joins, and "Save a copy without the tactical part".
+- The reconcile task T00 folds this into the sections, the work breakdown and the exit checklist.
+
+**Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the day theme and the walker for clipped text, and the Greek of the map part with the glossary file and the check for missing keys.
+- T20 keeps Greek for the namespaces that M3 adds, and the doctrinal terms.
+- The function for the marking of an output is M2's (`map-finish.md` section 7). T19 adds the application setting and the line for placeholder values to it.
+- Tactical symbols and screens take their colours from the three themes that exist.
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal
@@ -320,7 +331,7 @@ export const DrawingsFile = z.strictObject({
 });
 ```
 
-The kinds and limits of `Drawing` are taken from the M1 code again at T00. Drawings count their ids in their own file: the scenario's `nextId` is content, and would change its hash. `validate.ts` checks that counter as it does the other. Whatever M1's tools accept must be saved whole. M1 sets no limit on the length of a label, on the number of legs or on the points that legs add, so the limits above are far beyond real use; T25 has the tools stop at them, in words, so that nothing drawn is ever cut on saving. **A line along roads is saved with the ways that were found, the pack they came from and the reach they were looked up with.** Looked up again they could differ, because another pack has other roads and the reach follows the zoom of the first look; the planner would then read another length off a line that nobody touched. The drawn points stay the source. When the open pack is not the one of the ways, the readout says so and offers to look again; that is a command, so it can be undone. A shape, a bend and a label style are changed by `drawing/update`.
+The kinds and limits of `Drawing` are taken from the code again at T00. M2 added to them (ADR-0074, M02-T80 to T84; the owner's card, 25 December 2026): thirteen more kinds, the look, the size on the ground, the marker, four more colours, the place of the label, groups and the planner's own types; the types in `features/measure/model/measurement.ts` are the ones to write as a schema. Drawings count their ids in their own file: the scenario's `nextId` is content, and would change its hash. `validate.ts` checks that counter as it does the other. Whatever M1's tools accept must be saved whole. M1 sets no limit on the length of a label, on the number of legs or on the points that legs add, so the limits above are far beyond real use; T25 has the tools stop at them, in words, so that nothing drawn is ever cut on saving. **A line along roads is saved with the ways that were found, the pack they came from and the reach they were looked up with.** Looked up again they could differ, because another pack has other roads and the reach follows the zoom of the first look; the planner would then read another length off a line that nobody touched. The drawn points stay the source. When the open pack is not the one of the ways, the readout says so and offers to look again; that is a command, so it can be undone. A shape, a bend and a label style are changed by `drawing/update`.
 
 The drawings are the planner's notes: no computation reads them, and lengths, bearings and areas are worked out from the points and the saved course and never stored. A colour says nothing about a side.
 
@@ -1191,7 +1202,7 @@ export function fillInstances(list: DisplayList, count: number, atlas: AtlasLook
 
 ## 10. Test plan
 
-**Test allowance** (`test-strategy.md` section 7): up to 80 new tests across all layers, of which up to 3 end-to-end journeys. `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 3 journeys; more needs reserve released by the owner, or redundant tests removed first.
+**Test allowance** (`test-strategy.md` section 7): up to 55 new tests across all layers, of which up to 2 end-to-end journeys (25 tests and one journey moved to M2 with saving). `test-strategy.md` is binding and overrides this heading where they differ (shared decision 8): one guard tag per test; kernel tests on the Wasm set only, with one parity test per kernel over the property generators; 100 runs per property on pull requests and 10,000 nightly; the full digest matrix on pull requests that touch engine paths and on `main`, two runtimes on other pull requests; journeys by mouse on every pull request, by touch on a pull request only when they use a gesture, and every journey by touch on `main` and the milestone pull request. The end-to-end flows in this heading are written as at most 2 journeys; more needs reserve released by the owner, or redundant tests removed first.
 
 ### 10.1 Unit tests with expected values
 

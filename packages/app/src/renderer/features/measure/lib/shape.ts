@@ -4,7 +4,7 @@
  * @remarks
  * Owns: adding legs at any point, taking one out, putting a point into a leg or taking it out, moving a
  * point and finding the nearest one.
- * Does not own: keeping the drawings (`../model/measure-session.ts`) or what lies under the pointer in
+ * Does not own: keeping the drawings (`../model/drawings.ts`) or what lies under the pointer in
  * pixels (`under-pointer.ts`).
  * Runs in: Electron renderer, without the DOM.
  *
@@ -12,6 +12,7 @@
  * move takes both along.
  */
 import type { Geodetic } from '@miltiadis/domain';
+import { isPath } from '../model/kinds.ts';
 import type { Bend, Measurement } from '../model/measurement.ts';
 
 export const isSamePlace = (a: Geodetic | undefined, b: Geodetic | undefined): boolean =>
@@ -36,9 +37,9 @@ export const pathsOf = ({
   ...(readonly Geodetic[])[],
 ] => [points, ...branches];
 
-/** The legs of a distance, line after line; no other kind has any. */
+/** The legs of a line, path after path; no other kind has any. */
 export function legsOf(measurement: Measurement): readonly Leg[] {
-  if (measurement.kind !== 'distance') return [];
+  if (!isPath(measurement.kind)) return [];
   return pathsOf(measurement).flatMap((path) =>
     path.slice(1).flatMap((b, i) => {
       const a = path[i];
@@ -93,7 +94,7 @@ export function withPoint(measurement: Measurement, leg: number, at: Geodetic): 
  * them was bent. `null` where the point is an end, or where lines meet.
  */
 export function withoutPoint(measurement: Measurement, at: Geodetic): Measurement | null {
-  if (measurement.kind !== 'distance') return null;
+  if (!isPath(measurement.kind)) return null;
   const all = pathsOf(measurement);
   if (all.flat().filter((point) => isSamePlace(point, at)).length !== 1) return null;
   const path = all.find((each) => each.slice(1, -1).some((point) => isSamePlace(point, at)));
@@ -106,8 +107,10 @@ export function withoutPoint(measurement: Measurement, at: Geodetic): Measuremen
     (bend) => !isSamePlace(bend.a, at) && !isSamePlace(bend.b, at),
   );
   const left = {
-    ...{ ...measurement, bends },
-    ...{ points: without(measurement.points), branches: measurement.branches.map(without) },
+    ...measurement,
+    bends,
+    points: without(measurement.points),
+    branches: measurement.branches.map(without),
   };
   return bends.length === measurement.bends.length ? left : withBend(left, { a, b }, at);
 }
@@ -148,7 +151,7 @@ export function withMoved(measurement: Measurement, from: Geodetic, to: Geodetic
   const isRefused = paths.some((path) =>
     path.some((point, i) => {
       if (!isSamePlace(point, to)) return false;
-      if (measurement.kind !== 'distance') return true;
+      if (!isPath(measurement.kind)) return true;
       return isSamePlace(path[i - 1], from) || isSamePlace(path[i + 1], from);
     }),
   );
