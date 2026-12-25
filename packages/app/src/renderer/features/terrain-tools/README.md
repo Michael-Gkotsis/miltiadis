@@ -7,26 +7,33 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `model/terrain-tools.ts`: one store for each map. It asks the terrain service (`shared/worker-client`)
   when a place or a setting changes, one question at a time and always the newest, and puts what can be
   seen on the map as rasters (`shared/map-adapter`, `analysis`).
+- `model/answers.ts`: the questions to the terrain service and their answers as a section or as rasters.
+- `model/kept.ts`: lines and views that were kept on the map with a label and names. An open one is the one
+  the tools work on; a closed one keeps its own heights and is worked out anew when the pack or the way of
+  reckoning changes. The rasters of closed views are copies (at most 256 MiB, then the oldest is hidden)
+  and leave dead ground out, so that several can be read together.
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
   about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
   (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
 - `model/analysis-settings.ts`: heights of eye and target, range, dead ground (`analysis.*` settings).
 - `lib/looks.ts`: the colours and patterns of the classes; `lib/section.ts`, `lib/paint-section.ts`: the
   chart along a line.
+- `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
 - `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the two cards, the switch of the
   slopes. An end of a line moves by a drag, or by a tap on it and a tap on its new place.
 
 Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the centre of the map; `Esc` lets
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
-the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed. Another
-pack takes it away; heights that are added to the pack or removed have it worked out anew.
+the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
+for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves
+its places. Kept ones last until the application is closed (M3 saves them). Another pack takes away what is not kept; heights that are added to the pack or removed have it worked out anew.
 
 A class is told by a pattern as well as by its colour. "Uncertain" is a gap within twice the vertical
 error that the pack states.
 
 ## Public interface
-`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
+`TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
 `terrainToolsOf(map, terrain, settings)`.
 
 ## Must not import

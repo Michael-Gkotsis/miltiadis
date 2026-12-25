@@ -47,14 +47,14 @@
     "cursor": "At {distance}: {ground} high"
   },
   "sight": {
-    "seen": "B is seen from A",
-    "marginalSeen": "Uncertain: B is probably seen from A",
-    "marginalHidden": "Uncertain: B is probably hidden from A",
-    "hidden": "B is hidden from A",
+    "seen": "{b} is seen from {a}",
+    "marginalSeen": "Uncertain: {b} is probably seen from {a}",
+    "marginalHidden": "Uncertain: {b} is probably hidden from {a}",
+    "hidden": "{b} is hidden from {a}",
     "unknown": "Not known",
     "unknownDetail": "Heights are missing on the way.",
     "gap": "Smallest gap {metres}.",
-    "blocked": "Blocked {distance} from A; at B a height of {height} would be seen.",
+    "blocked": "Blocked {distance} from {a}; at {b} a height of {height} would be seen.",
     "margin": "A gap under {metres} counts as uncertain.",
     "errorNotStated": "The pack does not state the error of its heights."
   },
@@ -67,8 +67,8 @@
     "structures": "Ground and buildings block, trees do not."
   },
   "handles": {
-    "a": "Place A",
-    "b": "Place B",
+    "a": "Place {name}",
+    "b": "Place {name}",
     "observer": "Place of the eye",
     "hint": "Arrow keys move it by one cell, with Shift by ten. Enter picks it up."
   },
@@ -109,5 +109,34 @@
   "exact": {
     "label": "Exact cells",
     "description": "Slope and viewshed as the squares of the calculation"
+  },
+  "kept": {
+    "keep": "Keep on map",
+    "list": "Kept lines and views",
+    "more": "More for {name}",
+    "openLine": "Open its graph",
+    "openView": "Open its card",
+    "rename": "Rename…",
+    "hide": "Hide",
+    "show": "Show",
+    "delete": "Delete",
+    "lineLabel": "Label of the line",
+    "label": "Label",
+    "nameOf": "Name of {end}",
+    "nameOfPlace": "Name of the place",
+    "sight": "Line of sight {number}",
+    "profile": "Elevation profile {number}",
+    "view": "Viewshed {number}",
+    "fromTo": "{a} to {b}",
+    "range": "range {metres}",
+    "visible": "{share} visible",
+    "seen": "seen",
+    "uncertain": "uncertain",
+    "hidden": "hidden",
+    "unknown": "not known",
+    "outside": "outside this terrain pack",
+    "failed": "could not be worked out",
+    "notShown": "not shown",
+    "close": "Close the card; it stays on the map"
   }
 }

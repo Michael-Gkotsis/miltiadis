@@ -1,11 +1,61 @@
+import type { Geodetic } from '@miltiadis/domain';
 import { useEffect } from 'react';
 import { shortcutOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { centreOf, isNear, pointerOf } from '../lib/places.ts';
+import { keptUnder } from '../lib/under.ts';
 import type { TerrainTools } from '../model/terrain-tools.ts';
+import type { PlaceName } from '../model/tool-points.ts';
 
 /** How near a pointer must come to a place to take hold of it: a finger is less exact. */
 const GRAB_PX = { mouse: 14, touch: 22 } as const;
+
+/**
+ * While no tool is in use, a drag moves a place of what is on the map, and a tap on something kept opens
+ * its card.
+ */
+function followWithoutTool(map: MapAdapter, tools: TerrainTools): () => void {
+  const { store, send } = tools;
+  /** What the press was on; asked before the gesture is known. */
+  let claimed: PlaceName | null = null;
+  const underPress = (at: Geodetic): PlaceName | null => {
+    const { line, observer } = store.getState().places;
+    const isOn = (place: Geodetic | null | undefined): boolean =>
+      place != null && isNear(map, place, at, GRAB_PX.touch);
+    if (line?.b != null && isOn(line.b)) return 'b';
+    if (line?.b != null && isOn(line.a)) return 'a';
+    return isOn(observer) ? 'observer' : null;
+  };
+  const stops = [
+    map.pointer.addClaim((at, isTaken) => {
+      claimed = isTaken || store.getState().tool !== null ? null : underPress(at);
+      return claimed !== null;
+    }),
+    map.pointer.onGesture((gesture) => {
+      const { tool, places, kept } = store.getState();
+      // Another tool of the map has the pointer.
+      if (tool !== null || map.pointer.getMode() === 'draw') return;
+      const by = claimed === 'observer' ? 'view' : tools.lineTool();
+      const { type } = gesture;
+      if (type === 'cancel') {
+        if (places.drag !== null)
+          send({ type: 'abort' }, places.drag.end === 'observer' ? 'view' : by);
+      } else if (type === 'tap') {
+        const reach = GRAB_PX[gesture.pointer === 'touch' ? 'touch' : 'mouse'];
+        const found = keptUnder(map, kept, gesture.at, reach);
+        if (found !== null) tools.open(found.id);
+      } else if (claimed !== null && type === 'dragStart') {
+        const from = claimed === 'observer' ? places.observer : places.line?.[claimed];
+        send({ type, from: gesture.from, at: gesture.at, isOn: (place) => place === from }, by);
+      } else if (places.drag !== null && (type === 'dragMove' || type === 'dragEnd')) {
+        send({ type, at: gesture.at }, by);
+      }
+    }),
+  ];
+  return () => {
+    for (const stop of stops) stop();
+  };
+}
 
 /** Feeds the tools from the gestures of the map. */
 function followGestures(map: MapAdapter, { store, send, follow }: TerrainTools): () => void {
@@ -72,5 +122,6 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
 
 export function useToolsInput(map: MapAdapter, tools: TerrainTools): void {
   useEffect(() => followGestures(map, tools), [map, tools]);
+  useEffect(() => followWithoutTool(map, tools), [map, tools]);
   useEffect(() => followKeys(map, tools), [map, tools]);
 }

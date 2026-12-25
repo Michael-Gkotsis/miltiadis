@@ -4,13 +4,16 @@
  *
  * @remarks
  * Owns: the tool in use, its places, asking the terrain service whenever they or the settings change,
- * and what can be seen as a raster on the map.
+ * what can be seen as a raster on the map, and the list of what was kept with which of it is open.
  * Does not own: what an event does to the places (`tool-points.ts`), the settings
- * (`analysis-settings.ts`), the service (`shared/worker-client`) or anything on screen (`../ui`).
+ * (`analysis-settings.ts`), what is kept and closed (`kept.ts`), the questions (`answers.ts`), the service (`shared/worker-client`) or anything on screen (`../ui`).
  * Runs in: Electron renderer.
  *
  * One question of a kind is under way at a time, and the next one is for the newest places
  * (`newestOnly`), so a drag shows the answer of a moment ago and never an old one for long.
+ *
+ * A kept line or view that is open is the one the tools work on: what changes the places or the heights
+ * changes it too. Closed, it keeps its own.
  *
  * INVARIANT: a part of a viewshed lies in the memory of the service until the map has let go of it.
  */
@@ -18,16 +21,25 @@ import type { PackManifest, Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import type { TerrainClient, TerrainLayer } from '@/shared/worker-client/index.ts';
+import type { TerrainLayer } from '@/shared/worker-client/index.ts';
 import { viewLooks } from '../lib/looks.ts';
 import { gridPointOf, placeOf } from '../lib/places.ts';
-import type { Section } from '../lib/section.ts';
 import { heightCellMm } from '../lib/sources.ts';
 import {
   createAnalysisSettings,
   type AnalysisSettings,
   type AnalysisSettingsStore,
 } from './analysis-settings.ts';
+import {
+  added,
+  answerLine,
+  rasterOf,
+  reachOf,
+  type LineAnswer,
+  type Problem,
+  type Service,
+} from './answers.ts';
+import { createKeptWork, type Kept } from './kept.ts';
 import {
   NO_PLACES,
   withEndAt,
@@ -37,23 +49,6 @@ import {
   type Places,
   type TerrainTool,
 } from './tool-points.ts';
-
-type Sight = Extract<
-  Awaited<ReturnType<TerrainClient['lineOfSight']>>,
-  { readonly ok: true }
->['value'];
-
-/** Why there is no answer. */
-export type Problem = 'outside' | 'failed';
-
-/** What is known of the line. */
-export interface LineAnswer {
-  readonly kind: 'sight' | 'profile';
-  readonly section: Section;
-  readonly sight: Sight['fromA'] | null;
-  /** The first thing in the way. */
-  readonly blockedAt: Geodetic | null;
-}
 
 /** What is known of what can be seen. */
 export interface ViewAnswer {
@@ -80,6 +75,13 @@ export interface ToolsState {
   readonly lineProblem: Problem | null;
   readonly view: ViewAnswer | null;
   readonly viewProblem: Problem | null;
+  /** What was kept, oldest first, also what is open. */
+  readonly kept: readonly Kept[];
+  /** The kept line, and the kept view, that the tools work on. */
+  readonly openLine: number | null;
+  readonly openView: number | null;
+  /** Counts the times that names were asked for, so that their first field takes the focus; 0 for not. */
+  readonly naming: number;
 }
 
 export interface TerrainTools {
@@ -89,7 +91,8 @@ export interface TerrainTools {
   readonly choose: (tool: TerrainTool | null) => void;
   /** Another tool of the map was taken up, which has set the pointer already. */
   readonly leave: () => void;
-  readonly send: (event: PlaceEvent) => void;
+  /** `by`: the tool the event is for, when it is not the one in use. */
+  readonly send: (event: PlaceEvent, by?: TerrainTool) => void;
   /** Where the loose end of a line is; null off the map. */
   readonly follow: (at: Geodetic | null) => void;
   /** Moves a place by whole cells of the heights, as its arrow keys do; it stays on the grid. */
@@ -100,27 +103,31 @@ export interface TerrainTools {
   readonly letGo: () => void;
   /** Works a tool from a place, as the menu of the map does. */
   readonly from: (tool: TerrainTool, at: Geodetic) => void;
+  /** Takes the line away; a kept one stays on the map, closed. */
   readonly clearLine: () => void;
   readonly clearView: () => void;
+  /** Keeps the line, or the view, on the map and asks for its names. */
+  readonly keep: (what: 'line' | 'view') => void;
+  /** Works on a kept one again; `isNaming` puts the focus on its label. */
+  readonly open: (id: number, isNaming?: boolean) => void;
+  readonly rename: (id: number, to: Partial<Pick<Kept, 'label' | 'names'>>) => void;
+  readonly setHidden: (id: number, isHidden: boolean) => void;
+  readonly remove: (id: number) => void;
+  /** The tool that the line on the map was made with. */
+  readonly lineTool: () => 'sight' | 'profile';
   /** Ends the work on what can be seen; what is on the map stays. */
   readonly stopView: () => void;
   /** How much of the part under way is done, 0 to 1; null while nothing is. */
   readonly viewProgress: () => Promise<number | null>;
 }
 
-const NOTHING: Omit<ToolsState, 'tool'> = {
+const NOTHING: Omit<ToolsState, 'tool' | 'kept' | 'naming'> = {
   ...{ places: NO_PLACES, loose: null },
   ...{ line: null, lineProblem: null, view: null, viewProblem: null },
+  ...{ openLine: null, openView: null },
 };
 /** The raster that every part of a single-band view takes, the quick one first. */
 const VIEW = 'view';
-/** Heights under this are marks for a height that is not known. */
-const NO_HEIGHT_MM = -2_000_000_000;
-
-type Service = Pick<
-  TerrainClient,
-  'store' | 'lineOfSight' | 'profile' | 'viewshed' | 'cancelStream'
->;
 type MapParts = Pick<MapAdapter, 'analysis' | 'pointer'>;
 /** The stream of a viewshed, so that a new one ends the one before. */
 const VIEW_STREAM = 2;
@@ -130,81 +137,66 @@ type ViewMode = 'quick' | 'full' | 'recount';
 
 const tools = new WeakMap<MapParts, TerrainTools>();
 
-/** How far a part reaches from `place`; it may be cut at the edge of the grid on some sides. */
-function reachOf(layer: TerrainLayer, { xMm, yMm }: { xMm: number; yMm: number }): number {
-  const { cellMm, originCol, originRow, cols, rows } = layer;
-  return Math.max(
-    xMm - originCol * cellMm,
-    (originCol + cols) * cellMm - xMm,
-    yMm - originRow * cellMm,
-    (originRow + rows) * cellMm - yMm,
-  );
-}
-
 function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools {
-  const store = createStore<ToolsState>()(() => ({ tool: null, ...NOTHING }));
+  const store = createStore<ToolsState>()(() => ({
+    ...{ tool: null, kept: [], naming: 0 },
+    ...NOTHING,
+  }));
   const settings = createAnalysisSettings(stored);
   /** The kind of line that is asked for, also after its tool was put down. */
   let kind: 'sight' | 'profile' = 'sight';
   /** Rasters on the map, by id, with the key of the part that each shows. */
   const shown = new Map<string, string>();
 
+  const amend = (id: number, to: Partial<Kept>): void => {
+    store.setState(({ kept }) => ({
+      kept: kept.map((each) => (each.id === id ? { ...each, ...to } : each)),
+    }));
+  };
+  const keptWork = createKeptWork({
+    ...{ map, terrain, amend },
+    settings: settings.store.getState,
+    list: () => store.getState().kept,
+    isOpen: (id) => {
+      const { openLine, openView } = store.getState();
+      return id === openLine || id === openView;
+    },
+  });
+  /** Writes the places and the heights of now into what is open. */
+  const stamp = (): void => {
+    const { places, openLine, openView } = store.getState();
+    const { observerMm, targetMm, radiusM } = settings.store.getState();
+    const { line, observer } = places;
+    if (openLine !== null && line?.b != null) {
+      amend(openLine, { kind, a: line.a, b: line.b, observerMm, targetMm });
+    }
+    if (openView !== null && observer !== null) {
+      amend(openView, { a: observer, observerMm, targetMm, radiusM });
+    }
+  };
+  const refreshAll = (): void => {
+    keptWork.refresh(store.getState().kept.map(({ id }) => id));
+  };
+
   const askLine = newestOnly(async () => {
     const state = terrain.store.getState();
     const { places, loose } = store.getState();
     const end = places.line?.b ?? loose;
     if (state.status !== 'ready' || places.line === null || end === null) return;
-    const { frame } = state;
-    const [a, b] = [gridPointOf(frame, places.line.a), gridPointOf(frame, end)];
-    const isCurrent = (): boolean => {
-      const { line } = store.getState().places;
-      return line !== null && terrain.store.getState() === state;
-    };
-    const fail = (lineProblem: Problem): void => {
-      if (isCurrent()) store.setState({ line: null, lineProblem });
-    };
-    if (a === null || b === null) {
-      fail('outside');
-      return;
+    const { openLine } = store.getState();
+    const question = { ...settings.store.getState(), kind, a: places.line.a, b: end };
+    const found = await answerLine(terrain, state.frame, question);
+    const now = store.getState();
+    if (now.places.line === null || terrain.store.getState() !== state) return;
+    const answer =
+      typeof found === 'string'
+        ? { line: null, lineProblem: found }
+        : { line: found, lineProblem: null };
+    store.setState(answer);
+    // An answer that comes after another one was opened is not that one's.
+    if (openLine !== null && openLine === now.openLine && now.places.line.b !== null) {
+      amend(openLine, { line: answer.line, problem: answer.lineProblem });
     }
-    if (kind === 'profile') {
-      const found = await terrain.profile({ a, b });
-      if (!isCurrent()) return;
-      if (!found.ok) fail(found.error.code === 'terrain.outside' ? 'outside' : 'failed');
-      else {
-        const { lengthMm, cellMm, groundMm } = found.value;
-        const section = { lengthMm, cellMm, groundMm, lineMm: null };
-        const line: LineAnswer = { kind: 'profile', section, sight: null, blockedAt: null };
-        store.setState({ line, lineProblem: null });
-      }
-      return;
-    }
-    const { observerMm, targetMm, blockMode, isCurved } = settings.store.getState();
-    const heights = { observerHeightMm: observerMm, targetHeightMm: targetMm };
-    const found = await terrain.lineOfSight({
-      ...{ a, b, ...heights, blockMode, isCurved, hasProfile: true },
-    });
-    if (!isCurrent()) return;
-    if (!found.ok) {
-      fail(found.error.code === 'terrain.outside' ? 'outside' : 'failed');
-      return;
-    }
-    const { from, to, lengthMm, cellMm, fromA, profile } = found.value;
-    const block = fromA.firstBlockDistMm;
-    const part = block === null || lengthMm === 0 ? null : block / lengthMm;
-    const blockedAt =
-      part === null
-        ? null
-        : placeOf(frame, {
-            xMm: Math.round(from.xMm + (to.xMm - from.xMm) * part),
-            yMm: Math.round(from.yMm + (to.yMm - from.yMm) * part),
-          });
-    const groundMm = [...(profile?.blockMm ?? [])].map((mm) => (mm < NO_HEIGHT_MM ? null : mm));
-    const section = { lengthMm, cellMm, groundMm, lineMm: [...(profile?.lineMm ?? [])] };
-    store.setState({
-      line: { kind: 'sight', section, sight: fromA, blockedAt },
-      lineProblem: null,
-    });
   });
 
   const setLook = (): void => {
@@ -228,7 +220,8 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
   const askView = newestOnly(async (mode: ViewMode) => {
     const isPreviewOnly = mode === 'quick';
     const state = terrain.store.getState();
-    const { observer } = store.getState().places;
+    const { places, openView } = store.getState();
+    const { observer } = places;
     if (state.status !== 'ready' || observer === null) return;
     const { frame, engine, kernels } = state;
     const place = gridPointOf(frame, observer);
@@ -248,16 +241,13 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     let reachMm = 0;
 
     const put = (id: string, order: number, layer: TerrainLayer): void => {
-      const { key, cellMm, originCol, originRow, cols, rows } = layer;
-      if (shown.get(id) === key) {
+      if (shown.get(id) === layer.key) {
         layer.release();
         return;
       }
-      shown.set(id, key);
+      shown.set(id, layer.key);
       map.analysis.upsert({
-        ...{ id, order, kind: 'view', frame, cellMm, originCol, originRow, cols, rows },
-        data: new Uint8Array(engine.memory.buffer, layer.offset, cols * rows * 4),
-        ...(reachMm > 0 ? { hole: { ...place, radiusMm: reachMm } } : {}),
+        ...{ ...rasterOf(state, layer, place, reachMm), id, order },
         release: layer.release,
       });
     };
@@ -309,6 +299,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     // The quick answer lay under the bands until the last of them came.
     if (!isPreviewOnly && shown.has(`${VIEW}-0`)) dropRaster(VIEW);
     if (latest.answer !== null && !isPreviewOnly) {
+      if (openView !== null && openView === store.getState().openView) {
+        amend(openView, { counts: latest.answer.counts, problem: null });
+      }
       store.setState({ view: { ...latest.answer, tookMs: performance.now() - startedAt } });
     }
   });
@@ -318,71 +311,202 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     askView(mode);
   };
 
+  /** Parts the tools from the kept one that is open, which is then drawn on its own. */
+  const closeLine = (): void => {
+    const { openLine } = store.getState();
+    if (openLine === null) return;
+    store.setState({ openLine: null });
+    keptWork.refresh([openLine]);
+  };
+  const closeView = (): void => {
+    const { openView } = store.getState();
+    if (openView === null) return;
+    store.setState({ openView: null });
+    keptWork.refresh([openView]);
+  };
+  const clearLine = (): void => {
+    closeLine();
+    const { places } = store.getState();
+    store.setState({
+      places: { ...places, line: null, held: null, drag: null },
+      ...{ loose: null, line: null, lineProblem: null },
+    });
+  };
   const clearView = (): void => {
     terrain.cancelStream(VIEW_STREAM);
+    closeView();
     clearRasters();
     const { places } = store.getState();
-    store.setState({ places: { ...places, observer: null }, view: null, viewProblem: null });
+    store.setState({
+      places: { ...places, observer: null, held: places.held === 'observer' ? null : places.held },
+      ...{ view: null, viewProblem: null },
+    });
+  };
+
+  /** Off the map and out of its card. */
+  const putAway = (id: number): void => {
+    const { openLine, openView } = store.getState();
+    if (id === openLine) clearLine();
+    if (id === openView) clearView();
+    keptWork.drop(id);
+  };
+
+  let lastId = 0;
+  const keep = (what: 'line' | 'view'): void => {
+    const { places, line, view, openLine, openView, kept, naming } = store.getState();
+    const { observerMm, targetMm, radiusM } = settings.store.getState();
+    const a = what === 'view' ? places.observer : (places.line?.a ?? null);
+    const b = what === 'view' ? null : (places.line?.b ?? null);
+    const isKept = (what === 'view' ? openView : openLine) !== null;
+    if (a === null || (what === 'line' && b === null) || isKept) return;
+    const its = what === 'view' ? 'view' : kind;
+    lastId += 1;
+    const added: Kept = {
+      ...{ id: lastId, kind: its, label: '', names: { a: '', b: '' }, a, b },
+      number: 1 + Math.max(0, ...kept.map((each) => (each.kind === its ? each.number : 0))),
+      ...{ observerMm, targetMm, radiusM, isHidden: false, problem: null },
+      line: what === 'line' ? line : null,
+      counts: what === 'view' ? (view?.counts ?? null) : null,
+    };
+    store.setState({
+      ...{ kept: [...kept, added], naming: naming + 1 },
+      ...(what === 'view' ? { openView: added.id } : { openLine: added.id }),
+    });
+  };
+
+  const open = (id: number, isNaming = false): void => {
+    const { kept, openLine, openView, naming, tool } = store.getState();
+    const found = kept.find((each) => each.id === id);
+    if (found === undefined || terrain.store.getState().status !== 'ready') return;
+    store.setState({ naming: isNaming ? naming + 1 : 0 });
+    if (id === openLine || id === openView) return;
+    const { a, b, observerMm, targetMm, radiusM } = found;
+    const now = settings.store.getState();
+    const isOtherHeight = observerMm !== now.observerMm || targetMm !== now.targetMm;
+    if (found.kind === 'view') {
+      clearView();
+      // Both cards show the same heights: a kept line with others keeps its own.
+      if (isOtherHeight && openLine !== null) clearLine();
+      settings.change({ observerMm, targetMm, radiusM });
+      keptWork.drop(id);
+      const { places } = store.getState();
+      store.setState({ places: { ...places, observer: a, drag: null }, openView: id });
+      amend(id, { isHidden: false });
+      askViewAnew('full');
+      return;
+    }
+    clearLine();
+    if (isOtherHeight && openView !== null) clearView();
+    ({ kind } = found);
+    settings.change({ observerMm, targetMm });
+    const { places } = store.getState();
+    store.setState({
+      places: { ...places, line: { a, b }, held: null, drag: null },
+      ...{ openLine: id, line: found.line },
+      ...(tool === null || tool === 'view' ? {} : { tool: kind }),
+    });
+    amend(id, { isHidden: false });
+    askLine(undefined);
   };
 
   /** Takes the new places and asks about what is other in them. */
   const change = (next: Places): void => {
-    const { tool, places } = store.getState();
+    const { places } = store.getState();
     if (next === places) return;
     store.setState({ places: next, loose: null });
+    stamp();
     if (next.line !== places.line) {
       if (next.line?.b == null) store.setState({ line: null, lineProblem: null });
       else askLine(undefined);
     }
     const isDragOver = places.drag !== null && next.drag === null;
-    if (next.observer !== places.observer || (tool === 'view' && isDragOver)) {
+    if (next.observer !== places.observer || (places.drag?.end === 'observer' && isDragOver)) {
       if (next.observer === null) clearView();
       else askViewAnew(next.drag === null ? 'full' : 'quick');
     }
   };
-  const send = (event: PlaceEvent): void => {
-    const { tool, places } = store.getState();
-    if (tool !== null) change(withEvent(places, tool, event));
+  /** Whether `event` makes another view than the one that is open: anywhere but on its place. */
+  const isOtherView = (event: PlaceEvent, { observer, held }: Places): boolean => {
+    if (observer === null || held === 'observer') return false;
+    if (event.type === 'tap') return event.isOn?.(observer) !== true;
+    return event.type === 'dragStart' && !event.isOn(observer);
+  };
+  const send = (event: PlaceEvent, by = store.getState().tool): void => {
+    if (by === null) return;
+    const { places, openLine, openView, kept } = store.getState();
+    if (by === 'view') {
+      if (openView !== null && isOtherView(event, places)) closeView();
+      else if (openView !== null && event.type === 'tap' && places.held !== 'observer') {
+        // A tap on the place of a kept view picks it up, as with an end of a line.
+        store.setState({ places: { ...places, held: 'observer' } });
+        return;
+      }
+    }
+    const next = withEvent(places, by, event);
+    const { line } = next;
+    if (openLine !== null && line?.a !== places.line?.a && line?.b !== places.line?.b) closeLine();
+    if (event.type === 'abort') {
+      // A new one that is taken back brings the kept one back that it had closed.
+      const lineAgain = kept.find(({ a, b }) => b !== null && a === line?.a && b === line.b);
+      const viewAgain = kept.find(({ a, b }) => b === null && a === next.observer);
+      if (lineAgain !== undefined) store.setState({ openLine: lineAgain.id });
+      if (viewAgain !== undefined) {
+        keptWork.drop(viewAgain.id);
+        store.setState({ openView: viewAgain.id });
+      }
+    }
+    change(next);
   };
 
   const take = (tool: TerrainTool): void => {
     const isOther = tool !== 'view' && tool !== kind;
     if (tool !== 'view') kind = tool;
-    store.setState({ tool, loose: null });
+    const { places } = store.getState();
+    const isLetGo = tool !== 'view' && places.held === 'observer';
+    store.setState({ tool, loose: null, places: isLetGo ? { ...places, held: null } : places });
+    if (isOther) stamp();
     // The same line, read the other way.
     if (isOther) askLine(undefined);
     map.pointer.setMode('draw');
   };
 
   /** What was asked of a pack that is opened once more, because heights were added to it or removed. */
-  let resting: { readonly manifest: PackManifest; readonly places: Places } | null = null;
+  let resting:
+    | ({ readonly manifest: PackManifest } & Pick<ToolsState, 'places' | 'openLine' | 'openView'>)
+    | null = null;
   terrain.store.subscribe((state, before) => {
     if (state.status === 'ready') {
       setLook();
       if (resting?.manifest === state.manifest) {
-        store.setState({ places: resting.places });
+        const { places, openLine, openView } = resting;
+        store.setState({ places, openLine, openView });
         if (resting.places.line !== null) askLine(undefined);
         if (resting.places.observer !== null) askViewAnew('full');
       }
       resting = null;
+      refreshAll();
     } else {
       if (before.status === 'ready') {
-        resting = { manifest: before.manifest, places: store.getState().places };
+        const { places, openLine, openView } = store.getState();
+        resting = { manifest: before.manifest, places, openLine, openView };
       }
       // The memory that the rasters lie in is given to the next pack.
       clearRasters();
+      for (const { id } of store.getState().kept) keptWork.drop(id);
       if (store.getState().tool !== null) map.pointer.setMode('navigate');
       store.setState({ tool: null, ...NOTHING });
     }
   });
   settings.store.subscribe((now: AnalysisSettings, before: AnalysisSettings) => {
     setLook();
+    stamp();
     const has = (...keys: (keyof AnalysisSettings)[]): boolean =>
       keys.some((key) => now[key] !== before[key]);
     const isLineOther = has('observerMm', 'targetMm', 'blockMode', 'isCurved');
     if (isLineOther && kind === 'sight') askLine(undefined);
     if (has('observerMm', 'radiusM', 'blockMode', 'isCurved')) askViewAnew('full');
     else if (has('targetMm')) askViewAnew('recount');
+    if (has('blockMode', 'isCurved')) refreshAll();
   });
   setLook();
 
@@ -426,7 +550,8 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     hold(end) {
       if (terrain.store.getState().status !== 'ready') return;
       take(end === 'observer' ? 'view' : kind);
-      if (end !== 'observer') send({ type: 'hold', end });
+      // The place of a view that is not kept goes to the next tap anyway.
+      if (end !== 'observer' || store.getState().openView !== null) send({ type: 'hold', end });
     },
     letGo() {
       send({ type: 'hold', end: null });
@@ -434,18 +559,30 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     from(tool, at) {
       if (terrain.store.getState().status !== 'ready') return;
       take(tool);
+      if (tool === 'view') closeView();
+      else closeLine();
       const { places } = store.getState();
       if (tool !== 'view') store.setState({ places: { ...places, line: null, held: null } });
       send({ type: 'tap', at });
     },
-    clearLine() {
-      const { places } = store.getState();
-      store.setState({
-        places: { ...places, line: null, held: null, drag: null },
-        ...{ loose: null, line: null, lineProblem: null },
-      });
-    },
+    clearLine,
     clearView,
+    keep,
+    open,
+    rename(id, to) {
+      amend(id, to);
+    },
+    setHidden(id, isHidden) {
+      // First, so that its card closes without working it out once more.
+      amend(id, { isHidden });
+      if (isHidden) putAway(id);
+      else keptWork.refresh([id]);
+    },
+    remove(id) {
+      store.setState(({ kept }) => ({ kept: kept.filter((each) => each.id !== id) }));
+      putAway(id);
+    },
+    lineTool: () => kind,
     stopView() {
       const { view } = store.getState();
       if (!isFullUnderWay) return;
@@ -456,22 +593,6 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       const now = await underWay?.progress();
       return now == null || now.count === 0 ? null : now.done / now.count;
     },
-  };
-}
-
-/** Cells of all parts so far, in cells of the first one. */
-function added(
-  so: TerrainLayer['counts'] | undefined,
-  cellMm: number | undefined,
-  { counts, cellMm: own }: TerrainLayer,
-): TerrainLayer['counts'] {
-  if (so === undefined || cellMm === undefined) return counts;
-  const times = (own / cellMm) ** 2;
-  return {
-    seen: so.seen + counts.seen * times,
-    marginal: so.marginal + counts.marginal * times,
-    hidden: so.hidden + counts.hidden * times,
-    unknown: so.unknown + counts.unknown * times,
   };
 }
 

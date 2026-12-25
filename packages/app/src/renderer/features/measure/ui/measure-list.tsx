@@ -25,6 +25,8 @@ import styles from './measure-list.module.css';
 export interface MeasureListProps {
   readonly map: MapAdapter;
   readonly api: Pick<Api, 'settings'>;
+  /** Something else is in the list around it, which is then not said to be empty. */
+  readonly isAmongOthers?: boolean;
 }
 
 interface RowProps {
@@ -120,7 +122,7 @@ function Row(props: RowProps) {
   );
 }
 
-export function MeasureList({ map, api }: MeasureListProps) {
+export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProps) {
   const { t } = useTranslation('measure');
   const [session] = useState(() => measureSessionOf(map, api.settings));
   const words = useWording(mapSettingsOf(api.settings));
@@ -129,7 +131,9 @@ export function MeasureList({ map, api }: MeasureListProps) {
   const shownId = useSyncExternalStore(subscribe, () => getState().shownId);
   const picked = useSyncExternalStore(subscribe, () => getState().picked);
 
-  if (committed.length === 0) return <p className={styles['empty']}>{t('list.empty')}</p>;
+  if (committed.length === 0) {
+    return isAmongOthers ? null : <p className={styles['empty']}>{t('list.empty')}</p>;
+  }
   return (
     <List label={t('list.label')}>
       {committed.map((measurement) => (

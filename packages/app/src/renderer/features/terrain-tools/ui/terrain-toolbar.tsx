@@ -2,8 +2,8 @@
  * The buttons of the terrain tools and what the tools draw on the map (M2 plan 8).
  *
  * @remarks
- * Owns: the three buttons, the input of the map while a tool is in use, and the overlay with the line and
- * the places.
+ * Owns: the three buttons, the input of the map, and the overlay with the line, the places and what is
+ * kept.
  * Does not own: what the tools find (`section-card.tsx`, `view-card.tsx`) or where the buttons stand
  * (`widgets/map-canvas`).
  * Runs in: Electron renderer.
@@ -14,9 +14,11 @@ import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { featuresOf, TOOL_LAYERS } from '../lib/overlay.ts';
+import { placeNames } from '../lib/names.ts';
+import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
+import { useNames } from './use-names.ts';
 import { useToolsInput } from './use-tools-input.ts';
 import { useUnready } from './use-unready.ts';
 
@@ -52,24 +54,38 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const tool = useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().tool);
   const unready = useUnready(terrain);
   const isReady = unready === null;
+  const words = useNames();
   useToolsInput(map, tools);
 
   useEffect(() => {
     const overlay = map.createGeoJsonOverlay('terrain-tools', 'analysis', TOOL_LAYERS);
-    const names = { a: 'A', b: 'B', observer: t('observer') };
     const draw = (): void => {
-      const { places, loose, line } = tools.store.getState();
-      const end = places.line === null ? null : { a: places.line.a, b: places.line.b ?? loose };
-      const seen = line?.sight?.class;
-      const sight =
-        line === null || line.kind === 'profile'
-          ? null
-          : {
-              isSeen: seen === 'visible' || seen === 'marginal-visible',
-              blockedAt: line.blockedAt,
-            };
+      const { places, loose, line, kept, openLine, openView } = tools.store.getState();
+      const drawn = kept
+        .filter(({ id, isHidden }) => !isHidden && id !== openLine && id !== openView)
+        .map((each): Drawn => {
+          const { a, b } = placeNames(each, words);
+          const isView = each.kind === 'view';
+          return {
+            line: isView ? null : { a: each.a, b: each.b },
+            ...{ answer: each.line, observer: isView ? each.a : null, held: null },
+            ...{ names: { a, b, observer: a }, lineLabel: each.label, viewLabel: each.label },
+          };
+        });
+      const [lineOpen, viewOpen] = [openLine, openView].map((id) =>
+        kept.find((each) => each.id === id),
+      );
       const { observer, held } = places;
-      overlay.setData(featuresOf({ line: end, sight, observer, held, names }));
+      const now: Drawn = {
+        line: places.line === null ? null : { a: places.line.a, b: places.line.b ?? loose },
+        ...{ answer: line, observer, held },
+        names: {
+          ...placeNames(lineOpen, words),
+          observer: viewOpen === undefined ? words.observer : placeNames(viewOpen, words).a,
+        },
+        ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
+      };
+      overlay.setData(featuresOf([...drawn, now]));
     };
     draw();
     const stop = tools.store.subscribe(draw);
@@ -77,7 +93,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       stop();
       overlay.remove();
     };
-  }, [map, tools, t]);
+  }, [map, tools, words]);
 
   // A key is written out where it is used.
   const names: Readonly<Record<TerrainTool, string>> = {

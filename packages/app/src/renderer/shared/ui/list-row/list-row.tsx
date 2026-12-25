@@ -20,6 +20,8 @@ export interface ListRowProps {
   readonly label: string;
   /** A line under the label: a unit, a source, a shortcut. */
   readonly detail?: string;
+  /** A small sign before the text, such as the colour it has on the map. */
+  readonly mark?: ReactNode;
   /** One control at the end of the row, such as a remove button. */
   readonly children?: ReactNode;
   /** Makes the text of the row a button that chooses it; `isSelected` says that it is chosen. */
@@ -33,7 +35,7 @@ export interface ListRowProps {
 
 /** One entry of a `List`. */
 export function ListRow(all: ListRowProps) {
-  const { label, detail, children, onPress, isSelected = false, onHint, below } = all;
+  const { label, detail, mark, children, onPress, isSelected = false, onHint, below } = all;
   const text = (
     <>
       <span className={styles['label']}>{label}</span>
@@ -76,6 +78,7 @@ export function ListRow(all: ListRowProps) {
   return (
     <li className={styles['entry']}>
       <div className={styles['row']} data-selected={isSelected || undefined} {...hinting}>
+        {mark}
         {onPress === undefined ? (
           <span className={styles['text']}>{text}</span>
         ) : (

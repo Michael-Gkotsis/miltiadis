@@ -250,8 +250,11 @@ export function createAnalysisLayer(
     }
   };
 
-  const setLook = ({ gl, uniforms }: Shared, kind: RasterKind): boolean => {
-    const style = styles.get(kind);
+  const setLook = (
+    { gl, uniforms }: Shared,
+    kind: RasterKind,
+    style: AnalysisStyle | undefined,
+  ): boolean => {
     if (style === undefined) return false;
     const of = (name: (typeof UNIFORMS)[number]) => uniforms.get(name) ?? null;
     const colors = new Float32Array(CLASSES * 4);
@@ -322,16 +325,18 @@ export function createAnalysisLayer(
     gl.uniform1i(held.uniforms.get('u_raster') ?? null, 0);
     gl.uniform1f(held.uniforms.get('u_pixel_ratio') ?? null, map.getPixelRatio());
     gl.uniform1i(held.uniforms.get('u_is_smooth') ?? null, isSmooth ? 1 : 0);
-    let kind: RasterKind | null = null;
+    let style: AnalysisStyle | undefined;
     let isStyled = false;
     const sorted = [...entries.values()].sort((a, b) => a.raster.order - b.raster.order);
     for (const entry of sorted) {
       const isSent = entry.loaded !== null && entry.loaded.sent >= entry.raster.rows;
       const shown = isSent ? entry : entry.before;
       if (shown?.loaded == null) continue;
-      if (shown.raster.kind !== kind) {
-        ({ kind } = shown.raster);
-        isStyled = setLook(held, kind);
+      const { kind, style: own } = shown.raster;
+      const its = own ?? styles.get(kind);
+      if (its !== style || !isStyled) {
+        style = its;
+        isStyled = setLook(held, kind, its);
       }
       if (isStyled) draw(held, shown.raster, shown.loaded, defaultProjectionData.mainMatrix);
     }

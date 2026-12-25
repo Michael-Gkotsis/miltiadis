@@ -51,6 +51,8 @@ export interface AnalysisRaster {
   readonly data: Uint8Array;
   /** Left out: what a finer raster draws round `xMm`, `yMm`. */
   readonly hole?: { readonly xMm: number; readonly yMm: number; readonly radiusMm: number };
+  /** Its own look, in place of the one of its kind. */
+  readonly style?: AnalysisStyle;
   /** Called once, when the map needs `data` no more: it was replaced or removed. */
   readonly release?: () => void;
 }

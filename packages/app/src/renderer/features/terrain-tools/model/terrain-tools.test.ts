@@ -212,3 +212,80 @@ test(
     expect.soft(tools.store.getState().line).toBeNull();
   },
 );
+
+test(
+  'what is kept stays with its names, heights and picture while the tools go on to the next',
+  { tags: ['hot:view'] },
+  async () => {
+    const { tools, service, runs, held, rasters, profiles } = setUp();
+    const state = () => tools.store.getState();
+    const find = (id: number) => state().kept.find((each) => each.id === id);
+    tools.choose('profile');
+    await settle();
+    tools.send({ type: 'tap', at: at(100, 100) });
+    tools.send({ type: 'tap', at: at(500, 100) });
+    await settle();
+    tools.keep('line');
+    tools.rename(1, { label: 'Way down', names: { a: 'Crest', b: 'Ford' } });
+    expect.soft([state().openLine, find(1)?.line?.section.lengthMm]).toEqual([1, 500_000]);
+
+    // An end that moves is the kept line's too; one that is taken back is as before.
+    const { line } = state().places;
+    tools.send({
+      type: 'dragStart',
+      from: at(500, 100),
+      at: at(600, 100),
+      isOn: (p) => p === line?.b,
+    });
+    expect.soft(find(1)?.b).not.toEqual(line?.b);
+    tools.send({ type: 'abort' });
+    expect.soft([state().openLine, find(1)?.b]).toEqual([1, line?.b]);
+    // A drag from bare ground makes a new line, and taken back it opens the kept one again.
+    tools.send({ type: 'dragStart', from: at(900, 900), at: at(950, 900), isOn: () => false });
+    expect.soft([state().openLine, find(1)?.b]).toEqual([null, line?.b]);
+    tools.send({ type: 'abort' });
+    expect.soft(state().openLine).toBe(1);
+    // A tap elsewhere starts the next one.
+    tools.send({ type: 'tap', at: at(50, 50) });
+    expect
+      .soft([state().openLine, state().places.line?.b, find(1)?.b])
+      .toEqual([null, null, line?.b]);
+    tools.clearLine();
+
+    // A closed view lies on the map as a copy, and gives the service its memory back.
+    tools.from('view', at(60, 60));
+    runs[0]?.layer('one');
+    runs[0]?.end();
+    await settle();
+    tools.keep('view');
+    tools.clearView();
+    await settle();
+    expect.soft([held.size, rasters.size, runs.length]).toEqual([0, 0, 2]);
+    runs[1]?.layer('one', { isPreview: true });
+    runs[1]?.layer('one');
+    runs[1]?.end();
+    await settle();
+    expect.soft([held.size, [...rasters.keys()]]).toEqual([0, ['kept-2-0']]);
+    expect.soft(rasters.get('kept-2-0')?.style?.targetMm).toBe(1000);
+
+    // Other heights are for what is open; a kept one brings its own back.
+    tools.settings.change({ targetMm: 5000 });
+    expect.soft(find(2)?.targetMm).toBe(1000);
+    tools.open(2);
+    expect.soft([tools.settings.store.getState().targetMm, rasters.size]).toEqual([1000, 0]);
+    runs.at(-1)?.end();
+    await settle();
+    tools.setHidden(2, true);
+    expect.soft([state().openView, rasters.size, find(2)?.isHidden]).toEqual([null, 0, true]);
+
+    // Another pack answers for what is kept, and knows nothing of the one before.
+    const ready = service.store.getState();
+    const asked = profiles.length;
+    service.store.setState({ status: 'opening' }, true);
+    service.store.setState({ ...ready }, true);
+    await settle();
+    expect.soft([profiles.length > asked, state().kept.length]).toEqual([true, 2]);
+    tools.remove(1);
+    expect.soft(state().kept.map(({ id }) => id)).toEqual([2]);
+  },
+);

@@ -47,11 +47,13 @@ export interface MapPointer {
   /** Calls `listener` at the next frame after the position or the view changed; returns the stop. */
   onChange(listener: () => void): () => void;
   setMode(mode: PointerMode): void;
+  getMode(): PointerMode;
   /**
    * While `navigate`, a one-pointer drag that starts where `claims` says yes is the caller's, such as
-   * one that moves a point.
+   * one that moves a point. All are asked, in the order they came; `isTaken` says that one before has
+   * claimed the press. Returns the stop.
    */
-  setClaim(claims: (at: Geodetic) => boolean): void;
+  addClaim(claims: (at: Geodetic, isTaken: boolean) => boolean): () => void;
   /**
    * Offers each turn of the wheel to `listener`, in notches of a mouse, positive for away from the
    * hand; a trackpad sends parts of one. Where it says yes the map does not zoom. Returns the stop.
@@ -77,7 +79,7 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
   let position: Position = null;
   let mode: PointerMode = 'navigate';
   let frame: number | null = null;
-  let claims: (at: Geodetic) => boolean = () => false;
+  const claimants = new Set<Parameters<MapPointer['addClaim']>[0]>();
   let isClaimed = false;
   const wheelListeners = new Set<Parameters<MapPointer['onWheel']>[0]>();
 
@@ -92,6 +94,11 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
     const box = surface.getBoundingClientRect();
     const { lng, lat } = map.unproject([x - box.left, y - box.top]).wrap();
     return { latDeg: lat, lonDeg: lng };
+  };
+  const claims = (at: Geodetic): boolean => {
+    let isTaken = false;
+    for (const claim of claimants) isTaken = claim(at, isTaken) || isTaken;
+    return isTaken;
   };
   const stand = (next: Position): void => {
     position = next;
@@ -201,8 +208,10 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
       if (next === 'draw') map.doubleClickZoom.disable();
       else map.doubleClickZoom.enable();
     },
-    setClaim(next) {
-      claims = next;
+    getMode: () => mode,
+    addClaim(next) {
+      claimants.add(next);
+      return () => claimants.delete(next);
     },
     onWheel(listener) {
       wheelListeners.add(listener);

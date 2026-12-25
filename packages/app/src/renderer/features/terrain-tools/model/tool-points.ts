@@ -25,8 +25,8 @@ export type PlaceName = 'a' | 'b' | 'observer';
 export interface Places {
   readonly line: Line | null;
   readonly observer: Geodetic | null;
-  /** The end of the line that was picked up: the next tap puts it down. */
-  readonly held: 'a' | 'b' | null;
+  /** The place that was picked up: the next tap puts it down. */
+  readonly held: PlaceName | null;
   /** What a drag under way moves, and what to put back if it is taken away. */
   readonly drag: {
     readonly end: PlaceName;
@@ -50,7 +50,7 @@ export type PlaceEvent =
     }
   | { readonly type: 'dragMove' | 'dragEnd'; readonly at: Geodetic }
   | { readonly type: 'abort' }
-  | { readonly type: 'hold'; readonly end: 'a' | 'b' | null };
+  | { readonly type: 'hold'; readonly end: PlaceName | null };
 
 export const NO_PLACES: Places = { line: null, observer: null, held: null, drag: null };
 
@@ -78,8 +78,11 @@ export function withEvent(places: Places, tool: TerrainTool, event: PlaceEvent):
   const { line, observer, held, drag } = places;
   switch (event.type) {
     case 'tap': {
-      if (tool === 'view') return { ...places, observer: event.at };
-      if (held !== null) return { ...withEndAt(places, held, event.at), held: null };
+      if (tool === 'view') {
+        return { ...places, observer: event.at, held: held === 'observer' ? null : held };
+      }
+      if (held !== null && held !== 'observer')
+        return { ...withEndAt(places, held, event.at), held: null };
       const end = event.isOn === undefined ? null : endUnder(line, event.isOn);
       if (end !== null) return { ...places, held: end };
       // A third tap elsewhere starts a new line.

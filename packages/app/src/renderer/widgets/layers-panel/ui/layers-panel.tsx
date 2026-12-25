@@ -16,7 +16,12 @@ import {
   LayerSwitch,
   type SwitchedGroup,
 } from '@/features/toggle-layers/index.ts';
-import { SlopeSwitch } from '@/features/terrain-tools/index.ts';
+import {
+  KeptList,
+  SlopeSwitch,
+  useHasKept,
+  type TerrainToolsProps,
+} from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -52,6 +57,17 @@ const BASE: readonly SwitchedGroup[] = [
 const OVERLAYS: readonly SwitchedGroup[] = ['measure', 'range-rings'];
 
 /** The layers of the map, what was measured on it and the terrain pack they come from. */
+/** What was drawn and kept on the map, as one list. */
+function Drawn(props: TerrainToolsProps) {
+  const hasKept = useHasKept(props);
+  return (
+    <>
+      <KeptList {...props} />
+      <MeasureList map={props.map} api={props.api} isAmongOthers={hasKept} />
+    </>
+  );
+}
+
 export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
   const { t } = useTranslation('layers-panel');
   const titleId = useId();
@@ -113,7 +129,7 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
             <LayerSwitch layers={layers} group={group} system={system} />
           </div>
         ))}
-        {map !== null && <MeasureList map={map} api={api} />}
+        {map !== null && <Drawn map={map} terrain={terrain} api={api} />}
       </div>
       <div className={styles['pack']}>
         <NewPack

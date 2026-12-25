@@ -11,12 +11,17 @@ import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import { distanceMmAt, figuresOf, stationsOf, type Section } from '../lib/section.ts';
-import { terrainToolsOf, type LineAnswer } from '../model/terrain-tools.ts';
+import { placeNames, type PlaceNames } from '../lib/names.ts';
+import type { LineAnswer } from '../model/answers.ts';
+import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
+import { KeptMenu } from './kept-menu.tsx';
+import { KeptNames } from './kept-names.tsx';
 import { SectionChart } from './section-chart.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import { useNames } from './use-names.ts';
 
 /** Rows of the table. */
 const TABLE_ROWS = 21;
@@ -29,7 +34,7 @@ function useMetres() {
 }
 
 /** The answer in one line, and what it rests on in a second one. */
-function useSightWords(): (sight: NonNullable<LineAnswer['sight']>) => {
+function useSightWords(names: PlaceNames): (sight: NonNullable<LineAnswer['sight']>) => {
   readonly main: string;
   readonly detail: string;
   readonly tone: 'good' | 'warn' | 'bad' | 'quiet';
@@ -47,18 +52,27 @@ function useSightWords(): (sight: NonNullable<LineAnswer['sight']>) => {
       firstBlockDistMm === null
         ? ''
         : t('sight.blocked', {
+            ...names,
             distance: metres(firstBlockDistMm),
             height: metres(Math.max(0, requiredMm), 1),
           });
     switch (sight.class) {
       case 'visible':
-        return { main: t('sight.seen'), detail: `${gap} ${error}`, tone: 'good' };
+        return { main: t('sight.seen', { ...names }), detail: `${gap} ${error}`, tone: 'good' };
       case 'marginal-visible':
-        return { main: t('sight.marginalSeen'), detail: `${gap} ${error}`, tone: 'warn' };
+        return {
+          main: t('sight.marginalSeen', { ...names }),
+          detail: `${gap} ${error}`,
+          tone: 'warn',
+        };
       case 'marginal-hidden':
-        return { main: t('sight.marginalHidden'), detail: `${block} ${error}`, tone: 'warn' };
+        return {
+          main: t('sight.marginalHidden', { ...names }),
+          detail: `${block} ${error}`,
+          tone: 'warn',
+        };
       case 'hidden':
-        return { main: t('sight.hidden'), detail: `${block} ${error}`, tone: 'bad' };
+        return { main: t('sight.hidden', { ...names }), detail: `${block} ${error}`, tone: 'bad' };
       case 'unknown':
         return { main: t('sight.unknown'), detail: t('sight.unknownDetail'), tone: 'quiet' };
     }
@@ -99,10 +113,10 @@ function SectionTable({ section }: { readonly section: Section }) {
 export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
-  const { tool, places, line, lineProblem } = useSyncExternalStore(
-    tools.store.subscribe,
-    tools.store.getState,
-  );
+  const state = useSyncExternalStore(tools.store.subscribe, tools.store.getState);
+  const { tool, places, line, lineProblem, openLine, naming } = state;
+  const kept = state.kept.find(({ id }) => id === openLine);
+  const names = placeNames(kept, useNames());
   const { blockMode } = useSyncExternalStore(
     tools.settings.store.subscribe,
     tools.settings.store.getState,
@@ -110,7 +124,7 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
   const [part, setPart] = useState<number | null>(null);
   const [isTable, setIsTable] = useState(false);
   const metres = useMetres();
-  const wordsOf = useSightWords();
+  const wordsOf = useSightWords(names);
   const isInUse = tool === 'sight' || tool === 'profile';
   if (!isInUse && places.line === null) return null;
 
@@ -145,6 +159,16 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
     <section className={`${styles['card'] ?? ''} ${styles['wide'] ?? ''}`} aria-label={title}>
       <header className={styles['header']}>
         <h2 className={styles['title']}>{title}</h2>
+        {kept === undefined && section !== undefined && places.line?.b != null && (
+          <Button
+            variant="primary"
+            onPress={() => {
+              tools.keep('line');
+            }}
+          >
+            {t('kept.keep')}
+          </Button>
+        )}
         {section !== undefined && (
           <Button
             variant="ghost"
@@ -156,8 +180,9 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
             {t('table.show')}
           </Button>
         )}
+        {kept !== undefined && <KeptMenu kept={kept} tools={tools} isInCard />}
         <IconButton
-          label={t('line.close')}
+          label={kept === undefined ? t('line.close') : t('kept.close')}
           icon={CLOSE_GLYPH}
           onPress={() => {
             tools.clearLine();
@@ -165,6 +190,14 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
           }}
         />
       </header>
+      {kept !== undefined && (
+        <KeptNames
+          key={`${String(kept.id)} ${String(naming)}`}
+          kept={kept}
+          tools={tools}
+          isNaming={naming > 0}
+        />
+      )}
       <div role="status">
         {section === undefined ? (
           <p className={styles['detail']}>{status}</p>
@@ -176,10 +209,8 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
               </p>
             )}
             <p className={styles['detail']}>{words === null ? summary : words.detail}</p>
-            {places.held !== null && (
-              <p className={styles['detail']}>
-                {t('line.held', { end: places.held === 'a' ? 'A' : 'B' })}
-              </p>
+            {places.held !== null && places.held !== 'observer' && (
+              <p className={styles['detail']}>{t('line.held', { end: names[places.held] })}</p>
             )}
           </>
         )}
@@ -191,6 +222,7 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
           ) : (
             <SectionChart
               section={section}
+              names={names}
               label={summary}
               cursor={cursor}
               onCursor={(station) => {

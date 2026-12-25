@@ -23,6 +23,14 @@ function stepFor(span: number, count: number): number {
   return ([1, 2, 5, 10].find((step) => step * power >= rough) ?? 10) * power;
 }
 
+/** `text`, cut with an ellipsis where it is wider than `width`. */
+function fitted(context: CanvasRenderingContext2D, text: string, width: number): string {
+  if (context.measureText(text).width <= width) return text;
+  let end = text.length;
+  while (end > 1 && context.measureText(`${text.slice(0, end)}…`).width > width) end -= 1;
+  return `${text.slice(0, end)}…`;
+}
+
 export interface SectionTexts {
   /** A height or a distance in metres, with its unit. */
   readonly metres: (metres: number) => string;
@@ -125,7 +133,12 @@ export function paintSection(
     context.font = NAME_FONT;
     context.textAlign = align;
     context.fillStyle = color['ink-strong'];
-    context.fillText(name, x(i) + (align === 'left' ? -5 : 5), top - 14);
+    // Each name keeps to its half.
+    context.fillText(
+      fitted(context, name, plot.width / 2 - 8),
+      x(i) + (align === 'left' ? -5 : 5),
+      top - 14,
+    );
     context.font = FONT;
   }
 

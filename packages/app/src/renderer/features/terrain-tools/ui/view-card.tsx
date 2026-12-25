@@ -12,13 +12,17 @@ import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, CLOSE_GLYPH, IconButton, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
+import { placeNames } from '../lib/names.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
+import { KeptMenu } from './kept-menu.tsx';
+import { KeptNames } from './kept-names.tsx';
 import { NumberField } from './number-field.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import { useNames } from './use-names.ts';
 
 /** The longest range that the terrain service takes, in metres. */
 const MAX_RADIUS_M = 30_000;
@@ -59,10 +63,10 @@ function ViewProgress({ tools }: { readonly tools: TerrainTools }) {
 export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
-  const { tool, places, view, viewProblem } = useSyncExternalStore(
-    tools.store.subscribe,
-    tools.store.getState,
-  );
+  const state = useSyncExternalStore(tools.store.subscribe, tools.store.getState);
+  const { tool, places, view, viewProblem, openView, naming } = state;
+  const kept = state.kept.find(({ id }) => id === openView);
+  const words = useNames();
   const { radiusM, showDeadGround, blockMode } = useSyncExternalStore(
     tools.settings.store.subscribe,
     tools.settings.store.getState,
@@ -105,8 +109,19 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
     <section className={styles['card']} aria-label={t('view.title')}>
       <header className={styles['header']}>
         <h2 className={styles['title']}>{t('view.title')}</h2>
+        {kept === undefined && view !== null && (
+          <Button
+            variant="primary"
+            onPress={() => {
+              tools.keep('view');
+            }}
+          >
+            {t('kept.keep')}
+          </Button>
+        )}
+        {kept !== undefined && <KeptMenu kept={kept} tools={tools} isInCard />}
         <IconButton
-          label={t('view.close')}
+          label={kept === undefined ? t('view.close') : t('kept.close')}
           icon={CLOSE_GLYPH}
           onPress={() => {
             tools.clearView();
@@ -114,6 +129,17 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
           }}
         />
       </header>
+      {kept !== undefined && (
+        <KeptNames
+          key={`${String(kept.id)} ${String(naming)}`}
+          kept={kept}
+          tools={tools}
+          isNaming={naming > 0}
+        />
+      )}
+      {places.held === 'observer' && (
+        <p className={styles['detail']}>{t('line.held', { end: placeNames(kept, words).a })}</p>
+      )}
       <p className={styles['detail']} role="status">
         {status}
       </p>

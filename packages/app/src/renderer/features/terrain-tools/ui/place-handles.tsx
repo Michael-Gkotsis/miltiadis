@@ -12,10 +12,12 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent }
 import { useTranslation } from 'react-i18next';
 import type { Geodetic } from '@miltiadis/domain';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { placeNames } from '../lib/names.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import type { PlaceName } from '../model/tool-points.ts';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import { useNames } from './use-names.ts';
 
 /** Cells east and north for each arrow. */
 const STEPS: Readonly<Record<string, readonly [number, number]>> = {
@@ -87,9 +89,14 @@ function PlaceHandle({ map, tools, end, at, label }: PlaceHandleProps) {
 export function PlaceHandles({ map, terrain, api }: TerrainToolsProps) {
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
-  const { line, observer } = useSyncExternalStore(
+  const { places, kept, openLine } = useSyncExternalStore(
     tools.store.subscribe,
-    () => tools.store.getState().places,
+    tools.store.getState,
+  );
+  const { line, observer } = places;
+  const names = placeNames(
+    kept.find(({ id }) => id === openLine),
+    useNames(),
   );
   const handle = (end: PlaceName, at: Geodetic | null | undefined, label: string) =>
     at == null ? null : (
@@ -97,8 +104,8 @@ export function PlaceHandles({ map, terrain, api }: TerrainToolsProps) {
     );
   return (
     <>
-      {handle('a', line?.a, t('handles.a'))}
-      {handle('b', line?.b, t('handles.b'))}
+      {handle('a', line?.a, t('handles.a', { name: names.a }))}
+      {handle('b', line?.b, t('handles.b', { name: names.b }))}
       {handle('observer', observer, t('handles.observer'))}
     </>
   );

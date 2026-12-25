@@ -1327,7 +1327,7 @@ No M1 or M2 plan file existed and the M0 file stops at heading 3. Assumed, and c
 
 **From M1 as it was built** (24 December 2026; T00 folds these in).
 - *Zip.* M2 writes the guarded reader `main/storage/zip.ts` first, for zipped packs (M02-T28). M3 adds the writer and the limits of section 11 to it. M3 still refuses Zip64, which a pack may need.
-- *Dragging a symbol.* The map lets one caller claim a drag (`MapPointer.setClaim`), today the drawings of M1. With M2's ordered list, symbols need a place in it: which comes first where a symbol and a drawing lie on one another.
+- *Dragging a symbol.* Callers claim a drag through an ordered list (`MapPointer.addClaim`): the drawings of M1 first, then the lines and views of M2. Symbols need a place in it: which comes first where a symbol and a drawing lie on one another.
 - *Keys.* `Delete` and `Ctrl+Z` act on M1's drawings while nothing else takes them. The unit tree, the grids and undo follow shared decisions 6.3, so that one press never does two things.
 - *Symbol path.* M1's timing of 1,000 points has no figure from the reference machine yet (ADR-0052); T14 needs it.
 

@@ -153,6 +153,18 @@
     font-weight: normal;
   }
 
+  /* The colour that a kept line or view has on the map. */
+  .mark {
+    flex-shrink: 0;
+    width: var(--space-12);
+    height: var(--space-12);
+    border-radius: 50%;
+  }
+
+  .mark[data-kind='view'] {
+    border-radius: var(--radius-sm);
+  }
+
   .slopes {
     display: flex;
     flex-wrap: wrap;

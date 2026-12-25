@@ -563,7 +563,8 @@
       "notes": [
         "25 December 2026, the owner in the thread. 06:36 UTC: whether the slope colours are meant to look this pixelated; card of 06:51 UTC: smooth, with a switch. 06:41: labels, own names for A and B, and lines that stay; mockup approved in words at 06:53. 06:42: show A and B in the graph. 06:44: remove or delete packs, which covers the new channel packs:delete.",
         "packs:delete moves the folder with shell.trashItem and never erases. Tried on Linux with the real recycle bin (XDG): the folder lands in Trash/files. On Windows it is not tried here; Electron rejects where a drive has no recycle bin, and the window then says that nothing was deleted.",
-        "Smooth edges looked at in the application on a full pack of 16 m cells, slopes and a viewshed, with tile borders in view: no seams. New setting analysis.exactCells (default false)."
+        "Smooth edges looked at in the application on a full pack of 16 m cells, slopes and a viewshed, with tile borders in view: no seams. New setting analysis.exactCells (default false).",
+        "Kept lines and views: tried in the application on a full pack with three lines and two viewsheds; journey steps in terrain.journey.ts by mouse and touch. A press is claimed through the ordered list that section 12 of the plan foresaw (addClaim). A closed view shows no dead ground, so that several can be read together; its rasters are copies, at most 256 MiB."
       ]
     },
     {

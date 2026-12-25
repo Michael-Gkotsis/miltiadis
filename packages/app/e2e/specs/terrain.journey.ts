@@ -72,6 +72,35 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await expect(sight).toContainText('B is seen from A');
   });
 
+  await test.step('a line is kept with names of its own, closed, and opened by a tap on it', async () => {
+    await press(sight.getByRole('button', { name: 'Keep on map' }));
+    await expect(sight.getByRole('textbox', { name: 'Label of the line' })).toBeFocused();
+    await page.keyboard.type('Flank');
+    await sight.getByRole('textbox', { name: 'Name of A' }).fill('Post');
+    await sight.getByRole('textbox', { name: 'Name of B' }).fill('Bridge');
+    await expect(sight).toContainText('Bridge is seen from Post');
+    const kept = page.getByRole('list', { name: 'Kept lines and views' });
+    await expect(kept).toContainText('Post to Bridge · seen');
+    await expectAccessible(page);
+    await press(sight.getByRole('button', { name: 'Close the card; it stays on the map' }));
+    await expect(sight).toHaveCount(0);
+    await pressAt({ x: (gamma.x + aside.x) / 2, y: (gamma.y + aside.y) / 2 });
+    await expect(sight).toContainText('Bridge is seen from Post');
+    // With no tool in use, a drag moves an end of it.
+    const before = await kept.innerText();
+    await shell.drag(aside, alpha);
+    await expect.poll(() => kept.innerText()).not.toBe(before);
+    await shell.drag(alpha, aside);
+    await press(page.getByRole('button', { name: 'More for Flank' }).first());
+    await press(page.getByRole('menuitem', { name: 'Delete' }));
+    await expect(kept).toHaveCount(0);
+    await expect(sight).toHaveCount(0);
+    await page.keyboard.press('l');
+    await pressAt(gamma);
+    await pressAt(aside);
+    await expect(sight).toContainText('B is seen from A');
+  });
+
   await test.step('the profile reads the same line, follows a drag, and is a table too', async () => {
     await press(tool('Elevation profile'));
     const figures = profile.getByRole('status');

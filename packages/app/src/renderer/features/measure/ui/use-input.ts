@@ -75,7 +75,7 @@ interface Held {
 /** Feeds the tools from the gestures of the map. */
 function followGestures(map: MapAdapter, session: MeasureSession): () => void {
   const held: Held = { claimed: undefined, from: undefined, leg: undefined };
-  map.pointer.setClaim((at) => {
+  const stopClaim = map.pointer.addClaim((at) => {
     const { draft, isBending, isSuspended } = session.store.getState();
     if (isSuspended) return false;
     held.claimed = isBending ? undefined : heldPoint(session, at);
@@ -85,7 +85,7 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
         : (session.bendAt(at) ?? undefined);
     return held.claimed !== undefined || held.leg !== undefined;
   });
-  return map.pointer.onGesture((gesture) => {
+  const stopGestures = map.pointer.onGesture((gesture) => {
     if (session.store.getState().isSuspended) return;
     if (gesture.type === 'cancel') {
       held.from = undefined;
@@ -110,6 +110,10 @@ function followGestures(map: MapAdapter, session: MeasureSession): () => void {
     } else if (type === 'tap') session.place(at, false, reach);
     else session.send({ type, at: session.join(at, reach) }, false);
   });
+  return () => {
+    stopClaim();
+    stopGestures();
+  };
 }
 
 /** `Ctrl` holds legs to fixed angles and `Alt` keeps points from joining, while they are held. */
