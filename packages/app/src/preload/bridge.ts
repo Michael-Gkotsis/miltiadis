@@ -93,6 +93,13 @@ export interface Bridge {
   readonly export: {
     readonly saveFile: (kind: string, name: string, bytes: Uint8Array) => Promise<unknown>;
   };
+  readonly print: {
+    readonly begin: (setup: unknown) => Promise<unknown>;
+    readonly page: (page: unknown) => Promise<unknown>;
+    readonly savePdf: (job: string, name: string) => Promise<unknown>;
+    readonly send: (job: string) => Promise<unknown>;
+    readonly cancel: (job: string) => Promise<unknown>;
+  };
 }
 
 /**
@@ -209,6 +216,13 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
     export: Object.freeze({
       saveFile: (kind: string, name: string, bytes: Uint8Array) =>
         ipc.invoke(CHANNEL_NAMES.exportSaveFile, { kind, name, bytes }),
+    }),
+    print: Object.freeze({
+      begin: (setup: unknown) => ipc.invoke(CHANNEL_NAMES.printBegin, setup),
+      page: (page: unknown) => ipc.invoke(CHANNEL_NAMES.printPage, page),
+      savePdf: (job: string, name: string) => ipc.invoke(CHANNEL_NAMES.printSavePdf, { job, name }),
+      send: (job: string) => ipc.invoke(CHANNEL_NAMES.printSend, { job }),
+      cancel: (job: string) => ipc.invoke(CHANNEL_NAMES.printCancel, { job }),
     }),
   });
 }

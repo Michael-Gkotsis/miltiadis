@@ -27,7 +27,7 @@ const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const LONGEST_NAME = 100;
 
 /** `name` as a file name on Windows and Linux, with the extension of `kind`. */
-export function fileNameOf(name: string, kind: ExportKind): string {
+export function fileNameOf(name: string, kind: ExportKind | 'pdf'): string {
   const plain = name
     .replaceAll(/[\p{C}\\/:*?"<>|]+/gu, ' ')
     .replaceAll(/\s+/g, ' ')

@@ -859,8 +859,11 @@
         "M02-T31"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits afe6b40 and e35d1ed. Five tests (`sheet-layout.test.ts`, `marking.test.ts`) and the row of `formats.test.ts`. On e35d1ed, 25 Dec 2026: `node ci/check.mjs` groups static (22 of 31 steps), gates (5 of 31) and unit: ok.",
+        "Independent review (milestone-reviewer, 25 Dec 2026, 38be3b0): 7 findings on T140 and T143, all fixed in e35d1ed. For T140: at 1:5 000 a sheet could lie between two kilometres without a figure; every line has one now."
+      ]
     },
     {
       "id": "M02-T141",
@@ -889,8 +892,14 @@
         "M02-T140"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Commit e35d1ed. Spike S-M6-1 passed with Electron 45.8.2 on Linux: Greek in the header of every page. In the built application: 26 pages of A3 saved in 1.0 s; a line of 100 mm measured 100.1 mm (at 100 dots per inch) after CUPS, for a wide A3 and a standing A4; no request left the application; it ends with its own window.",
+        "Three tests (`print.test.ts`) and the rows of `ipc-contract.test.ts`. On e35d1ed: checks as for T140; the ten journeys on the end-to-end package of e35d1ed, by mouse and by touch: 10 passed each, 13 network logs each, 0 findings."
+      ],
+      "notes": [
+        "Open: the print dialog on Windows, which the owner tries with the next test version. Nothing in the window calls the channels before T144."
+      ]
     },
     {
       "id": "M02-T144",
