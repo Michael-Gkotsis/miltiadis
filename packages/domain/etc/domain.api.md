@@ -2005,6 +2005,7 @@ export interface PlaceE8 {
 export declare function readGeoJson(bytes: Uint8Array): Result<MapFeatures, ExchangeFault>;
 export declare function readGpx(bytes: Uint8Array): Result<MapFeatures, ExchangeFault>;
 export declare function readKml(bytes: Uint8Array): Result<MapFeatures, ExchangeFault>;
+export declare function readMapFile(bytes: Uint8Array): Result<MapFeatures, ExchangeFault>;
 export declare function writeGeoJson({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
 export declare function writeGpx({ title, marking, features }: MapFeaturesToWrite): Uint8Array;
 export declare function writeKml({ title, marking, features }: MapFeaturesToWrite): Uint8Array;

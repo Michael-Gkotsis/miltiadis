@@ -877,7 +877,7 @@
       "status": "doing",
       "evidence": [],
       "notes": [
-        "The readers and writers stand (domain/exchange, 5 tests, commit d6e08ed). Left: the window, its channel and the Export menu, which wait for the owner's answer on the picture; KMZ."
+        "The readers and writers stand (domain/exchange), and `drawings:openFile` gives the file that was chosen, a KMZ through the guarded zip reader. The owner approved the windows and this one channel on a card, 25 December 2026, 13:41 UTC (\"Build both as drawn\"). Left: the worker, the window with its preview, the Export menu and the shapes of rings, sectors and arrows, after the drawings are in milestone/m2."
       ]
     },
     {

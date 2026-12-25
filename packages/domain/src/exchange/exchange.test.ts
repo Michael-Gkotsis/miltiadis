@@ -5,6 +5,7 @@ import {
   readGeoJson,
   readGpx,
   readKml,
+  readMapFile,
   writeGeoJson,
   writeGpx,
   writeKml,
@@ -67,6 +68,14 @@ test(
     const back = { geojson: readGeoJson(writeGeoJson(file)), kml: readKml(writeKml(file)) };
     for (const [format, read] of Object.entries(back)) {
       expect.soft(read.ok && plain(read.value.features), format).toEqual(plain(features));
+    }
+    // The start tells what a file is.
+    for (const written of [writeGeoJson(file), writeKml(file), writeGpx(file)]) {
+      const marked = Uint8Array.from([0xef, 0xbb, 0xbf, ...written]);
+      for (const each of [written, marked]) {
+        const read = readMapFile(each);
+        expect.soft(read.ok && read.value.features.length).toBe(features.length);
+      }
     }
     const gpx = readGpx(writeGpx(file));
     // GPX has no colours, puts points first, and has an area only among the fields of a drawing.

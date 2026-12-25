@@ -5,7 +5,7 @@
  * Owns: the one list of channel names, which the channel declarations and the preload both read.
  * Does not own: the schemas (`app.ts`, `settings.ts`, `perf.ts`, `diagnostics.ts`, `probe.ts`,
  * `packs.ts`, `new-pack.ts`, `library.ts`, `clipboard.ts`,
- * `export.ts`, `projects.ts`).
+ * `export.ts`, `drawings.ts`, `projects.ts`).
  * Runs in: Electron main, preload and renderer. No imports.
  *
  * INVARIANT: this file imports nothing. It is the only file of the contract the preload loads, so no
@@ -49,6 +49,7 @@ export const CHANNEL_NAMES = {
   libraryRescan: 'library:rescan',
   libraryListProblems: 'library:listProblems',
   clipboardWriteText: 'clipboard:writeText',
+  drawingsOpenFile: 'drawings:openFile',
   exportSaveFile: 'export:saveFile',
   projectsList: 'projects:list',
   projectsCreate: 'projects:create',

@@ -46,6 +46,7 @@ export type {
   NewPackFile,
 } from '../../../ipc-contract/new-pack.ts';
 export type { NewPack } from './new-pack.ts';
+export { createIpcDrawings, type DrawingFiles } from './drawings.ts';
 export { createIpcProjects, type Projects } from './projects.ts';
 export type {
   OpenedProject,

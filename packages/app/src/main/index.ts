@@ -48,7 +48,9 @@ import { createDiagnosticsLog } from './diagnostics/log.ts';
 import { installUncaughtHandlers, reportFault } from './diagnostics/uncaught.ts';
 import { createRestart } from './restart.ts';
 import { readBuildManifest, registerAppHandlers } from './ipc/handlers/app.ts';
+import { DRAWING_FILE_ENDINGS } from './exchange/drawing-file.ts';
 import { registerClipboardHandlers } from './ipc/handlers/clipboard.ts';
+import { registerDrawingHandlers } from './ipc/handlers/drawings.ts';
 import { registerExportHandlers } from './ipc/handlers/export.ts';
 import { registerDiagnosticsHandlers } from './ipc/handlers/diagnostics.ts';
 import { registerLibraryHandlers } from './ipc/handlers/library.ts';
@@ -248,6 +250,19 @@ async function chooseProject(): Promise<string | null> {
   const options = {
     properties: ['openFile' as const],
     filters: [{ name: app.getName(), extensions: [PROJECT_FILE_ENDING] }],
+  };
+  const choice =
+    mainWindow === undefined
+      ? await dialog.showOpenDialog(options)
+      : await dialog.showOpenDialog(mainWindow, options);
+  return choice.canceled ? null : (choice.filePaths[0] ?? null);
+}
+
+/** Asks the person for a file with drawings; `null` when they cancel. */
+async function chooseDrawings(): Promise<string | null> {
+  const options = {
+    properties: ['openFile' as const],
+    filters: [{ name: 'KML, KMZ, GeoJSON, GPX', extensions: DRAWING_FILE_ENDINGS }],
   };
   const choice =
     mainWindow === undefined
@@ -461,6 +476,7 @@ function registerIpc(
   });
   registerProbeHandlers(register, probe);
   registerClipboardHandlers(register, (text) => clipboard.writeText(text));
+  registerDrawingHandlers(register, chooseDrawings);
   registerExportHandlers(register, (request) =>
     saveExport({ chooseTarget: chooseExportTarget }, request),
   );

@@ -14,6 +14,7 @@
 import { appRestart, getBuildInfo } from './app.ts';
 import { clipboardWriteText } from './clipboard.ts';
 import { diagnosticsExport, diagnosticsLog } from './diagnostics.ts';
+import { drawingsOpenFile } from './drawings.ts';
 import { exportSaveFile } from './export.ts';
 import {
   libraryAddRoot,
@@ -65,6 +66,7 @@ export type { AnyChannel, Channel, RequestOf, ResponseOf } from './define-channe
 export { defineChannel } from './define-channel.ts';
 export type { IpcError, IpcReply, PackErrorCode, ZipErrorCode } from './errors.ts';
 export { replySchema } from './errors.ts';
+export type { DrawingFileFault } from './drawings.ts';
 export type { ChannelName } from './names.ts';
 export type { LibraryRoot } from './library.ts';
 export type { ItemId } from './packs.ts';
@@ -86,6 +88,7 @@ export {
   clipboardWriteText,
   diagnosticsExport,
   diagnosticsLog,
+  drawingsOpenFile,
   exportSaveFile,
   getBuildInfo,
   libraryAddRoot,
@@ -165,6 +168,7 @@ export const ALL_CHANNELS = [
   libraryRescan,
   libraryListProblems,
   clipboardWriteText,
+  drawingsOpenFile,
   exportSaveFile,
   projectsList,
   projectsCreate,

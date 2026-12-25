@@ -74,6 +74,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'library:listProblems': { after: { rootId: 1, relPath: 'a.tpack' }, limit: 1 },
   'clipboard:writeText': { text: 'x'.repeat(200) },
   'export:saveFile': { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1) },
+  'drawings:openFile': {},
   'projects:list': {},
   'projects:create': { head: A_HEAD, entries: [AN_ENTRY] },
   'projects:open': { uid: UID },
@@ -148,6 +149,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   'newPack:cancel': [{ forget: true }, { purpose: 'all', forget: true }],
   'library:addRoot': [{ path: '/x' }],
   'projects:open': [{ uid: '../x' }, { uid: UID.toUpperCase() }, { uid: UID, path: '/x' }],
+  'drawings:openFile': [{ path: '/x' }],
   'projects:openFile': [{ path: '/x' }],
   'projects:remove': [{ uid: '' }, { uid: `${UID}/..` }],
   'projects:autosave': [

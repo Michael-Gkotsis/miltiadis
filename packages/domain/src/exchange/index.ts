@@ -21,3 +21,4 @@ export {
 export { readGeoJson, writeGeoJson } from './geojson.ts';
 export { readGpx, writeGpx } from './gpx.ts';
 export { readKml, writeKml } from './kml.ts';
+export { readMapFile } from './read-any.ts';
