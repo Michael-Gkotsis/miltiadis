@@ -19,7 +19,7 @@ const DEG = Math.PI / 180;
 /** The earth of WGS 84: its radius at the equator, and how flat it is. */
 const EARTH = { radiusM: 6_378_137, flatness: 0.006_694_38 };
 /** Round the outside of a turn there is a corner for every so many radians. */
-const CORNER_EVERY = 10 * DEG;
+export const CORNER_EVERY = 10 * DEG;
 /** Two corners nearer to each other than this are one. */
 const SAME_M = 0.001;
 /** By as much a side may lie too near to its line: what numbers of this size are rounded by, and more. */
@@ -32,7 +32,7 @@ const MOST_LOST_END = 3;
 const MOST_CUTS = 10_000;
 
 /** East and north of `from`, in metres on flat ground. */
-type Flat = readonly [number, number];
+export type Flat = readonly [number, number];
 
 /** Turns places near `middle` into metres and back, with the length that a degree has there. */
 function flatOf(middle: Geodetic) {
@@ -62,7 +62,7 @@ function middleOf(places: Places): Geodetic {
   return { latDeg: (south + north) / 2, lonDeg: (west + east) / 2 };
 }
 
-const way = ([ax, ay]: Flat, [bx, by]: Flat): Flat => {
+export const way = ([ax, ay]: Flat, [bx, by]: Flat): Flat => {
   const length = Math.hypot(bx - ax, by - ay) || 1;
   return [(bx - ax) / length, (by - ay) / length];
 };
@@ -75,7 +75,7 @@ function fromLeg([x, y]: Flat, [ax, ay]: Flat, [bx, by]: Flat): number {
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 }
 
-const lengthOf = ([ax, ay]: Flat, [bx, by]: Flat): number => Math.hypot(bx - ax, by - ay);
+export const lengthOf = ([ax, ay]: Flat, [bx, by]: Flat): number => Math.hypot(bx - ax, by - ay);
 
 const between = ([ax, ay]: Flat, [bx, by]: Flat, share: number): Flat => [
   ax + (bx - ax) * share,
@@ -94,7 +94,7 @@ function crossingOf(a: Flat, b: Flat, c: Flat, d: Flat): Flat | null {
 }
 
 /** West, south, east and north. */
-type Bounds = readonly [number, number, number, number];
+export type Bounds = readonly [number, number, number, number];
 
 const boundsOf = (a: Flat, b: Flat, more = 0): Bounds => [
   Math.min(a[0], b[0]) - more,
@@ -107,13 +107,12 @@ const doMeet = (a: Bounds, b: Bounds): boolean =>
   a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
 /**
- * Finds the legs of a path near a place without looking at each: the bounds of two neighbours are held together,
+ * Finds what lies near a place without looking at each of `all`: the bounds of two neighbours are held together,
  * then those of two such pairs, and so on. A drag asks for thousands of places on a long line.
  */
-function legsNear(path: readonly Flat[]) {
-  const legs = path.slice(1).map((b, i) => boundsOf(path[i] ?? b, b));
-  const levels: (readonly Bounds[])[] = [legs];
-  for (let last = legs; last.length > 1;) {
+export function thoseNear(all: readonly Bounds[]) {
+  const levels: (readonly Bounds[])[] = [all];
+  for (let last = all; last.length > 1;) {
     const next: Bounds[] = [];
     for (let i = 0; i < last.length; i += 2) {
       const [a, b] = [last[i], last[i + 1]];
@@ -129,7 +128,7 @@ function legsNear(path: readonly Flat[]) {
     levels.push(next);
     last = next;
   }
-  /** Whether `test` holds for a leg that `bounds` meets; the leg from corner `i` to the next. */
+  /** Whether `test` holds for one that `bounds` meets, by its place `i` among all. */
   const some = (
     bounds: Bounds,
     test: (i: number) => boolean,
@@ -143,6 +142,10 @@ function legsNear(path: readonly Flat[]) {
   };
   return some;
 }
+
+/** The same for the legs of a path; leg `i` runs from corner `i` to the next. */
+const legsNear = (path: readonly Flat[]) =>
+  thoseNear(path.slice(1).map((b, i) => boundsOf(path[i] ?? b, b)));
 
 /** A corner of a side; `round` is the corner of the line that the side goes round from there to the next. */
 interface Corner {
@@ -264,46 +267,77 @@ function beside(line: readonly Flat[], half: number): readonly Flat[] {
   return apart(out);
 }
 
-/** The edge of the strip along `course`: a corridor, or an arrow whose tip is the end of the course. */
-export function stripEdge(course: Places, { widthM, headM }: Strip): Places {
-  if (course.length < 2) return [];
+/** A strip on flat ground, before its sides are laid off. */
+interface LaidOut {
+  readonly flat: ReturnType<typeof flatOf>;
+  /** The middle of the strip, without the head of an arrow. */
+  readonly body: readonly Flat[];
+  /** The three corners of the head; none for a corridor. */
+  readonly head: readonly Flat[];
+}
+
+/** Lays `course` on flat ground and takes the head of an arrow off it; null where it has no length. */
+export function laidOut(course: Places, { widthM, headM }: Strip): LaidOut | null {
+  if (course.length < 2) return null;
   const flat = flatOf(middleOf(course));
-  let line = apart(course.map(flat.to));
-  if (line.length < 2) return [];
-  let head: readonly Flat[] = [];
+  const line = apart(course.map(flat.to));
   const tip = line.at(-1);
-  if (headM !== null && tip !== undefined) {
-    // The head is as long as it is wide, but leaves a third of the way to the body.
-    const lengths = line.slice(1).map((b, i) => {
-      const [x, y] = line[i] ?? b;
-      return Math.hypot(b[0] - x, b[1] - y);
-    });
-    let left = Math.min(headM, (lengths.reduce((sum, each) => sum + each, 0) * 2) / 3);
-    const body = [...line];
-    while (body.length > 1) {
-      const [a, b] = [body.at(-2), body.at(-1)];
-      if (a === undefined || b === undefined) break;
-      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (length > left) {
-        const [dx, dy] = way(a, b);
-        body[body.length - 1] = [b[0] - dx * left, b[1] - dy * left];
-        break;
-      }
-      left -= length;
-      body.pop();
+  if (line.length < 2 || tip === undefined) return null;
+  if (headM === null) return { flat, body: line, head: [] };
+  // The head is as long as it is wide, but leaves a third of the way to the body.
+  const lengths = line.slice(1).map((b, i) => lengthOf(line[i] ?? b, b));
+  let left = Math.min(headM, (lengths.reduce((sum, each) => sum + each, 0) * 2) / 3);
+  const body = [...line];
+  while (body.length > 1) {
+    const [a, b] = [body.at(-2), body.at(-1)];
+    if (a === undefined || b === undefined) break;
+    const length = lengthOf(a, b);
+    if (length > left) {
+      const [dx, dy] = way(a, b);
+      body[body.length - 1] = [b[0] - dx * left, b[1] - dy * left];
+      break;
     }
-    const neck = body.at(-1) ?? tip;
-    const [dx, dy] = way(neck, tip);
-    const wing = Math.max(headM, widthM) / 2;
-    head = [
-      [neck[0] + dy * wing, neck[1] - dx * wing],
-      tip,
-      [neck[0] - dy * wing, neck[1] + dx * wing],
-    ];
-    line = apart(body);
+    left -= length;
+    body.pop();
   }
-  const right = beside(line, widthM / 2);
-  const left = beside(line.toReversed(), widthM / 2);
+  const neck = body.at(-1) ?? tip;
+  const [dx, dy] = way(neck, tip);
+  const wing = Math.max(headM, widthM) / 2;
+  const head: readonly Flat[] = [
+    [neck[0] + dy * wing, neck[1] - dx * wing],
+    tip,
+    [neck[0] - dy * wing, neck[1] + dx * wing],
+  ];
+  return { flat, body: apart(body), head };
+}
+
+/**
+ * A side of an arrow up to where the head begins: from `neck` to `wing`.
+ *
+ * On a bend the head stands askew, and on one side the body ends inside it. There the side stops where it meets
+ * the back of the head; on the other the edge goes from the end of the body to the wing.
+ */
+function upToHead(side: readonly Flat[], neck: Flat, wing: Flat): readonly Flat[] {
+  for (let i = side.length - 1; i > 0; i -= 1) {
+    const [a, b] = [side[i - 1], side[i]];
+    const met = a === undefined || b === undefined ? null : crossingOf(a, b, neck, wing);
+    if (met !== null) return [...side.slice(0, i), met];
+  }
+  return side;
+}
+
+/** The edge of the strip along `course`: a corridor, or an arrow whose tip is the end of the course. */
+export function stripEdge(course: Places, strip: Strip): Places {
+  const laid = laidOut(course, strip);
+  if (laid === null) return [];
+  const { flat, body, head } = laid;
+  let right = beside(body, strip.widthM / 2);
+  let left = beside(body.toReversed(), strip.widthM / 2);
+  const [neck, rightWing, leftWing] = [body.at(-1), head[0], head[2]];
+  if (neck !== undefined && rightWing !== undefined && leftWing !== undefined) {
+    right = upToHead(right, neck, rightWing);
+    left = upToHead(left.toReversed(), neck, leftWing).toReversed();
+  }
   const edge = apart([...right, ...head, ...left]).map(flat.back);
   return [...edge, ...edge.slice(0, 1)];
 }
