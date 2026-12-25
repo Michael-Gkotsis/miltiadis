@@ -1222,7 +1222,8 @@
       "status": "done",
       "evidence": [
         "Commits c37bcdb3, 23650071, 1f54044d, 677cc3e7. `sheet-picture.test.ts`: every place of a sheet within 0.5 mm in all three systems.",
-        "Read from the finished PDF against PROJ, six sheets, 14 places each (`docs/progress/M2-accuracy.md`): at most 0.13 mm off; grid lines and scale bar 0.01 % short."
+        "Read from the finished PDF against PROJ, six sheets, 14 places each (`docs/progress/M2-accuracy.md`): at most 0.13 mm off; grid lines and scale bar 0.01 % short.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs."
       ],
       "notes": [
         "claude-opus-5-6"
@@ -1237,8 +1238,9 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Commits c37bcdb3, e9174542, 677cc3e7. `sheet-page.test.ts` (the marking on every sheet and the overview, in English and Greek; no text becomes markup) and `lifted-pictures.test.ts`.",
-        "Looked at: A4 and A3, wide and tall, four joined sheets with their overview, with slopes and a viewshed."
+        "Commits c37bcdb3, e9174542, 677cc3e7. `sheet-page.test.ts` (the marking on every sheet and the overview, whatever the language; no text becomes markup) and `lifted-pictures.test.ts`.",
+        "Looked at: A4 and A3, wide and tall, four joined sheets with their overview, with slopes and a viewshed.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs."
       ],
       "notes": [
         "The key to the colours of a calculation is an addition to the picture that the owner approved; it is shown to him with the pull request.",
@@ -1258,7 +1260,7 @@
         "Three tests (`print.test.ts`) and the rows of `ipc-contract.test.ts`. On e35d1ed: checks as for T140; the ten journeys on the end-to-end package of e35d1ed, by mouse and by touch: 10 passed each, 13 network logs each, 0 findings."
       ],
       "notes": [
-        "Open: the print dialog on Windows, which the owner tries with the next test version. Nothing in the window calls the channels before T144."
+        "Open: the print dialog on Windows, which the owner tries with the next test version."
       ]
     },
     {
@@ -1272,7 +1274,10 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Commits c37bcdb3 to 98b1ef5e. By mouse, touch and keyboard in the end-to-end package, with cancelling and the settings kept in the project; with the map in 3D the sheet is flat and the view comes back as it was."
+        "Commits c37bcdb3 to eb3eccdb. The journey covers the window by mouse and by touch, the settings kept in the project and the PDF. `print-session.test.ts`: a job waits for the slopes of its ground; another project or pack ends the job and closes the window without a trace.",
+        "Tried by hand in the end-to-end package with scripts that are not kept, the screens looked at: arrow keys and dragging with four sheets; a pack dropped on the window while a job ran; cancelling a job; with the map in 3D the sheet is flat and the view comes back as it was.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs.",
+        "Independent review (2026-12-25): merge after fixes, nothing wrong with scale, escaping, policy or channels; its findings are mended in eb3eccdb."
       ],
       "notes": [
         "claude-opus-5-6"
@@ -1288,7 +1293,8 @@
       "status": "doing",
       "evidence": [
         "Commit 958dfada: `print.journey.ts` by mouse and by touch, 26 s each. The overview and 25 sheets of A3: 286 s without a graphics card, at most 2.2 GB in all processes; before 677cc3e7 memory grew by about 60 MB a sheet.",
-        "Demo step 11 in `docs/demos/M2-demo.md`; how a PDF is checked: `packages/tools/src/accuracy/check_print.py`."
+        "Demo step 11 in `docs/demos/M2-demo.md`; how a PDF is checked: `packages/tools/src/accuracy/check_print.py`.",
+        "On 6216635e, with milestone/m2 at d6de05a2 in it: `pnpm check --group unit` 410 passed, `--group gates` ok (entry script 444,795 of 450,000 bytes); static group ok on eb3eccdb and on the commit of this row. On the end-to-end package of 6216635e: 15 journeys by mouse passed, `print.journey.ts` by touch passed, 0 findings in the network logs."
       ],
       "notes": [
         "Open: a print of the owner checked with a ruler, and the part of the guide on printing (T160 on). claude-opus-5-6"
