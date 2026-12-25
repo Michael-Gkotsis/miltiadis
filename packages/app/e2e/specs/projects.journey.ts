@@ -105,7 +105,7 @@ test('projects: work is there after a crash, and a version brings back what was 
     await pressAt(bravo);
     await page.keyboard.press('Enter');
     await expect(lines).toHaveCount(1);
-    await page.keyboard.press('l');
+    await page.keyboard.press('w');
     await pressAt(gamma);
     await pressAt(alpha);
     const sight = page.getByRole('region', { name: 'Line of sight', exact: true });
