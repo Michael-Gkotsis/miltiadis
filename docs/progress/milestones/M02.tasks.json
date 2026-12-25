@@ -855,7 +855,8 @@
       "evidence": [
         "Written by claude-opus-5-6 in 2c2c66e. \"Seen from\", \"several places\" and \"seen along\" are offered on lines, arrows and corridors, and on nothing that has no way along it.",
         "Reviewed independently four times, the last at 814b4b0; the two faults it found are mended in 466c052.",
-        "At 9846fc53, joined with the 3D map: static group ok (22 of 31 steps), unit group ok (5), gates group ok (4), all 13 journeys by mouse. By touch: drawings, meanings and measure at 466c052."
+        "At 9846fc53, joined with the 3D map: static group ok (22 of 31 steps), unit group ok (5), gates group ok (4), all 13 journeys by mouse. By touch: drawings, meanings and measure at 466c052.",
+        "After the merge: the area of a corridor that bends sharply within a few of its widths was up to 20 % off without a word (30,000 random ones against GEOS). Its edge is now held against its ground, and no area is shown where they differ (`docs/progress/M2-accuracy.md`)."
       ]
     },
     {
