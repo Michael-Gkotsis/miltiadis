@@ -1,5 +1,5 @@
 /**
- * What a map drew of its overlays: each feature with the values that its layer drew it with (M2 plan 1.9,
+ * What a map drew of its overlays: each feature with the values that its layer drew it with (M2 plan 1.11,
  * T104).
  *
  * @remarks

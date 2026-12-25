@@ -1,5 +1,5 @@
 /**
- * What the map drew over the ground, as the shapes of an SVG picture (M2 plan 1.9, T104; ADR-0080).
+ * What the map drew over the ground, as the shapes of an SVG picture (M2 plan 1.11, T104; ADR-0080).
  *
  * @remarks
  * Owns: how a line, an area, a circle, a symbol and a text of a style layer are written in SVG, and how a

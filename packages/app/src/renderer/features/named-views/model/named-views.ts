@@ -7,7 +7,7 @@
  * (`../ui`).
  * Runs in: Electron renderer.
  */
-import type { SavedMapView } from '@miltiadis/domain';
+import { savedText, type SavedMapView } from '@miltiadis/domain';
 import type { ProjectDocument } from '@/entities/map-project/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { isSameView, MAP_PART, poseOf, savedView, type MapInProject } from './map-part.ts';
@@ -61,7 +61,7 @@ export function createNamedViews(
     return map === null ? null : savedView(map.camera.pose());
   };
   const canKeep = (): boolean => mapNow() !== null && list().length < MOST_VIEWS;
-  const nameFrom = (text: string): string => text.trim().slice(0, MOST_LETTERS);
+  const nameFrom = (text: string): string => savedText(text.trim(), MOST_LETTERS);
 
   return {
     document,

@@ -1,5 +1,5 @@
 /**
- * One picture of the map as it stands, as a file (M2 plan 1.9, T103 and T104).
+ * One picture of the map as it stands, as a file (M2 plan 1.11, T103 and T104).
  *
  * @remarks
  * Owns: which part of the map is in the picture, and putting map, drawings and marks together as PNG or SVG.

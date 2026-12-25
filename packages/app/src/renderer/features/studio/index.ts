@@ -1,5 +1,5 @@
 /**
- * Pictures and videos of the map (M2 plan 1.9; ADR-0080).
+ * Pictures and videos of the map (M2 plan 1.11; ADR-0080).
  *
  * @remarks
  * Owns: the public API of the `studio` slice.

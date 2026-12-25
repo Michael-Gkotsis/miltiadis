@@ -119,5 +119,8 @@ test(
 test('the angle to the target is that of the line from the eye', { tags: ['hot:view'] }, () => {
   expect(sightAngleOf({ ...RISING, lineMm: [0, 50_000, 100_000] })).toBeCloseTo(5.71, 2);
   expect(sightAngleOf({ ...RISING, lineMm: [100_000, 0] })).toBeCloseTo(-5.71, 2);
+  // 10 km away the round earth lowers a target by 6.7 m.
+  const level = { ...RISING, lengthMm: 10_000_000, lineMm: [0, 0], dropMm: 6719 };
+  expect(sightAngleOf(level)).toBeCloseTo(-0.0385, 4);
   expect(sightAngleOf(RISING)).toBeNull();
 });

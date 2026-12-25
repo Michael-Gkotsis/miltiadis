@@ -31,7 +31,13 @@ const A_BUILD = {
 const UID = '0123456789abcdef0123456789abcdef';
 const A_HEAD = { name: 'Ridge', marking: '', pack: null };
 const AN_ENTRY = { path: 'map.json', class: 'map', items: null, data: new Uint8Array(2) };
-const A_CHANGE = { head: A_HEAD, entries: [AN_ENTRY], removed: ['studio.json'], isWork: true };
+const A_CHANGE = {
+  uid: UID,
+  head: A_HEAD,
+  entries: [AN_ENTRY],
+  removed: ['studio.json'],
+  isWork: true,
+};
 
 /** One payload each channel accepts; the type demands one for every name. */
 const GOOD: Readonly<Record<ChannelName, unknown>> = {
@@ -184,7 +190,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { ...A_CHANGE, entries: [{ ...AN_ENTRY, path: 'manifest.json' }] },
     { ...A_CHANGE, entries: [{ ...AN_ENTRY, data: 'text' }] },
     { ...A_CHANGE, removed: ['/x'] },
-    { ...A_CHANGE, uid: UID },
+    { ...A_CHANGE, uid: '../x' },
   ],
   'projects:saveFile': [{ isElsewhere: false, mayReplace: false, path: '/x' }],
   'projects:changeVersion': [

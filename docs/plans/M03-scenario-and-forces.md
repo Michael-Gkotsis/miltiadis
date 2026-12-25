@@ -22,6 +22,8 @@ Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, t
 - The function for the marking of an output is M2's (`map-finish.md` section 7). T19 adds the application setting and the line for placeholder values to it.
 - Tactical symbols and screens take their colours from the three themes that exist.
 
+**It starts after the gate of shared decisions 2.23** (25 December 2026): M2, M18, M16 and M17 are done, the later plans are up to date, and the performance pass over the whole application is finished.
+
 ## 1. Outcome and scope
 
 ### 1.1 Goal

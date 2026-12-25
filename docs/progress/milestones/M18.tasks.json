@@ -1,0 +1,133 @@
+{
+  "milestone": "M18",
+  "title": "More kinds of source files for packs: technical plan",
+  "plan": "docs/plans/M18-more-source-files.md",
+  "branch": "milestone/m18",
+  "status": "not-started",
+  "approvedBy": null,
+  "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
+  "tasks": [
+    {
+      "id": "M18-T01",
+      "title": "Spike: JPEG 2000 tile by tile within 512 MB, and `.laz` read as a stream; the full supply-chain check of both crates; report and go or no-go",
+      "needs": [
+        "M02-T185"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M18-T02",
+      "title": "The decoder program: built for Linux and Windows, started and guarded as GDAL is, with hostile files as tests",
+      "needs": [
+        "M18-T01"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M18-T03",
+      "title": "JPEG 2000 in \"New pack from files\": position, bands, 16 bits; every pixel equal to a second decoder",
+      "needs": [
+        "M18-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M18-T04",
+      "title": "Sorted point clouds to ground, surface and canopy; the height reference and the coordinate system read from the file or asked for",
+      "needs": [
+        "M18-T02"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M18-T05",
+      "title": "Point clouds that nobody sorted: a filter for the ground, measured against sorted ones, with its error stated. Owner's yes to the assumption before it is built",
+      "needs": [
+        "M18-T04"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M18-T06",
+      "title": "Heights from scattered points, contour lines and spot heights, over triangles; the error from points left out",
+      "needs": [
+        "M02-T185"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M18-T07",
+      "title": "The window after a mockup for the owner; journey, limits of size and time, READMEs, the texts of the guide in English and Greek, demo script",
+      "needs": [
+        "M18-T03",
+        "M18-T04",
+        "M18-T06"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M18-Close",
+      "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
+      "needs": [
+        "M18-T01",
+        "M18-T02",
+        "M18-T03",
+        "M18-T04",
+        "M18-T05",
+        "M18-T06",
+        "M18-T07"
+      ],
+      "kind": "owner-review",
+      "status": "todo",
+      "evidence": [],
+      "approvedBy": null
+    }
+  ],
+  "exit": [
+    {
+      "id": "M18-X01",
+      "text": "A whole Sentinel-2 picture goes into an exact pack with every pixel equal to that of a second decoder, within 512 MB of memory for the decoder.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M18-X02",
+      "text": "From a sorted point cloud, ground and surface lie within the error that the pack states, measured against the height files that the publisher made of the same points.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M18-X03",
+      "text": "Heights from contour lines and points lie within the stated error at points that were left out.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M18-X04",
+      "text": "Hostile and cut-off files are refused without harm to the application.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M18-X05",
+      "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
+      "passes": false,
+      "evidence": []
+    }
+  ],
+  "notes": []
+}

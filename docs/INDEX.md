@@ -145,6 +145,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Kernels](../packages/terrain/src/kernels/README.md): The calculations that run millions of times: in Rust as one WebAssembly module, and once more in TypeScript.
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
+- [Accuracy: the application's figures against other programs](../packages/tools/src/accuracy/README.md): answers.ts asks the application about random places of a terrain pack and writes the answers to a file.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine (docs/runbooks/reference-machine.md).
 - [How the det-math vector files are made](../packages/tools/src/geo-data/gen-det-math-vectors.md): The files packages/domain/fixtures/det-math/<function>.vec hold inputs and correctly rounded outputs of the float functions of @miltiadis/domain/det-math (M1 plan 3.9, 4.1,...
 - [How the geodesy reference files are made](../packages/tools/src/geo-data/gen-geo-reference.md): The files packages/domain/fixtures/geo/<name>-reference.v1.csv hold coordinates, MGRS references, geodesics and polygon areas from other programs, against which the geo modules...
@@ -171,7 +172,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Neighbouring packs as one map: technical plan](plans/M16-neighbouring-packs.md): When.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
+- [More kinds of source files for packs: technical plan](plans/M18-more-source-files.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
+- [The left side of the map: icon strip, side panel and groups](plans/left-panel.md): Written 25 December 2026.
 - [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
 - [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.
 - [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
@@ -199,6 +202,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Progress
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
+- [How exact the figures of M2 are](progress/M2-accuracy.md): The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results.
 - [M2: which branch comes in when](progress/M2-branches.md): Since 25 December 2026 several sessions build parts of M2 at the same time, each on its own branch (the owner's cards of that day).
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
 - [M2 report: terrain analysis](progress/M2-report.md): For the close of M2.

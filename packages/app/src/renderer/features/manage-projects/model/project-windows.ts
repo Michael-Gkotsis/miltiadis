@@ -9,7 +9,7 @@
  * dialogs for files (main), or anything on screen (`../ui/`).
  * Runs in: Electron renderer.
  */
-import { err, type Result } from '@miltiadis/domain';
+import { err, savedText, type Result } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TITLE, type MapProject, type ProjectTitle } from '@/entities/map-project/index.ts';
 import type { IpcError, ProjectRow, Projects, ProjectVersionRow } from '@/shared/api/index.ts';
@@ -73,8 +73,8 @@ export interface ProjectWindows {
   readonly guardClosing: () => () => void;
 }
 
-/** The text that is saved for what was typed: one form for each letter, and no blanks round it. */
-const typed = (text: string): string => text.normalize('NFC').trim();
+/** The text that is saved for what was typed: one form for each letter, no blanks round it, not too long. */
+const typed = (text: string): string => savedText(text.normalize('NFC').trim(), 400);
 
 type Reply<T = unknown> = Result<T, IpcError>;
 
@@ -157,7 +157,9 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
       const reply = await projects.list();
       const last = reply.ok ? reply.value.rows[0] : undefined;
       if (last === undefined || project.isBehind()) return;
-      if (!(await act(() => project.open(last.uid)))) {
+      if (await act(() => project.open(last.uid))) return;
+      // Something was drawn meanwhile: that is the project now, and the last one is in the list.
+      if (store.getState().refusal !== null) {
         store.setState({ window: { kind: 'projects' } });
         await readProjects();
       }
@@ -223,10 +225,18 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
         if (mayClose || !project.isBehind()) return;
         // Electron shows no question of its own: the window simply stays.
         event.preventDefault();
-        void project.flush().then((saved) => {
-          if (saved.ok) window.close();
-          else store.setState({ window: { kind: 'not-saved' }, refusal: saved.error.code });
-        });
+        const stay = (refusal: Code): void => {
+          store.setState({ window: { kind: 'not-saved' }, refusal });
+        };
+        void project.flush().then(
+          (saved) => {
+            if (saved.ok) window.close();
+            else stay(saved.error.code);
+          },
+          () => {
+            stay('project.invalid');
+          },
+        );
       };
       window.addEventListener('beforeunload', hold);
       return () => {

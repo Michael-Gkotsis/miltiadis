@@ -1,6 +1,6 @@
 # features/studio
 
-Pictures and videos of the map (M2 plan 1.9; ADR-0080). Today: a picture of what the map shows, as PNG or
+Pictures and videos of the map (M2 plan 1.11; ADR-0080). Today: a picture of what the map shows, as PNG or
 SVG, from the "Export" menu.
 
 - `model/pictures.ts`: the state of the window for a picture; one at a time, and closing it stops the work.

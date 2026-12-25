@@ -1,6 +1,6 @@
 /**
  * The map drawn at a size of its own, apart from the window: for pictures, videos and the printed map
- * (M2 plan 1.9, T103; ADR-0080).
+ * (M2 plan 1.11, T103; ADR-0080).
  *
  * @remarks
  * Owns: a second MapLibre map in a hidden element, which lives only while something is saved; its size

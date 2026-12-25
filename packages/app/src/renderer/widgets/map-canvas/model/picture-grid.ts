@@ -1,5 +1,5 @@
 /**
- * The grid for a picture that shows another part of the map than the window (M2 plan 1.9, T104).
+ * The grid for a picture that shows another part of the map than the window (M2 plan 1.11, T104).
  *
  * @remarks
  * Owns: `gridForPicture`: the lines and labels of the grid for a frame round the middle of the window.
