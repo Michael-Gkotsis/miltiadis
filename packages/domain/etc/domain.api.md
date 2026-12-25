@@ -461,6 +461,12 @@ export interface GridLeg {
     readonly bearing: GridBearing;
     readonly distanceM: number;
 }
+export interface GridRectMm {
+    readonly westMm: number;
+    readonly southMm: number;
+    readonly eastMm: number;
+    readonly northMm: number;
+}
 export interface GridView {
     readonly west: number;
     readonly south: number;
@@ -648,7 +654,13 @@ export declare const LAYER_GROUP_IDS: readonly [
     'analysis'
 ];
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
+export interface LineFigure {
+    readonly small: string;
+    readonly main: string;
+    readonly tenth: string;
+}
 export type LogDiagnostic = <E extends DiagnosticEvent>(level: DiagnosticRecord['level'], pkg: DiagnosticRecord['pkg'], event: E, data: DiagnosticData<NoInfer<E>>) => void;
+export declare const MOST_SHEETS = 5;
 export type MagneticBearing = Brand<number, 'MagneticBearing'>;
 export interface MgrsCell {
     readonly ref: MgrsRef;
@@ -692,6 +704,22 @@ export interface MgrsSquareLabel {
     readonly lonDeg: number;
 }
 export declare const PACK_MANIFEST_MAX_BYTES = 1048576;
+export declare const PRINT_PAPERS: readonly [
+    'a4',
+    'a3'
+];
+export declare const PRINT_SCALES: readonly [
+    5000,
+    10000,
+    25000,
+    50000,
+    100000,
+    250000
+];
+export declare const PRINT_TURNS: readonly [
+    'wide',
+    'tall'
+];
 export interface PackCatalogue {
     list(query: {
         readonly sort: PackSort;
@@ -1066,6 +1094,14 @@ export interface PackSummary {
     readonly status: PackStatus;
     readonly modifiedAtMs: number;
 }
+export type PaperId = (typeof PRINT_PAPERS)[number];
+export interface PaperRect {
+    readonly xUm: number;
+    readonly yUm: number;
+    readonly widthUm: number;
+    readonly heightUm: number;
+}
+export type PaperTurn = (typeof PRINT_TURNS)[number];
 export declare const PerfBudget: z.ZodMiniObject<{
     id: z.ZodMiniString<string>;
     fixture: z.ZodMiniString<string>;
@@ -1105,6 +1141,31 @@ export interface PolygonMeasures {
     readonly perimeterM: number;
     readonly selfIntersecting: boolean;
 }
+export type PrintScale = (typeof PRINT_SCALES)[number];
+export declare const PrintSettings: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"map-print">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    paper: z.ZodMiniEnum<{
+        a3: "a3";
+        a4: "a4";
+    }>;
+    turn: z.ZodMiniEnum<{
+        tall: "tall";
+        wide: "wide";
+    }>;
+    scale: z.ZodMiniLiteral<5000 | 10000 | 25000 | 50000 | 100000 | 250000>;
+    across: z.ZodMiniNumber<number>;
+    down: z.ZodMiniNumber<number>;
+    centre: z.ZodMiniObject<{
+        latE8: z.ZodMiniNumber<number>;
+        lonE8: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    title: z.ZodMiniString<string>;
+    drawings: z.ZodMiniBoolean<boolean>;
+    lighterHills: z.ZodMiniBoolean<boolean>;
+    signs: z.ZodMiniBoolean<boolean>;
+}, z.core.$strict>;
+export type PrintSettings = z.infer<typeof PrintSettings>;
 export declare const REFERENCE_SYSTEMS: Readonly<Record<ReferenceSystemId, ReferenceSystem>>;
 export interface ReferenceSystem {
     readonly name: string;
@@ -1250,12 +1311,36 @@ export interface Settings {
 }
 export type SettingsError = DataError;
 export declare const Sha256Hex: z.ZodMiniString<string>;
+export interface Sheet {
+    readonly number: number;
+    readonly ground: GridRectMm;
+    readonly north: number | null;
+    readonly east: number | null;
+    readonly south: number | null;
+    readonly west: number | null;
+}
+export interface SheetFormat {
+    readonly widthUm: number;
+    readonly heightUm: number;
+    readonly map: PaperRect;
+}
 export interface SheetGrid {
     readonly id: SheetGridId;
     readonly utmZone: UtmZone | null;
     readonly accuracyMm: number;
 }
 export type SheetGridId = 'wgs84-geo' | 'wgs84-utm' | 'ed50-utm' | 'ggrs87-tm87' | 'pack-frame';
+export interface SheetLine {
+    readonly valueM: number;
+    readonly atUm: number;
+    readonly isMajor: boolean;
+}
+export interface SheetPlan {
+    readonly format: SheetFormat;
+    readonly scale: PrintScale;
+    readonly across: number;
+    readonly down: number;
+}
 export declare const SpikeReport: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"spike-report">;
     schemaVersion: z.ZodMiniLiteral<1>;
@@ -1425,6 +1510,7 @@ export declare function datumFromWgs84(id: DatumId, latDeg: number, lonDeg: numb
 export declare const declinationFromDegrees: (degrees: number) => Declination;
 export declare function err<E>(error: E): Result<never, E>;
 export declare function errorFacts(error: unknown): ErrorFacts;
+export declare function figureOf(valueM: number, isMgrs: boolean): LineFigure;
 export declare const floor: (x: number) => number;
 export declare function frameExtentE7(f: PackFrame): Result<PackManifest['extentE7'], GeoError>;
 export declare function frameGrid(f: PackFrame): Result<PackManifest['grid'], GeoError>;
@@ -1452,20 +1538,34 @@ export declare const mgrsGridLines: (view: GridView, zoom: number, out: MgrsGrid
 export declare function mgrsToText(ref: MgrsRef, spaced: boolean): string;
 export declare const min: (...values: number[]) => number;
 export declare function ok<T>(value: T): Result<T, never>;
+export declare function outputMarking(ofProject: string): string | null;
 export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
+export declare function plannedGroundMm({ format, scale, across, down }: SheetPlan): {
+    readonly widthMm: number;
+    readonly heightMm: number;
+};
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
+export declare const printGridSpacingM: (scale: PrintScale) => number;
 export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;
 export declare function referenceGridLines(id: ReferenceSystemId, view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;
 export declare function referenceText(id: ReferenceSystemId, p: Geodetic, digits: MgrsRef['digits'], spaced?: boolean): Result<string, GeoError>;
 export declare const round: (x: number) => number;
+export declare function scaleForOneSheet(area: GridRectMm, format: SheetFormat): PrintScale | null;
 export declare function sha256(bytes: Uint8Array): Uint8Array;
 export declare const sha256TsFactory: HasherFactory;
+export declare function sheetFormat(paper: PaperId, turn: PaperTurn): SheetFormat;
 export declare function sheetGrid(id: SheetGridId, utmZone?: UtmZone | null): SheetGrid;
+export declare function sheetGridLines({ westMm, eastMm, southMm, northMm }: GridRectMm, scale: PrintScale): {
+    readonly eastings: SheetLine[];
+    readonly northings: SheetLine[];
+};
+export declare function sheetsFor(area: GridRectMm, format: SheetFormat, scale: PrintScale): SheetPlan | null;
+export declare function sheetsOf(plan: SheetPlan, eastingMm: number, northingMm: number): Sheet[];
 export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
 export declare function tileCountOf(frame: GridFrame): number;

@@ -96,6 +96,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Save map and tactical work in one project file whose parts have versions of their own](decisions/0075-one-project-file-for-map-and-tactical-work.md): ADR-0010 saves a scenario, from M3 on.
 - [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
 - [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
+- [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
+- [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
 
 ## Decision sources
 
@@ -165,6 +167,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
 - [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
+- [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.
 - [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
 
@@ -250,6 +253,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: hardware profile (version 1)](formats/hardware-profile.md): The record of one machine's measured capabilities: processor, memory, shared-memory ceilings, graphics, worker scaling and kernel loop speeds.
 - [Format: kernel capture (version 1)](formats/kernel-capture-v1.md): One call of a kernel in a file, <name>.kcap: its parameters, every byte it read and every byte it should have written.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
+- [Map print settings, version 1](formats/map-print-v1.md): What the print window was set to.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.
 - [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.
