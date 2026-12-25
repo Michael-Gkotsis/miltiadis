@@ -104,7 +104,6 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     const before = await kept.innerText();
     await shell.drag(aside, alpha);
     await expect.poll(() => kept.innerText()).not.toBe(before);
-    await shell.drag(alpha, aside);
     await press(page.getByRole('button', { name: 'More for Flank' }).first());
     await press(page.getByRole('menuitem', { name: 'Delete' }));
     await expect(kept).toHaveCount(0);

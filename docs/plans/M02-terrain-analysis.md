@@ -1408,6 +1408,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T62 | "Seen from…" on a drawn line (`map-finish.md` section 2): its seen, uncertain and hidden parts on the map, in the height profile and as lengths. Picture for the owner first | T61 |
 | T63 | Several observers together (`map-finish.md` section 2): by how many each place is seen, with `tk_exposure_accumulate` in Rust and TypeScript. Picture for the owner first | T62 |
 | T64 | What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; what was asked in T62 to T64 is kept in the project | T63, T122 |
+| T65 | Accuracy of every figure, from the file it comes from to the screen (owner, 25 December 2026, 14:21 UTC): heights, profiles, slopes, lengths, bearings, areas, coordinates, sight lines and viewsheds held against references that share no code with the application, by a script that can be run again; then once more with all parts in, also in 3D, in a saved project and in exports. `docs/progress/M2-accuracy.md` says in plain words how exact each figure is and where it is not | T64 |
 | T128 | Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview | T122, T123, T140 |
 | T129 | Named views in the project (`map-finish.md` section 4) | T125 |
 | T140 | The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries | T31 |
@@ -1503,6 +1504,7 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
 13. Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).
 14. The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.
+15. Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).
 
 **Demo script** (`docs/demos/M2-demo.md`).
 
