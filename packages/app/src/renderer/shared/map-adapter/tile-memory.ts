@@ -91,8 +91,10 @@ export function createTileMemory({ map, ahead, forget }: TileMemoryDeps): TileMe
     if (sources.length === 0) return;
     const view = worldBox(map);
     const at = {
-      ...{ ms: performance.now(), zoom: map.getZoom() },
-      ...{ x: view.west + view.east, y: view.north + view.south },
+      ms: performance.now(),
+      zoom: map.getZoom(),
+      x: view.west + view.east,
+      y: view.north + view.south,
     };
     const seconds = (at.ms - last.ms) / 1000;
     // After a pause the place before says nothing about the speed.

@@ -88,7 +88,10 @@ test(
         const [bx, by] = [ints.below(700), ints.below(600)];
         steps = max(abs(bx - ax), abs(by - ay));
         writeRecord(left, pairs + i * LOS_PAIR.BYTES, LOS_PAIR, {
-          ...{ ax, ay, bx, by },
+          ax,
+          ay,
+          bx,
+          by,
           eyeAMm: ints.below(30_000),
           tgtBMm: ints.below(30_000),
           eyeBMm: ints.below(30_000) - 10_000,
@@ -119,7 +122,13 @@ test(
         flags: ints.below(name === 'viewshedR3' ? 5 : 8),
         targetMm: ints.below(3) === 0 ? NO_TARGET : ints.below(9000),
         margins: marginsOf(),
-        ...{ obsCol, obsRow, winCol, winRow, winCols, winRows, sectorsPerOctant },
+        obsCol,
+        obsRow,
+        winCol,
+        winRow,
+        winCols,
+        winRows,
+        sectorsPerOctant,
         eyeMm: ints.below(30_000),
         radiusCells: radius,
         innerRadiusCells: ints.below(3) === 0 ? ints.below(radius + 1) : 0,
@@ -127,12 +136,10 @@ test(
         limLy: 1 + ints.below(1000),
         limRx: ints.below(2000) - 1000,
         limRy: -1 - ints.below(1000),
-        ...{
-          blk: slot(4) + (ints.below(20) === 0 ? 2 : 0),
-          out: slot(5),
-          obj: slot(6),
-          ranks: slot(7),
-        },
+        blk: slot(4) + (ints.below(20) === 0 ? 2 : 0),
+        out: slot(5),
+        obj: slot(6),
+        ranks: slot(7),
         first,
         end: first + ints.below(all - first + 1),
       });
@@ -159,7 +166,9 @@ test(
       writeRecord(left, params, SAMPLE_PARAMS, {
         ...pages,
         ...FRAME,
-        ...{ cellMm: 5000, points: params + 256, out: slot(5) },
+        cellMm: 5000,
+        points: params + 256,
+        out: slot(5),
         count: name === 'profile' ? count : ints.below(33),
       });
     };
@@ -221,8 +230,12 @@ test(
       }
       if (name === 'classify') {
         writeRecord(left, params, CLASSIFY_PARAMS, {
-          ...{ texels: slot(ints.below(4)), count: ints.below(512), out: slot(5), result: slot(6) },
-          ...{ targetMm: ints.below(9000), margins: marginsOf() },
+          texels: slot(ints.below(4)),
+          count: ints.below(512),
+          out: slot(5),
+          result: slot(6),
+          targetMm: ints.below(9000),
+          margins: marginsOf(),
         });
         return spoiled(name);
       }

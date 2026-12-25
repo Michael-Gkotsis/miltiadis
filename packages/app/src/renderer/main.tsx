@@ -3,10 +3,11 @@
  *
  * @remarks
  * Owns: the start order: Zod in `jitless` mode, the styles, the reporter and the window's handlers, the
- * message catalogue and its language, the look, the graphics check, the map host and React's root with its error
- * callbacks (STD-REACT-09), the one kernel check, the one WebGPU probe (after the first map frame), the
- * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, the pack
- * store, the terrain client that follows it, the open project, the listening for main's background faults, and the shortcuts of the developer surfaces.
+ * message catalogue and its language, the look, the graphics check, the map host and React's root with its
+ * error callbacks (STD-REACT-09), the one kernel check, the one WebGPU probe (after the first map frame), the
+ * frame ring and counter block, the overlay's setting, the store of the diagnostics dialog, the pack store,
+ * the terrain client that follows it, the open project, the listening for main's background faults, and the
+ * shortcuts of the developer surfaces.
  * Does not own: what each part does (`app/`).
  * Runs in: Electron renderer (sandboxed, no Node).
  */

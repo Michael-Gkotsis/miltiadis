@@ -111,8 +111,10 @@ export const runTerrainProfile = (args: readonly string[]): Promise<number> =>
     const known = groundMm.filter((mm) => mm !== null);
     return {
       ...line,
-      ...{ stations: groundMm.length, unknown: groundMm.length - known.length },
-      ...{ lowestMm: Math.min(...known), highestMm: Math.max(...known) },
+      stations: groundMm.length,
+      unknown: groundMm.length - known.length,
+      lowestMm: Math.min(...known),
+      highestMm: Math.max(...known),
       heights: digestOf([groundMm, objectMm]),
     };
   });
@@ -123,7 +125,8 @@ export const runTerrainViewshed = (args: readonly string[]): Promise<number> =>
     const layers: unknown[] = [];
     const run = service.viewshed(
       {
-        ...{ observer: placeOf(values.at, 'at'), radiusMm: mmOf(values.radius) },
+        observer: placeOf(values.at, 'at'),
+        radiusMm: mmOf(values.radius),
         ...heightsOf(values),
         method: values.exact ? 'exact' : 'rays',
       },

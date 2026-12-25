@@ -10,7 +10,7 @@ Version 1 with the analysis grid, which holds the heights that sight lines and s
 | `kind`, `schemaVersion` | `terrain-pack`, `2` |
 | Schema | [`PackManifestV2`](../../packages/domain/src/schemas/pack-manifest-v2.ts) |
 | Parser | [`parsePackManifest`](../../packages/domain/src/formats/pack-manifest.ts) |
-| Current version | [Version 3](terrain-pack-manifest-v3.md); a version 2 file is read as version 3 and is never rewritten |
+| Current version | [Version 4](terrain-pack-manifest-v4.md); a version 2 file is read as version 4 and is never rewritten |
 | Step from version 1 | [`packManifestV1ToV2`](../../packages/domain/src/formats/migrations/pack-manifest-v1-to-v2.ts): `analysisGrid` and the new fields of sources and layers are null |
 | Plan | [M2 plan 3.1 to 3.3](../plans/M02-terrain-analysis.md) |
 

@@ -29,8 +29,13 @@
         "M17-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 030b96c1, ca48bb47, a1e2d791: docs/design/buildings-and-woods.md, ADR-0094. Mockup with the project's files (m17-buildings/mockups/buildings-and-woods.png), not here, since it shows a real town. `node ci/check.mjs --group static`: ok (22 of 31 steps).",
+        "New figure: of the places that only an estimate hides, 97 to 99.9 % were hidden, in five places (results/est.*.txt with the project's files).",
+        "Independent review (a fresh agent, Opus 5.6): FIX FIRST with 15 findings, all answered in 030b96c1.",
+        "The owner approved design and pictures on a card, 25 December 2026, 22:07 UTC (\"Build it like this\"), with TER-OBJECT-V1, the canopy height map, outlines from Microsoft, the manifest fields, 8 tests, and exit item 5 on cells of the same size."
+      ]
     },
     {
       "id": "M17-T03",

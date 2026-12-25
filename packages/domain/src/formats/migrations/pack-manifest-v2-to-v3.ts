@@ -10,10 +10,10 @@
  * empty. The pack on disk is never rewritten, and its hashes keep their values.
  */
 import type { PackManifestAsV2 } from '../../schemas/pack-manifest-v2.ts';
-import type { PackManifest } from '../../schemas/pack-manifest-v3.ts';
+import type { PackManifestAsV3 } from '../../schemas/pack-manifest-v3.ts';
 
 /** `manifest` in the shape of version 3. */
-export const packManifestV2ToV3 = (manifest: PackManifestAsV2): PackManifest => ({
+export const packManifestV2ToV3 = (manifest: PackManifestAsV2): PackManifestAsV3 => ({
   ...manifest,
   schemaVersion: 3,
   quality: null,

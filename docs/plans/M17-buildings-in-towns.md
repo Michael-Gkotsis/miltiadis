@@ -1,6 +1,6 @@
 # Buildings in the heights of towns: technical plan
 
-**When.** T01, the measurement, is done inside M2 (25 December 2026, 19:42 UTC, [shared decisions](00-shared-decisions.md) 2.23). The owner decides on the rest after it. It stands beside [M16](M16-neighbouring-packs.md), which it does not need, and best after [M18](M18-more-source-files.md), whose point clouds hold buildings. It carries the number 17 because the numbers M3 to M15 are cited throughout the plans.
+**When.** Inside M2 ([shared decisions](00-shared-decisions.md) 2.23). T01, the measurement, is done; on 25 December 2026, 21:38 UTC, the owner chose to build buildings and woods as simple estimated blocks, tested only with data that costs nothing. The [design](../design/buildings-and-woods.md) of T02 is approved (22:07 UTC); where it differs from sections 2 to 11 below, it counts. That includes exit item 5, which holds on cells of the same size. It stands beside [M16](M16-neighbouring-packs.md), which it does not need, and best after [M18](M18-more-source-files.md), whose point clouds hold buildings. It carries the number 17 because the numbers M3 to M15 are cited throughout the plans.
 
 **Why it exists.** Public 30 m heights hold no single building. Measured against laser heights of a dense city, "visible" was right for only 4 to 7 % of the points, while "dead ground" was right almost everywhere ([record](../progress/M2-use-test.md)). On 25 December 2026, 09:42 UTC, the owner chose "Add buildings after M2".
 
@@ -8,7 +8,7 @@
 
 A pack of a town carries the heights of its buildings. Sight lines and viewsheds stop at them, and the planner sees how well those heights are known.
 
-Out of scope: trees (a canopy height layer exists in the format; its public sources are a question of their own), looking from a roof or an upper floor, the inside of buildings, and any claim that an estimated height is a measured one.
+Woods belong to it since the owner's decision after T01. Out of scope: looking from a roof or an upper floor, the inside of buildings, and any claim that an estimated height is a measured one.
 
 ## 2 to 11. Design
 

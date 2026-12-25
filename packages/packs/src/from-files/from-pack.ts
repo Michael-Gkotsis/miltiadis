@@ -64,12 +64,14 @@ function keptFiles(manifest: PackManifest, folder: string): KeptFile[] {
     const { name, said } = main;
     const { id, title, licence, attribution } = source;
     const isFolder = isInDataset(main.path) && !main.path.endsWith('.adf');
+    // Points and lines that give heights are read from M18 on; until then the planner is asked what they are.
+    const shapes = said?.shapes === 'height' ? null : (said?.shapes ?? null);
     const path = isFolder ? main.path.split('/').slice(0, 3).join('/') : main.path;
     return {
       file: {
         path: join(folder, path),
         shownName: name,
-        ...(said === null ? {} : { said: { crs: said.crs, shapes: said.shapes } }),
+        ...(said === null ? {} : { said: { crs: said.crs, shapes } }),
       },
       originals,
       source: { title, licence, attribution },

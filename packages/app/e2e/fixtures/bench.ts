@@ -4,7 +4,8 @@
  *
  * @remarks
  * Owns: the pack of a bench, the size of its window, and writing that file.
- * Does not own: the scenarios in the page (`src/renderer/app/perf-scenarios/`), the figures (the specs) or what is made of them (`@miltiadis/tools`, `src/bench/`).
+ * Does not own: the scenarios in the page (`src/renderer/app/perf-scenarios/`), the figures (the specs) or
+ * what is made of them (`@miltiadis/tools`, `src/bench/`).
  * Runs in: Node 24 (Playwright's runner).
  */
 import { readFileSync, writeFileSync } from 'node:fs';

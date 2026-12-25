@@ -87,8 +87,14 @@ test(
     };
     const margins = Array.from({ length: 16 }, (_, rank) => 100 + 150 * rank);
     const asked: Asked = {
-      ...{ observer: [508, 515], radius: R, eyeMm: 1700, cellMm: 20_000, curved: true },
-      ...{ bySights: true, targetMm: 1800, margins },
+      observer: [508, 515],
+      radius: R,
+      eyeMm: 1700,
+      cellMm: 20_000,
+      curved: true,
+      bySights: true,
+      targetMm: 1800,
+      margins,
     };
     const found = both.map((kernels) => {
       const pages = kernels.put(hills);
@@ -113,14 +119,24 @@ test(
     u32At(memory, marginsAt, 16).set(margins);
     cells.forEach((i, at) => {
       writeRecord(memory, pairs + at * LOS_PAIR.BYTES, LOS_PAIR, {
-        ...{ ax: 508, ay: 515, eyeAMm: 1700, tgtBMm: 1800, eyeBMm: -1 },
+        ax: 508,
+        ay: 515,
+        eyeAMm: 1700,
+        tgtBMm: 1800,
+        eyeBMm: -1,
         bx: 508 - R + (i % mine.winCols),
         by: 515 - R + (i - (i % mine.winCols)) / mine.winCols,
       });
     });
     writeRecord(memory, params, LOS_PARAMS, {
-      ...{ ...mine.pages, ...size, pairs, out, margins: marginsAt },
-      ...{ count: cells.length, outBytes: 2 * cells.length * LOS_OUT.BYTES, cellMm: 20_000 },
+      ...mine.pages,
+      ...size,
+      pairs,
+      out,
+      margins: marginsAt,
+      count: cells.length,
+      outBytes: 2 * cells.length * LOS_OUT.BYTES,
+      cellMm: 20_000,
       flags: 1,
     });
     expect(set.losBatch(ctx, params)).toBe(0);
@@ -156,7 +172,11 @@ test(
     const whole = wasm.view(pages, plane, { observer: [800, 800], radius: 800, eyeMm: 2000 });
     // A target of 1 cm, because heights are rounded up to centimetres.
     expect(wasm.classify(whole.out, 10, new Array<number>(16).fill(0)).tally).toEqual({
-      ...{ seen: 2_010_573, marginal: 0, hidden: 0, unknown: 0, notComputed: 552_628 },
+      seen: 2_010_573,
+      marginal: 0,
+      hidden: 0,
+      unknown: 0,
+      notComputed: 552_628,
     });
   },
 );

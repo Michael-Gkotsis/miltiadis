@@ -65,8 +65,12 @@ function geodeticOf(frame: PackFrame, { xMm, yMm }: GridPoint): Geodetic {
   return { latDeg: out[0] ?? 0, lonDeg: out[1] ?? 0 };
 }
 
+/** UNITS: millimetres. The shorter side of the pack: what is asked of a small one is as much smaller. */
+const sideMmOf = ({ widthM, heightM }: PackFrame): number => Math.min(widthM, heightM) * 1000;
+
 /** Places on the grid with their coordinates; `reachMm` keeps them that far from its edge. */
 function placesOf(frame: PackFrame, random: () => number) {
+  const leastMm = Math.min(100_000, sideMmOf(frame) / 50);
   const within = (sizeM: number, reachMm: number): number =>
     Math.floor(reachMm + random() * (sizeM * 1000 - 2 * reachMm));
   const at = (reachMm: number): GridPoint => ({
@@ -76,15 +80,16 @@ function placesOf(frame: PackFrame, random: () => number) {
   /** A place up to `mostMm` away from `from`, or null when that lies off the grid. */
   const near = (from: GridPoint, mostMm: number): GridPoint | null => {
     const angle = random() * 2 * Math.PI;
-    const far = 100_000 + random() * (mostMm - 100_000);
+    const far = leastMm + random() * (mostMm - leastMm);
     const xMm = Math.floor(from.xMm + far * Math.cos(angle));
     const yMm = Math.floor(from.yMm + far * Math.sin(angle));
     const isOn = xMm >= 0 && yMm >= 0 && xMm < frame.widthM * 1000 && yMm < frame.heightM * 1000;
     return isOn ? { xMm, yMm } : null;
   };
+  /** Two places at most `mostMm` apart, and at most three quarters of the pack. */
   const pair = (mostMm: number): readonly [GridPoint, GridPoint] => {
     const a = at(0);
-    const b = near(a, mostMm);
+    const b = near(a, Math.min(mostMm, 0.75 * sideMmOf(frame)));
     return b === null ? pair(mostMm) : [a, b];
   };
   return { at, pair };
@@ -93,11 +98,11 @@ function placesOf(frame: PackFrame, random: () => number) {
 /** Coordinates, lengths, bearings and areas, which need no heights. */
 function geometryOf(frame: PackFrame, random: () => number) {
   const { at, pair } = placesOf(frame, random);
-  const gridOf = (id: SheetGridId, { latDeg, lonDeg }: Geodetic): readonly number[] => {
+  /** `null` where the system does not reach: Greek Grid ends near Greece. */
+  const gridOf = (id: SheetGridId, { latDeg, lonDeg }: Geodetic): readonly number[] | null => {
     const out = new Float64Array(4);
     const found = gridFromGeodetic(sheetGrid(id, frame.utmZone), latDeg, lonDeg, out);
-    if (found !== GeoStatus.Ok) throw new Error(`${id}: no coordinates`);
-    return [...out.subarray(0, 2)];
+    return found === GeoStatus.Ok ? [...out.subarray(0, 2)] : null;
   };
   const points = Array.from({ length: 300 }, () => {
     const place = geodeticOf(frame, at(0));
@@ -123,12 +128,13 @@ function geometryOf(frame: PackFrame, random: () => number) {
       gridMils: bearingToMils(must(gridBearing(a, b))),
     };
   });
+  const reachMm = Math.min(5_000_000, sideMmOf(frame) / 4);
   const areas = Array.from({ length: 100 }, () => {
-    const middle = at(6_000_000);
+    const middle = at(1.2 * reachMm);
     const count = 3 + Math.floor(random() * 8);
     const corners = Array.from({ length: count }, (_, i) => {
       const angle = (2 * Math.PI * (i + random() * 0.8)) / count;
-      const far = 200_000 + random() * 5_000_000;
+      const far = (0.04 + random()) * reachMm;
       const xMm = Math.round(middle.xMm + far * Math.cos(angle));
       const yMm = Math.round(middle.yMm + far * Math.sin(angle));
       return geodeticOf(frame, { xMm, yMm });
@@ -168,7 +174,7 @@ async function slopesOf(
 /** Cells of whole viewsheds, with the least height in millimetres of a target that is seen there. */
 async function viewsOf(
   service: TerrainService,
-  observers: readonly GridPoint[],
+  { observers, radiusMm }: { readonly observers: readonly GridPoint[]; readonly radiusMm: number },
   random: () => number,
 ) {
   const views = [];
@@ -179,7 +185,7 @@ async function viewsOf(
         observer,
         observerHeightMm: EYE_MM,
         targetHeightMm: TARGET_MM,
-        radiusMm: VIEW_RADIUS_MM,
+        radiusMm,
         blockMode: 'surface',
         isCurved: true,
       },
@@ -197,7 +203,7 @@ async function viewsOf(
         word: words[row * last.cols + col],
       };
     });
-    views.push({ observer, cellMm: last.cellMm, counts: last.counts, cells });
+    views.push({ observer, radiusMm, cellMm: last.cellMm, counts: last.counts, cells });
     for (const layer of layers) layer.release();
   }
   return views;
@@ -240,7 +246,12 @@ export async function runAccuracyAnswers(args: readonly string[]): Promise<numbe
       const [a, b] = pair(12_000_000);
       const answer = must(
         await service.lineOfSight({
-          ...{ a, b, ...heights, blockMode: 'surface', isCurved: true, hasProfile: i < LINES },
+          a,
+          b,
+          ...heights,
+          blockMode: 'surface',
+          isCurved: true,
+          hasProfile: i < LINES,
         }),
       );
       const { from, to, lengthMm, dropMm, fromA, profile } = answer;
@@ -248,7 +259,8 @@ export async function runAccuracyAnswers(args: readonly string[]): Promise<numbe
         profile === null ? null : { blockMm: [...profile.blockMm], lineMm: [...profile.lineMm] };
       sights.push({ from, to, lengthMm, dropMm, ...fromA, shown });
     }
-    const observers = Array.from({ length: VIEWS }, () => at(VIEW_RADIUS_MM));
+    const radiusMm = Math.min(VIEW_RADIUS_MM, Math.floor(sideMmOf(frame) / 4));
+    const observers = Array.from({ length: VIEWS }, () => at(radiusMm));
     const answers = {
       frame: manifest.frame,
       cellMm,
@@ -262,7 +274,7 @@ export async function runAccuracyAnswers(args: readonly string[]): Promise<numbe
       slopes: await slopesOf(service, frame, { level, cellMm }, random),
       lines,
       sights,
-      views: await viewsOf(service, observers, random),
+      views: await viewsOf(service, { observers, radiusMm }, random),
       ...geometryOf(frame, random),
     };
     writeFileSync(values.out, JSON.stringify(answers));

@@ -34,7 +34,9 @@ export function startChartLatency(region: string): () => readonly number[] {
     movedMs = null;
   });
   watching.observe(document.body, {
-    ...{ subtree: true, attributes: true, attributeFilter: ['width'] },
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['width'],
   });
   return () => {
     listening.abort();

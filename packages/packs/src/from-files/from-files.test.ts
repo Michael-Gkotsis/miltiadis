@@ -381,7 +381,9 @@ test(
     const { folder, runner, gdal, inspect } = own;
     const packDir = join(folder, 'made.tpack');
     const built = await makePack(await smallPack(own), {
-      ...{ runner, workDir: join(folder, 'work', 'a'), outDir: packDir },
+      runner,
+      workDir: join(folder, 'work', 'a'),
+      outDir: packDir,
     });
     if (!built.ok) throw built.error;
 
@@ -403,8 +405,13 @@ test(
 
     const outDir = join(folder, 'p0001');
     const wishes = {
-      ...{ patchId: 'p0001', name: 'Λόφος', source: sourceTextOf(file), acquiredOn: null },
-      ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 300, files: [file] },
+      patchId: 'p0001',
+      name: 'Λόφος',
+      source: sourceTextOf(file),
+      acquiredOn: null,
+      verticalDatum: 'EPSG:5716',
+      verticalErrorMm: 300,
+      files: [file],
       verticalErrorBasis: 'declared-by-user' as const,
     };
     const context = { runner, workDir: join(folder, 'work', 'p'), outDir };
@@ -572,7 +579,9 @@ test(
     const outDir = join(folder, 'exact');
     const wishes = {
       ...({ name: 'exact', quality: 'exact', box: [23.963, 37.998, 23.971, 38.005] } as const),
-      ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 100, builtOn: '2026-12-25' },
+      verticalDatum: 'EPSG:5716',
+      verticalErrorMm: 100,
+      builtOn: '2026-12-25',
       verticalErrorBasis: 'declared-by-user' as const,
       isKeepingFiles: true,
       files: files.map((file) => ({ file, source: sourceTextOf(file) })),

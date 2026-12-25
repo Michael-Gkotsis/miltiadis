@@ -1,6 +1,6 @@
 /**
- * What stands on a picture or a video beside the map: the words of a video, the title, the marking, the scale, north and whose
- * data it is (M2 plan 1.11, T104).
+ * What stands on a picture or a video beside the map: the words of a video, the title, the marking, the scale,
+ * north and whose data it is (M2 plan 1.11, T104).
  *
  * @remarks
  * Owns: which of them there are, where they stand and how large, as boxes, lines and texts that a canvas

@@ -8,8 +8,12 @@ import { createHeightOrigin, zeroMmOf } from './height-origin.ts';
 
 const frame = packFrameOf({
   frame: {
-    ...{ utmZone: 35, hemisphere: 'N', originEastingM: 500_000, originNorthingM: 4_200_000 },
-    ...{ widthM: 4000, heightM: 4000 },
+    utmZone: 35,
+    hemisphere: 'N',
+    originEastingM: 500_000,
+    originNorthingM: 4_200_000,
+    widthM: 4000,
+    heightM: 4000,
   },
 });
 

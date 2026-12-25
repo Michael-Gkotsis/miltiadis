@@ -40,7 +40,10 @@ test(
       [400, 215],
     ];
     const asked: Omit<Asked, 'observer' | 'radius'> = {
-      ...{ eyeMm: 1700, targetMm: 1700, curved: true, cellMm: 16_000 },
+      eyeMm: 1700,
+      targetMm: 1700,
+      curved: true,
+      cellMm: 16_000,
       margins: new Array<number>(16).fill(4900),
     };
     for (const bench of await viewBenches()) {

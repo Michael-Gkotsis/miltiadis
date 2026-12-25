@@ -186,7 +186,11 @@ async function build(
   const box = [west, south, west + (cols * cellMm) / 1000, south + (rows * cellMm) / 1000] as const;
   const resampling = cellMm > finest.cellMm * CELL_TOLERANCE ? 'average' : 'bilinear';
   const warped = await warpRaw(runner, paths, raw, {
-    ...{ crs: utmEpsg(frame), box, cols, rows, resampling },
+    crs: utmEpsg(frame),
+    box,
+    cols,
+    rows,
+    resampling,
   });
   if (!warped.ok) return warped;
 
@@ -208,7 +212,12 @@ async function build(
   const raster = new RawRaster(raw, cols, rows);
   const native = { ...covered, col0: col0 + covered.col0, row0: row0 + covered.row0 };
   const spec: GridLayerSpec = {
-    ...{ key: 'elevation', frame, nativeLevel: level, sourceIx: 0, flags: 0, area: native },
+    key: 'elevation',
+    frame,
+    nativeLevel: level,
+    sourceIx: 0,
+    flags: 0,
+    area: native,
   };
   const written = await writeGridLayer(
     join(outDir, 'elevation.tgs'),
@@ -256,10 +265,17 @@ async function build(
     footprint: { col0: firstCol, row0: firstRow, cols: footprintCols, rows: footprintRows },
     layers: [
       {
-        ...{ key: 'elevation', format: 'gridstore', file: 'elevation.tgs' },
-        ...{ bytes: written.bytes, contentHash: written.contentHash, nativeLevel: level },
-        ...{ planes: written.planes, sourceIxs: [0], verticalErrorMm },
-        ...{ acquiredOn: wishes.acquiredOn, saturatedCells: 0 },
+        key: 'elevation',
+        format: 'gridstore',
+        file: 'elevation.tgs',
+        bytes: written.bytes,
+        contentHash: written.contentHash,
+        nativeLevel: level,
+        planes: written.planes,
+        sourceIxs: [0],
+        verticalErrorMm,
+        acquiredOn: wishes.acquiredOn,
+        saturatedCells: 0,
       },
     ],
     contentHash: written.contentHash,

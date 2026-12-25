@@ -3,17 +3,17 @@
  * memory (M0 plan 4.4 steps 1 to 4; M2 plan 3.5).
  *
  * @remarks
- * Owns: `compileKernels`, `instantiateKernels`, `claimWorkerBlock`, `defaultStackPointer`, the attach checks (heap base, header against the
- * generated ABI and the module's own answers), the slot claim with `Atomics.add`, the private stack
- * (WASM-13), the context block and the canary.
+ * Owns: `compileKernels`, `instantiateKernels`, `claimWorkerBlock`, `defaultStackPointer`, the attach checks
+ * (heap base, header against the generated ABI and the module's own answers), the slot claim with
+ * `Atomics.add`, the private stack (WASM-13), the context block and the canary.
  * Does not own: the self-test (step 5, `self-test.ts`); the addresses
  * (`../memory/views.ts`); creating the memory (`../memory/create-memory.ts`) or the threads (the host).
  * Runs in: every runtime that runs kernels: Web Worker, Node worker thread, utility process. No DOM,
  * no Node imports.
  *
- * THREAD: each thread that calls kernels attaches once and uses only its own block. Its exports
- * write only that block's context and scratch arena, and the ranges that a job gives it. The slot comes from `Atomics.add` on the header's `attachCount`, so two
- * threads never receive the same block.
+ * THREAD: each thread that calls kernels attaches once and uses only its own block. Its exports write only
+ * that block's context and scratch arena, and the ranges that a job gives it. The slot comes from
+ * `Atomics.add` on the header's `attachCount`, so two threads never receive the same block.
  *
  * @see docs/formats/memory-layout-v2.md
  * @see docs/plans/M00-foundations.md section 4.4

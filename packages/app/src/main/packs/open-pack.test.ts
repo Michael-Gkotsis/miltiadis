@@ -99,7 +99,15 @@ const HOSTILE: readonly Hostile[] = [
     'a newer manifest',
     'pack.newer-schema',
     ({ folder, manifest }) => {
-      writeManifest(folder, { ...manifest, schemaVersion: 4 });
+      writeManifest(folder, { ...manifest, schemaVersion: 5 });
+    },
+  ],
+  [
+    'a field that is not shown yet',
+    'pack.newer-schema',
+    ({ folder, manifest }) => {
+      const area = { id: 'large', name: 'Large', part: 1, parts: 2 };
+      writeManifest(folder, { ...manifest, area });
     },
   ],
   [

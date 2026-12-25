@@ -6,11 +6,11 @@
  * Does not own: the envelope around them (`protocol.ts`) or the work (`probe.worker.ts`, `probe/`).
  * Runs in: Web Worker; the window imports the types only.
  *
- * Beyond the plan's list: `create-memory` (the window may not run engine code, so a worker makes the
- * shared memory that the window then hands to the others) and `golden` (the digest matrix of plan
- * 10.3), `reserve` (one untouched memory of 1 GiB, held during a step, for main's commit question),
- * `loop`, `calibration` and `sustained` (4.8, 4.9). `stack-stress` also reports a trap and a bad status. A part of the profile leaves out the
- * field that only main can fill.
+ * Beyond the plan's list: `create-memory` (the window may not run engine code, so a worker makes the shared
+ * memory that the window then hands to the others) and `golden` (the digest matrix of plan 10.3), `reserve`
+ * (one untouched memory of 1 GiB, held during a step, for main's commit question), `loop`, `calibration` and
+ * `sustained` (4.8, 4.9). `stack-stress` also reports a trap and a bad status. A part of the profile leaves
+ * out the field that only main can fill.
  */
 import type { HardwareProfile } from '@miltiadis/domain';
 import type { GoldenResult } from '@miltiadis/sim';

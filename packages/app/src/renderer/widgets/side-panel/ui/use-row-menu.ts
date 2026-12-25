@@ -62,7 +62,10 @@ const item = (
   isDisabled = false,
   shortcut?: string,
 ): ContextMenuItem => ({
-  ...{ id, label, onAction, isDisabled },
+  id,
+  label,
+  onAction,
+  isDisabled,
   ...(shortcut === undefined ? {} : { shortcut }),
 });
 
