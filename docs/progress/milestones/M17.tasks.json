@@ -11,7 +11,8 @@
       "id": "M17-T01",
       "title": "Measure cells of 2, 4 and 8 m and three ways to give heights against laser heights of at least two cities: how often \"visible\" and \"dead ground\" are right, pack size, memory, time; report and go or no-go",
       "needs": [
-        "M02-T35"
+        "M02-T35",
+        "M02-T188"
       ],
       "kind": "task",
       "status": "todo",

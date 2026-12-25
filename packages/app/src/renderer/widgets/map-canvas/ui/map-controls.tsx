@@ -29,7 +29,7 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { reliefTimes } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
-  const { isRaised, canRaise } = useRelief(map);
+  const { isRaised, times, canRaise } = useRelief(map);
   const [pitchDeg, setPitchDeg] = useState(0);
   const needle = useRef<SVGPathElement>(null);
   const compass = useRef<HTMLDivElement>(null);
@@ -164,14 +164,17 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
           isDisabled={!canRaise}
           onPress={toggleRelief}
         />
-        {isRaised && (
+        {times !== null && (
           <IconButton
-            label={t('controls.times', { times: reliefTimes })}
+            label={t('controls.times', { times })}
             hint={t('controls.timesHint')}
-            icon={<span className={styles['word']} data-word={`×${String(reliefTimes)}`} />}
-            isSelected={reliefTimes !== 1}
+            icon={<span className={styles['word']} data-word={`×${String(times)}`} />}
+            isSelected={times !== 1}
             onPress={() => {
-              settings.setReliefTimes(reliefTimes === 3 ? 1 : reliefTimes === 2 ? 3 : 2);
+              const next = times === 1 ? 2 : times === 2 ? 3 : 1;
+              // The map may stand at a view that was kept with other heights than those of the setting.
+              map?.relief.set(next);
+              settings.setReliefTimes(next);
             }}
           />
         )}

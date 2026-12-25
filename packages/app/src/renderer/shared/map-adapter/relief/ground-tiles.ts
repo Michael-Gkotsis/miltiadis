@@ -45,7 +45,7 @@ export interface GroundArchive {
 const STEP_PX = 2;
 /** Places on a side of one question; its square stays under the 990 of the terrain service. */
 const BLOCK = 31;
-/** Questions under way at a time, so that those of the tools find a free place. */
+/** Questions of one tile under way at a time, so that those of the tools find a free place. */
 const AT_ONCE = 4;
 /** Decoded tiles of the archive that are kept: neighbours are made from the same few. */
 const KEPT = 6;
@@ -129,7 +129,6 @@ export function enlarged(
   return out;
 }
 
-/** Writes the better heights of one tile over `heights`; false when they cannot be had now. */
 /**
  * The better heights at `places`, asked for until they are there: a tile that was made without them would
  * stay as coarse as the archive for as long as it is kept. Null once nobody waits for the tile.
@@ -147,6 +146,7 @@ export async function heightsInTime(
   return null;
 }
 
+/** Writes the better heights of one tile over `heights`; false when they cannot be had now. */
 async function improve(
   heights: Float32Array,
   size: number,

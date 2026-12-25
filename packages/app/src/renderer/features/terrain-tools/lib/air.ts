@@ -7,53 +7,40 @@
  * Does not own: whether something is in the way (the terrain service) or drawing (`shared/map-adapter`).
  * Runs in: Electron renderer.
  *
- * With the curve of the earth, the section holds a straight line over ground that bulges. The ground of the
- * map does not bulge, so the line sags by as much here, and the gap between the two stays the calculated one.
+ * Where the curve of the earth counts, the line hangs between its ends in the answer itself, over a ground
+ * that does not bulge, as that of the map.
  */
-import type { Geodetic } from '@miltiadis/domain';
 import type { AirLine, AirPoint } from '@/shared/map-adapter/index.ts';
 import type { Drawn } from './overlay.ts';
 
 /** More steps than this are not seen on a line. */
 const STEPS = 400;
-/** `TER-CURV-V1`: 6/7 of the drop of a sphere of 6,371 km. */
-const BULGE_PER_MM2 = 6 / 7 / (2 * 6_371_000_000);
 /** The wall reaches this far into the ground, whose picture is a little coarser than the heights. */
 const FOOT_DEPTH_M = 20;
 
-/** How far the calculation raises the ground at `part` of a line for the curve of the earth. */
-const bulgeMm = (part: number, lengthMm: number, isCurved: boolean): number =>
-  isCurved ? part * (1 - part) * lengthMm * lengthMm * BULGE_PER_MM2 : 0;
-
-const between = (a: Geodetic, b: Geodetic, part: number): Geodetic => ({
-  latDeg: a.latDeg + (b.latDeg - a.latDeg) * part,
-  lonDeg: a.lonDeg + (b.lonDeg - a.lonDeg) * part,
-});
-
 /** The lines in the air for one line of sight; none for a profile or without an answer. */
-export function airLinesOf({ line, answer }: Drawn, isCurved: boolean): AirLine[] {
+export function airLinesOf({ line, answer }: Drawn): AirLine[] {
   if (line?.b == null || answer === null) return [];
-  const { a, b } = line;
+  const { b } = line;
   const { lineMm, groundMm, lengthMm } = answer.section;
   if (lineMm === null || lineMm.length < 2) return [];
   const last = lineMm.length - 1;
-  const pointAt = (part: number, hasWall: boolean): AirPoint => {
+  /** On the line between the middles of the cells of its ends, which is the one that was calculated. */
+  const pointsAt = (part: number, hasWall: boolean): AirPoint[] => {
+    const place = answer.placeAt(part);
+    if (place === null) return [];
     const i = Math.min(last - 1, Math.floor(part * last));
     const rest = part * last - i;
     const lineAt = (lineMm[i] ?? 0) * (1 - rest) + (lineMm[i + 1] ?? 0) * rest;
     const ground = groundMm[Math.round(part * last)] ?? null;
-    const sagMm = bulgeMm(part, lengthMm, isCurved);
-    return {
-      ...between(a, b, part),
-      heightM: (lineAt - sagMm) / 1000,
-      footM: hasWall && ground !== null ? (ground - sagMm) / 1000 - FOOT_DEPTH_M : null,
-    };
+    const footM = hasWall && ground !== null ? ground / 1000 - FOOT_DEPTH_M : null;
+    return [{ ...place, heightM: lineAt / 1000, footM }];
   };
   const stretch = (from: number, to: number, hasWall: boolean): AirPoint[] => {
     const steps = Math.max(1, Math.min(STEPS, Math.ceil((to - from) * last)));
     return Array.from({ length: steps + 1 }, (_, i) =>
-      pointAt(from + ((to - from) * i) / steps, hasWall),
-    );
+      pointsAt(from + ((to - from) * i) / steps, hasWall),
+    ).flat();
   };
   const block = answer.sight?.firstBlockDistMm ?? null;
   const seen = { color: 'success', isDashed: false, widthPx: 5 } as const;
@@ -72,10 +59,7 @@ export function airLinesOf({ line, answer }: Drawn, isCurved: boolean): AirLine[
 }
 
 /** The heights that the 3D map writes beside a blocked line, in millimetres; null for a line that is free. */
-export function hitOf(
-  { answer }: Drawn,
-  isCurved: boolean,
-): {
+export function hitOf({ answer }: Drawn): {
   readonly heightMm: number | null;
   readonly distanceMm: number;
   readonly requiredMm: number;
@@ -84,9 +68,8 @@ export function hitOf(
   if (answer?.sight == null || block === null) return null;
   const { groundMm, lengthMm } = answer.section;
   const part = lengthMm === 0 ? 0 : block / lengthMm;
-  const ground = groundMm[Math.round(part * (groundMm.length - 1))] ?? null;
   return {
-    heightMm: ground === null ? null : ground - bulgeMm(part, lengthMm, isCurved),
+    heightMm: groundMm[Math.round(part * (groundMm.length - 1))] ?? null,
     distanceMm: block,
     requiredMm: answer.sight.requiredMm,
   };

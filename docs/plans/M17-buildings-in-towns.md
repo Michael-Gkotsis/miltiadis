@@ -1,6 +1,6 @@
 # Buildings in the heights of towns: technical plan
 
-**When.** Built between M2 and M3, beside [M16](M16-neighbouring-packs.md). Neither needs the other. It carries the number 17 because the numbers M3 to M15 are cited throughout the plans.
+**When.** Built between M2 and M3, beside [M16](M16-neighbouring-packs.md), which it does not need, and best after [M18](M18-more-source-files.md), whose point clouds hold buildings. It carries the number 17 because the numbers M3 to M15 are cited throughout the plans.
 
 **Why it exists.** Public 30 m heights hold no single building. Measured against laser heights of a dense city, "visible" was right for only 4 to 7 % of the points, while "dead ground" was right almost everywhere ([record](../progress/M2-use-test.md)). On 25 December 2026, 09:42 UTC, the owner chose "Add buildings after M2".
 
@@ -12,8 +12,10 @@ Out of scope: trees (a canopy height layer exists in the format; its public sour
 
 ## 2 to 11. Design
 
-- **What exists.** The format has a surface layer (steps of 0.25 m above the ground), and `TER-BLOCK-V1` lets it block a ray. Laser packs fill it today. This milestone fills it from building outlines; the kernels stay as they are.
+- **What exists.** The format has a surface layer (steps of 0.25 m above the ground), and `TER-BLOCK-V1` lets it block a ray. Laser packs fill it today, and since M2 a planner's own surface model does (M02-T186). This milestone fills it from building outlines; the kernels stay as they are.
 - **Cells.** A street is narrower than a 16 m cell, so outlines on such cells close whole streets. The measurement used 4 m cells. T01 finds the coarsest cell that still gives the result, with its cost in pack size, memory and time. How ground heights of 16 m and buildings of 4 m meet in one calculation is the main design question of T02.
+- **What the planner already gave.** A surface model or a sorted point cloud ([M18](M18-more-source-files.md)) holds measured buildings. It comes before outlines, and only the ground that it does not cover is filled from them.
+- **Exact packs** of 30 m heights already have cells of about 4 m (M02-T180), so T01 starts from that cell and measures what the buildings add to it.
 - **Heights of buildings**, in this order: the height the source gives; its number of floors; an estimate for the area. The manifest says how many buildings came from each.
 - **3D** (ADR-0073). Buildings stand on the ground as blocks of the height that the calculation uses, so a sight line is seen to pass over a roof or to end at a wall. An estimated height looks different from a known one; the mockup of T02 shows how.
 - **Certainty.** An estimated height makes the edge of what is seen uncertain. T02 proposes how the margin takes this in; it is a model assumption and needs the owner's yes.
@@ -26,7 +28,7 @@ One branch `milestone/m17`, one pull request, then the owner's review.
 
 | # | Task | Needs |
 |---|---|---|
-| T01 | Measure cells of 2, 4 and 8 m and three ways to give heights against laser heights of at least two cities: how often "visible" and "dead ground" are right, pack size, memory, time; report and go or no-go | M2 T35 |
+| T01 | Measure cells of 2, 4 and 8 m and three ways to give heights against laser heights of at least two cities: how often "visible" and "dead ground" are right, pack size, memory, time; report and go or no-go | M2 T35, M2 T188 |
 | T02 | Design page and decision record: cells, the meeting of two cell sizes, the order of height sources, the margin; mockup of the cards | T01 |
 | T03 | Outlines to the surface layer in the pack builder, with known answers on the synthetic town | T02 |
 | T04 | `packs/make.sh` and "New pack from files" take building outlines with their heights; the description says where the heights came from | T03 |

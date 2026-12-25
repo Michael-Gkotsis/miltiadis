@@ -49,7 +49,13 @@ import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
-import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
+import {
+  boundsOf,
+  buildStyle,
+  isUpright,
+  type BasePack,
+  type MapLook,
+} from './style/build-style.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
 import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
@@ -299,11 +305,8 @@ export function createMapAdapter({
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   const pointer = createPointer(map);
-  const camera = createCamera(
-    map,
-    () => (shown === null ? null : boundsOf(shown.manifest)),
-    relief,
-  );
+  const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
+  const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, look.palette, () => isStyleLoaded);
 
@@ -321,8 +324,8 @@ export function createMapAdapter({
     // Under the places of the tools and their names, over all that lies on the ground.
     () =>
       map.getLayersOrder().find((id) => {
-        const layer = map.getLayer(id) ?? {};
-        return groupOf(layer) === 'analysis' && 'type' in layer && layer.type !== 'line';
+        const layer = map.getLayer(id);
+        return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
       }),
     () => isStyleLoaded,
   );
@@ -386,7 +389,7 @@ export function createMapAdapter({
     analysis,
     air,
     relief,
-    frameBox: () => (shown === null ? null : boundsOf(shown.manifest)),
+    frameBox,
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });

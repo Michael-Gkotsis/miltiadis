@@ -84,8 +84,8 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
     const metres = (mm: number): string =>
       t('metres', { value: formatMeasure(i18n.language, mm / 1000) });
     /** On the raised ground the height at which a line meets it is written beside the place. */
-    const withHit = (each: Drawn, isCurved: boolean): Drawn => {
-      const hit = hitOf(each, isCurved);
+    const withHit = (each: Drawn): Drawn => {
+      const hit = hitOf(each);
       if (hit === null) return each;
       const { heightMm, distanceMm, requiredMm } = hit;
       const far = { distance: metres(distanceMm), place: each.names.a };
@@ -130,10 +130,9 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
         ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
       };
       const all = [...drawn, now];
-      const { isCurved } = tools.settings.store.getState();
       const isRaised = map.relief.get() !== null;
-      overlay.setData(featuresOf(isRaised ? all.map((each) => withHit(each, isCurved)) : all));
-      map.air.setLines(isRaised ? all.flatMap((each) => airLinesOf(each, isCurved)) : []);
+      overlay.setData(featuresOf(isRaised ? all.map(withHit) : all));
+      map.air.setLines(isRaised ? all.flatMap(airLinesOf) : []);
     };
     draw();
     const stops = [

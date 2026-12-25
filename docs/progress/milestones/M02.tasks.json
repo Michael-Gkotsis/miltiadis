@@ -783,8 +783,12 @@
         "M02-T60"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commit: the one that adds this line. No new channel; one new setting, `map.strengths`.",
+        "Tried on a pack of 100 km: names found 0.4 s after the first letter, legs by numbers, hiding, bringing back, degrees, strengths, also in a window of 1,024 by 640. Found there and fixed: `Enter` in the field of a leg added nothing; a found place was shown from too far away.",
+        "25 Dec 2026: every journey passed by mouse and by touch; measure, positions and startup after a fix (the name of a menu item with a second line; an empty status line). `node ci/check.mjs` groups static and unit ok."
+      ]
     },
     {
       "id": "M02-T120",
@@ -917,6 +921,20 @@
       ]
     },
     {
+      "id": "M02-T65",
+      "title": "Accuracy of every figure, from the file it comes from to the screen (owner, 25 December 2026, 14:21 UTC): heights, profiles, slopes, lengths, bearings, areas, coordinates, sight lines and viewsheds held against references that share no code with the application, by a script that can be run again; then once more with all parts in, also in 3D, in a saved project and in exports. `docs/progress/M2-accuracy.md` says in plain words how exact each figure is and where it is not",
+      "needs": [
+        "M02-T64"
+      ],
+      "kind": "task",
+      "status": "doing",
+      "evidence": [
+        "First round, 25 December 2026, by claude-opus-5-6: `accuracy:answers` and `check.py` on two packs of 30 m heights (990 heights, 3,000 sight lines, 8 viewsheds, 120 profiles, 6,000 slopes, 600 lines, 200 areas), and 25 places, 5 lines and 3 areas read off the screen of the built application. Results in docs/progress/M2-accuracy.md. Four faults found and mended, each held by a test or by the check.",
+        "Checks of the first round on c59db95: static ok, unit ok, gates ok (4 of 31 steps), terrain journey by mouse passed in 48.8 s.",
+        "Open: the second round with every part in, also in 3D, in saved projects, exports and on paper."
+      ]
+    },
+    {
       "id": "M02-T128",
       "title": "Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview",
       "needs": [
@@ -1041,6 +1059,154 @@
       ]
     },
     {
+      "id": "M02-T180",
+      "title": "Speed and memory of sight lines and viewsheds on 4 m and 8 m cells, and on cells of a drone survey; from them the rule for the cell of an exact pack, the finest cell of the format and the length over which a slope is measured (section 1.9; ADR-0088)",
+      "needs": [
+        "M02-T26"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T181",
+      "title": "Manifest version 3: exact or smaller, the measured difference, kept originals, finer cells; format page, digests, `pack verify`; packs of version 2 still open",
+      "needs": [
+        "M02-T180"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T182",
+      "title": "Heights without loss: exact positions, cubic where they have to be turned, equal where they lie on the grid; the finest file counts at each place; the difference to the source measured in every build",
+      "needs": [
+        "M02-T180",
+        "M02-T181"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T183",
+      "title": "Pictures without loss: every pixel of the source, one warp for several files with the finest on top; bands by their names; 16 bits stretched without a cloud spoiling the ground",
+      "needs": [
+        "M02-T181"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T184",
+      "title": "Contours as close as the heights allow, and up to 10,000 files in one pack, handed to the programs as a list",
+      "needs": [
+        "M02-T182"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T185",
+      "title": "The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard",
+      "needs": [
+        "M02-T181"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T186",
+      "title": "Ground and surface models together, land cover as a raster, and shapes that the planner names, from the file to the pack (ADR-0089)",
+      "needs": [
+        "M02-T185"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T187",
+      "title": "A smaller pack out of an exact one, from its kept originals",
+      "needs": [
+        "M02-T182",
+        "M02-T183",
+        "M02-T185"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T188",
+      "title": "A real drone survey (ground, surface, aerial picture) from the files to every tool of M2, in 2D and 3D; an exact and a smaller pack of one area for the owner to compare; new sample pack, journey, READMEs, guide texts",
+      "needs": [
+        "M02-T184",
+        "M02-T186",
+        "M02-T187"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T190",
+      "title": "The icon strip and the side panel that closes and widens, with the panels Layers, in groups, and Pack (`left-panel.md` sections 1 and 2)",
+      "needs": [
+        "M02-T125"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T191",
+      "title": "Groups in the project: schema, commands, hidden and locked groups on the map (`left-panel.md` section 3)",
+      "needs": [
+        "M02-T122",
+        "M02-T123"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T192",
+      "title": "The panel Drawings: the shared grouped list, menu, find, several at once, moving, and the chosen one below the list (`left-panel.md` section 4)",
+      "needs": [
+        "M02-T190",
+        "M02-T191"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T193",
+      "title": "The panel Views; Text moves from the rail into the Draw card; keys as `docs/design/keys.md` gives them",
+      "needs": [
+        "M02-T129",
+        "M02-T192"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T194",
+      "title": "Steps in the journey of the drawings by mouse and touch, a window of 1024 px, 1,000 drawings in the list; READMEs and demo step",
+      "needs": [
+        "M02-T193"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1150,6 +1316,7 @@
         "M02-T62",
         "M02-T63",
         "M02-T64",
+        "M02-T65",
         "M02-T128",
         "M02-T129",
         "M02-T140",
@@ -1160,6 +1327,20 @@
         "M02-T145",
         "M02-T150",
         "M02-T155",
+        "M02-T180",
+        "M02-T181",
+        "M02-T182",
+        "M02-T183",
+        "M02-T184",
+        "M02-T185",
+        "M02-T186",
+        "M02-T187",
+        "M02-T188",
+        "M02-T190",
+        "M02-T191",
+        "M02-T192",
+        "M02-T193",
+        "M02-T194",
         "M02-StopB",
         "M02-T26",
         "M02-T28"
@@ -1255,6 +1436,18 @@
     {
       "id": "M02-X14",
       "text": "The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X15",
+      "text": "Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X16",
+      "text": "An exact pack holds every pixel of its pictures, every height that lies on its grid and, unless switched off, its original files byte for byte; the difference of all other heights is measured and stated. A smaller pack of the same files can be built. A pack from a drone survey with ground, surface and aerial picture works in every tool of M2, in 2D and 3D (T180 to T188).",
       "passes": false,
       "evidence": []
     }

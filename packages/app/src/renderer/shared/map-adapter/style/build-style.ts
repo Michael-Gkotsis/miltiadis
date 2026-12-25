@@ -65,10 +65,12 @@ export interface StyleGround {
   readonly maxZoom: number;
 }
 
+/** Whether a layer stands upright on raised ground instead of being painted onto it. */
+export const isUpright = ({ type }: { readonly type: string }): boolean =>
+  type === 'symbol' || type === 'circle';
+
 /** `layers` with those that are painted onto raised ground first, then what stands upright on it. */
 function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[] {
-  const isUpright = ({ type }: LayerSpecification): boolean =>
-    type === 'symbol' || type === 'circle';
   return [...layers.filter((layer) => !isUpright(layer)), ...layers.filter(isUpright)];
 }
 

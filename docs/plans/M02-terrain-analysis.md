@@ -147,6 +147,28 @@ By the owner's card of 25 December 2026, 12:32 UTC, saving of all map work is pa
 
 By the owner's card of 25 December 2026, 12:45 UTC, M2 also takes what the later plans held for the map part: seeing a drawn line, several observers, moving along a line, drawings in and out, named views, the printed map, night and day colours, and Greek. The design is [map-finish.md](map-finish.md), which is binding. Tasks T62 to T64 and T128, T129, T140 to T145, T150, T155.
 
+### 1.9 Packs without loss (added 25 December 2026)
+
+The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the quality of the files it was made from, a smaller pack stays possible, and a pack from normal drone output is fully usable in M2. Measurements are in [the review](../reviews/2026-12-25-pack-quality-and-formats.md). Tasks T180 to T188. JPEG 2000, point clouds and heights from contour lines come right after M2 ([M18](M18-more-source-files.md)).
+
+| | Exact (chosen at first) | Smaller |
+|---|---|---|
+| Pictures | Every pixel of the source, unchanged | Compressed with loss, as before T180 |
+| Heights on the grid of the pack already | Every height, to whole centimetres | The same |
+| Heights in another system or between the cells | Turned onto finer cells with exact positions: 30 m heights came within 0.03 m (RMS) in mountains with 4 m cells | Cells as before T180, about 1 m (RMS) off |
+| Original files | Kept in the pack byte for byte; a switch leaves them out | Left out |
+
+- **The pack says how exact it is.** The build compares the source with the finished pack and writes the difference into the description. Nothing is claimed that was not measured.
+- **Two steps of rounding stay and are stated:** whole centimetres, and the turning of heights that lie on another grid. The kept original has neither.
+- **Finer cells cost memory.** T180 measures sight lines and viewsheds on 4 m cells before the rule for the cell is fixed. On cells far below 1 m a centimetre of rounding is a visible slope, so T180 also fixes the length over which a slope is measured there.
+- **A smaller pack out of an exact one** is built from its kept originals. An exact pack cannot be made out of a smaller one, and the window says so.
+- **The application works out what a file is,** as before, and fills it in: ground, surface with trees and buildings, land cover, picture, roads and so on. Of two height files over one place, the one that lies higher is the surface. The planner can say otherwise for every file (owner, 25 December 2026, 14:34 UTC). It asks only for what a file leaves out, such as its coordinate system.
+- **Owner's yes:** manifest version 3 (kept originals, measured difference, finer cells) and the new sample pack were approved with the choice of 25 December. The picture of the window was approved at 14:34 UTC.
+
+### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
+
+By the owner's word of 25 December 2026, 14:25 UTC, on a card with pictures: a strip of icons at the edge, a side panel that closes and widens, and drawings in named groups. The design is [left-panel.md](left-panel.md), which is binding. Tasks T190 to T194, after saving and before the screen of the studio, Greek and the second part of the guide.
+
 ---
 
 ## 2. Architecture
@@ -1409,6 +1431,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T62 | "Seen from…" on a drawn line (`map-finish.md` section 2): its seen, uncertain and hidden parts on the map, in the height profile and as lengths. Picture for the owner first | T61 |
 | T63 | Several observers together (`map-finish.md` section 2): by how many each place is seen, with `tk_exposure_accumulate` in Rust and TypeScript. Picture for the owner first | T62 |
 | T64 | What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; what was asked in T62 to T64 is kept in the project | T63, T122 |
+| T65 | Accuracy of every figure, from the file it comes from to the screen (owner, 25 December 2026, 14:21 UTC): heights, profiles, slopes, lengths, bearings, areas, coordinates, sight lines and viewsheds held against references that share no code with the application, by a script that can be run again; then once more with all parts in, also in 3D, in a saved project and in exports. `docs/progress/M2-accuracy.md` says in plain words how exact each figure is and where it is not | T64 |
 | T128 | Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview | T122, T123, T140 |
 | T129 | Named views in the project (`map-finish.md` section 4) | T125 |
 | T140 | The printed map as plain data (`map-print.md` sections 2 and 3): sizes, scales, division into sheets, grid lines and figures; the settings `print.json`; `outputMarking`, the one function that says which marking a print, an exchanged file, a picture or a video carries | T31 |
@@ -1419,6 +1442,20 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T145 | The journey of printing; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
 | T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |
 | T155 | Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2 | T64, T127, T128, T129, T145, T150 |
+| T180 | Speed and memory of sight lines and viewsheds on 4 m and 8 m cells, and on cells of a drone survey; from them the rule for the cell of an exact pack, the finest cell of the format and the length over which a slope is measured (section 1.9; ADR-0088) | T26 |
+| T181 | Manifest version 3: exact or smaller, the measured difference, kept originals, finer cells; format page, digests, `pack verify`; packs of version 2 still open | T180 |
+| T182 | Heights without loss: exact positions, cubic where they have to be turned, equal where they lie on the grid; the finest file counts at each place; the difference to the source measured in every build | T180, T181 |
+| T183 | Pictures without loss: every pixel of the source, one warp for several files with the finest on top; bands by their names; 16 bits stretched without a cloud spoiling the ground | T181 |
+| T184 | Contours as close as the heights allow, and up to 10,000 files in one pack, handed to the programs as a list | T182 |
+| T185 | The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard | T181 |
+| T186 | Ground and surface models together, land cover as a raster, and shapes that the planner names, from the file to the pack (ADR-0089) | T185 |
+| T187 | A smaller pack out of an exact one, from its kept originals | T182, T183, T185 |
+| T188 | A real drone survey (ground, surface, aerial picture) from the files to every tool of M2, in 2D and 3D; an exact and a smaller pack of one area for the owner to compare; new sample pack, journey, READMEs, guide texts | T184, T186, T187 |
+| T190 | The icon strip and the side panel that closes and widens, with the panels Layers, in groups, and Pack (`left-panel.md` sections 1 and 2) | T125 |
+| T191 | Groups in the project: schema, commands, hidden and locked groups on the map (`left-panel.md` section 3) | T122, T123 |
+| T192 | The panel Drawings: the shared grouped list, menu, find, several at once, moving, and the chosen one below the list (`left-panel.md` section 4) | T190, T191 |
+| T193 | The panel Views; Text moves from the rail into the Draw card; keys as `docs/design/keys.md` gives them | T129, T192 |
+| T194 | Steps in the journey of the drawings by mouse and touch, a window of 1024 px, 1,000 drawings in the list; READMEs and demo step | T193 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
@@ -1504,6 +1541,8 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
 13. Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).
 14. The map part is complete (T62 to T64, T128, T129, T140 to T145, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states, and every sheet carries the marking of the project; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.
+15. Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).
+16. An exact pack holds every pixel of its pictures, every height that lies on its grid and, unless switched off, its original files byte for byte; the difference of all other heights is measured and stated. A smaller pack of the same files can be built. A pack from a drone survey with ground, surface and aerial picture works in every tool of M2, in 2D and 3D (T180 to T188).
 
 **Demo script** (`docs/demos/M2-demo.md`).
 

@@ -60,7 +60,7 @@ export function createRelief(
   let wanted: number | null = null;
   let ground: StyleGround | null = null;
   let tiles: ReturnType<typeof createGroundTiles> | null = null;
-  /** Names each set of better heights, so that no tile of an earlier one is taken for it. */
+  /** Names the source of each set of better heights, so that no tile of an earlier one is taken for it. */
   let count = 0;
 
   const archive = () => shown()?.manifest.layers.find(({ key }) => key === 'elevation');
