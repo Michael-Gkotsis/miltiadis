@@ -9,7 +9,7 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { FileExport } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { takePicture, type GridFor, type PictureWish } from './take-picture.ts';
+import { takePicture, type OverlaysFor, type PictureWish } from './take-picture.ts';
 
 export interface PicturesState {
   readonly isOpen: boolean;
@@ -21,7 +21,8 @@ export interface PicturesState {
 
 export interface PicturesDeps {
   readonly mapNow: () => MapAdapter | null;
-  readonly gridFor: GridFor;
+  /** What a picture has of its own: the grid for its view, and the drawings in the colours of pictures. */
+  readonly overlaysFor: OverlaysFor;
   /** Whose data the map shows. */
   readonly creditsNow: () => readonly string[];
   readonly saves: Pick<FileExport, 'saveFile'>;
@@ -49,7 +50,7 @@ const CLOSED: PicturesState = {
   hasFailed: false,
 };
 
-export function createPictures({ mapNow, gridFor, creditsNow, saves }: PicturesDeps): Pictures {
+export function createPictures({ mapNow, overlaysFor, creditsNow, saves }: PicturesDeps): Pictures {
   const store = createStore<PicturesState>()(() => CLOSED);
   let work: AbortController | null = null;
   const close = (): void => {
@@ -73,7 +74,7 @@ export function createPictures({ mapNow, gridFor, creditsNow, saves }: PicturesD
       store.setState({ isBusy: true, hasFailed: false });
       const outcome = await takePicture(
         map,
-        gridFor,
+        overlaysFor,
         { ...asked, marks: { ...marks, credits: creditsNow() } },
         mine.signal,
       )

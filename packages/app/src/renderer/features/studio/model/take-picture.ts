@@ -21,8 +21,8 @@ import { dotsToUnit, frameMarks, type Frame, type Mark } from '../lib/frame-mark
 /** `clear` has the drawings alone, on nothing. */
 export type PictureFile = 'png' | 'clear' | 'svg';
 
-/** The overlays of the grid for the view at a pose in a frame of this size, by their ids. */
-export type GridFor = (
+/** The data that some overlays have for the view at a pose in a frame of this size, by their ids. */
+export type OverlaysFor = (
   pose: CameraPose,
   size: { readonly width: number; readonly height: number },
 ) => ReadonlyMap<string, OverlayData>;
@@ -68,7 +68,7 @@ function contextOf(canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D {
  */
 export async function takePicture(
   map: MapAdapter,
-  gridFor: GridFor,
+  overlaysFor: OverlaysFor,
   wish: PictureWish,
   signal: AbortSignal,
   seen: Seen = seenNow(map, wish),
@@ -98,7 +98,7 @@ export async function takePicture(
     isRaised: pose.relief !== null,
   });
   try {
-    for (const [id, data] of gridFor(pose, size)) picture.setData(id, data);
+    for (const [id, data] of overlaysFor(pose, size)) picture.setData(id, data);
     if (file !== 'svg') {
       const canvas = await picture.draw(pose, signal);
       const context = contextOf(canvas);

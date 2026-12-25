@@ -70,6 +70,7 @@ import {
   type Api,
 } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
+import { metresPerPixelAt } from '@/shared/map-adapter/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
 import { gridForPicture } from '@/widgets/map-canvas/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
@@ -202,7 +203,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   void windows.openLast();
   const views = createNamedViews(project.document, () => host.store.getState().map);
   const mapNow = () => host.store.getState().map;
-  const gridFor: Parameters<typeof createPictures>[0]['gridFor'] = (pose, size) =>
+  const gridFor: Parameters<typeof createPictures>[0]['overlaysFor'] = (pose, size) =>
     gridForPicture(pose, size, mapSettings.store.getState().system);
   const creditsNow = (): readonly string[] => {
     const { pack: open, patches } = packs.store.getState();
@@ -210,7 +211,13 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
       (each): each is string => each !== undefined && each !== '',
     );
   };
-  const pictures = createPictures({ mapNow, gridFor, creditsNow, saves: api.export });
+  /** What is made anew for a picture: the grid for its view, and the drawings in the colours of pictures. */
+  const overlaysFor: typeof gridFor = (pose, size) => {
+    const metresPerPx = metresPerPixelAt(pose.center.latDeg, pose.zoom);
+    const drawn = session && drawingsAt(session, mapSettings, i18n, null, metresPerPx);
+    return new Map([...gridFor(pose, size), ...(drawn ?? [])]);
+  };
+  const pictures = createPictures({ mapNow, overlaysFor, creditsNow, saves: api.export });
 
   /** The things that were listed last: the same until the drawings that are shown or the language change. */
   let listed: { of: readonly unknown[]; things: readonly StudioThing[] } | null = null;

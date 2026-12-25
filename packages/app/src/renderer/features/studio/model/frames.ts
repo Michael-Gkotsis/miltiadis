@@ -25,14 +25,14 @@ import { metresPerPixelAt, type MapAdapter, type OverlayData } from '@/shared/ma
 import { measureText, paintMarks } from '../lib/draw-marks.ts';
 import { dotsToUnit, frameMarks, type Frame, type FrameWords } from '../lib/frame-marks.ts';
 import { dotsOf, STAGE, type VideoHeight } from '../lib/video-size.ts';
-import type { GridFor, PictureWish } from './take-picture.ts';
+import type { OverlaysFor, PictureWish } from './take-picture.ts';
 
 /** What the tools of the map say of a moment. */
 export interface Scene {
   /** The overlays of what is drawn, by their ids, as they are at a moment and a scale. */
   readonly overlaysAt: (moment: Moment, metresPerPx: number) => ReadonlyMap<string, OverlayData>;
   readonly placeOn: PlaceOn;
-  readonly gridFor: GridFor;
+  readonly gridFor: OverlaysFor;
 }
 
 /** What stands on a video beside its own words. */

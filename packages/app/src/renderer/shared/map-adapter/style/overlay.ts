@@ -139,7 +139,6 @@ export function setOverlayData(source: unknown, data: OverlayData): void {
 }
 
 /**
-/**
  * The overlays of one map. `source` reads a source of the map as it is now, `palette` its colours, and
  * `restyle` sets the style anew when an overlay comes or goes. `wake` is told of an overlay that has its
  * first feature. The layers are read with the style, so a style that is made after a change of the colours

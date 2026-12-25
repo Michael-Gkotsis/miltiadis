@@ -100,7 +100,7 @@ const wordsNow = (settings: MapSettingsStore, i18n: I18n): Wording =>
 
 /**
  * The overlays of the drawings at a scale of its own, by their ids: at a moment for a frame of a video, or as
- * they are for a printed map. They have the usual colours, whatever the look (ADR-0084).
+ * they are for a picture or a printed map. They have the usual colours, whatever the look (ADR-0084).
  */
 export function drawingsAt(
   { store }: Pick<MeasureSession, 'store'>,
