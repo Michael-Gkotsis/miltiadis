@@ -1,0 +1,109 @@
+# M2 demo: what can be seen from where
+
+For the owner. About 25 minutes, on Windows with the installed application.
+M2 calculates with the heights of a terrain pack: sight lines, height profiles, what can be seen from a
+place, and slopes. It also makes packs from your own files and opens zipped packs. Every result is a
+calculation from the heights in the pack: [what it takes for granted](../assumptions/terrain.md).
+
+No source code and no command line are needed. The steps that need them are in the
+[appendix](#appendix-for-a-developer).
+
+## Before you start
+
+Ask the agent in the project for three things:
+
+1. **The application**: `Miltiadis-Setup-0.0.0-x64.zip`, which holds the installer.
+2. **The sample pack, made again for M2**: `sample-public-01.tpack.zip`. The one of M1 has no heights to
+   calculate with.
+3. **The demo files**: `M2-demo-files.zip`, with `made-up-hill.tif` and `heights-west-of-the-sample.tif`.
+   Unzip this one.
+
+Then **turn the network off** and leave it off. Windows may warn you about the installer, which is not
+signed: choose **More info**, then **Run anyway**.
+
+The agent checked the values below on a Linux test build by mouse. Nothing here was tried on Windows. A
+place that you press by hand is off by up to about 30 m, so your figures differ a little. The values in
+**bold** should be the same.
+
+A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the middle on the first view, and
+**B** is Σαρακηνόκαστρο 508, to its right.
+
+## Step 1: open a zipped pack
+
+1. Press **Open…** at the foot of the **Layers** panel, then choose `sample-public-01.tpack.zip` as it is,
+   without unzipping it. Or drop it on the window.
+2. It is unpacked once and opens. The three buttons under the drawing tools become active: **Line of
+   sight** (`L`), **Elevation profile** (`P`) and **Viewshed** (`S`).
+
+## Step 2: is B seen from A?
+
+1. Press `L`, press on A, then on B. The card says **Uncertain: B is probably seen from A**, with a
+   smallest gap of about 1.8 m. The heights are off by up to 1.2 m, so a gap **under 2.3 m counts as
+   uncertain**.
+2. Set **Target height** to 3. The answer becomes **B is seen from A**. Set it back to 1.
+3. Press on B: it grows, and the card asks for its new place. Press somewhere behind a ridge. The line on
+   the map is dashed from the first thing in the way, and the card says how high B would have to be.
+4. Drag B about. The answer and the chart follow. Drag it back to its summit.
+
+## Step 3: the heights between them
+
+1. Press `P`. The same line is now a profile: about 4,340 m long, from about 160 m to 731 m high.
+2. Move the mouse along the chart, or tap it: the line below reads the distance and the height there.
+3. **Table** shows the same figures as rows. **×** clears the line.
+
+## Step 4: what can be seen from A?
+
+1. Press `S`, then press on A. A coarse picture comes at once and a sharp one replaces it. Red is seen,
+   orange dots are uncertain and blue stripes are dead ground.
+2. Set **Range** to 2000. About 18 % is visible, 24 % uncertain and 58 % dead ground. The card says how long
+   it took and with which heights.
+3. Set **Target height** to 5, as for a vehicle with an antenna. More is seen (about 25 %), and the card
+   says **Worked out earlier**: only the drawing changed.
+4. Drag the place along the ridge and watch the picture follow. Switch **Show dead ground** off and on.
+5. Right click somewhere (or hold a finger) and choose **Viewshed from here**.
+
+## Step 5: slopes, and keys
+
+1. In the **Layers** panel switch on **Slope**. The classes are 6 to 13°, 13 to 24° and over 24°. The status
+   bar reads the slope under the pointer.
+2. With a line or a viewshed on the map, press `Tab` until a ring stands round a place. The arrow keys move
+   it by one cell, with `Shift` by ten.
+
+## Step 6: better heights for a part of the map
+
+`made-up-hill.tif` is invented. It holds the heights near A once more, with a hill added that does not
+exist, in the Greek Grid and with cells of 5 m.
+
+1. Draw the sight line from A to B again (`L`), with **Target height** back at 1.
+2. Press **Add better heights…** in the **Layers** panel and drop the file there. The window names its
+   coordinate system and its heights. Press **Next**.
+3. It asks what the heights are measured from, because the file does not say: choose **EGM2008 geoid**.
+   Press **Add heights**.
+4. The window says how the new heights meet those of the pack along the edge. Press **Done**. The sight line
+   is worked out again by itself and now says **B is hidden from A**, about 270 m from A.
+5. Remove **made-up-hill** in the panel. The old answer comes back. The pack itself was never changed.
+
+## Step 7: a new pack from files
+
+1. Drop `heights-west-of-the-sample.tif` on the map. **New pack from files** opens and names it. Press **Next**.
+2. Pull a blue corner to change the area. Choose **EGM2008 geoid** again and press **Build pack**.
+3. When it is ready (seconds for this small file), press **Open pack**. It has hills and contours and no roads,
+   because the file holds heights alone. The tools of steps 2 to 5 work in it.
+4. Do the same with files of your own, such as heights and roads of an area that you know. Whatever does not
+   work is the most useful thing you can report.
+
+## Questions for you
+
+1. Are the three answers (seen, uncertain, hidden) clear, and is **uncertain** useful or in the way?
+2. Is anything too slow on your computer? The card of the viewshed says the time.
+3. With both cards open, about half of a small screen is covered. Does this bother you?
+
+## Appendix: for a developer
+
+- **The sample pack.** [Its data card](../../packs/sample-public-01.md) says how it is made. The content hash
+  begins `ae54f156`.
+- **The TypeScript kernels.** In the developer tools of a test build,
+  `bridge.settings.set('terrain.kernelSet', 'ts')`, then reload. The figures are the same, the time is longer, and the
+  card says **TypeScript kernels**. `'auto'` puts it back.
+- **Speed on the reference machine.** `pnpm bench terrain` and `pnpm bench m2`
+  ([runbook](../runbooks/reference-machine.md), [figures so far](../performance/terrain-M2.md)).

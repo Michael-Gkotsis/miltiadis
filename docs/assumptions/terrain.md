@@ -11,7 +11,7 @@ The ground is a smooth surface through the heights at the middle of each cell. A
 The earth curves away, and the air bends light a little back towards it. Both are reckoned with by default: six sevenths of the drop of a sphere of 6,378,137 m. **Effect:** 7 cm at 1 km, 27 cm at 2 km, 6.7 m at 10 km. The bending of light differs with the weather; this is a usual middle value.
 
 ## TER-BLOCK-V1: what blocks a sight line
-By default the ground and everything on it that the pack knows: buildings and trees, as solid as a wall. The eye and the target stand on the ground of their own cell, and these two cells never block. **Effect:** thin or leafless woods hide more here than outside. A pack without heights of buildings and trees knows the ground alone, and the cards say so.
+By default the ground and everything on it that the pack knows: buildings and trees, as solid as a wall. The eye and the target stand on the ground of their own cell, and these two cells never block. **Effect:** thin or leafless woods hide more here than outside. A pack without separate heights of buildings and trees has one surface alone, and the cards say that only these heights block. If that surface was measured from above (Copernicus, for example), roofs and tree tops are part of it.
 
 ## TER-MARGIN-V1: when an answer is uncertain
 An answer is called uncertain when the smallest gap along the line is within twice the vertical error that the worst source on the way states. **Effect:** with heights that are good to 0.1 m, a gap under 0.2 m is uncertain; with heights good to 4 m, one under 8 m. If a source states no error, nothing is called uncertain, and the card says that the error is not stated.

@@ -424,11 +424,12 @@
         "M02-T22"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "`terrain.journey` holds the flows of plan 10.5: slopes and legend; a hidden sight line with the height that would be seen; an end picked up by a tap and put down by the next; the profile under a drag and as a table; a viewshed from the menu of a place (right click, long press) that follows a drag; keys alone (`L`, `P`, `S`, `Enter`, arrows by one cell, `Shift` by ten, `Esc`); the TypeScript kernels, named by the card and the overlay. axe finds nothing in the sight-line and viewshed states.",
         "`CI=true pnpm test:e2e --project=mouse terrain.journey`: 1 passed (13.2 s); `--project=touch`: 1 passed (16.8 s); offline: 0 findings in both network logs. Patches are in `new-pack.journey`.",
         "Built for section 8: places that take the focus (`place-handles.tsx`), the line that names the sources, their error and what blocks, workers and kernels in the timing line.",
+        "`pnpm tools offline packages/app/out/package/release/linux-unpacked --netns`: ok, no request seen.",
         "`node ci/check.mjs --group static`: 0; `--group unit`: 287 passed.",
         "Written by claude-opus-5-6."
       ]
@@ -463,8 +464,14 @@
         "M02-T24"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "ADR-0060 to ADR-0070; ADR-0060 to ADR-0069 are `proposed` until the owner approves M2. `docs/formats/viewshed-texel.md`, `docs/assumptions/terrain.md` (held to the code by `packages/tools/src/docs/assumptions.test.ts`), glossary terms, READMEs and `AGENTS.md` of terrain and crates.",
+        "`docs/demos/M2-demo.md`: its figures were read from the packaged Linux application with the sample pack, built again (content hash ae54f156…), and the made-up hill.",
+        "`pnpm tools docs:check`: ok. `node ci/check.mjs --group static`: 0.",
+        "Open: the baseline of the reference machine; the record about sharing the pack builder, which waits for the owner's card.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T27",

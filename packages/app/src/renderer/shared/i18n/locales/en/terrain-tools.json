@@ -59,10 +59,10 @@
     "errorNotStated": "The pack does not state the error of its heights."
   },
   "data": {
-    "heights": "Heights: {sources}.",
-    "source": "{title}, error {metres} m",
-    "sourceNotStated": "{title}, error not stated",
-    "bare": "Only the ground blocks.",
+    "heights": "Heights: {title}{more, plural, =0 {} one { and # more} other { and # more}}.",
+    "error": "Error up to {metres} m.",
+    "errorNotStated": "Not every source states its error.",
+    "bare": "Only these heights block.",
     "surface": "Ground, buildings and trees block.",
     "structures": "Ground and buildings block, trees do not."
   },

@@ -12,16 +12,17 @@ interface DataLineProps {
   readonly blockMode: AnalysisSettings['blockMode'] | null;
 }
 
-/** What an answer rests on: the sources of the heights with their error, and what blocks. */
+/** What an answer rests on: the source that counts first, the largest error of all, and what blocks. */
 export function DataLine({ terrain, blockMode }: DataLineProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const state = useSyncExternalStore(terrain.store.subscribe, terrain.store.getState);
   if (state.status !== 'ready') return null;
-  const sources = heightSources(state.manifest, state.patches).map(({ title, errorMm }) =>
-    errorMm === null
-      ? t('data.sourceNotStated', { title })
-      : t('data.source', { title, metres: formatMeasure(i18n.language, errorMm / 1000, 1) }),
-  );
+  const sources = heightSources(state.manifest, state.patches);
+  const [first] = sources;
+  if (first === undefined) return null;
+  const errorsMm = sources.map(({ errorMm }) => errorMm);
+  const stated = errorsMm.filter((mm) => mm !== null);
+  const worst = formatMeasure(i18n.language, Math.max(...stated) / 1000, 1);
   // A key is written out where it is used.
   const blocks = {
     bare: t('data.bare'),
@@ -29,10 +30,11 @@ export function DataLine({ terrain, blockMode }: DataLineProps) {
     structures: t('data.structures'),
   };
   const mode = hasObjects(state.manifest) ? blockMode : 'bare';
-  return (
-    <p className={styles['detail']}>
-      {t('data.heights', { sources: sources.join('; ') })}
-      {blockMode !== null && mode !== null && ` ${blocks[mode]}`}
-    </p>
-  );
+  const parts = [
+    t('data.heights', { title: first.title, more: sources.length - 1 }),
+    stated.length > 0 && t('data.error', { metres: worst }),
+    stated.length < sources.length && t('data.errorNotStated'),
+    blockMode !== null && mode !== null && blocks[mode],
+  ];
+  return <p className={styles['detail']}>{parts.filter((part) => part !== false).join(' ')}</p>;
 }
