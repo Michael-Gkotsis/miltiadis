@@ -4,10 +4,12 @@ import exchange from './locales/en/exchange.json';
 import drawing from './locales/en/drawing.json';
 import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
+import layersPanel from './locales/en/layers-panel.json';
 import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
 import statusBar from './locales/en/status-bar.json';
 import terrainTools from './locales/en/terrain-tools.json';
+import toggleLayers from './locales/en/toggle-layers.json';
 import topBar from './locales/en/top-bar.json';
 import type { i18n as I18n } from 'i18next';
 
@@ -19,10 +21,12 @@ export const EN_WORKSPACE = {
   exchange,
   measure,
   'add-heights': addHeights,
+  'layers-panel': layersPanel,
   'named-views': namedViews,
   'new-pack': newPack,
   'status-bar': statusBar,
   'terrain-tools': terrainTools,
+  'toggle-layers': toggleLayers,
   'top-bar': topBar,
 } as const;
 
