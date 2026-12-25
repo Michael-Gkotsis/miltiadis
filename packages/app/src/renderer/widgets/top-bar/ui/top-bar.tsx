@@ -191,9 +191,8 @@ export function TopBar({ windows, exchange, print, pictures, packs, api }: TopBa
         onPress={document.redo}
       />
       <SaveMark project={windows.project} />
-      <ExportMenu items={exports} />
+      <ExportMenu items={[printItem, ...exports]} />
       <GuideButton />
-      const printItem = usePrintItem(print, packs);
       <ProjectWindow windows={windows} />
       <PrintWindow session={print} settings={settings} />
       <SavePicture pictures={pictures} about={{ title: title.name, marking: title.marking }} />
