@@ -43,6 +43,7 @@ The build plan's goal is kept: **correct, fast terrain kernels on a tiled grid s
 | 16 | Memory ledger and overlay rows for terrain | PERF-BLD-05; IMP-18 |
 | 17 | "New pack from files" with the GDAL that ships in the application; opening a zipped pack | Shared decisions 2.13, 2.14; ADR-0057; section 1.6 |
 | 18 | Neighbouring packs as one map: design and cost only, for the owner's decision | Shared decisions 2.14; section 1.6 |
+| 19 | The studio: videos and pictures of what is on the map | Owner, 25 December 2026; ADR-0080; section 1.7 |
 
 ### 1.3 Out of scope
 
@@ -138,6 +139,30 @@ Every way must also follow "detail follows the screen" (shared decisions 2.17): 
 | Memory given back while the window is hidden or a pack is left | Not stated anywhere |
 
 T30 sets the limits, loads a margin ahead (first the direction of movement; MapLibre has no setting for it, so T30 compares ways, such as reading the tiles into a small byte cache of our own before they are asked for), and gives memory back. It measures first and keeps only what helps: on a scripted path over the sample pack, frames with blank ground, the time until the ground is sharp, memory, and the frame times of M1, before and after. None may get worse. New budgets are proposed to the owner with the figures of the reference machine.
+
+### 1.7 The studio (added 25 December 2026; ADR-0080)
+
+The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by card to have all of it in M2 (12:43 UTC). The card also approved the screens, the channel `export:video`, one journey beyond the 40, and MP4 beside WebM.
+
+**What it does.** A video has steps on a time line. A step says of one thing that it appears, changes or leaves, when it starts and how long it takes. A thing is a drawing or a part of it (its line, a label, one ring), a kept sight line, profile or viewshed, a layer of the map, the view, or words that belong to the video alone.
+
+| Thing | Appears | Changes |
+|---|---|---|
+| Lines, routes, arrows, corridors | Filled along the direction, from any part to any part; faded in; at once | Color, width, line type, label |
+| Rings, circles, ellipses, sectors | Growing from the centre, ring by ring; a sector sweeps round | Radius, color, fill, labels |
+| Areas, rectangles, wide arrows | The edge, then the fill | Color, fill, edge, label |
+| Labels, texts, notes, markers | Faded in; when a line reaches them; letter by letter | Words, size, color, place |
+| Sight lines, viewsheds, profiles | From the eye to the target; spreading; drawn beside the map | Strength, target |
+| View and layers | Zoom, move, turn, tilt, 2D to 3D, along a line | Heights times 1 to 3; layers on and off |
+
+- A change belongs to the video. The drawing on the map stays as it was.
+- "Make from all drawings" gives a first version in one step; everything in it can then be changed.
+- It plays from any moment. What it plays is what is saved.
+- It is in the map part of the application and imports nothing tactical. Units and graphics join later by offering their features by id, as drawings do.
+
+**What it writes.** Videos of 1280 by 720 to 3840 by 2160, wide, 4:3 or square, as WebM or MP4; PNG, also of the drawings alone on a clear ground, and one for each step; SVG in 2D, with the drawings as shapes over the map as a picture. Pictures can be saved at any time, also outside the studio. Paper and PDF belong to the printed map, which uses T103 and T104.
+
+**How it fits.** The studio's entry in the project file is `studio.json`: integers only, outside the content hash, under the same undo and autosave. It refers to things by id and copies none; a step whose thing is gone is shown as missing. The features of a drawing at a share from 0 to 1 come from the drawing tools, the view of the 3D map is set and frozen through the map adapter, and each frame waits until the map is at rest.
 
 ---
 
@@ -1382,6 +1407,15 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T38 | The kind of ground under the pointer (owner, 25 December 2026, 11:13 UTC, by card with a picture): wood, fields, built-up, water or a building, the shape of the land and the nearest named place, in the status bar after the slope; from the map, and from ESA WorldCover 2021 in the `landcover` layer where the map says nothing (ADR-0072) | T37 |
 | T60 | The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line | T38 |
 | T61 | Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery | T60 |
+| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.7): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
+| T101 | A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors | T100 |
+| T102 | A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application | T101 |
+| T103 | The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it | T102 |
+| T104 | SVG in 2D: drawings, labels and grid as shapes with their names, over the map as a picture. The printed map uses it | T103 |
+| T105 | The studio's entry in the project file: its schema, looks and views and how two of them blend, "Make from all drawings", steps whose thing is gone | T104 |
+| T106 | The studio's screen as in the owner's pictures: the list, the time line, the step's settings, playing from any moment, "Take this view", following a line, the save window; one journey by mouse and by touch that makes a short video | T105 |
+| T107 | Videos of the 3D map: the height of the view's centre frozen, 2D to 3D as a step, the line in the air drawn partly; the time for each frame measured and said before a long video starts | T106 |
+| T108 | The studio used as a planner would, on Linux and by the owner on Windows; texts in both languages, the demo, and the plans of M12 and M14 true to what exists | T107 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |

@@ -204,6 +204,8 @@ A milestone may add up to its allowance of new tests (all layers) and journeys. 
 | M14 Library, packaging, hardening | 40 | 3 | Install offline, apply a tactic |
 | **Total** | **1,150** + 100 reserve | **40** | |
 
+Beyond the 40: one journey for the studio in M2 (Michael, by card, 25 December 2026, 12:43 UTC; M2 plan section 1.7).
+
 ## 8. What a good test looks like here
 
 - Its name is a sentence about behaviour (STD-TEST-03) and its tag says what it guards.

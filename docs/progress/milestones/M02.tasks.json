@@ -712,6 +712,96 @@
       "evidence": []
     },
     {
+      "id": "M02-T100",
+      "title": "The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.7): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T101",
+      "title": "A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors",
+      "needs": [
+        "M02-T100"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T102",
+      "title": "A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application",
+      "needs": [
+        "M02-T101"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T103",
+      "title": "The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it",
+      "needs": [
+        "M02-T102"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T104",
+      "title": "SVG in 2D: drawings, labels and grid as shapes with their names, over the map as a picture. The printed map uses it",
+      "needs": [
+        "M02-T103"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T105",
+      "title": "The studio's entry in the project file: its schema, looks and views and how two of them blend, \"Make from all drawings\", steps whose thing is gone",
+      "needs": [
+        "M02-T104"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T106",
+      "title": "The studio's screen as in the owner's pictures: the list, the time line, the step's settings, playing from any moment, \"Take this view\", following a line, the save window; one journey by mouse and by touch that makes a short video",
+      "needs": [
+        "M02-T105"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T107",
+      "title": "Videos of the 3D map: the height of the view's centre frozen, 2D to 3D as a step, the line in the air drawn partly; the time for each frame measured and said before a long video starts",
+      "needs": [
+        "M02-T106"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T108",
+      "title": "The studio used as a planner would, on Linux and by the owner on Windows; texts in both languages, the demo, and the plans of M12 and M14 true to what exists",
+      "needs": [
+        "M02-T107"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -804,6 +894,15 @@
         "M02-T38",
         "M02-T60",
         "M02-T61",
+        "M02-T100",
+        "M02-T101",
+        "M02-T102",
+        "M02-T103",
+        "M02-T104",
+        "M02-T105",
+        "M02-T106",
+        "M02-T107",
+        "M02-T108",
         "M02-StopB",
         "M02-T26",
         "M02-T28"
