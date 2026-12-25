@@ -71,7 +71,8 @@ const cleared = (tool: Tool): ToolState => ({ tool, points: [], drag: null });
 export const INITIAL_STATE: ToolState = cleared('select');
 
 /** Rings and a text are put down whole, at one place. */
-const isOnePoint = (tool: Tool): tool is 'rings' | 'text' => tool === 'rings' || tool === 'text';
+export const isOnePoint = (tool: Tool): tool is 'rings' | 'text' =>
+  tool === 'rings' || tool === 'text';
 
 /** True when "Done" would finish what is drawn. */
 export function canFinish({ tool, points, drag }: ToolState): boolean {

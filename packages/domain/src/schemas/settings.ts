@@ -37,6 +37,7 @@ export const LAYER_GROUP_IDS = [
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
 
 /** A height above the ground, 0 to 500 m. */
+const Strength = z.number().check(z.int(), z.gte(10), z.lte(100));
 const HeightMm = z.number().check(z.int(), z.gte(0), z.lte(500_000));
 
 /** The schema of each setting, by key. */
@@ -79,6 +80,9 @@ export const SettingSchemas = {
   'map.rings.radiiM': z
     .array(z.number().check(z.int(), z.gte(1), z.lte(100_000)))
     .check(z.maxLength(8), z.describe('Radii of the range rings that are put on the map, metres.')),
+  'map.strengths': z
+    .strictObject({ slopes: Strength, viewshed: Strength, imagery: Strength })
+    .check(z.describe('How strongly slopes, viewsheds and imagery are drawn, in percent.')),
   'terrain.kernelSet': z
     .enum(['auto', 'wasm', 'ts'])
     .check(
@@ -133,6 +137,7 @@ export const SettingDefaults = {
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],
+  'map.strengths': { slopes: 60, viewshed: 60, imagery: 100 },
   'terrain.kernelSet': 'auto',
   'terrain.memoryClass': 'auto',
   // Placeholders of the mock-up, not values of a unit: a person sets their own.

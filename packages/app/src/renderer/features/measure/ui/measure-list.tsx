@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { Button, List, ListRow } from '@/shared/ui/index.ts';
+import { Button, EyeGlyph, List, ListRow } from '@/shared/ui/index.ts';
 import { figuresOf, nameOf, riseText, summaryOf, textOf, type Wording } from '../lib/readout.ts';
 import { legsOf } from '../lib/shape.ts';
 import type { Measurement } from '../model/measurement.ts';
@@ -25,6 +25,7 @@ import {
   type Target,
 } from '../model/measure-session.ts';
 import { MeasureEditor } from './measure-editor.tsx';
+import { RemovedNote } from './removed-note.tsx';
 import { useWording } from './use-wording.ts';
 import styles from './measure-list.module.css';
 
@@ -96,7 +97,7 @@ function Legs(props: RowProps) {
 function Row(props: RowProps) {
   const { measurement, session, words, rise, isShown, picked } = props;
   const { t } = useTranslation('measure');
-  const { id } = measurement;
+  const { id, isHidden = false } = measurement;
   const name = nameOf(words, measurement);
   const below = useRef<HTMLDivElement>(null);
   const isPicked = picked !== null;
@@ -107,7 +108,12 @@ function Row(props: RowProps) {
   return (
     <ListRow
       label={name}
-      detail={[figuresOf(words, measurement), riseText(words, rise)]
+      isFaded={isHidden}
+      detail={[
+        figuresOf(words, measurement),
+        riseText(words, rise),
+        isHidden ? t('list.notShown') : '',
+      ]
         .filter((text) => text !== '')
         .join(' · ')}
       {...rowActions(props, { id })}
@@ -118,6 +124,15 @@ function Row(props: RowProps) {
         </div>
       }
     >
+      <Button
+        variant="ghost"
+        label={isHidden ? t('list.show', { name }) : t('list.hide', { name })}
+        onPress={() => {
+          session.setHidden(id, !isHidden);
+        }}
+      >
+        <EyeGlyph isCrossed={isHidden} />
+      </Button>
       <Button
         variant="ghost"
         label={t('list.removeLabel', { name })}
@@ -142,21 +157,29 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
   const rises = useSyncExternalStore(subscribe, () => getState().rises);
 
   if (committed.length === 0) {
-    return isAmongOthers ? null : <p className={styles['empty']}>{t('list.empty')}</p>;
+    return (
+      <>
+        {!isAmongOthers && <p className={styles['empty']}>{t('list.empty')}</p>}
+        <RemovedNote session={session} />
+      </>
+    );
   }
   return (
-    <List label={t('list.label')}>
-      {committed.map((measurement) => (
-        <Row
-          key={measurement.id}
-          measurement={measurement}
-          session={session}
-          words={words}
-          rise={riseOf(rises, measurement)}
-          isShown={measurement.id === shownId}
-          picked={measurement.id === picked?.id ? picked : null}
-        />
-      ))}
-    </List>
+    <>
+      <List label={t('list.label')}>
+        {committed.map((measurement) => (
+          <Row
+            key={measurement.id}
+            measurement={measurement}
+            session={session}
+            words={words}
+            rise={riseOf(rises, measurement)}
+            isShown={measurement.id === shownId}
+            picked={measurement.id === picked?.id ? picked : null}
+          />
+        ))}
+      </List>
+      <RemovedNote session={session} />
+    </>
   );
 }

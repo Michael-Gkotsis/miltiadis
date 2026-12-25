@@ -1,0 +1,11 @@
+@layer components {
+  .eye {
+    width: var(--space-20);
+    height: var(--space-20);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8; /* the stroke of the design system's icon set */
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

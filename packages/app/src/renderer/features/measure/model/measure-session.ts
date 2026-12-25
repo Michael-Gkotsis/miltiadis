@@ -44,6 +44,7 @@ import {
 import { createRoadFollower } from './road-follower.ts';
 import {
   INITIAL_STATE,
+  isOnePoint,
   transition,
   type Commit,
   type ToolEvent,
@@ -116,6 +117,12 @@ export interface MeasureState {
   readonly isSuspended: boolean;
   /** True while the tools are worked by key: the centre of the view is then marked. */
   readonly isByKeys: boolean;
+  /** The drawing that was removed last, and where it stood in the list. */
+  readonly removed: { readonly drawing: Measurement; readonly index: number } | null;
+  /** The next leg is given as a bearing and a length. */
+  readonly isByNumbers: boolean;
+  /** The leg that is typed so far, shown before it is added. */
+  readonly typedLeg: Leg | null;
 }
 
 export type Change = Partial<
@@ -133,6 +140,15 @@ export interface MeasureSession {
   /** The other tool was put down. */
   readonly resume: () => void;
   readonly remove: (id: number) => void;
+  /** Puts the drawing that was removed last back where it was. */
+  readonly bringBack: () => void;
+  readonly setHidden: (id: number, isHidden: boolean) => void;
+  /** Where a leg by numbers starts: the last point that is drawn, else the end of the shown distance. */
+  readonly numbersFrom: () => Geodetic | null;
+  readonly setByNumbers: (isOn: boolean) => void;
+  readonly setTypedLeg: (leg: Leg | null) => void;
+  /** Ends the next leg exactly at `to`: it joins no point and keeps to no angle. */
+  readonly addTypedLeg: (to: Geodetic) => void;
   /** Takes out one leg; the drawing goes with its last one. */
   readonly removeLeg: (id: number, leg: number) => void;
   /** Removes what is lit up, a leg or a drawing, else the shown drawing while its layer is on. */
@@ -273,12 +289,15 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     isByKeys: false,
     rises: new Map(),
     isSuspended: false,
+    removed: null,
+    isByNumbers: false,
+    typedLeg: null,
   }));
   let lastId = 0;
   let saving: number | undefined;
-  /** A drawing whose layer is switched off takes nothing from the pointer. */
-  const isSeen = ({ kind }: Measurement): boolean =>
-    map.isGroupVisible(kind === 'rings' ? 'range-rings' : 'measure');
+  /** A drawing that is hidden, or whose layer is switched off, takes nothing from the pointer. */
+  const isSeen = ({ kind, isHidden }: Measurement): boolean =>
+    isHidden !== true && map.isGroupVisible(kind === 'rings' ? 'range-rings' : 'measure');
 
   const isShownOnMap = (id: number): boolean =>
     store.getState().committed.some((each) => each.id === id && isSeen(each));
@@ -311,7 +330,10 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     return extendable({ ...state, committed: state.committed.filter(isSeen) });
   };
 
-  const none = { shownId: null, picked: null, hinted: null, moving: null, bent: null } as const;
+  const none = {
+    ...{ shownId: null, picked: null, hinted: null, moving: null, bent: null },
+    ...{ isByNumbers: false, typedLeg: null },
+  } as const;
 
   // The stored radii, until the planner changes them here: from then on they are only written.
   const stopReading = mapSettings.store.subscribe(({ radiiM }) => {
@@ -394,18 +416,31 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       ...(event.type === 'choose' || event.type === 'extend' ? { isSuspended: false } : {}),
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
-      ...(isNew ? { ...none, committed: written(store.getState().typingId) } : {}),
+      ...(isNew
+        ? {
+            ...none,
+            isByNumbers: event.type !== 'choose' && store.getState().isByNumbers,
+            committed: written(store.getState().typingId),
+          }
+        : {}),
       ...(next.commit === null ? {} : keep(next.commit, onto)),
       // Chosen for one drawing: the next is straight, joins and has any angle.
       ...(isOver
-        ? { nextShape: 'straight', draftWays: [], isAngleFixed: false, isJoinOff: false }
+        ? {
+            ...{ nextShape: 'straight', draftWays: [], isAngleFixed: false, isJoinOff: false },
+            ...{ isByNumbers: false, typedLeg: null },
+          }
         : {}),
     });
   };
 
   const remove = (id: number): void => {
     const { committed, shownId, onto } = store.getState();
+    const index = committed.findIndex((measurement) => measurement.id === id);
+    const drawing = committed[index];
+    if (drawing === undefined) return;
     store.setState({
+      removed: { drawing, index },
       committed: committed.filter((measurement) => measurement.id !== id),
       hinted: null,
       ...(shownId === id ? none : {}),
@@ -460,6 +495,36 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       store.setState({ isSuspended: false });
     },
     remove,
+    bringBack() {
+      const { removed, committed } = store.getState();
+      if (removed === null) return;
+      const { drawing, index } = removed;
+      store.setState({ committed: committed.toSpliced(index, 0, drawing), removed: null });
+    },
+    setHidden(id, isHidden) {
+      change(id, (measurement) => ({ ...measurement, isHidden }));
+      const { shownId, typingId } = store.getState();
+      if (isHidden && shownId === id) store.setState(none);
+      if (isHidden && typingId === id) store.setState({ typingId: null });
+    },
+    numbersFrom() {
+      const { draft, committed, shownId } = store.getState();
+      const { tool, points } = draft;
+      if (points.length > 0) return isOnePoint(tool) ? null : (points.at(-1) ?? null);
+      const shown = committed.find(({ id }) => id === shownId);
+      return shown?.kind === 'distance' && isSeen(shown) ? (nextLeg()?.at ?? null) : null;
+    },
+    setByNumbers(isOn) {
+      store.setState({ isByNumbers: isOn, typedLeg: null });
+    },
+    setTypedLeg(leg) {
+      store.setState({ typedLeg: leg });
+    },
+    addTypedLeg(at) {
+      if (store.getState().draft.points.length === 0) this.extend();
+      store.setState({ typedLeg: null });
+      send({ type: 'tap', at }, false);
+    },
     removeLeg,
     removeShown() {
       const { shownId, picked, hinted } = store.getState();
