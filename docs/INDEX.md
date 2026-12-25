@@ -107,6 +107,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
+- [Let estimated buildings and woods block, and call what only they hide probably hidden](decisions/0094-estimated-buildings-and-woods.md): Public heights hold no buildings and no trees.
 
 ## Decision sources
 
@@ -261,6 +262,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Design
 
 - [Design](design/README.md): The Miltiadis look lives in two linked places.
+- [Buildings and woods with estimated heights](design/buildings-and-woods.md): The design of M17-T02.
 - [README.md](design/design-system/README.md): A dark, dense interface for planning, rehearsing, simulating and reviewing platoon operations offline.
 - [Keys and mouse of the whole product](design/keys.md): Every key of M1 to M15 in one table, so that no letter is given twice (the owner's request, 24 December 2026).
 - [Neighbouring packs as one map: the ways and their cost](design/neighbouring-packs.md): The design of M02-T29 for the owner's decision at Stop B.
