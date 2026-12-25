@@ -5,7 +5,7 @@
  * Owns: how a line, an area, a circle, a symbol and a text of a style layer are written in SVG, and how a
  * text is cut into lines.
  * Does not own: which features were drawn and with which values (`drawn-shapes.ts`), the escaping
- * (`shared/lib/svg.ts`), or the page round the shapes (the callers).
+ * (`shared/lib/svg/`), or the page round the shapes (the callers).
  * Runs in: Electron renderer. It touches no DOM: texts are measured by the caller's function.
  *
  * INVARIANT: only plain attributes and no scripts, as the printed page asks. Ids are used for fills and for

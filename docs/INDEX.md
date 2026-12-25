@@ -120,6 +120,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [features/named-views](../packages/app/src/renderer/features/named-views/README.md): Views of the map with a name, and the view that a project is opened with.
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).
 - [features/open-pack](../packages/app/src/renderer/features/open-pack/README.md): Opening a terrain pack: the dialog with the library, the section that says which pack is open, and the reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
+- [features/studio](../packages/app/src/renderer/features/studio/README.md): Pictures and videos of the map (M2 plan 1.11; ADR-0080).
 - [features/terrain-tools](../packages/app/src/renderer/features/terrain-tools/README.md): What the open pack's heights say, on the map (M2 plan 8): a sight line from A to B, the height profile along a line, what can be seen from a place (viewshed), and slopes.
 - [features/toggle-layers](../packages/app/src/renderer/features/toggle-layers/README.md): Showing and hiding the layer groups of the map, kept in the setting map.layers.visible (settings; M1 plan 7.2, 8).
 - [shared/map-adapter](../packages/app/src/renderer/shared/map-adapter/README.md): The one door to MapLibre and pmtiles (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the style of the mounted terrain pack and the pmtiles:// protocol, which reads...
