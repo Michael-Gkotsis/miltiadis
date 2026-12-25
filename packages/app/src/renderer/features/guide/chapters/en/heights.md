@@ -11,7 +11,7 @@ Every answer of the terrain tools rests on the heights. Ten minutes spent here a
 | **Surface model**, DSM | The top of everything: roofs, tree tops, ground | Sight lines and what can be seen |
 | **Ground model**, DTM | The bare ground, with buildings and trees taken off | Slopes, contours, ways on foot |
 
-A pack made from your files holds one of the two. Do not give both for the same ground: where two files have equally fine cells, one of them simply covers the other.
+A pack made from your files holds one of the two. Do not give both for the same ground: both are read as the ground, and one of them simply covers the other.
 
 - To know what an observer sees, take the surface model.
 - To plan ways and read slopes, take the ground model.

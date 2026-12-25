@@ -171,6 +171,11 @@ test(
     const first = (query: string) => searchGuide(entries, query)[0]?.place;
     expect(first('ground points')).toEqual({ chapter: 'drone', section: 'ground-points' });
     expect(first('ROADS curves')).toEqual({ chapter: 'draw', section: 'shape' });
+    // The section itself does not say "drone"; its chapter does.
+    expect(searchGuide(entries, 'drone overlap').map(({ place }) => place)).toContainEqual({
+      chapter: 'drone',
+      section: 'fly',
+    });
     // The words of a mark are found, although the file of the chapter does not hold them.
     expect(searchGuide(entries, 'viewshed').length).toBeGreaterThan(2);
     expect(searchGuide(entries, 'geopackage shapefile')[0]?.place.chapter).toBe('pack-files');

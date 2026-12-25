@@ -23,7 +23,7 @@ function Chapter({ guide, place }: { readonly guide: GuideView; readonly place: 
   useEffect(() => {
     const target =
       place.section === null
-        ? article.current?.querySelector('h2')
+        ? article.current
         : article.current?.querySelector(`[data-section="${place.section}"]`);
     target?.scrollIntoView({ block: 'start' });
   }, [place]);

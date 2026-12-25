@@ -1,6 +1,7 @@
 /**
  * The startup journey (M0 plan 10.5): the shell and graphics steps, and the performance overlay,
- * which toggles by key and by the dialog's switch and is still shown after a restart.
+ * which toggles by key and by the dialog's switch and is still shown after a restart; and the guide,
+ * which opens beside the map and over the whole window and starts a tool.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -97,32 +98,6 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
     await expectAccessible(page);
     expect(await shell.problems()).toEqual(NOTHING);
 
-    await test.step('the guide opens beside the map, finds a word and goes over the whole window', async () => {
-      const button = page.getByRole('button', { name: 'Guide', exact: true });
-      await shell.press(button);
-      const beside = page.getByRole('complementary');
-      await shell.press(beside.getByRole('button', { name: 'The first ten minutes' }));
-      await shell.press(beside.getByRole('button', { name: 'Measure a way', exact: true }));
-      // The words of the button and of its key are the application's own.
-      await expect(beside).toContainText('Press D, or Distance at the left of the map.');
-      await expectAccessible(page);
-      // The button in the chapter puts the tool in the hand, and the guide stays.
-      await shell.press(beside.getByRole('button', { name: /Start this tool/ }));
-      await expect(page.getByRole('button', { name: 'Distance (D)' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      await shell.press(beside.getByRole('button', { name: 'Open over the whole window' }));
-      const whole = page.getByRole('dialog', { name: 'Guide' });
-      await whole.getByRole('textbox', { name: 'Search the guide' }).fill('drone overlap');
-      await shell.press(whole.getByRole('button', { name: /^Fly the survey/ }));
-      await expect(whole.getByRole('heading', { name: 'Fly the survey' })).toBeInViewport();
-      await expectAccessible(page);
-      await shell.press(whole.getByRole('button', { name: 'Close the guide' }));
-      await expect(whole).toHaveCount(0);
-      await expect(button).toHaveAttribute('aria-pressed', 'false');
-    });
-
     const overlay = page.getByRole('region', { name: 'Performance overlay' });
     await test.step('Ctrl+Alt+P shows the overlay with its figures, and its button hides it', async () => {
       await expect(overlay).toHaveCount(0);
@@ -157,6 +132,37 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await shell.press(overlay.getByText('Map frames drawn'));
       await shell.press(dialog.getByRole('button', { name: 'Close' }));
       await expect(dialog).toBeHidden();
+      await expect(overlay).toBeVisible();
+    });
+
+    await test.step('the guide opens beside the map, finds a word and goes over the whole window', async () => {
+      // The overlay stands where the guide does; the key shows it again at the end.
+      await page.keyboard.press('Control+Alt+KeyP');
+      await expect(overlay).toHaveCount(0);
+      const button = page.getByRole('button', { name: 'Guide', exact: true });
+      await shell.press(button);
+      const beside = page.getByRole('complementary');
+      await shell.press(beside.getByRole('button', { name: 'The first ten minutes' }));
+      await shell.press(beside.getByRole('button', { name: 'Measure a way', exact: true }));
+      // The words of the button and of its key are the application's own.
+      await expect(beside).toContainText('Press D, or Distance at the left of the map.');
+      await expectAccessible(page);
+      // The button in the chapter puts the tool in the hand, and the guide stays.
+      await shell.press(beside.getByRole('button', { name: /Start this tool/ }));
+      await expect(page.getByRole('button', { name: 'Distance (D)' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await shell.press(beside.getByRole('button', { name: 'Open over the whole window' }));
+      const whole = page.getByRole('dialog', { name: 'Guide' });
+      await whole.getByRole('textbox', { name: 'Search the guide' }).fill('drone overlap');
+      await shell.press(whole.getByRole('button', { name: /^Fly the survey/ }));
+      await expect(whole.getByRole('heading', { name: 'Fly the survey' })).toBeInViewport();
+      await expectAccessible(page);
+      await shell.press(whole.getByRole('button', { name: 'Close the guide' }));
+      await expect(whole).toHaveCount(0);
+      await expect(button).toHaveAttribute('aria-pressed', 'false');
+      await page.keyboard.press('Control+Alt+KeyP');
       await expect(overlay).toBeVisible();
     });
     expect(await shell.problems()).toEqual(NOTHING);

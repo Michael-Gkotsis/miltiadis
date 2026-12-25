@@ -62,9 +62,12 @@
     overflow-wrap: anywhere;
   }
 
+  /* As high as a finger needs, without moving the lines of the text apart. */
   .link {
-    display: inline;
-    padding: 0;
+    display: inline-block;
+    min-width: var(--size-target-min);
+    margin: calc(-1 * var(--space-12)) 0;
+    padding: var(--space-12) 0;
     border: 0;
     background: transparent;
     color: var(--info-ink);

@@ -11,14 +11,14 @@ A height file is a grid in which each cell holds a height.
 | GeoTIFF, also very large ones | `.tif`, `.tiff` |
 | DTED | `.dt0`, `.dt1`, `.dt2` |
 | SRTM tiles | `.hgt` |
-| ASCII grid | `.asc` |
-| Points on a regular grid | `.xyz` |
+| ASCII grid | `.asc` with its `.prj` |
+| Points on a regular grid | `.xyz` with a `.prj` |
 | ERDAS Imagine | `.img` |
 | Arc/Info binary grid, SAGA, Surfer, USGS DEM, ERS, NITF, VRT | several |
 
 At least one height file is needed. Give several when they lie side by side, or when a small one is finer: the finest one counts where they overlap.
 
-> The heights must be numbers, not colours. A picture of heights, painted in colours or in greys of 0 to 255, is taken for a picture of the ground.
+> The heights must be numbers, not colours. A picture of heights, painted in colours or in greys of 0 to 255, is taken for a picture of the ground. The other way round, one band of a satellite picture with 16 bits is taken for heights: leave such a file out.
 
 ## Roads, water, buildings, names {#features}
 
@@ -45,6 +45,8 @@ A shape needs to say what it is. The application looks in this order:
 
 So the simplest way is one file for each kind, named after what it holds: `roads.shp`, `buildings.shp`. A column named `name` gives the names.
 
+Railways, power lines, walls and contour lines are left out: the map has no place for them yet. Contours are made from the heights.
+
 ## Picture of the ground {#picture}
 
 | Format | Endings |
@@ -53,7 +55,7 @@ So the simplest way is one file for each kind, named after what it holds: `roads
 | JPEG, PNG, WebP or BMP with a world file | `.jpg` with `.jgw`, `.png` with `.pgw` |
 | MBTiles, GeoPackage with tiles | `.mbtiles`, `.gpkg` |
 
-A plain photograph has no place on the earth and cannot be used.
+A plain photograph has no place on the earth and cannot be used. Land cover as a grid of codes is shown as a picture only, so give woods and fields as shapes.
 
 ## What cannot be read {#not-read}
 
@@ -62,6 +64,7 @@ A plain photograph has no place on the earth and cannot be used.
 | JPEG 2000 (`.jp2`), ECW, MrSID | Save it as GeoTIFF in a map program |
 | Point cloud (`.las`, `.laz`) | Make a height grid from it, as GeoTIFF |
 | Photographs from a drone | [Calculate heights and a picture](#drone) first |
+| KMZ with roads or places | Unpack it like a zip, and give the `.kml` inside |
 | DWG | Save it as DXF or GeoPackage |
 | PDF, Excel | Ask for the data behind it |
 | NetCDF, HDF | Save the height layer as GeoTIFF |

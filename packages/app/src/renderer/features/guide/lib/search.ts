@@ -97,7 +97,8 @@ export function searchGuide(entries: readonly Entry[], query: string): readonly 
   return entries
     .flatMap((entry) => {
       const title = foldText(entry.title);
-      const all = `${title} ${foldText(entry.text)}`;
+      // The title of the chapter too: "drone overlap" means the overlap of the chapter on drones.
+      const all = `${title} ${foldText(`${entry.within ?? ''} ${entry.text}`)}`;
       if (!words.every((word) => all.includes(word))) return [];
       const inTitle = words.filter((word) => title.includes(word)).length;
       return [{ entry, inTitle }];
