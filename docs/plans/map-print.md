@@ -47,7 +47,7 @@ SECURITY: titles and labels are the planner's or come from a project of another 
 
 ## 6. Tests
 
-At most twelve, and one journey: the sizes, the division, the lines and figures of the grid (four tests, `sheet-layout.test.ts`); the settings in `formats.test.ts`; the fit of the picture to the grid in all three systems; the escaping of texts; the options of the hidden window; the job from its first page to the file (three tests, `print.test.ts`). One journey: several sheets are saved as a PDF, whose page size and distance between two grid lines are measured in the file.
+At most twelve, and one journey: the sizes, the division, the lines and figures of the grid (four tests, `sheet-layout.test.ts`); the settings in `formats.test.ts`; the fit of the picture to the grid in all three systems; the escaping of texts; the options of the hidden window; the job from its first page to the file (three tests, `print.test.ts`). One journey: several sheets are saved as a PDF, whose page size and distance between two grid lines are measured in the file. The marking is on every sheet and on the overview, in English and Greek: read in the document that is printed.
 
 ## 7. Tasks
 
@@ -60,7 +60,7 @@ At most twelve, and one journey: the sizes, the division, the lines and figures 
 | T144 | The print window, by mouse, touch and keyboard, with the entry in the Export menu and the settings in the project | T125, T142, T143 |
 | T145 | The journey; memory and time measured on 25 sheets; user guide and demo step; a print of the owner checked with a ruler | T144 |
 
-The tests and the journey are allowed (owner's card, 25 December 2026, 13:12 UTC). **Open, for the owner:** pdf.js as a development dependency, to read scale, text and marking back from the finished PDF, as M6 planned it. The channels are approved by the card, up to five.
+The tests and the journey are allowed (owner's card, 25 December 2026, 13:12 UTC). The channels are approved by the card, up to five. pdf.js, which M6 planned as a development dependency, is not needed here: the journey unpacks the pages of the file with Node's `zlib` and reads the paths of the grid lines.
 
 ## 8. What M6 changes
 
