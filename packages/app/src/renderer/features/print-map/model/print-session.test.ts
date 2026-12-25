@@ -65,6 +65,7 @@ function started() {
     } as unknown as PagePrint,
     mapNow: () => map as unknown as MapAdapter,
     drawings: () => ({}),
+    cover: () => Promise.resolve(() => undefined),
     analysis: () => ({
       explained: () => [],
       subscribe: () => () => undefined,

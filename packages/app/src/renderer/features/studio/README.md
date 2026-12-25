@@ -4,6 +4,7 @@ Pictures and videos of the map (M2 plan 1.11; ADR-0080): a picture of what the m
 menu, and the studio, in which everything that is drawn appears, changes and leaves over time.
 
 ## The studio
+
 - `model/studio-part.ts`: the videos as the part `studio.json` of the project; `model/videos.ts`: the one way to
   change them. `lib/new-steps.ts` has the first steps of a thing and "Make from all drawings",
   `lib/step-edits.ts` the changes in time, `lib/followers.ts` the views that go along with a line.
@@ -15,6 +16,7 @@ menu, and the studio, in which everything that is drawn appears, changes and lea
   playing draws no list again.
 
 ## What is saved
+
 - `model/saving.ts`: the state of the window "Save"; one file at a time. Only "Stop" ends a save that runs.
 - `model/frames.ts`: one frame of a video at its full size; `model/film.ts` writes them as a video,
   `model/step-pictures.ts` as numbered pictures in a ZIP file (`lib/stored-zip.ts`).
@@ -27,9 +29,11 @@ What is drawn, the layers of the map, the grid and whose data it is are given by
 `layers`, `marksOf`).
 
 ## Public interface
+
 `createPictures(deps)`, `SavePicture`, `usePictureItem`; `createStudio(deps)`, `createSaving(deps)`,
 `marksOfVideos`, `STUDIO_PART`, and the parts of the page: `StudioBar`, `ThingsList`, `Stage`, `StepCard`,
 `PlayBar`, `TimeLine`, `StartVideo`, `SaveWindow`, `KeysHelp`, `useVideo`, `useStudioKeys`.
 
 ## Must not import
+
 `pages`, `widgets`, `app`, another feature; MapLibre.

@@ -10,7 +10,7 @@
  * file and a directory for each archive. So the ones that are far away are closed.
  */
 import type { ExtentE7, ItemId, PackSummary } from '@miltiadis/domain';
-import type { ViewState } from '@/shared/map-adapter/index.ts';
+import type { SeenGround } from '@/shared/map-adapter/index.ts';
 
 /** The most packs beside the open one. The core holds 16 mounts (`main/packs/mounts.ts`). */
 export const MOST_BESIDE = 12;
@@ -34,7 +34,8 @@ export const isDrawable = (row: PackSummary): row is RegionPack =>
 /** What the choice depends on. */
 export interface NearRequest {
   readonly rows: readonly RegionPack[];
-  readonly view: Pick<ViewState, 'west' | 'south' | 'east' | 'north' | 'zoom'>;
+  /** That of the window, and those of pictures that are being made. */
+  readonly views: readonly SeenGround[];
   /** The open pack. */
   readonly working: { readonly contentHash: string; readonly extentE7: ExtentE7 };
   /** Items that are drawn beside it now. */
@@ -58,27 +59,29 @@ function byWorth(a: RegionPack, b: RegionPack): number {
 /** The packs to draw beside the open one, in the order in which they count. */
 export function nearPacks({
   rows,
-  view,
+  views,
   working,
   drawn,
   without,
 }: NearRequest): readonly RegionPack[] {
-  const [width, height] = [view.east - view.west, view.north - view.south];
-  const [lon, lat] = [(view.east + view.west) / 2, (view.north + view.south) / 2];
-  /** How far a pack lies from the middle of the view, in views: 0 in it, 0.5 at the edge of the screen. */
-  const awayOf = ({ extent }: RegionPack): number => {
+  /** How far a pack lies from the middle of the nearest view, in views: 0 in it, 0.5 at the edge of the screen. */
+  const awayOf = ({ item, extent }: RegionPack): number => {
     const beyond = (at: number, from: number, to: number): number =>
       Math.max(0, from / 1e7 - at, at - to / 1e7);
-    return Math.max(
-      beyond(lon, extent.minLonE7, extent.maxLonE7) / width,
-      beyond(lat, extent.minLatE7, extent.maxLatE7) / height,
+    const zoom = DRAWN_FROM_ZOOM - (drawn.has(item) ? KEPT_ZOOMS : 0);
+    return Math.min(
+      ...views
+        .filter((view) => view.zoom >= zoom)
+        .map(({ west, south, east, north }) =>
+          Math.max(
+            beyond((east + west) / 2, extent.minLonE7, extent.maxLonE7) / (east - west),
+            beyond((north + south) / 2, extent.minLatE7, extent.maxLatE7) / (north - south),
+          ),
+        ),
     );
   };
-  const isNear = (row: RegionPack): boolean => {
-    const isDrawn = drawn.has(row.item);
-    const zoom = DRAWN_FROM_ZOOM - (isDrawn ? KEPT_ZOOMS : 0);
-    return view.zoom >= zoom && awayOf(row) <= NEAR.opened + (isDrawn ? NEAR.closed : 0);
-  };
+  const isNear = (row: RegionPack): boolean =>
+    awayOf(row) <= NEAR.opened + (drawn.has(row.item) ? NEAR.closed : 0);
   const chosen: RegionPack[] = [];
   for (const row of rows.filter((each) => !without.has(each.item) && isNear(each)).sort(byWorth)) {
     // Under a pack that counts more, nothing of it would show; a copy lies under its original.

@@ -125,6 +125,7 @@ neighbours, so that the edges run on from one to the next. `setShares` says how 
 shows: its opacity, and how far one with an `eye` has spread from it.
 
 ## Pictures of the map
+
 `createPictureMap({ widthPx, heightPx, pixelRatio })` (`picture-map.ts`) makes a second, hidden map of a
 fixed size with what is on the first one now: pack, groups shown, overlays and rasters. `draw(pose)` waits
 until every tile, name and raster is in and gives the frame as a canvas, or rejects; `setData` changes an

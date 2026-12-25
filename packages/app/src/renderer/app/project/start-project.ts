@@ -51,7 +51,7 @@ import {
 } from '@/features/studio/index.ts';
 import { momentOnMapOf } from '@/entities/moment/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
-import { OUTLINES } from '@/features/region-packs/index.ts';
+import { OUTLINES, regionOf } from '@/features/region-packs/index.ts';
 import { createPrintSession, PRINT_PART, type PrintSession } from '@/features/print-map/index.ts';
 import {
   analysisOnMap,
@@ -88,12 +88,12 @@ import { gridForPicture } from '@/widgets/map-canvas/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
 
-/** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
 /** The outlines of the packs are for the screen: a picture or a print shows none. */
 const NO_OUTLINES = [
   [OUTLINES, { type: 'FeatureCollection', features: [] }],
 ] as const satisfies readonly (readonly [string, OverlayData])[];
 
+/** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
 const PARTS: readonly AnyProjectPart[] = [
   MAP_PART,
   GROUPS_PART,
@@ -212,6 +212,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   });
 
   const mapSettings = mapSettingsOf(api.settings);
+  const region = regionOf({ api, packs });
   const print = createPrintSession({
     document: project.document,
     packs,
@@ -225,6 +226,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
             ...drawingsAt(session, mapSettings, i18n, null, metresPerPx),
             ...NO_OUTLINES,
           ]),
+    cover: region.cover,
     analysis: (map) => analysisOnMap(map, terrain, api.settings),
     onOtherProject: (heard) => {
       project.store.subscribe(({ openings }, before) => {
@@ -283,6 +285,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     settled: async () => {
       await tools?.settled();
     },
+    cover: region.cover,
     placeOn: (id, share) => session && placeOnLine(session, id, share),
     gridFor,
   };

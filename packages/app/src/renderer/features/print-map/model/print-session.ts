@@ -19,10 +19,11 @@ import { TITLE, type ProjectDocument } from '@/entities/map-project/index.ts';
 import { creditsOf, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { MAX_PAGE_LENGTH, pictureName, type IpcError, type PagePrint } from '@/shared/api/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
-import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
+import type { MapAdapter, OverlayData, SeenGround } from '@/shared/map-adapter/index.ts';
 import {
   centreOf,
   fitted,
+  groundOf,
   movedCentre,
   planOf,
   savedCentre,
@@ -94,6 +95,8 @@ export interface PrintDeps {
   readonly mapNow: () => MapAdapter | null;
   /** The drawings of the project, as `PrintSource` has them. */
   readonly drawings: (i18n: I18n, metresPerPx: number) => Readonly<Record<string, OverlayData>>;
+  /** Has all packs of some ground drawn; resolves with the function that lets go of them. */
+  readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
   /** What calculations are on the map, in colours. */
   readonly analysis: (map: MapAdapter) => {
     readonly explained: (i18n: I18n) => readonly ExplainedColors[];
@@ -327,9 +330,12 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
         coarseDpi: null,
       });
       let failure: PrintFailure | null;
+      let letGo: (() => void) | null = null;
       try {
         // Slopes are worked out for the ground of the sheets, which may have moved a moment ago.
         await Promise.race([analysis(map).settled(), abortOf(own.signal)]);
+        own.signal.throwIfAborted();
+        letGo = await deps.cover([groundOf(plan, centreOf(settings))]);
         own.signal.throwIfAborted();
         const from = source(i18n);
         if (from === null) throw new Error('print: the pack is gone');
@@ -337,6 +343,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
       } catch {
         failure = 'picture';
       }
+      letGo?.();
       running = null;
       const isWanted = own.signal.aborted || failure === 'user.cancelled';
       store.setState({ job: null, failure: isWanted ? null : failure });

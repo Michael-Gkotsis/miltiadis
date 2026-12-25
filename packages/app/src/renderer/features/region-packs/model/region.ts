@@ -17,7 +17,7 @@ import type { Geodetic, ItemId } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { MapAdapter, SeenGround } from '@/shared/map-adapter/index.ts';
 import { isDrawable, nearPacks, type RegionPack } from './near-packs.ts';
 
 const EVERYWHERE = {
@@ -52,6 +52,11 @@ export interface Region {
    * map follows the pack store, so that a pack that gives way to another stays drawn beside it.
    */
   readonly follow: (map: Pick<MapAdapter, 'camera' | 'onMoveEnd'>) => void;
+  /**
+   * Draws the packs of `views` too, for pictures of other ground than the window shows. Resolves once they are on
+   * the map, with the function that lets go of them.
+   */
+  readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
   readonly setHidden: (pack: RegionPack, isHidden: boolean) => void;
   readonly choose: (item: ItemId | null) => void;
   /** Asks for the packs of the region to be joined; whoever listens shows the way. */
@@ -78,6 +83,8 @@ function createRegion({ api, packs }: RegionDeps): Region {
   let isWorking = false;
   const joiners = new Set<(wish: RegionJoin) => void>();
   let isAsked = false;
+  let settled = Promise.resolve();
+  const covered = new Set<readonly SeenGround[]>();
 
   const wanted = (): readonly RegionPack[] => {
     const { pack, beside } = packs.store.getState();
@@ -85,7 +92,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
     const { rows, hidden } = store.getState();
     return nearPacks({
       rows: rows.filter(({ uid }) => !hidden.has(uid)),
-      view: map.camera.view(),
+      views: [map.camera.view(), ...[...covered].flat()],
       without,
       working: pack.manifest,
       drawn: new Set(beside.map(({ item }) => item)),
@@ -145,7 +152,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
     isAsked = true;
     if (isWorking) return;
     isWorking = true;
-    void work();
+    settled = work();
   };
 
   const readLibrary = async (): Promise<void> => {
@@ -207,6 +214,15 @@ function createRegion({ api, packs }: RegionDeps): Region {
       map = followed;
       map.onMoveEnd(update);
       void start();
+    },
+    async cover(views) {
+      covered.add(views);
+      update();
+      await settled;
+      return () => {
+        covered.delete(views);
+        update();
+      };
     },
     setHidden({ uid }, isHidden) {
       const hidden = new Set(store.getState().hidden);

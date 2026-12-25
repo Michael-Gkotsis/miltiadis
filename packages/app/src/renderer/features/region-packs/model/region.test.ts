@@ -143,6 +143,13 @@ test(
     await vi.waitFor(() => {
       expect(mounted.size).toBe(2);
     });
+    // A picture of other ground has its packs before it is drawn, and they go with it.
+    const letGo = await region.cover([
+      { west: 19.2, east: 19.8, south: 40.2, north: 40.8, zoom: 9 },
+    ]);
+    expect(at.packs.store.getState().beside.map(({ item }) => item)).toEqual([4, 6, 1]);
+    letGo();
+    await at.drawn(6);
     // So far out that no archive has a tile.
     at.see({ zoom: 6 });
     await at.drawn();

@@ -120,12 +120,12 @@ export type {
   OverlayPictures,
 } from './style/overlay.ts';
 export { flatCamera } from './flat-camera.ts';
-export { metresPerPixelAt } from './view.ts';
+export { groundSeen, metresPerPixelAt } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
 export type { Relief } from './relief/relief.ts';
 export type { GroupShares } from './style/group-shares.ts';
-export type { ViewState } from './view.ts';
+export type { SeenGround, ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */
 export interface BasemapTiles {
@@ -171,8 +171,8 @@ export interface MapAdapter {
   readonly air: AirLayer;
   /** Whether the ground is raised to its heights, and from which. */
   readonly relief: Relief;
-  /** The box of the pack on the map in degrees: west, south, east, north; null for none. */
-  frameBox(): readonly [number, number, number, number] | null;
+  /** The boxes of the packs on the map in degrees: west, south, east, north. */
+  frameBoxes(): readonly (readonly [number, number, number, number])[];
   /** Gives the canvas the keyboard. */
   focus(): void;
   /** Where the map stands in the window, in CSS pixels. */
@@ -546,7 +546,7 @@ export function createMapAdapter({
     analysis,
     air,
     relief,
-    frameBox,
+    frameBoxes: () => packsOnMap().map(({ manifest }) => boundsOf(manifest)),
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });

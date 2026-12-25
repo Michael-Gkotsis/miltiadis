@@ -22,11 +22,13 @@ import {
   type PlaceOn,
 } from '@/entities/moment/index.ts';
 import {
+  groundSeen,
   metresPerPixelAt,
   type AirLine,
   type GroupShares,
   type MapAdapter,
   type OverlayData,
+  type SeenGround,
   type ShareOf,
 } from '@/shared/map-adapter/index.ts';
 import { measureText, paintMarks } from '../lib/draw-marks.ts';
@@ -46,6 +48,8 @@ export interface Scene {
   };
   /** Resolves once what the video shows is worked out. */
   readonly settled: () => Promise<void>;
+  /** Has all packs of some ground drawn; resolves with the function that lets go of them. */
+  readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
   readonly placeOn: PlaceOn;
   readonly gridFor: OverlaysFor;
 }
@@ -63,6 +67,18 @@ export interface Frames {
   /** Whether the frames at two times show the same. */
   readonly isSame: (atMs: number, otherMs: number) => boolean;
   readonly destroy: () => void;
+}
+
+/** Moments of a video whose ground is asked for: the camera flies over packs that no step stands on. */
+const MOST_LOOKS = 60;
+
+/** The ground that `video` shows. */
+export function groundOf(video: SavedVideo, placeOn: PlaceOn): readonly SeenGround[] {
+  const count = Math.min(MOST_LOOKS, Math.ceil(video.lengthMs / 1000) + 1);
+  return Array.from({ length: count }, (_, i) => {
+    const { view } = momentOf(video, Math.floor((video.lengthMs * i) / count), placeOn);
+    return groundSeen(heldPoseOf(view), STAGE[video.shape]);
+  });
 }
 
 /** The words of `video` as they are at `moment`. */
