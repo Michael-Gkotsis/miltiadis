@@ -23,7 +23,24 @@ so that MapLibre stays a chunk of its own.
 
 On the canvas: drag, a drag of the middle button (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
 two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
-down and `Shift` with an up or down arrow tilt, to 60 degrees.
+down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
+
+## 3D
+`relief` (`relief/relief.ts`) is the state of it: `set(times)` raises the ground of a pack with an elevation archive to its heights, 1 to 3 times; `null`
+lays it flat (ADR-0073). The same style is drawn, with a source of the ground and a sky of the colour of the
+workspace. What differs:
+
+- **On the ground.** MapLibre paints lines, fills and the rasters of the analysis into textures, one for each
+  tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
+  points) after what lies flat, once for the pack and once for the overlays. A new overlay needs nothing more.
+- **In the air.** `air` (`relief/air-layer.ts`) draws lines with a height, faint where a hill hides them.
+- **Added heights.** `relief.setHeights` gives the ground the better heights that lie over the pack:
+  `relief/ground-tiles.ts` writes them into the tiles of the archive and goes deeper than it does.
+  `app/map-host/show-heights.ts` calls it. Contours and hillshade stay those of the pack (ADR-0068).
+- **The pose.** `camera.pose()` and `jumpTo` take and give the relief with the view, in one `CameraPose`: what
+  keeps a view (saved views, printing, pictures) keeps that type.
+- **Places.** `camera.project` and `projectPath` follow the hills and give nothing for a place behind the
+  camera.
 
 ## Detail follows the screen
 MapLibre draws and loads what is on the screen. `tile-memory.ts` adds the rest (shared decisions 2.17): at

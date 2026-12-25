@@ -75,6 +75,18 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
     },
   },
   {
+    id: 'terrain-hit',
+    type: 'symbol',
+    filter: ['all', ['==', ['get', 'role'], 'mark'], ['has', 'label']],
+    layout: {
+      ...LABEL_LAYOUT,
+      'text-field': ['get', 'label'],
+      'text-anchor': 'top',
+      'text-offset': [0, 0.9],
+    },
+    paint: LABEL_PAINT,
+  },
+  {
     id: 'terrain-name',
     type: 'symbol',
     filter: ['has', 'name'],
@@ -149,6 +161,9 @@ export interface Drawn {
   /** Along the line, and under the place of a view; empty for none. */
   readonly lineLabel: string;
   readonly viewLabel: string;
+  /** In 3D: what the place says where the line meets the ground, and under B. */
+  readonly hitLabel?: string;
+  readonly mastLabel?: string;
 }
 
 /** The features of all of `drawn`; a place that several share, by one name, is drawn once. */
@@ -171,7 +186,15 @@ export function featuresOf(drawn: readonly Drawn[]): OverlayData {
         if (blockedAt !== null) {
           piece(a, blockedAt, 'open');
           piece(blockedAt, b, 'blocked');
-          lines.push(point(blockedAt, { role: 'mark' }));
+          lines.push(
+            point(blockedAt, {
+              role: 'mark',
+              ...(each.hitLabel === undefined ? {} : { label: each.hitLabel }),
+            }),
+          );
+          if (each.mastLabel !== undefined) {
+            lines.push(point(b, { role: 'spot', label: each.mastLabel }));
+          }
         } else piece(a, b, answer !== null && isSeen(answer) ? 'open' : 'plain');
         if (lineLabel !== '') lines.push(segment(a, b, { role: 'label', label: lineLabel }));
         place(b, names.b, held === 'b');

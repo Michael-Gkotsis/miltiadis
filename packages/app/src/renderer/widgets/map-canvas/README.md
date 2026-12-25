@@ -5,7 +5,8 @@ The map region of a workspace and what stands on it (M1 plan 8).
 ## Public interface
 `MapCanvas({ map, settings })`: the region that holds the one canvas; it carries the view as `data-lon-e7`,
 `data-lat-e7` and `data-zoom-milli`, and keeps the grid of the coordinate reference system on the map
-(`model/`, a chunk of its own). `ToolRail`, `MapControls` (zoom, whole map, north, tilt, and the
+(`model/`, a chunk of its own). `ToolRail`, `MapControls` (zoom, whole map, north, 3D with its
+heights 1 to 3 times, `ui/use-relief.ts`, tilt, and the
 help with every shortcut) and `ScaleBar`, each given
 `MapPartProps` and placed by `pages/plan`. `ToolRail` is the measure tools
 (`features/measure`) and the menu of a place (right click, long press, context-menu key): first the

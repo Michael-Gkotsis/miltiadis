@@ -304,10 +304,8 @@ export function createAnalysisLayer(
     gl.drawElements(gl.TRIANGLES, QUADS * QUADS * 6, gl.UNSIGNED_SHORT, 0);
   };
 
-  const render = (
-    gl: WebGL2RenderingContext,
-    { defaultProjectionData }: CustomRenderMethodInput,
-  ): void => {
+  /** Sends what is new to the graphics card. */
+  const prepare = (gl: WebGL2RenderingContext): void => {
     free(gl);
     if (entries.size === 0) return;
     shared ??= create(gl);
@@ -319,6 +317,7 @@ export function createAnalysisLayer(
       entry.loaded ??= load(held, entry.raster);
       if (entry.loaded.sent < entry.raster.rows && budget > 0) {
         budget = send(held, entry.raster, entry.loaded, staging, budget);
+        if (entry.loaded.sent >= entry.raster.rows) touched();
       }
       if (entry.loaded.sent < entry.raster.rows) isWaiting = true;
       else if (entry.before !== null) {
@@ -326,9 +325,17 @@ export function createAnalysisLayer(
         entry.before = null;
       }
     }
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    if (isWaiting) map.triggerRepaint();
+  };
+
+  const paint = (gl: WebGL2RenderingContext, m: ArrayLike<number>, pixelRatio: number): void => {
+    if (shared === null) return;
+    const held = shared;
+    gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(held.program);
     gl.uniform1i(held.uniforms.get('u_raster') ?? null, 0);
-    gl.uniform1f(held.uniforms.get('u_pixel_ratio') ?? null, map.getPixelRatio());
+    gl.uniform1f(held.uniforms.get('u_pixel_ratio') ?? null, pixelRatio);
     gl.uniform1i(held.uniforms.get('u_is_smooth') ?? null, isSmooth ? 1 : 0);
     let style: AnalysisStyle | undefined;
     let isStyled = false;
@@ -343,11 +350,10 @@ export function createAnalysisLayer(
         style = its;
         isStyled = setLook(held, kind, its);
       }
-      if (isStyled) draw(held, shown.raster, shown.loaded, defaultProjectionData.mainMatrix);
+      if (isStyled) draw(held, shown.raster, shown.loaded, m);
     }
     gl.bindVertexArray(null);
     gl.bindTexture(gl.TEXTURE_2D, null);
-    if (isWaiting) map.triggerRepaint();
   };
 
   /** On a lost context, or when the last raster went; a frame is needed to free the objects. */
@@ -368,8 +374,29 @@ export function createAnalysisLayer(
     id: LAYER_ID,
     type: 'custom',
     renderingMode: '2d',
-    render,
+    terrainTileRevision: 0,
+    prerender: prepare,
+    render(gl, { defaultProjectionData }: CustomRenderMethodInput) {
+      paint(gl, defaultProjectionData.mainMatrix, map.getPixelRatio());
+    },
+    // In 3D the rasters are drawn into the tiles that are laid over the ground.
+    renderToTerrainTile(gl, { tileID: { canonical, wrap = 0 }, width }) {
+      const scale = 2 * 2 ** canonical.z;
+      const m = new Float64Array(16);
+      m[0] = scale;
+      m[5] = -scale;
+      m[10] = 1;
+      m[12] = -2 * (canonical.x + wrap * 2 ** canonical.z) - 1;
+      m[13] = 2 * canonical.y + 1;
+      m[15] = 1;
+      paint(gl, m, width / 512);
+    },
   };
+  /** What is drawn is other than before: the tiles of the ground are drawn again. */
+  function touched(): void {
+    layer.terrainTileRevision = (layer.terrainTileRevision ?? 0) + 1;
+    map.triggerRepaint();
+  }
 
   const restore = (): void => {
     if (!isStyleLoaded() || map.getLayer(LAYER_ID) !== undefined) return;
@@ -390,26 +417,26 @@ export function createAnalysisLayer(
       }
       entries.set(raster.id, { raster, loaded: null, before: stand });
       restore();
-      map.triggerRepaint();
+      touched();
     },
     remove(id) {
       const entry = entries.get(id);
       if (entry === undefined) return;
       entries.delete(id);
       drop(entry);
-      map.triggerRepaint();
+      touched();
     },
     setSmooth(to) {
       isSmooth = to;
-      if (entries.size > 0) map.triggerRepaint();
+      if (entries.size > 0) touched();
     },
     setStrength(kind, share) {
       strengths.set(kind, share);
-      if (entries.size > 0) map.triggerRepaint();
+      if (entries.size > 0) touched();
     },
     setStyle(kind, style) {
       styles.set(kind, style);
-      if (entries.size > 0) map.triggerRepaint();
+      if (entries.size > 0) touched();
     },
   };
 }

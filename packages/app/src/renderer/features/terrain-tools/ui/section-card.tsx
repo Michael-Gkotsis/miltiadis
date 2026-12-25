@@ -9,6 +9,7 @@
  */
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHeights } from '@/entities/height-origin/index.ts';
 import { Button } from '@/shared/ui/index.ts';
 import { figuresOf } from '../lib/section.ts';
 import { placeNames, titleOf, type PlaceNames } from '../lib/names.ts';
@@ -25,7 +26,6 @@ import styles from './terrain-tools.module.css';
 import type { SectionCardProps } from './terrain-toolbar.tsx';
 import { useDirection } from './use-direction.ts';
 import { useFold } from './use-fold.ts';
-import { useHeights } from './use-heights.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
 import { useSectionView, type ShownSection } from './use-section-view.ts';
@@ -139,9 +139,11 @@ export function SectionCard(props: SectionCardProps) {
         });
   const aim = line?.sight == null ? '' : direction(line, places.line, a, b);
   const counted = heights.from === '' ? '' : ` ${t('origin.countedFrom', { from: heights.from })}`;
+  const heldEnd = places.held === null || places.held === 'observer' ? null : places.held;
+  const heldText = heldEnd === null ? null : t('line.held', { end: names[heldEnd] });
   const brief =
-    section === undefined ? (
-      status
+    section === undefined || heldText !== null ? (
+      (heldText ?? status)
     ) : (
       <>
         <strong className={styles['answer']} data-tone={words?.tone}>
@@ -179,6 +181,7 @@ export function SectionCard(props: SectionCardProps) {
         )}
         {section !== undefined && (
           <SectionButtons
+            markingOf={props.markingOf}
             view={view}
             words={sectionWords}
             api={api}
@@ -217,9 +220,7 @@ export function SectionCard(props: SectionCardProps) {
                   {`${words === null ? `${summary}.${counted}` : words.detail} ${sectionWords.scale}`}
                 </p>
                 {aim !== '' && <p className={styles['detail']}>{aim}</p>}
-                {places.held !== null && places.held !== 'observer' && (
-                  <p className={styles['detail']}>{t('line.held', { end: names[places.held] })}</p>
-                )}
+                {heldText !== null && <p className={styles['detail']}>{heldText}</p>}
               </>
             )}
           </div>

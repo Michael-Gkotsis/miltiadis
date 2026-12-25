@@ -36,6 +36,8 @@ export { IconStrip } from './icon-strip/icon-strip.tsx';
 export type { IconStripItem, IconStripProps } from './icon-strip/icon-strip.tsx';
 export { List, ListRow } from './list-row/list-row.tsx';
 export type { ListProps, ListRowProps } from './list-row/list-row.tsx';
+export { NumberField } from './number-field/number-field.tsx';
+export type { NumberFieldProps } from './number-field/number-field.tsx';
 export { Popover } from './popover/popover.tsx';
 export type { PopoverProps } from './popover/popover.tsx';
 export { RadioGroup } from './radio-group/radio-group.tsx';

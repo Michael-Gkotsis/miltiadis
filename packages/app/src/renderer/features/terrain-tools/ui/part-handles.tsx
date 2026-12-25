@@ -60,7 +60,8 @@ export function PartHandles({ section, layout, part, onPart }: PartHandlesProps)
         aria-valuetext={metres(distanceMmAt(section, at * last))}
         className={styles['partHandle']}
         data-end={end}
-        style={{ left: layout.x(at), top: MARGIN.top }}
+        // On whole pixels: at a part of one, its 44 pixels are measured as a hair less.
+        style={{ left: Math.round(layout.x(at)), top: MARGIN.top }}
         onKeyDown={(event) => {
           const to = byKey(event);
           if (to === null) return;

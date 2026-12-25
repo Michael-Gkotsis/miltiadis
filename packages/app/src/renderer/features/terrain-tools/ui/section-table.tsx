@@ -1,13 +1,13 @@
 import type { Settings } from '@miltiadis/domain';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Heights } from '@/entities/height-origin/index.ts';
+import { useKindWord } from '@/entities/ground/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { formatMeasure, positionText } from '@/shared/lib/index.ts';
 import { groundAt } from '../lib/ground-runs.ts';
-import { kindWord } from '../lib/ground-words.ts';
 import { distanceMmAt, stationsOf } from '../lib/section.ts';
 import styles from './terrain-tools.module.css';
-import type { Heights } from './use-heights.ts';
 import { useMetres } from './use-metres.ts';
 import type { SectionViewState, ShownSection } from './use-section-view.ts';
 
@@ -25,6 +25,7 @@ interface SectionTableProps {
 export function SectionTable({ shown, view, heights, settings }: SectionTableProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const metres = useMetres();
+  const kindWord = useKindWord();
   const { store } = mapSettingsOf(settings);
   const { system } = useSyncExternalStore(store.subscribe, store.getState);
   const { section, placeAt } = shown;
@@ -58,7 +59,7 @@ export function SectionTable({ shown, view, heights, settings }: SectionTablePro
                 {heights.from !== '' && <td>{ground === null ? '—' : heights.short(ground, 1)}</td>}
                 {line !== undefined && <td>{heights.full(line, 1)}</td>}
                 <td>{slope === null ? '—' : `${formatMeasure(i18n.language, slope)}°`}</td>
-                <td>{kind == null ? '—' : kindWord(t, kind)}</td>
+                <td>{kind == null ? '—' : kindWord(kind)}</td>
                 <td>{place === null ? '—' : (positionText(system, place, 5).text ?? '—')}</td>
               </tr>
             );

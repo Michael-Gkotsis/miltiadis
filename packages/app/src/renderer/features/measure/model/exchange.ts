@@ -69,7 +69,7 @@ export interface DrawingExchange {
   readonly close: () => void;
   /** The planner's own type that `drawing` is of. */
   readonly typeOf: (drawing: Measurement) => OwnType | undefined;
-  /** Asks where to save, and writes the drawings that are shown on the map. */
+  /** Asks where to save, and writes every drawing that is not hidden itself, also while its layer is off. */
   readonly send: (format: ExchangeFormat, about: SentOut) => Promise<void>;
 }
 

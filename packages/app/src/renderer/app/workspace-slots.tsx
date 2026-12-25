@@ -55,6 +55,10 @@ function Panel({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'proje
   return <SidePanel {...props} views={use(project).views} />;
 }
 
+function Results({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
+  return <TerrainResults {...props} markingOf={use(project).markingOf} />;
+}
+
 function Versions({ project }: ProjectProps) {
   return <VersionsPanel windows={use(project).windows} />;
 }
@@ -84,7 +88,7 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
     panel: slot(<Panel {...props} project={project} />),
     toolRail: slot(<ToolRail {...props} />),
     controls: slot(<MapControls {...props} />),
-    results: slot(<TerrainResults {...props} />),
+    results: slot(<Results {...props} project={project} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),
   };

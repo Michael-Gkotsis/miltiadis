@@ -1,11 +1,11 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { heightOriginOf } from '@/entities/height-origin/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
 import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
-import { heightOriginOf } from '../model/height-origin.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 

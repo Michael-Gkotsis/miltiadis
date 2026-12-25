@@ -61,7 +61,7 @@
     },
     {
       "id": "M17-T06",
-      "title": "The cards: what the pack knows of buildings, instead of the general warning",
+      "title": "Buildings as blocks in 3D, and the cards: what the pack knows of buildings, instead of the general warning",
       "needs": [
         "M17-T05"
       ],
@@ -131,6 +131,12 @@
     },
     {
       "id": "M17-X06",
+      "text": "In 3D a sight line that a building blocks ends at its block, and the height of the block is that of the calculation.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M17-X07",
       "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
       "passes": false,
       "evidence": []
