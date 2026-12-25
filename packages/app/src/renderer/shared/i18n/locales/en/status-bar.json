@@ -27,6 +27,8 @@
   "outsideArea": "Outside the {system} area",
   "noReference": "No MGRS reference here",
   "elevation": "Elev {metres} m",
+  "elevationFrom": "{height} from {from} · Elev {metres} m",
+  "heights": "Heights count from",
   "noElevation": "Elev —",
   "slope": "Slope {from}–{to}°",
   "slopeUnder": "Slope under {to}°",

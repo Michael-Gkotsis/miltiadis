@@ -10,10 +10,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
-import { Button, CLOSE_GLYPH, IconButton, ProgressBar, Switch } from '@/shared/ui/index.ts';
+import { Button, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { placeNames } from '../lib/names.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
+import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
@@ -22,6 +23,7 @@ import { NumberField } from './number-field.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import { useFold } from './use-fold.ts';
 import { useNames } from './use-names.ts';
 
 /** The longest range that the terrain service takes, in metres. */
@@ -71,7 +73,10 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
     tools.settings.store.subscribe,
     tools.settings.store.getState,
   );
-  if (tool !== 'view' && places.observer === null) return null;
+  const isInUse = tool === 'view';
+  const isShown = isInUse || places.observer !== null;
+  const fold = useFold(map, 'view', isShown, isInUse ? tool : openView);
+  if (!isShown) return null;
   const locale = i18n.language;
   const counts = view?.counts;
   const all =
@@ -116,9 +121,21 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
                   view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
                 ].join(' · ');
   return (
-    <section className={styles['card']} aria-label={t('view.title')}>
-      <header className={styles['header']}>
-        <h2 className={styles['title']}>{t('view.title')}</h2>
+    <section
+      className={styles['card']}
+      data-folded={fold.isFolded || undefined}
+      aria-label={t('view.title')}
+    >
+      <CardHeader
+        title={t('view.title')}
+        fold={fold}
+        brief={all === 0 ? status : t('view.brief', { seen: share(counts?.seen ?? 0) })}
+        closeLabel={kept === undefined ? t('view.close') : t('kept.close')}
+        onClose={() => {
+          tools.clearView();
+          if (isInUse) tools.choose(null);
+        }}
+      >
         {kept === undefined && view !== null && (
           <Button
             variant="primary"
@@ -130,69 +147,67 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
           </Button>
         )}
         {kept !== undefined && <KeptMenu kept={kept} tools={tools} isInCard />}
-        <IconButton
-          label={kept === undefined ? t('view.close') : t('kept.close')}
-          icon={CLOSE_GLYPH}
-          onPress={() => {
-            tools.clearView();
-            if (tool === 'view') tools.choose(null);
-          }}
-        />
-      </header>
-      {kept !== undefined && (
-        <KeptNames
-          key={`${String(kept.id)} ${String(naming)}`}
-          kept={kept}
-          tools={tools}
-          isNaming={naming > 0}
-        />
-      )}
-      {places.held === 'observer' && (
-        <p className={styles['detail']}>{t('line.held', { end: placeNames(kept, words).a })}</p>
-      )}
-      <p className={styles['detail']} role="status">
-        {status}
-      </p>
-      {view?.tookMs === null && !view.isStopped && tool !== null && <ViewProgress tools={tools} />}
-      {view !== null && (
-        <dl className={styles['legend']}>
-          {rows.map(({ id, label, meaning, count }) =>
-            id === 'unknown' && count === 0 ? null : (
-              <div key={id} className={styles['entry']}>
-                <dt>
-                  <Swatch look={VIEW_SWATCHES[id]} />
-                  <span>
-                    {label}
-                    <span className={styles['meaning']}>{meaning}</span>
-                  </span>
-                </dt>
-                <dd>{share(count)}</dd>
-              </div>
-            ),
+      </CardHeader>
+      {fold.isFolded ? null : (
+        <>
+          {kept !== undefined && (
+            <KeptNames
+              key={`${String(kept.id)} ${String(naming)}`}
+              kept={kept}
+              tools={tools}
+              isNaming={naming > 0}
+            />
           )}
-        </dl>
+          {places.held === 'observer' && (
+            <p className={styles['detail']}>{t('line.held', { end: placeNames(kept, words).a })}</p>
+          )}
+          <p className={styles['detail']} role="status">
+            {status}
+          </p>
+          {view?.tookMs === null && !view.isStopped && tool !== null && (
+            <ViewProgress tools={tools} />
+          )}
+          {view !== null && (
+            <dl className={styles['legend']}>
+              {rows.map(({ id, label, meaning, count }) =>
+                id === 'unknown' && count === 0 ? null : (
+                  <div key={id} className={styles['entry']}>
+                    <dt>
+                      <Swatch look={VIEW_SWATCHES[id]} />
+                      <span>
+                        {label}
+                        <span className={styles['meaning']}>{meaning}</span>
+                      </span>
+                    </dt>
+                    <dd>{share(count)}</dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          )}
+          {view !== null && <DataLine terrain={terrain} blockMode={blockMode} />}
+          <div className={styles['fields']}>
+            <HeightFields settings={tools.settings} />
+            <NumberField
+              label={t('fields.range')}
+              value={radiusM}
+              min={1}
+              max={MAX_RADIUS_M}
+              error={t('fields.rangeError', { metres: formatMeasure(locale, MAX_RADIUS_M) })}
+              onChange={(metres) => {
+                tools.settings.change({ radiusM: Math.round(metres) });
+              }}
+            />
+          </div>
+          <Switch
+            label={t('view.showHidden')}
+            isSelected={showDeadGround}
+            onChange={(isOn) => {
+              tools.settings.change({ showDeadGround: isOn });
+            }}
+          />
+        </>
       )}
-      {view !== null && <DataLine terrain={terrain} blockMode={blockMode} />}
-      <div className={styles['fields']}>
-        <HeightFields settings={tools.settings} />
-        <NumberField
-          label={t('fields.range')}
-          value={radiusM}
-          min={1}
-          max={MAX_RADIUS_M}
-          error={t('fields.rangeError', { metres: formatMeasure(locale, MAX_RADIUS_M) })}
-          onChange={(metres) => {
-            tools.settings.change({ radiusM: Math.round(metres) });
-          }}
-        />
-      </div>
-      <Switch
-        label={t('view.showHidden')}
-        isSelected={showDeadGround}
-        onChange={(isShown) => {
-          tools.settings.change({ showDeadGround: isShown });
-        }}
-      />
     </section>
   );
 }

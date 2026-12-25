@@ -74,7 +74,9 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
   // On a point that was drawn, what looks from here starts exactly there.
   const from = place === null ? null : (session.under(place.at)?.at ?? place.at);
   const way = place === null ? null : session.wayUnder(place.at);
-  const looking = useTerrainMenu({ map, terrain, api }, from, way);
+  const looking = useTerrainMenu({ map, terrain, api }, from, way, (text) => {
+    setNotice({ text });
+  });
   const { name } = REFERENCE_SYSTEMS[system];
 
   const copy = async (at: Geodetic): Promise<void> => {

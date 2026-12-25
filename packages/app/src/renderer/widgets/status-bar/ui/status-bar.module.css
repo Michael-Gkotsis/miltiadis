@@ -98,11 +98,20 @@
   .ground {
     display: flex;
     flex-shrink: 0;
-    gap: var(--space-16);
+    align-items: center;
+    align-self: stretch;
+    gap: var(--space-12);
   }
 
   .elevation {
     min-width: 11ch;
+  }
+
+  /* From another origin than sea level. */
+  .elevation[data-from] {
+    max-width: 44ch;
+    overflow: hidden;
+    color: var(--accent);
   }
 
   .slope {

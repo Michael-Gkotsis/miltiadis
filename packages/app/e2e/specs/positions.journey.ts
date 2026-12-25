@@ -116,6 +116,7 @@ test('positions: references are read, copied and gone to, in WGS 84, ED50 and TM
       'Copy MGRS',
       'Line of sight from here',
       'Viewshed from here',
+      'Count heights from here',
       'Measure from here',
       'Range rings here',
       'Centre here',

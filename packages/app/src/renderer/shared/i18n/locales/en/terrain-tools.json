@@ -25,7 +25,8 @@
   "menu": {
     "profile": "Elevation profile of this line",
     "sight": "Line of sight from here",
-    "view": "Viewshed from here"
+    "view": "Viewshed from here",
+    "origin": "Count heights from here"
   },
   "fields": {
     "eye": "Eye height, m",
@@ -115,7 +116,8 @@
       "unknown": "The pack has no heights here."
     },
     "showHidden": "Show dead ground",
-    "close": "Clear the viewshed"
+    "close": "Clear the viewshed",
+    "brief": "{seen} visible"
   },
   "slope": {
     "label": "Slope",
@@ -157,5 +159,27 @@
     "failed": "could not be worked out",
     "notShown": "not shown",
     "close": "Close the card; it stays on the map"
+  },
+  "fold": {
+    "close": "Fold {name}",
+    "open": "Unfold {name}"
+  },
+  "origin": {
+    "label": "Heights count from",
+    "sea": "Sea level",
+    "seaHint": "The default",
+    "spot": "A spot on the map",
+    "unnamed": "the chosen spot",
+    "spotHint": "Right-click a place on the map, or press it long, and choose “Count heights from here”.",
+    "typed": "A height I type",
+    "typedField": "Height that reads as 0, m",
+    "elevation": "Elevation {metres} m",
+    "name": "Name of the spot",
+    "same": "This changes only how heights read. Sight lines, viewsheds, slopes and climb stay the same.",
+    "both": "{height} (elevation {elevation})",
+    "from": "From {from}",
+    "countedFrom": "Counted from {from}.",
+    "picked": "Heights count from here now, elevation {metres} m. Name the spot in the status bar, at the height.",
+    "noHeight": "The pack has no height here."
   }
 }

@@ -20,6 +20,8 @@ function useReason(reason: Unusable['reason']): string {
       return t('reason.unknownFeatures');
     case 'empty':
       return t('reason.empty');
+    case 'finished-pack':
+      return t('reason.finishedPack');
   }
 }
 

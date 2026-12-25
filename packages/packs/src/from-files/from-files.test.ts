@@ -115,6 +115,13 @@ test(
     writeFileSync(join(chosen, 'map.osm'), OSM);
     writeFileSync(join(chosen, 'notes.txt'), 'no map file');
     writeFileSync(join(chosen, 'broken.tif'), 'not a picture');
+    // A finished pack is named as one, not taken apart.
+    const pack = join(folder, 'done.tpack');
+    mkdirSync(pack);
+    for (const name of ['manifest.json', 'elevation.pmtiles'])
+      writeFileSync(join(pack, name), '{}');
+    const packZip = `/vsizip/${join(chosen, 'done.tpack.zip')}/done.tpack`;
+    await gdal('gdal', 'vsi', 'copy', '-q', '-r', `${pack}/`, packZip);
     const inZip = `/vsizip/${join(chosen, 'more.zip')}/dromoi.geojson`;
     const line = {
       type: 'LineString',
@@ -137,6 +144,7 @@ test(
     expect(Object.keys(found).sort()).toEqual([
       'bomb.zip',
       'broken.tif',
+      'done.tpack.zip',
       'f.tif',
       'greek_grid.tif',
       'grey.tif',
@@ -162,6 +170,8 @@ test(
     });
     expect(found['more.zip › dromoi.geojson']).toMatchObject({ kind: 'features', holds: ['road'] });
     expect(found['nowhere.asc']).toMatchObject({ kind: 'unusable', reason: 'no-position' });
+    expect(found['done.tpack.zip']).toMatchObject({ reason: 'finished-pack' });
+    expect((await inspect(pack))['done.tpack']).toMatchObject({ reason: 'finished-pack' });
     expect(found['bomb.zip']).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
     expect(found['broken.tif']).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
   },

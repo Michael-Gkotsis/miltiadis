@@ -14,7 +14,7 @@ export { createNewPack } from './model/new-pack.ts';
 export type { NewPackDeps, NewPackModel } from './model/new-pack.ts';
 export { createAddHeights } from './model/add-heights.ts';
 export type { AddHeightsDeps, AddHeightsModel } from './model/add-heights.ts';
-export { AddedHeights } from './ui/added-heights.tsx';
+export { AddedHeights, AddHeightsButton } from './ui/added-heights.tsx';
 export type { AddedHeightsProps } from './ui/added-heights.tsx';
 export { NewPack } from './ui/new-pack.tsx';
 export type { NewPackProps } from './ui/new-pack.tsx';

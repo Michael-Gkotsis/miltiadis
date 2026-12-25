@@ -18,9 +18,25 @@ export interface AddedHeightsProps {
   readonly map: MapAdapter | null;
 }
 
+const hasHeights = (packs: PackStore): boolean =>
+  (packs.store.getState().pack?.manifest.analysisGrid ?? null) !== null;
+
+/** The way to add better heights, or back to it while it runs. Nothing for a pack that only shows a map. */
+export function AddHeightsButton({ model, packs }: Pick<AddedHeightsProps, 'model' | 'packs'>) {
+  const { t } = useTranslation('add-heights');
+  const { adding, isOpen } = useSyncExternalStore(model.store.subscribe, model.store.getState);
+  const isPossible = useSyncExternalStore(packs.store.subscribe, () => hasHeights(packs));
+  if (!isPossible) return null;
+  return (
+    <Button onPress={model.show}>
+      {adding === null || isOpen ? t('list.add') : t('status.show')}
+    </Button>
+  );
+}
+
 /**
- * The better heights that lie over the open pack, the way to add some and to take them away, and their
- * outlines on the map. Nothing for a pack that only shows a map.
+ * The better heights that lie over the open pack, the way to take them away, their outlines on the
+ * map and the dialog that adds some. Nothing for a pack that only shows a map.
  */
 export function AddedHeights({ model, packs, terrain, map }: AddedHeightsProps) {
   const { t } = useTranslation('add-heights');
@@ -45,8 +61,7 @@ export function AddedHeights({ model, packs, terrain, map }: AddedHeightsProps) 
     };
   }, [map, terrain]);
 
-  const hasHeights = (pack?.manifest.analysisGrid ?? null) !== null;
-  if (pack === null || !hasHeights) return null;
+  if (pack === null || !hasHeights(packs)) return null;
   const { adding, isOpen } = state;
   const said =
     adding === null || isOpen
@@ -56,6 +71,8 @@ export function AddedHeights({ model, packs, terrain, map }: AddedHeightsProps) 
           added: t('status.added'),
           failed: t('status.failed'),
         }[adding.kind];
+  const dialog = <AddHeightsDialog model={model} state={state} pack={pack} />;
+  if (patches.length === 0 && !state.isRemoveFailed && said === null) return dialog;
   return (
     <section className={styles['added']} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles['heading']}>
@@ -106,10 +123,7 @@ export function AddedHeights({ model, packs, terrain, map }: AddedHeightsProps) 
           {said}
         </p>
       )}
-      <div className={styles['buttons']}>
-        <Button onPress={model.show}>{said === null ? t('list.add') : t('status.show')}</Button>
-      </div>
-      <AddHeightsDialog model={model} state={state} pack={pack} />
+      {dialog}
     </section>
   );
 }

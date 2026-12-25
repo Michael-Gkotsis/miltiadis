@@ -29,7 +29,9 @@ export type UnusableReason =
   /** Nothing says what its features are. */
   | 'unknown-features'
   /** It holds no feature and no cell. */
-  | 'empty';
+  | 'empty'
+  /** It is a finished pack already. */
+  | 'finished-pack';
 
 /** What is known of a published elevation model. */
 export interface KnownSource {
@@ -443,5 +445,6 @@ export async function inspectFile(
   runner: GdalRunner,
   workDir: string,
 ): Promise<InspectedFile> {
+  if (file.isPack === true) return { ...file, kind: 'unusable', reason: 'finished-pack' };
   return (await inspectRaster(file, runner)) ?? inspectFeatures(file, runner, workDir);
 }

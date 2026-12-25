@@ -16,14 +16,17 @@ import type {
   OverlayFeature,
   OverlayLayerSpec,
 } from '@/shared/map-adapter/index.ts';
-import { Button, CLOSE_GLYPH, COLORS, IconButton } from '@/shared/ui/index.ts';
+import { Button, COLORS } from '@/shared/ui/index.ts';
 import { distanceMmAt, figuresOf } from '../lib/section.ts';
 import { drawnLinesOf, type OpenPath, type PathAnswer } from '../model/drawn-lines.ts';
+import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { SectionChart } from './section-chart.tsx';
 import { SectionTable } from './section-table.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import { useFold } from './use-fold.ts';
+import { useHeights } from './use-heights.ts';
 import { useMetres } from './use-metres.ts';
 
 const color = COLORS.dark;
@@ -79,7 +82,7 @@ function marksOf(answer: PathAnswer | null, cursor: number | null): readonly Ove
   return all;
 }
 
-function Card({ map, terrain, open }: TerrainToolsProps & { readonly open: OpenPath }) {
+function Card({ map, terrain, api, open }: TerrainToolsProps & { readonly open: OpenPath }) {
   const { t } = useTranslation('terrain-tools');
   const drawn = drawnLinesOf(terrain);
   const {
@@ -89,6 +92,8 @@ function Card({ map, terrain, open }: TerrainToolsProps & { readonly open: OpenP
   } = useSyncExternalStore(drawn.store.subscribe, drawn.store.getState);
   const [isTable, setIsTable] = useState(false);
   const metres = useMetres();
+  const heights = useHeights(api.settings);
+  const fold = useFold(map, 'path', true, null);
   const found = answers.get(open.id)?.[open.path];
   const answer = typeof found === 'object' ? found : null;
   const cursor = answer === null || part === null ? null : stationOf(answer, part);
@@ -120,10 +125,10 @@ function Card({ map, terrain, open }: TerrainToolsProps & { readonly open: OpenP
   const range =
     figures === null
       ? ''
-      : t('drawn.range', {
-          lowest: metres(figures.lowestMm),
-          highest: metres(figures.highestMm),
-        });
+      : `${t('drawn.range', {
+          lowest: heights.short(figures.lowestMm),
+          highest: heights.short(figures.highestMm),
+        })}${heights.from === '' ? '' : ` ${t('origin.countedFrom', { from: heights.from })}`}`;
   const steep =
     section === undefined || steepest === null
       ? t('drawn.flat')
@@ -143,9 +148,18 @@ function Card({ map, terrain, open }: TerrainToolsProps & { readonly open: OpenP
   const ground = cursor === null ? null : (section?.groundMm[cursor] ?? null);
   const title = t('drawn.title', { name: lines.find(({ id }) => id === open.id)?.name ?? '' });
   return (
-    <section className={`${styles['card'] ?? ''} ${styles['wide'] ?? ''}`} aria-label={title}>
-      <header className={styles['header']}>
-        <h2 className={styles['title']}>{title}</h2>
+    <section
+      className={`${styles['card'] ?? ''} ${styles['wide'] ?? ''}`}
+      data-folded={fold.isFolded || undefined}
+      aria-label={title}
+    >
+      <CardHeader
+        title={title}
+        fold={fold}
+        brief={main ?? status}
+        closeLabel={t('drawn.close')}
+        onClose={drawn.close}
+      >
         {main !== null && (
           <Button
             variant="ghost"
@@ -157,48 +171,52 @@ function Card({ map, terrain, open }: TerrainToolsProps & { readonly open: OpenP
             {t('table.show')}
           </Button>
         )}
-        <IconButton label={t('drawn.close')} icon={CLOSE_GLYPH} onPress={drawn.close} />
-      </header>
-      <div role="status">
-        {main === null ? (
-          <p className={styles['detail']}>{status}</p>
-        ) : (
-          <>
-            <p className={styles['answer']}>{main}</p>
-            <p className={styles['detail']}>{`${range} ${steep}`}</p>
-            {answer?.hasGaps === true && <p className={styles['detail']}>{t('drawn.gaps')}</p>}
-          </>
-        )}
-      </div>
-      {main !== null && answer !== null && section !== undefined && (
+      </CardHeader>
+      {fold.isFolded ? null : (
         <>
-          {isTable ? (
-            <SectionTable section={section} />
-          ) : (
-            <SectionChart
-              section={section}
-              along={answer}
-              label={`${main}. ${range} ${steep}`}
-              cursor={cursor}
-              onCursor={(station) => {
-                drawn.read(station / (section.groundMm.length - 1));
-              }}
-            />
+          <div role="status">
+            {main === null ? (
+              <p className={styles['detail']}>{status}</p>
+            ) : (
+              <>
+                <p className={styles['answer']}>{main}</p>
+                <p className={styles['detail']}>{`${range} ${steep}`}</p>
+                {answer?.hasGaps === true && <p className={styles['detail']}>{t('drawn.gaps')}</p>}
+              </>
+            )}
+          </div>
+          {main !== null && answer !== null && section !== undefined && (
+            <>
+              {isTable ? (
+                <SectionTable section={section} heights={heights} />
+              ) : (
+                <SectionChart
+                  section={section}
+                  heights={heights}
+                  along={answer}
+                  label={`${main}. ${range} ${steep}`}
+                  cursor={cursor}
+                  onCursor={(station) => {
+                    drawn.read(station / (section.groundMm.length - 1));
+                  }}
+                />
+              )}
+              {cursor !== null && (
+                <p className={styles['detail']}>
+                  {t('line.cursor', {
+                    distance: metres(distanceMmAt(section, cursor)),
+                    ground: ground === null ? '—' : heights.full(ground, 1),
+                  })}
+                </p>
+              )}
+              <p className={styles['detail']}>
+                {t('drawn.approximate', {
+                  cell: metres(section.cellMm, section.cellMm < 1000 ? 1 : 0),
+                })}
+              </p>
+              <DataLine terrain={terrain} blockMode={null} />
+            </>
           )}
-          {cursor !== null && (
-            <p className={styles['detail']}>
-              {t('line.cursor', {
-                distance: metres(distanceMmAt(section, cursor)),
-                ground: ground === null ? '—' : metres(ground, 1),
-              })}
-            </p>
-          )}
-          <p className={styles['detail']}>
-            {t('drawn.approximate', {
-              cell: metres(section.cellMm, section.cellMm < 1000 ? 1 : 0),
-            })}
-          </p>
-          <DataLine terrain={terrain} blockMode={null} />
         </>
       )}
     </section>

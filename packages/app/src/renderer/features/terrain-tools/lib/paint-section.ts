@@ -40,7 +40,12 @@ export interface PathMarks {
 }
 
 export interface SectionMarks {
-  /** A height or a distance in metres, with its unit. */
+  /** How heights read, and the one that reads as zero; null at sea level. */
+  readonly heights: {
+    readonly zeroMm: number | null;
+    readonly short: (mm: number) => string;
+  };
+  /** A distance in metres, with its unit. */
   readonly metres: (metres: number) => string;
   /** The names of the ends, as they are on the map, or the points of a drawn line. */
   readonly along: readonly [string, string] | PathMarks;
@@ -53,7 +58,7 @@ export function paintSection(
   { width, height }: { readonly width: number; readonly height: number },
   { groundMm, lineMm, lengthMm }: Section,
   cursor: number | null,
-  { metres, along }: SectionMarks,
+  { heights, metres, along }: SectionMarks,
 ): void {
   context.clearRect(0, 0, width, height);
   const known = [...groundMm.filter((mm) => mm !== null), ...(lineMm ?? [])];
@@ -75,10 +80,13 @@ export function paintSection(
   context.textBaseline = 'middle';
   context.textAlign = 'right';
   const step = stepFor((high - low) / 1000, 4) * 1000;
-  for (let mm = Math.ceil(low / step) * step; mm <= high; mm += step) {
-    context.fillStyle = color.muted;
-    context.fillText(metres(mm / 1000), MARGIN.left - 6, y(mm));
-    context.fillStyle = color.line;
+  // Round figures of what is read, so that the zero of another origin is among them.
+  const zero = heights.zeroMm ?? 0;
+  for (let mm = zero + Math.ceil((low - zero) / step) * step; mm <= high; mm += step) {
+    const isOrigin = heights.zeroMm !== null && mm === zero;
+    context.fillStyle = isOrigin ? color.accent : color.muted;
+    context.fillText(heights.short(mm), MARGIN.left - 6, y(mm));
+    context.fillStyle = isOrigin ? color.accent : color.line;
     context.fillRect(MARGIN.left, Math.round(y(mm)), plot.width, 1);
   }
   if (!isPath(along)) {

@@ -48,6 +48,7 @@
     "opening": "Opening…",
     "open": "Open…",
     "openLabel": "Open terrain pack…",
+    "sources": "Sources",
     "datum": "Vertical datum: {datum}"
   },
   "drop": "Drop a pack here, as a folder or as a zip.",

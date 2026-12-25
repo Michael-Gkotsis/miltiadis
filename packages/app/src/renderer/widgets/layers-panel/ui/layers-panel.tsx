@@ -4,6 +4,7 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { MeasureList } from '@/features/measure/index.ts';
 import {
   AddedHeights,
+  AddHeightsButton,
   createAddHeights,
   createNewPack,
   NewPack,
@@ -56,7 +57,6 @@ const BASE: readonly SwitchedGroup[] = [
 /** The rows of "Overlays": what is drawn over the terrain. */
 const OVERLAYS: readonly SwitchedGroup[] = ['measure', 'range-rings'];
 
-/** The layers of the map, what was measured on it and the terrain pack they come from. */
 /** What was drawn and kept on the map, as one list. */
 function Drawn(props: TerrainToolsProps) {
   const hasKept = useHasKept(props);
@@ -68,6 +68,7 @@ function Drawn(props: TerrainToolsProps) {
   );
 }
 
+/** The layers of the map, what was measured on it and the terrain pack they come from. */
 export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
   const { t } = useTranslation('layers-panel');
   const titleId = useId();
@@ -85,6 +86,10 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
     addHeights.store.subscribe,
     () => addHeights.store.getState().isOpen,
   );
+  const [leaveNewPack] = useState(() => () => {
+    // Asked now, not when this was drawn: a drop can come right after the dialog appeared.
+    if (newPack.store.getState().isOpen) newPack.hide();
+  });
   const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
 
   useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
@@ -145,6 +150,8 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
           onNewPack={newPack.show}
           onMapFiles={isAddingHeights ? addHeights.takeDropped : newPack.takeDropped}
           isMakingPack={isMakingPack || isAddingHeights}
+          onFinishedPack={isAddingHeights ? null : leaveNewPack}
+          actions={<AddHeightsButton model={addHeights} packs={packs} />}
         />
         <AddedHeights model={addHeights} packs={packs} terrain={terrain} map={map} />
       </div>

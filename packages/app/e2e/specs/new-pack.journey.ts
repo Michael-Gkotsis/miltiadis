@@ -128,7 +128,11 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
   await test.step('better heights are added to the open pack and taken away again', async () => {
     const added = page.getByRole('region', { name: 'Better heights' });
     const heightsDialog = page.getByRole('dialog', { name: 'Add better heights' });
-    await press(added.getByRole('button', { name: 'Add better heights…' }));
+    await press(
+      page
+        .getByRole('region', { name: 'Terrain pack' })
+        .getByRole('button', { name: 'Add better heights…' }),
+    );
     await drop([survey]);
     await expect(heightsDialog.getByRole('list', { name: 'Heights' })).toContainText(
       'mound_survey.asc',
@@ -144,7 +148,7 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
     await press(added.getByRole('button', { name: 'mound survey: show on the map' }));
     await drawn(() => page.getByRole('application', { name: 'Map' }).screenshot());
     await press(added.getByRole('button', { name: 'Remove mound survey' }));
-    await expect(added.getByRole('list')).toHaveCount(0);
+    await expect(added).toHaveCount(0);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

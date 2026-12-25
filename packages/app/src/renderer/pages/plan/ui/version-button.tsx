@@ -8,14 +8,16 @@ import styles from './plan-page.module.css';
  */
 export function VersionButton({ onPress }: { readonly onPress: () => void }) {
   const { t } = useTranslation('shell');
+  const version = t('version', { version: __APP_VERSION__ });
+  const label = __BUILD_NAME__ === '' ? version : __BUILD_NAME__;
   return (
     // The label is the button's only face; the button gives it a target of the minimum size.
     <Button
       className={styles['version'] ?? ''}
-      aria-label={t('openAbout', { version: __APP_VERSION__ })}
+      aria-label={t('openAbout', { label: label === version ? version : `${label}, ${version}` })}
       onPress={onPress}
     >
-      <span className={styles['versionText']}>{t('version', { version: __APP_VERSION__ })}</span>
+      <span className={styles['versionText']}>{label}</span>
     </Button>
   );
 }

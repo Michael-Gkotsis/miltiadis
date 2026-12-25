@@ -50,7 +50,7 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
         <PositionReadout map={map} settings={settings} />
         <SystemChoice settings={settings} />
       </div>
-      <GroundReadout map={map} terrain={terrain} />
+      <GroundReadout map={map} terrain={terrain} settings={api.settings} />
       <Scale map={map} />
       <BearingChoice settings={settings} />
       <span className={styles['offline']}>

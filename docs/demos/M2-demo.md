@@ -100,7 +100,7 @@ exist, in the Greek Grid and with cells of 5 m.
 
 1. Are the three answers (seen, uncertain, hidden) clear, and is **uncertain** useful or in the way?
 2. Is anything too slow on your computer? The card of the viewshed says the time.
-3. With both cards open, about half of a small screen is covered. Does this bother you?
+3. On a small screen the card that opens folds the other one. Is one line enough of a folded card?
 
 ## Appendix: for a developer
 

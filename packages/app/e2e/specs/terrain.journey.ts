@@ -144,6 +144,22 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await pressAt(await middleOf(heights.getByRole('img')));
     await expect(heights).toContainText(/At \d+ m: [\d.]+ m high/);
     await expectAccessible(page);
+
+    // Counted from a spot: the card and the status bar say from which, beside the elevation.
+    const elevation = page.locator('[data-elevation]');
+    const origin = page.getByRole('dialog', { name: 'Heights count from' });
+    // Not on Gamma: on a small screen the card of the profile covers it.
+    await menuAt(alpha, 'Count heights from here');
+    await expect(heights).toContainText('Counted from the chosen spot.');
+    await press(page.getByRole('button', { name: /^Heights count from/ }));
+    await origin.getByRole('textbox', { name: 'Name of the spot' }).fill('Ford');
+    await expect(elevation).toHaveText(/^([+−]\d+|0) m from Ford · Elev \d+ m$/);
+    await expect(heights).toContainText('Counted from Ford.');
+    await expectAccessible(page);
+    await press(origin.getByText('Sea level'));
+    await expect(heights).not.toContainText('Counted from');
+    await page.keyboard.press('Escape');
+    await expect(origin).toHaveCount(0);
     // A little beside the point: the sight line starts on it and takes the place of the card.
     await menuAt({ x: aside.x + 6, y: aside.y + 6 }, 'Line of sight from here');
     await expect(heights).toHaveCount(0);
@@ -166,6 +182,10 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     expect(await seen()).toBe('100.0');
     await viewshed.getByRole('textbox', { name: 'Eye height, m' }).fill('2');
     await expect.poll(seen).not.toBe('100.0');
+    await press(viewshed.getByRole('button', { name: 'Fold Viewshed' }));
+    await expect(viewshed.getByRole('textbox')).toHaveCount(0);
+    await expect(viewshed).toContainText(/[\d.]+ % visible/);
+    await press(viewshed.getByRole('button', { name: 'Unfold Viewshed' }));
     const first = await seen();
     await shell.drag(alpha, aside);
     await expect(viewshed).toContainText('Worked out');

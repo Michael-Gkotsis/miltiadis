@@ -9,7 +9,7 @@
  *
  * SECURITY: a zip is unpacked by GDAL into a folder of its own below `workDir`. GDAL leaves out a name that
  * would lead outside it. A zip is not unpacked when its list says more than 10,000 files, more than 200 bytes
- * for each of its own, or more than the disk has room for (`isHarmless`). Test: `from-files.test.ts`.
+ * for each of its own, or more than the disk has room for (`judgeZip`). Test: `from-files.test.ts`.
  */
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
@@ -21,6 +21,8 @@ import { hasRoom } from './make-pack.ts';
 export interface PlannerFile {
   readonly path: string;
   readonly shownName: string;
+  /** A folder or zip that is a finished pack already; it is not looked into. */
+  readonly isPack?: true;
 }
 
 /** The most files of one choice; a folder with more is not a set of map files. */
@@ -41,6 +43,19 @@ export const stemOf = (path: string): string =>
 
 /** A folder that is one data set to GDAL. */
 const isDataset = (path: string): boolean => /\.gdb$/i.test(path);
+
+/** Whether these names, with forward slashes, are those of a finished pack: a manifest beside map tiles. */
+function isPackOf(names: readonly string[]): boolean {
+  return names.some((name) => {
+    const top = /^((?:[^/]+\/)?)manifest\.json$/.exec(name)?.[1];
+    return (
+      top !== undefined &&
+      names.some(
+        (other) => other.startsWith(top) && /^[^/]+\.pmtiles$/.test(other.slice(top.length)),
+      )
+    );
+  });
+}
 
 /** The files below `path`, companions left out. */
 function below(path: string, depth: number, found: string[]): void {
@@ -75,7 +90,7 @@ const MAX_ZIP_RATIO = 200;
 /** Small text files pack well; the ratio counts above this size. */
 const RATIO_FROM_BYTES = 1024 * 1024;
 
-const ZipEntry = z.object({ size: z.number().check(z.gte(0)) });
+const ZipEntry = z.object({ name: z.optional(z.string()), size: z.number().check(z.gte(0)) });
 /** Of a zip with a single file GDAL describes that file and makes no list. */
 const ZipList = z.union([
   z.array(ZipEntry),
@@ -85,25 +100,29 @@ const ZipList = z.union([
   ),
 ]);
 
-/** Whether the list of the zip at `path`, which GDAL reads as `from`, stays within the limits. */
-async function isHarmless(
+/**
+ * What the list of the zip at `path`, which GDAL reads as `from`, says of it: a finished pack, files within
+ * the limits, or neither.
+ */
+async function judgeZip(
   path: string,
   from: string,
   runner: GdalRunner,
   workDir: string,
-): Promise<boolean> {
+): Promise<'pack' | 'files' | 'refused'> {
   const listed = await runner.run('gdal', ['vsi', 'list', '-lR', '--of=JSON', from]);
-  if (!listed.ok) return false;
+  if (!listed.ok) return 'refused';
   let entries;
   try {
     entries = ZipList.safeParse(JSON.parse(listed.value.stdout));
   } catch {
-    return false;
+    return 'refused';
   }
-  if (!entries.success || entries.data.length > MAX_ZIP_ENTRIES) return false;
+  if (!entries.success || entries.data.length > MAX_ZIP_ENTRIES) return 'refused';
+  if (isPackOf(entries.data.map(({ name }) => name ?? ''))) return 'pack';
   const bytes = entries.data.reduce((sum, { size }) => sum + size, 0);
   const isBomb = bytes > RATIO_FROM_BYTES && bytes > MAX_ZIP_RATIO * statSync(path).size;
-  return !isBomb && hasRoom(workDir, bytes);
+  return !isBomb && hasRoom(workDir, bytes) ? 'files' : 'refused';
 }
 
 /** The files that `paths` name. A zip that cannot be unpacked stays as it is, for `inspect` to refuse. */
@@ -119,6 +138,10 @@ export async function listPlannerFiles(
       continue;
     }
     if (isCompanion(chosen) && !statSync(chosen).isDirectory()) continue;
+    if (statSync(chosen).isDirectory() && isPackOf(readdirSync(chosen))) {
+      files.push({ path: chosen, shownName: basename(chosen), isPack: true });
+      continue;
+    }
     const found: string[] = [];
     below(chosen, MAX_DEPTH, found);
     for (const path of found) {
@@ -126,12 +149,17 @@ export async function listPlannerFiles(
         files.push({ path, shownName: basename(path) });
         continue;
       }
-      const folder = join(workDir, `unpacked-${String(files.length)}`);
-      mkdirSync(folder, { recursive: true });
       // GDAL wants forward slashes on every system.
       const from = `/vsizip/${path.replaceAll('\\', '/')}/`;
+      const holds = await judgeZip(path, from, runner, workDir);
+      if (holds === 'pack') {
+        files.push({ path, shownName: basename(path), isPack: true });
+        continue;
+      }
+      const folder = join(workDir, `unpacked-${String(files.length)}`);
+      mkdirSync(folder, { recursive: true });
       const isCopied =
-        (await isHarmless(path, from, runner, workDir)) &&
+        holds === 'files' &&
         (await runner.run('gdal', ['vsi', 'copy', '-q', '-r', from, folder])).ok;
       const inside: string[] = [];
       if (isCopied) below(folder, MAX_DEPTH, inside);

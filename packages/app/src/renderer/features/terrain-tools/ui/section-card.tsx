@@ -9,11 +9,12 @@
  */
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
+import { Button } from '@/shared/ui/index.ts';
 import { distanceMmAt, figuresOf } from '../lib/section.ts';
 import { placeNames, type PlaceNames } from '../lib/names.ts';
 import type { LineAnswer } from '../model/answers.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
+import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
@@ -22,6 +23,8 @@ import { SectionChart } from './section-chart.tsx';
 import { SectionTable } from './section-table.tsx';
 import styles from './terrain-tools.module.css';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import { useFold } from './use-fold.ts';
+import { useHeights } from './use-heights.ts';
 import { useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
 
@@ -87,9 +90,12 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
   const [part, setPart] = useState<number | null>(null);
   const [isTable, setIsTable] = useState(false);
   const metres = useMetres();
+  const heights = useHeights(api.settings);
   const wordsOf = useSightWords(names);
   const isInUse = tool === 'sight' || tool === 'profile';
-  if (!isInUse && places.line === null) return null;
+  const isShown = isInUse || places.line !== null;
+  const fold = useFold(map, 'section', isShown, isInUse ? tool : openLine);
+  if (!isShown) return null;
 
   const kind = line?.kind ?? (tool === 'profile' ? 'profile' : 'sight');
   const title = kind === 'profile' ? t('tools.profile') : t('tools.sight');
@@ -113,15 +119,39 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
       ? ''
       : t('line.figures', {
           length: metres(section?.lengthMm ?? 0),
-          lowest: metres(figures.lowestMm),
-          highest: metres(figures.highestMm),
+          lowest: heights.short(figures.lowestMm),
+          highest: heights.short(figures.highestMm),
           climb: metres(figures.climbMm),
           descent: metres(figures.descentMm),
         });
+  const counted = heights.from === '' ? '' : ` ${t('origin.countedFrom', { from: heights.from })}`;
+  const brief =
+    section === undefined ? (
+      status
+    ) : (
+      <>
+        <strong className={styles['answer']} data-tone={words?.tone}>
+          {words?.main ?? metres(section.lengthMm)}
+        </strong>{' '}
+        {words?.detail ?? summary}
+      </>
+    );
   return (
-    <section className={`${styles['card'] ?? ''} ${styles['wide'] ?? ''}`} aria-label={title}>
-      <header className={styles['header']}>
-        <h2 className={styles['title']}>{title}</h2>
+    <section
+      className={`${styles['card'] ?? ''} ${styles['wide'] ?? ''}`}
+      data-folded={fold.isFolded || undefined}
+      aria-label={title}
+    >
+      <CardHeader
+        title={title}
+        fold={fold}
+        brief={brief}
+        closeLabel={kept === undefined ? t('line.close') : t('kept.close')}
+        onClose={() => {
+          tools.clearLine();
+          if (isInUse) tools.choose(null);
+        }}
+      >
         {kept === undefined && section !== undefined && places.line?.b != null && (
           <Button
             variant="primary"
@@ -144,73 +174,72 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
           </Button>
         )}
         {kept !== undefined && <KeptMenu kept={kept} tools={tools} isInCard />}
-        <IconButton
-          label={kept === undefined ? t('line.close') : t('kept.close')}
-          icon={CLOSE_GLYPH}
-          onPress={() => {
-            tools.clearLine();
-            if (isInUse) tools.choose(null);
-          }}
-        />
-      </header>
-      {kept !== undefined && (
-        <KeptNames
-          key={`${String(kept.id)} ${String(naming)}`}
-          kept={kept}
-          tools={tools}
-          isNaming={naming > 0}
-        />
-      )}
-      <div role="status">
-        {section === undefined ? (
-          <p className={styles['detail']}>{status}</p>
-        ) : (
-          <>
-            {words !== null && (
-              <p className={styles['answer']} data-tone={words.tone}>
-                {words.main}
-              </p>
-            )}
-            <p className={styles['detail']}>{words === null ? summary : words.detail}</p>
-            {places.held !== null && places.held !== 'observer' && (
-              <p className={styles['detail']}>{t('line.held', { end: names[places.held] })}</p>
-            )}
-          </>
-        )}
-      </div>
-      {section !== undefined && (
+      </CardHeader>
+      {fold.isFolded ? null : (
         <>
-          {isTable ? (
-            <SectionTable section={section} />
-          ) : (
-            <SectionChart
-              section={section}
-              along={ends}
-              label={summary}
-              cursor={cursor}
-              onCursor={(station) => {
-                setPart(last === 0 ? 0 : station / last);
-              }}
+          {kept !== undefined && (
+            <KeptNames
+              key={`${String(kept.id)} ${String(naming)}`}
+              kept={kept}
+              tools={tools}
+              isNaming={naming > 0}
             />
           )}
-          <p className={styles['detail']}>
-            {cursor === null
-              ? t('line.cells', {
-                  length: metres(section.lengthMm),
-                  cell: metres(section.cellMm, section.cellMm < 1000 ? 1 : 0),
-                })
-              : t('line.cursor', {
-                  distance: metres(distanceMmAt(section, cursor)),
-                  ground: ground === null ? '—' : metres(ground, 1),
-                })}
-          </p>
-          <DataLine terrain={terrain} blockMode={kind === 'sight' ? blockMode : null} />
+          <div role="status">
+            {section === undefined ? (
+              <p className={styles['detail']}>{status}</p>
+            ) : (
+              <>
+                {words !== null && (
+                  <p className={styles['answer']} data-tone={words.tone}>
+                    {words.main}
+                  </p>
+                )}
+                <p className={styles['detail']}>
+                  {words === null ? `${summary}.${counted}` : words.detail}
+                </p>
+                {places.held !== null && places.held !== 'observer' && (
+                  <p className={styles['detail']}>{t('line.held', { end: names[places.held] })}</p>
+                )}
+              </>
+            )}
+          </div>
+          {section !== undefined && (
+            <>
+              {isTable ? (
+                <SectionTable section={section} heights={heights} />
+              ) : (
+                <SectionChart
+                  section={section}
+                  heights={heights}
+                  along={ends}
+                  label={summary}
+                  cursor={cursor}
+                  onCursor={(station) => {
+                    setPart(last === 0 ? 0 : station / last);
+                  }}
+                />
+              )}
+              <p className={styles['detail']}>
+                {cursor === null
+                  ? t('line.cells', {
+                      length: metres(section.lengthMm),
+                      cell: metres(section.cellMm, section.cellMm < 1000 ? 1 : 0),
+                    })
+                  : t('line.cursor', {
+                      distance: metres(distanceMmAt(section, cursor)),
+                      ground: ground === null ? '—' : heights.full(ground, 1),
+                    })}
+              </p>
+              <DataLine terrain={terrain} blockMode={kind === 'sight' ? blockMode : null} />
+            </>
+          )}
+          {kind === 'sight' && (
+            <div className={styles['fields']}>
+              <HeightFields settings={tools.settings} />
+            </div>
+          )}
         </>
-      )}
-      {kind === 'sight' && (
-        <div className={styles['fields']}>
-          <HeightFields settings={tools.settings} />
-        </div>
       )}
     </section>
   );

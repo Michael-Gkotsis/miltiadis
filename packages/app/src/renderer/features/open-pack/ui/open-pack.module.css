@@ -31,8 +31,24 @@
     line-height: var(--type-caption-line-height);
   }
 
+  .nameRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .sources {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    width: var(--size-menu);
+  }
+
   .open {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
     margin-top: var(--space-4);
   }
 

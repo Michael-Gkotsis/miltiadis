@@ -63,11 +63,17 @@ test('own-packs: a zipped pack opens from the dialog and dropped on the window @
   });
 
   await test.step('the zip may go: the pack is in the library and opens again', async () => {
-    const copy = join(place, 'copy.zip');
+    const copy = join(place, 'copy.tpack.zip');
     cpSync(zip, copy);
     rmSync(zip);
-    // Dropped a second time it is the pack that is open, not a second copy.
+    // Dropped a second time it is the pack that is open, not a second copy. The dialog that makes packs of
+    // map files gives way to a pack that is finished.
+    await press(page.getByRole('button', { name: 'Open terrain pack…' }));
+    await press(dialog.getByRole('button', { name: 'New pack from files…' }));
+    const making = page.getByRole('dialog', { name: 'New pack from files' });
+    await expect(making).toBeVisible();
     await drop(copy);
+    await expect(making).toBeHidden();
     await expect(dialog).toBeHidden();
     await expect(terrain).toContainText(PACK_NAME);
     expect(readdirSync(join(shell.userData, 'packs'))).toHaveLength(1);

@@ -24,6 +24,11 @@ along a line, what can be seen from a place (viewshed), and slopes.
   chart along a line.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
+- `model/height-origin.ts`, `ui/use-heights.ts`: what heights count from where they are read: sea level, a spot
+  picked in the menu of the map or a height that was typed. It changes words only, never a calculation, and
+  lasts until the application is closed. `ui/origin-choice.tsx` is the choice, `ui/origin-mark.tsx` the spot on the map.
+- `model/folds.ts`, `ui/card-header.tsx`: the cards fold to one line. On a screen under 1,600 by 900 pixels the card
+  that opens folds the others.
 - `ui/`: the buttons, the places for the keyboard (`place-handles.tsx`), the cards, the switch of the
   slopes. An end of a line moves by a drag, or by a tap on it and a tap on its new place.
 
@@ -33,13 +38,14 @@ the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. Wha
 for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves
 its places. Kept ones last until the application is closed (M3 saves them). Another pack takes away what is not kept; heights that are added to the pack or removed have it worked out anew.
 
-A class is told by a pattern as well as by its colour. "Uncertain" is a gap within twice the vertical
-error that the pack states.
+A class is told by a pattern as well as by its colour. "Uncertain" is a gap within half the vertical
+error that the pack states (ADR-0064).
 
 ## Public interface
 `TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
 `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
-`useTerrainMenu(props, at, line)`: the items for a drawn line and for a place.
+`useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
+`useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from.
 
 ## Must not import
 `widgets`, `pages`, `app`, another feature; MapLibre; run-time code of `@miltiadis/terrain`.

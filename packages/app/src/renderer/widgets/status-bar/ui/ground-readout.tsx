@@ -1,5 +1,5 @@
 /**
- * Height and slope of the ground under the pointer (M2 plan 8).
+ * Height and slope of the ground under the pointer (M2 plan 8), and the way to what heights count from.
  *
  * @remarks
  * Owns: the two texts, written straight into their elements, and the place they are for: the pointer,
@@ -9,8 +9,12 @@
  */
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button as AriaButton } from 'react-aria-components/Button';
+import type { Settings } from '@miltiadis/domain';
+import { OriginChoice, useHeights } from '@/features/terrain-tools/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { Popover, VisuallyHidden } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { bandDegrees, followGround } from '../lib/follow-ground.ts';
 import styles from './status-bar.module.css';
@@ -18,13 +22,15 @@ import styles from './status-bar.module.css';
 interface GroundReadoutProps {
   readonly map: MapAdapter | null;
   readonly terrain: TerrainClient;
+  readonly settings: Settings;
 }
 
-export function GroundReadout({ map, terrain }: GroundReadoutProps) {
+export function GroundReadout({ map, terrain, settings }: GroundReadoutProps) {
   const { t, i18n } = useTranslation('status-bar');
   const elevationRef = useRef<HTMLSpanElement>(null);
   const slopeRef = useRef<HTMLSpanElement>(null);
   const locale = i18n.language;
+  const { from, short } = useHeights(settings);
 
   useEffect(() => {
     const [elevation, slope] = [elevationRef.current, slopeRef.current];
@@ -41,7 +47,12 @@ export function GroundReadout({ map, terrain }: GroundReadoutProps) {
       elevation.textContent =
         heightMm === null
           ? t('noElevation')
-          : t('elevation', { metres: formatMeasure(locale, heightMm / 1000) });
+          : from === ''
+            ? t('elevation', { metres: formatMeasure(locale, heightMm / 1000) })
+            : t('elevationFrom', {
+                ...{ height: short(heightMm), from },
+                metres: formatMeasure(locale, heightMm / 1000),
+              });
       slope.textContent = slopeText(band);
     });
     if (map === null) return;
@@ -59,13 +70,29 @@ export function GroundReadout({ map, terrain }: GroundReadoutProps) {
       isGone = true;
       for (const stop of stops) stop();
     };
-  }, [map, terrain, t, locale]);
+  }, [map, terrain, t, locale, from, short]);
 
   return (
     <span className={styles['ground']}>
-      <span ref={elevationRef} className={styles['elevation']} data-elevation>
-        {t('noElevation')}
-      </span>
+      <Popover
+        label={t('heights')}
+        placement="top"
+        trigger={
+          <AriaButton className={styles['button'] ?? ''}>
+            <VisuallyHidden>{t('heights')}: </VisuallyHidden>
+            <span
+              ref={elevationRef}
+              className={`${styles['face'] ?? ''} ${styles['elevation'] ?? ''}`}
+              data-elevation
+              data-from={from === '' ? undefined : from}
+            >
+              {t('noElevation')}
+            </span>
+          </AriaButton>
+        }
+      >
+        <OriginChoice settings={settings} />
+      </Popover>
       <span ref={slopeRef} className={styles['slope']} data-slope>
         {t('noSlope')}
       </span>

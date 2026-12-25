@@ -1,5 +1,11 @@
 import type { FC } from 'react';
-import { PathCard, PlaceHandles, SectionCard, ViewCard } from '@/features/terrain-tools/index.ts';
+import {
+  OriginMark,
+  PathCard,
+  PlaceHandles,
+  SectionCard,
+  ViewCard,
+} from '@/features/terrain-tools/index.ts';
 import styles from './terrain-results.module.css';
 import type { MapPartProps } from './part-props.ts';
 
@@ -8,6 +14,7 @@ export const TerrainResults: FC<MapPartProps> = ({ map, terrain, api }) =>
   map === null ? null : (
     <div className={styles['results']}>
       <PlaceHandles map={map} terrain={terrain} api={api} />
+      <OriginMark map={map} terrain={terrain} api={api} />
       <PathCard map={map} terrain={terrain} api={api} />
       <SectionCard map={map} terrain={terrain} api={api} />
       <ViewCard map={map} terrain={terrain} api={api} />

@@ -168,6 +168,7 @@ export default defineConfig(({ mode }) => {
       worker: { plugins: () => [moduleListPlugin()] },
       define: {
         __APP_VERSION__: JSON.stringify(version),
+        __BUILD_NAME__: JSON.stringify(process.env['MILTIADIS_BUILD_NAME'] ?? ''),
         __KERNELS_SHA256__: JSON.stringify(kernelsSha256()),
         ...spikeConstants,
       },

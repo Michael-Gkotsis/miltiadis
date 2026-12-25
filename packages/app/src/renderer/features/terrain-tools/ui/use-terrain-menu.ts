@@ -1,8 +1,10 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatMeasure } from '@/shared/lib/index.ts';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
 import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
+import { heightOriginOf } from '../model/height-origin.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 
@@ -13,13 +15,17 @@ export interface TerrainMenu {
   readonly ofPlace: readonly ContextMenuItem[];
 }
 
-/** `line` is what runs under `at`, of the lines that `drawnLinesOf` was given. */
+/**
+ * `line` is what runs under `at`, of the lines that `drawnLinesOf` was given; `say` shows a short notice of
+ * what was done.
+ */
 export function useTerrainMenu(
   { map, terrain, api }: TerrainToolsProps,
   at: Geodetic | null,
   line: OpenPath | null,
+  say: (text: string) => void,
 ): TerrainMenu {
-  const { t } = useTranslation('terrain-tools');
+  const { t, i18n } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const isReady = useSyncExternalStore(
     terrain.store.subscribe,
@@ -51,6 +57,21 @@ export function useTerrainMenu(
       label: t('menu.view'),
       onAction: () => {
         tools.from('view', at);
+      },
+    },
+    {
+      id: 'origin',
+      label: t('menu.origin'),
+      onAction: () => {
+        void heightOriginOf(api.settings)
+          .pick(at, terrain)
+          .then((mm) => {
+            say(
+              mm === null
+                ? t('origin.noHeight')
+                : t('origin.picked', { metres: formatMeasure(i18n.language, mm / 1000) }),
+            );
+          });
       },
     },
   ];

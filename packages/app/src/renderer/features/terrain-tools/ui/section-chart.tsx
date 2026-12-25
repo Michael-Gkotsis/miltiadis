@@ -4,9 +4,12 @@ import { formatMeasure } from '@/shared/lib/index.ts';
 import { MARGIN, paintSection, type SectionMarks } from '../lib/paint-section.ts';
 import { stationAt, type Section } from '../lib/section.ts';
 import styles from './terrain-tools.module.css';
+import type { Heights } from './use-heights.ts';
 
 interface SectionChartProps {
   readonly section: Section;
+  /** How its heights read. */
+  readonly heights: Heights;
   /** The names of its ends, or the points of a drawn line; the same object until one is another. */
   readonly along: SectionMarks['along'];
   /** What the chart shows, in words. */
@@ -19,7 +22,14 @@ interface SectionChartProps {
 const HEIGHT_PX = 150;
 
 /** The ground along the line, painted straight on a canvas; a press or a drag reads a station. */
-export function SectionChart({ section, along, label, cursor, onCursor }: SectionChartProps) {
+export function SectionChart({
+  section,
+  heights,
+  along,
+  label,
+  cursor,
+  onCursor,
+}: SectionChartProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const ref = useRef<HTMLCanvasElement>(null);
   const locale = i18n.language;
@@ -39,11 +49,12 @@ export function SectionChart({ section, along, label, cursor, onCursor }: Sectio
       context.scale(ratio, ratio);
       paintSection(context, { width, height: HEIGHT_PX }, section, cursor, {
         metres: (metres) => t('metres', { value: formatMeasure(locale, metres) }),
+        heights,
         along,
       });
     };
     paint.current();
-  }, [section, cursor, t, locale, along]);
+  }, [section, heights, cursor, t, locale, along]);
   useEffect(() => {
     if (ref.current === null) return;
     const watching = new ResizeObserver(() => paint.current?.());

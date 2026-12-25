@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { openPackOf, type OpenPackDeps } from '../model/open-pack.ts';
 import { OpenPackDialog } from './open-pack-dialog.tsx';
@@ -13,6 +13,13 @@ export interface OpenPackProps {
   readonly onMapFiles: (files: readonly File[]) => void;
   /** A dialog that takes map files is open: whatever is dropped belongs to it. */
   readonly isMakingPack: boolean;
+  /**
+   * Closes the dialog for a new pack, if it is open, because a finished one was dropped; `null` while what
+   * is dropped belongs to the open pack.
+   */
+  readonly onFinishedPack: (() => void) | null;
+  /** Buttons beside "Open…" for the pack that is open. */
+  readonly actions?: ReactNode;
 }
 
 /** Whether what was dropped may be a pack: one folder or one zip. */
@@ -22,12 +29,16 @@ function mayBePack({ files, items }: DataTransfer): boolean {
   return /\.zip$/i.test(file.name) || items[0]?.webkitGetAsEntry()?.isDirectory === true;
 }
 
+/** Whether the one thing that was dropped is named as a finished pack. */
+const isNamedPack = ({ files }: DataTransfer): boolean =>
+  files.length === 1 && /\.tpack(?:\.zip)?$/i.test(files[0]?.name ?? '');
+
 /**
  * The open pack's section of the layers panel and the dialog that opens another. It opens the last
  * pack when it first appears, or shows the dialog.
  */
 export function OpenPack(props: OpenPackProps) {
-  const { api, packs, onNewPack, onMapFiles, isMakingPack } = props;
+  const { api, packs, onNewPack, onMapFiles, isMakingPack, onFinishedPack, actions } = props;
   const [model] = useState(() => openPackOf(api, packs));
   const pack = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const state = useSyncExternalStore(model.store.subscribe, model.store.getState);
@@ -52,7 +63,9 @@ export function OpenPack(props: OpenPackProps) {
       const [file] = files;
       if (dataTransfer === null || file === undefined) return;
       event.preventDefault();
-      if (isMakingPack || !mayBePack(dataTransfer)) {
+      const isInstead = onFinishedPack !== null && isNamedPack(dataTransfer);
+      if (isInstead) onFinishedPack();
+      if ((isMakingPack && !isInstead) || !mayBePack(dataTransfer)) {
         model.hide();
         onMapFiles(files);
         return;
@@ -67,11 +80,11 @@ export function OpenPack(props: OpenPackProps) {
       document.removeEventListener('dragover', over);
       document.removeEventListener('drop', drop);
     };
-  }, [model, isMakingPack, onMapFiles]);
+  }, [model, isMakingPack, onFinishedPack, onMapFiles]);
 
   return (
     <>
-      <PackSection pack={pack} onOpen={model.show} />
+      <PackSection pack={pack} onOpen={model.show} actions={actions} />
       <OpenPackDialog model={model} state={state} pack={pack} onNewPack={onNewPack} />
     </>
   );

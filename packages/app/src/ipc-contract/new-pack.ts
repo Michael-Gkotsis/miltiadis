@@ -75,7 +75,7 @@ const NewPackFile = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('unusable'),
     ...facts,
-    reason: z.enum(['unreadable', 'no-position', 'unknown-features', 'empty']),
+    reason: z.enum(['unreadable', 'no-position', 'unknown-features', 'empty', 'finished-pack']),
   }),
 ]);
 
