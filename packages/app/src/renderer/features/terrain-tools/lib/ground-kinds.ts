@@ -84,32 +84,35 @@ export function landShapeOf(heightsMm: readonly (number | null)[]): LandShape | 
   return reliefMm < HILLY_UNDER_MM ? 'hilly' : 'mountains';
 }
 
+/** The kinds of named places, the largest first. */
+export const PLACE_KINDS = ['city', 'town', 'village', 'hamlet', 'peak'] as const;
+export type PlaceKind = (typeof PLACE_KINDS)[number];
+
 /** Built-up ground so near the point of a place is called by its name alone. UNITS: metres. */
-const PLACE_REACH_M: ReadonlyMap<unknown, number> = new Map([
-  ['city', 5000],
-  ['town', 2000],
-  ['village', 1000],
-  ['hamlet', 500],
-]);
+const PLACE_REACH_M: Readonly<Record<PlaceKind, number>> = {
+  ...{ city: 5000, town: 2000, village: 1000, hamlet: 500 },
+  peak: 0,
+};
 
 export interface NamedPlace {
+  readonly kind: PlaceKind;
   readonly names: ReadonlyMap<string, string | number>;
   readonly at: Geodetic;
   readonly reachM: number;
 }
 
-/** The towns and villages among the features of the layer `place`; no summits. */
+/** The towns, villages and summits with a name among the features of the layer `place`. */
 export const namedPlacesOf = (
   features: readonly TileFeature[],
   placeAt: (point: TilePoint) => Geodetic,
 ): readonly NamedPlace[] =>
   features.flatMap(({ properties, paths }) => {
-    const reachM = PLACE_REACH_M.get(properties.get('class'));
+    const kind = PLACE_KINDS.find((each) => each === properties.get('class'));
     const point = paths[0]?.[0];
     const isNamed =
       properties.has('name') || properties.has('name_el') || properties.has('name_en');
-    if (reachM === undefined || point === undefined || !isNamed) return [];
-    return [{ names: properties, at: placeAt(point), reachM }];
+    if (kind === undefined || point === undefined || !isNamed) return [];
+    return [{ kind, names: properties, at: placeAt(point), reachM: PLACE_REACH_M[kind] }];
   });
 
 /** The name as the map writes it in that language. */

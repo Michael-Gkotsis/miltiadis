@@ -234,6 +234,7 @@ export function createAnalysisLayer(
 } {
   const entries = new Map<string, Entry>();
   const styles = new Map<RasterKind, AnalysisStyle>();
+  const strengths = new Map<RasterKind, number>();
   const matrix = new Float32Array(16);
   const staging = new Uint8Array(STAGING_BYTES);
   let shared: Shared | null = null;
@@ -267,7 +268,8 @@ export function createAnalysisLayer(
     const colors = new Float32Array(CLASSES * 4);
     const patterns = new Int32Array(CLASSES);
     for (const [i, { color, pattern }] of style.looks.slice(0, CLASSES).entries()) {
-      colors.set(color, i * 4);
+      const [red, green, blue, alpha] = color;
+      colors.set([red, green, blue, Math.min(1, alpha * (strengths.get(kind) ?? 1))], i * 4);
       patterns[i] = PATTERN[pattern];
     }
     const margins = new Int32Array(CLASSES);
@@ -416,6 +418,10 @@ export function createAnalysisLayer(
     },
     setSmooth(to) {
       isSmooth = to;
+      if (entries.size > 0) map.triggerRepaint();
+    },
+    setStrength(kind, share) {
+      strengths.set(kind, share);
       if (entries.size > 0) map.triggerRepaint();
     },
     setStyle(kind, style) {

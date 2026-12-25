@@ -708,8 +708,12 @@
         "M02-T60"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commit: the one that adds this line. No new channel; one new setting, `map.strengths`.",
+        "Tried on a pack of 100 km: names found 0.4 s after the first letter, legs by numbers, hiding, bringing back, degrees, strengths, also in a window of 1,024 by 640. Found there and fixed: `Enter` in the field of a leg added nothing; a found place was shown from too far away.",
+        "25 Dec 2026: every journey passed by mouse and by touch; measure, positions and startup after a fix (the name of a menu item with a second line; an empty status line). `node ci/check.mjs` groups static and unit ok."
+      ]
     },
     {
       "id": "M02-T100",

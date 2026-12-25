@@ -51,6 +51,7 @@ import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
+import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
 import { grown } from './style/grown.ts';
 import {
@@ -159,6 +160,8 @@ export interface MapAdapter {
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  /** How much of the imagery covers the ground below it, from 0 to 1. */
+  setImageryStrength(share: number): void;
   isGroupVisible(group: LayerGroupId): boolean;
   /**
    * Draws the data of a new overlay over the pack, by `layers` in the group `group`; `id` is unique
@@ -221,9 +224,13 @@ export function createMapAdapter({
     (request, abort) => protocol.load(request, abort) as Promise<GetResourceResponse<ArrayBuffer>>,
   );
   const hidden = new Set<LayerGroupId>();
+  let imageryOpacity = 1;
   let shown: BasePack | null = null;
   const style = () =>
-    buildStyle(shown, { look, hidden, tileUrl: protocol.tileUrl, overlays: overlays.all });
+    buildStyle(shown, {
+      ...{ look, hidden, imageryOpacity },
+      ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
+    });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
   const tilesOf = ({ manifest, mountId }: BasePack): BasemapTiles | null => {
@@ -310,6 +317,9 @@ export function createMapAdapter({
   map.on('style.load', () => {
     isStyleLoaded = true;
     overlays.restore();
+    if (map.getLayer(IMAGERY_LAYER) !== undefined) {
+      map.setPaintProperty(IMAGERY_LAYER, 'raster-opacity', imageryOpacity);
+    }
     for (const id of map.getLayersOrder()) {
       const group = groupOf(map.getLayer(id) ?? {});
       if (group !== undefined) show(id, !hidden.has(group));
@@ -420,6 +430,12 @@ export function createMapAdapter({
       else hidden.add(group);
       for (const id of map.getLayersOrder()) {
         if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
+      }
+    },
+    setImageryStrength(share) {
+      imageryOpacity = share;
+      if (map.getLayer(IMAGERY_LAYER) !== undefined) {
+        map.setPaintProperty(IMAGERY_LAYER, 'raster-opacity', share);
       }
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,

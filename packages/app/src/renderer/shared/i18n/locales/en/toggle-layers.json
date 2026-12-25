@@ -1,7 +1,9 @@
 {
   "imagery": {
     "label": "Aerial imagery",
-    "description": "Under the land cover"
+    "description": "Under the land cover",
+    "strength": "Strength of the imagery",
+    "percent": "{percent} %"
   },
   "hillshade": {
     "label": "Hillshade",
@@ -29,8 +31,14 @@
     "label": "Place names",
     "description": "Places, summits and roads"
   },
-  "mgrsGrid": { "label": "MGRS grid", "description": "WGS 84, 100 m to 100 km apart, by zoom" },
-  "ed50Grid": { "label": "MGRS grid", "description": "ED50, 100 m to 100 km apart, by zoom" },
+  "mgrsGrid": {
+    "label": "MGRS grid",
+    "description": "WGS 84, 100 m to 100 km apart, by zoom"
+  },
+  "ed50Grid": {
+    "label": "MGRS grid",
+    "description": "ED50, 100 m to 100 km apart, by zoom"
+  },
   "greekGrid": {
     "label": "Greek Grid lines",
     "description": "TM87, 100 m to 100 km apart, by zoom"

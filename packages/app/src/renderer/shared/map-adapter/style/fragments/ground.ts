@@ -14,8 +14,13 @@ import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 import { inGroup } from '../group.ts';
 import type { MapPalette } from '../look.ts';
 
-export const imageryLayers = (): LayerSpecification[] =>
-  inGroup('imagery', [{ id: 'imagery', type: 'raster', source: 'imagery' }]);
+export const IMAGERY_LAYER = 'imagery';
+
+/** `opacity` from 0 to 1: the ground below shows through. */
+export const imageryLayers = (opacity: number): LayerSpecification[] =>
+  inGroup('imagery', [
+    { id: IMAGERY_LAYER, type: 'raster', source: 'imagery', paint: { 'raster-opacity': opacity } },
+  ]);
 
 export function landcoverLayers(palette: MapPalette): LayerSpecification[] {
   return inGroup('landcover', [

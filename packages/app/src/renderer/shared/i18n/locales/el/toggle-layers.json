@@ -1,7 +1,9 @@
 {
   "imagery": {
     "label": "Αεροφωτογραφίες",
-    "description": "Κάτω από την κάλυψη εδάφους"
+    "description": "Κάτω από την κάλυψη εδάφους",
+    "strength": "Ένταση της εικόνας",
+    "percent": "{percent} %"
   },
   "hillshade": {
     "label": "Σκίαση ανάγλυφου",

@@ -1145,6 +1145,11 @@ export declare const SettingDefaults: {
         300,
         600
     ];
+    readonly 'map.strengths': {
+        readonly slopes: 60;
+        readonly viewshed: 60;
+        readonly imagery: 100;
+    };
     readonly 'terrain.kernelSet': 'auto';
     readonly 'terrain.memoryClass': 'auto';
     readonly 'analysis.heights': {
@@ -1208,6 +1213,11 @@ export declare const SettingSchemas: {
         true: "true";
     }>;
     readonly 'map.rings.radiiM': z.ZodMiniArray<z.ZodMiniNumber<number>>;
+    readonly 'map.strengths': z.ZodMiniObject<{
+        slopes: z.ZodMiniNumber<number>;
+        viewshed: z.ZodMiniNumber<number>;
+        imagery: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
     readonly 'terrain.kernelSet': z.ZodMiniEnum<{
         auto: "auto";
         ts: "ts";

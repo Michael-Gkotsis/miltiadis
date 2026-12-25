@@ -93,6 +93,7 @@ function setUp() {
       remove: drop,
       setStyle: () => undefined,
       setSmooth: () => undefined,
+      setStrength: () => undefined,
     },
     pointer: { setMode: () => undefined },
   };
