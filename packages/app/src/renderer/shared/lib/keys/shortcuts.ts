@@ -301,6 +301,9 @@ export const textOfOwnKey = (own: string): string => textOfPress(pressOf(own));
 const TAKEN =
   'input:not([type="checkbox"]), textarea, [contenteditable], [role="dialog"], [role="menu"]';
 
+/** The guide, in which only its own key goes on: it closes it, also from its search field. */
+const GUIDE = '[data-guide]';
+
 const isPress = (event: KeyboardEvent, press: Press): boolean =>
   event.ctrlKey === (press.ctrl ?? false) &&
   event.altKey === (press.alt ?? false) &&
@@ -311,6 +314,8 @@ const isPress = (event: KeyboardEvent, press: Press): boolean =>
 export function shortcutIn(presses: Presses, event: KeyboardEvent): Shortcut | null {
   const { target } = event;
   if (event.defaultPrevented || event.metaKey) return null;
-  if (!(target instanceof Element) || target.closest(TAKEN) !== null) return null;
-  return NAMES.find((name) => presses[name].some((press) => isPress(event, press))) ?? null;
+  if (!(target instanceof Element)) return null;
+  const found = NAMES.find((name) => presses[name].some((press) => isPress(event, press))) ?? null;
+  const isFree = target.closest(TAKEN) === null;
+  return isFree || (found === 'guide' && target.closest(GUIDE) !== null) ? found : null;
 }

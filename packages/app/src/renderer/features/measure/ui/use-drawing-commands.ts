@@ -10,6 +10,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Geodetic } from '@miltiadis/domain';
 import { useCommands, type Commands, type Shortcut } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import {
@@ -48,11 +49,10 @@ function chosenOf(session: MeasureSession): Chosen {
   return committed.filter(({ id }) => ids.includes(id) && session.isShownOnMap(id));
 }
 
-/** Where a leg starts: at the point nearest to the pointer; who draws by key goes on at the last one. */
-function startOfLeg(map: MapAdapter, session: MeasureSession) {
-  const { draft, isByKeys } = session.store.getState();
-  const at = isByKeys && draft.tool !== 'select' ? null : pointerOf(map);
-  return at === null ? session.nextLeg() : session.startNear(at);
+/** The pointer that says where a leg starts; null for who draws by key, and goes on at the last point. */
+function pointerOfLeg(map: MapAdapter, { store }: MeasureSession): Geodetic | null {
+  const { draft, isByKeys } = store.getState();
+  return isByKeys && draft.tool !== 'select' ? null : pointerOf(map);
 }
 
 export function useDrawingCommands(map: MapAdapter, session: MeasureSession): void {
@@ -78,6 +78,7 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
   };
   const convert = (kind: MeasureKind) =>
     on((chosen) => {
+      if (chosen.every((each) => each.kind === kind)) return t('said.isAlready');
       if (!chosen.every((each) => conversionsOf(each).includes(kind))) return t('said.cannotBe');
       arrange.convert(idsOf(chosen), kind);
       return undefined;
@@ -98,7 +99,9 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
   const shape = (its: 'curved' | 'roads') =>
     ofLine(() => {
       if (session.toggleShape(its)) return undefined;
-      const [one] = chosenOf(session);
+      if (isDrawing()) return t('said.cannotBe');
+      const [one, other] = chosenOf(session);
+      if (other !== undefined) return t('said.one');
       if (one !== undefined && session.isLocked(one.id)) return t('said.locked');
       return its === 'roads' && session.hasNoRoads() ? t('said.noRoads') : t('said.noLine');
     });
@@ -143,11 +146,12 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
     },
     addLeg: ofLine(() => {
       if (isDrawing()) return t('said.finishFirst');
-      const start = startOfLeg(map, session);
+      const near = pointerOfLeg(map, session);
+      const start = near === null ? session.nextLeg() : session.startNear(near);
       if (start === undefined) return t('said.noLine');
       if (session.isLocked(start.id)) return t('said.locked');
       session.extend(start);
-      if (pointerOf(map) !== null) store.setState({ isByKeys: false });
+      if (near !== null) store.setState({ isByKeys: false });
       map.focus();
       return undefined;
     }),
@@ -234,7 +238,10 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
     toBack: order('back'),
     giveType: on((chosen) => {
       if (chosen.length !== 1) return t('said.one');
-      return chosen.every(({ kind }) => canHaveType(kind)) ? ask('type')() : t('said.noType');
+      if (!chosen.every(({ kind }) => canHaveType(kind))) return t('said.noType');
+      // The card for several, which also stands for one that is ticked, has no field for the type.
+      store.setState({ isChoosingSeveral: false });
+      return ask('type')();
     }),
 
     toLine: convert('line'),

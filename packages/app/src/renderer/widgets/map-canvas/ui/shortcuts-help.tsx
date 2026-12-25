@@ -52,7 +52,7 @@ function useGroups(): {
   readonly groups: readonly Group[];
   readonly names: Readonly<Record<Shortcut, string>>;
 } {
-  const { presses } = useKeymap();
+  const { presses, hasLetters } = useKeymap();
   const { t } = useTranslation('map-canvas');
   const { titles, words } = useShortcutWords();
   const row = (group: GroupId, label: string, ...ways: string[]) => ({ group, label, ways });
@@ -60,7 +60,7 @@ function useGroups(): {
   // What no key does, and the map library's own keys.
   const others: readonly (Row & { readonly group: GroupId })[] = [
     row('tools', t('shortcuts.borrow'), t('press.toolHeld')),
-    ...(draw === undefined
+    ...(draw === undefined || !hasLetters
       ? []
       : [
           row('tools', t('shortcuts.inPalette'), t('press.thenLetter', { key: textOfPress(draw) })),

@@ -13,7 +13,7 @@ function OpenOrClose({ door }: { readonly door: GuideDoor }) {
   );
   useCommands({
     guide() {
-      if (isOpen) door.close();
+      if (isOpen || door.store.getState().over !== null) door.close();
       else door.open();
       return undefined;
     },

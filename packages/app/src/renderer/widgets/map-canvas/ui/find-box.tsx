@@ -32,6 +32,38 @@ const LOOSE_FIT = 3;
 /** The box is open already, and a kept view is chosen by its digit or in its list. */
 const NOT_HERE: readonly Shortcut[] = ['find', 'goToView'];
 
+/**
+ * Keeps the rest of a held `Enter` from what comes after the box: the map would put a point, and a window that
+ * was opened would take the name that it offers.
+ */
+function passOverHeldEnter(): void {
+  const listening = new AbortController();
+  const options = { capture: true, signal: listening.signal };
+  const end = (): void => {
+    listening.abort();
+  };
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!event.repeat) end();
+      else {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    options,
+  );
+  window.addEventListener('keyup', end, options);
+  // Of the window itself, which then hears no `keyup`; the fields that lose the focus are heard here too.
+  window.addEventListener(
+    'blur',
+    ({ target }) => {
+      if (target === window) end();
+    },
+    options,
+  );
+}
+
 interface FindBoxProps extends MapPartProps {
   /** Closes it and gives the keyboard back to the map. */
   readonly onClose: () => void;
@@ -140,6 +172,7 @@ export function FindBox({ map, packs, api, onClose }: FindBoxProps) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
+          passOverHeldEnter();
           box.current?.querySelector<HTMLElement>('ul button[data-first]')?.click();
         }}
       >

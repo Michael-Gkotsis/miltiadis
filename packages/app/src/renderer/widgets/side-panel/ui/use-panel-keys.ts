@@ -75,8 +75,6 @@ export function useListKeys({ panels, list, actions, session, tools }: ListKeysP
       return undefined;
     }),
     hide: on((keys) => {
-      // Hiding acts on what is hidden by itself, so what was shown alone comes first.
-      if (session.store.getState().onlyIds !== null) actions.showOnly(null);
       actions.hide(keys, true);
       return t('said.hidden', { count: keys.length });
     }),
@@ -98,8 +96,10 @@ export function useListKeys({ panels, list, actions, session, tools }: ListKeysP
     isChoosing
       ? {
           remove: on((keys) => {
+            const present = () => [session.store.getState().committed, tools.store.getState().kept];
+            const before = present();
             actions.remove(keys);
-            return undefined;
+            return present().every((each, i) => each === before[i]) ? t('said.locked') : undefined;
           }),
         }
       : NONE,

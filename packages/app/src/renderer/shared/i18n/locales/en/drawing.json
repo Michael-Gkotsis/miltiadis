@@ -240,6 +240,7 @@
     "isLocked": "{count, plural, one {Locked} other {{count} drawings locked}}",
     "isUnlocked": "{count, plural, one {Unlocked} other {{count} drawings unlocked}}",
     "twoLines": "Choose two lines without legs to join them",
+    "isAlready": "It is that already",
     "cannotBe": "This drawing cannot become that",
     "splitAt": "Choose a point between the ends of a line to split it there",
     "onlyLines": "Only a line without legs has a direction",

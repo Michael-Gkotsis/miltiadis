@@ -128,6 +128,8 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
       // `Enter` on a button is the button's.
       if (target !== document.body && !(target instanceof HTMLCanvasElement)) return;
       event.preventDefault();
+      // Held down it is one press, or both ends of a line would lie in one place.
+      if (event.repeat) return;
       const at = centreOf(map);
       if (isPicking) tools.putPicked(pickedAt(map, kept, at, GRAB_PX.touch));
       else tools.send({ type: 'tap', at });
@@ -139,10 +141,13 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
   };
 }
 
-export function useToolsInput(map: MapAdapter, tools: TerrainTools): void {
-  const choose = (tool: 'sight' | 'profile' | 'view') => (): undefined => {
+/** `unready` says in words why the tools cannot calculate now; null when they can. */
+export function useToolsInput(map: MapAdapter, tools: TerrainTools, unready: string | null): void {
+  const choose = (tool: 'sight' | 'profile' | 'view') => (): string | undefined => {
+    if (unready !== null) return unready;
     tools.choose(tool);
     map.focus();
+    return undefined;
   };
   useCommands({ sight: choose('sight'), profile: choose('profile'), view: choose('view') });
   // First, while the pointer is still taken: a tap that answers `pick` gives it back, and opens nothing.

@@ -85,9 +85,9 @@ export interface MeasureState extends DrawingsState {
   readonly meaningOf: 'chosen' | 'map' | null;
   /** The field of the chosen drawing that a key asked for: it opens and takes the keyboard. */
   readonly askedField: 'type' | 'turn' | 'size' | 'along' | null;
-  /** What "Copy look" took. */
   /** How many projects were opened so far: a number of a group or a type means nothing in another one. */
   readonly openings: number;
+  /** What "Copy look" took. */
   readonly copiedLook: Pick<Measurement, 'look' | 'paint' | 'labelStyle'> | null;
   /** The shape of the distance that is being drawn, or is drawn next. */
   readonly nextShape: LineShape;

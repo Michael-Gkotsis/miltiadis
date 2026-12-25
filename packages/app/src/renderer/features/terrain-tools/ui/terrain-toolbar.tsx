@@ -80,7 +80,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
   const unready = useUnready(terrain);
   const isReady = unready === null;
   const words = useNames();
-  useToolsInput(map, tools);
+  useToolsInput(map, tools, unready);
   useSlopeCommand(map, terrain);
   const offers = useMemo(
     () =>

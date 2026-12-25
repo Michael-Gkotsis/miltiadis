@@ -12,6 +12,7 @@
 import { err, savedText, type Result } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TITLE, type MapProject, type ProjectTitle } from '@/entities/map-project/index.ts';
+import { shortcutOf } from '@/shared/lib/index.ts';
 import type { IpcError, ProjectRow, Projects, ProjectVersionRow } from '@/shared/api/index.ts';
 
 /** The window over the workspace. */
@@ -250,11 +251,11 @@ export function createProjectWindows(projects: Projects, project: MapProject): P
        */
       const stayOnPage = (event: KeyboardEvent): void => {
         const { ctrlKey, metaKey, code, key } = event;
-        // By the place and by the letter, since the menu goes by the letter that a layout gives the key.
-        const isKeptFree =
-          (ctrlKey || metaKey) &&
-          (['KeyR', 'KeyW', 'KeyQ'].includes(code) || ['r', 'w', 'q'].includes(key.toLowerCase()));
-        if (isKeptFree || code === 'F5') event.preventDefault();
+        // The menu goes by the letter that the layout gives a key, or by its place where that is no Latin one.
+        const letter = /^[a-z]$/i.test(key) ? key.toLowerCase() : code.slice(-1).toLowerCase();
+        const isKeptFree = (ctrlKey || metaKey) && ['r', 'w', 'q'].includes(letter);
+        // The shortcuts go by the place: on a French keyboard undo is on the key with the W, and stays there.
+        if ((isKeptFree && shortcutOf(event) === null) || code === 'F5') event.preventDefault();
       };
       window.addEventListener('beforeunload', hold);
       // Before all other listeners, so that a window or a text field that is open does not hold it back.
