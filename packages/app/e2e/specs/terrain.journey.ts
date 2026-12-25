@@ -75,11 +75,12 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   });
 
   await test.step('a tap on an end and a tap on its new place move it', async () => {
-    await expect(sight).toContainText('2102 m · heights every 2 m');
+    // PROJ gives 2101.4 m on the ground; a press is within a metre or two of a landmark.
+    await expect(sight).toContainText(/(2099|210[0-3]) m · heights every 2 m/);
     await pressAt(alpha);
     await expect(sight).toContainText('Click the new place of B.');
     await pressAt(aside);
-    await expect(sight).not.toContainText('2102 m · heights');
+    await expect(sight).not.toContainText(/(2099|210[0-3]) m · heights/);
     await expect(sight).not.toContainText('Click the new place');
     // From high above, nothing is in the way.
     await sight.getByRole('textbox', { name: 'Eye height, m' }).fill('500');

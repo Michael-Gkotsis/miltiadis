@@ -34,13 +34,19 @@ A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
 
 - `milestone/m2` is merged into the branch, and the branch solves the conflicts.
 - `node ci/check.mjs --group static`, `unit` and `gates` are green on its last commit, and so are all
-  journeys by mouse and by touch, run with nothing beside them.
+  journeys by mouse, run with nothing beside them.
 - What the part adds works in 2D and in 3D once part 3 is in, by mouse, touch and keyboard.
 - Its rows are in the M2 plan and the tasks file (`tools/delivery/gen_tasks.py --merge`).
 
 - A reviewer who wrote none of it has read it: behaviour, structure, readability and comments, against
   `docs/standards/` and the rules in [M2-structure.md](M2-structure.md), and for code that another branch
   already has.
+
+**By touch** (the owner, 25 December 2026, 14:42 UTC): the touch run holds up neither a pull request nor a
+test version. All journeys run by mouse; a part that changes something for touch runs its own journey by
+touch too. All of them run by touch once, in the close of M2. No test is taken away.
+
+**Speed:** a part may not make the application slower without a reason that is written down.
 
 The session that owns `milestone/m2` merges the pull request and says so to the others.
 
