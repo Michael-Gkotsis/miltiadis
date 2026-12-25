@@ -22,7 +22,7 @@ import { hashFile } from '../steps/originals.ts';
 import { errorBeforeMm } from './above-sea.ts';
 import { coarsestFirst } from './gather-rasters.ts';
 import { ELLIPSOID, inspectFile, type Box, type InspectedFile } from './inspect.ts';
-import type { SourceText } from './make-pack.ts';
+import type { HeightsRole, SourceText } from './make-pack.ts';
 import type { PlannerFile } from './planner-files.ts';
 
 type Original = PackManifest['originals'][number];
@@ -32,7 +32,7 @@ interface KeptFile {
   readonly file: PlannerFile;
   readonly originals: readonly Original[];
   readonly source: SourceText;
-  readonly isSurface: boolean;
+  readonly role: HeightsRole;
 }
 
 /** The answers with which a pack was made, for another one of the same files. */
@@ -42,11 +42,13 @@ export interface KeptAnswers {
   readonly verticalDatum: string | null;
   /** The error of the finest heights as the planner stated it; null when the pack states none. */
   readonly verticalErrorMm: number | null;
+  /** The heights that were taken for buildings without one of their own; null in a pack without estimates. */
+  readonly buildingHeights: { readonly typicalMm: number; readonly floorMm: number } | null;
 }
 
 /** What a pack kept: its files, looked at again, and the answers of its planner. */
 export interface KeptInPack {
-  readonly files: readonly (Pick<KeptFile, 'source' | 'isSurface'> & {
+  readonly files: readonly (Pick<KeptFile, 'source' | 'role'> & {
     readonly file: InspectedFile;
   })[];
   readonly answers: KeptAnswers;
@@ -75,7 +77,7 @@ function keptFiles(manifest: PackManifest, folder: string): KeptFile[] {
       },
       originals,
       source: { title, licence, attribution },
-      isSurface: id === 'dsm',
+      role: id === 'dsm' ? 'surface' : id === 'canopy' ? 'canopy' : 'ground',
     };
   });
 }
@@ -130,8 +132,10 @@ function answersOf(manifest: PackManifest, ground: readonly InspectedFile[]): Ke
   const finest = coarsestFirst(ground.filter((file) => file.kind === 'heights')).at(-1);
   // The error in the pack holds that of the geoid for converted heights.
   const isConverted = (finest?.verticalDatum ?? verticalDatum) === ELLIPSOID;
+  const { typicalMm = null, floorMm = null } = manifest.analysisGrid?.objects ?? {};
   return {
     area: [minLon, minLat, maxLon, maxLat],
+    buildingHeights: typicalMm === null || floorMm === null ? null : { typicalMm, floorMm },
     verticalDatum,
     verticalErrorMm: stated !== null && isConverted ? errorBeforeMm(stated) : stated,
   };
@@ -150,13 +154,13 @@ export async function inspectKept(
 ): Promise<KeptInPack> {
   const kept = keptFiles(manifest, folder);
   const files: KeptInPack['files'][number][] = [];
-  for (const { file, originals, source, isSurface } of kept) {
+  for (const { file, originals, source, role } of kept) {
     onFile(files.length, kept.length);
     const inspected: InspectedFile = (await isTrusted(originals, folder))
       ? await inspectFile(file, runner, workDir, file.said)
       : { ...file, kind: 'unusable', reason: 'unreadable', mayBe: [] };
-    files.push({ file: inspected, source, isSurface });
+    files.push({ file: inspected, source, role });
   }
-  const ground = files.filter(({ isSurface }) => !isSurface).map(({ file }) => file);
+  const ground = files.filter(({ role }) => role === 'ground').map(({ file }) => file);
   return { files, answers: answersOf(manifest, ground) };
 }

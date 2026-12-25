@@ -42,12 +42,11 @@ const ROUNDING = 1e-6;
 /** The mean height above which trees are a wood that hides, in metres. */
 const WOOD_LEAST_M = 3;
 
-/** The widest cell that a grid with the estimates of `config` may have; infinite without estimates. */
+/** The widest cell that a grid with estimated buildings and trees may have in a pack of this quality and size. */
 export function objectCellMm(
-  { grid, quality }: PackBuildConfig,
+  quality: PackBuildConfig['quality'],
   { widthM, heightM }: { readonly widthM: number; readonly heightM: number },
 ): number {
-  if (grid?.objects === undefined) return Infinity;
   const isLarge = quality !== 'exact' && widthM * heightM > LARGE_M2;
   return isLarge ? LARGE_OBJECT_CELL_MM : OBJECT_CELL_MM;
 }

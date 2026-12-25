@@ -40,6 +40,8 @@ export interface RawCells {
   readonly resampling: string;
   /** The value of the inputs that stands for no data, or none, whatever the file says. */
   readonly sourceNoData?: number | 'none';
+  /** Reads the cells of the inputs themselves, and not smaller copies that a file may hold. */
+  readonly isFullDetail?: boolean;
   /** Works out the place of every cell instead of every few: slower, and nothing is shifted. */
   readonly isExact?: boolean;
 }
@@ -49,12 +51,22 @@ export function warpRaw(
   runner: GdalRunner,
   inputs: readonly string[],
   path: string,
-  { crs, box, cols, rows, resampling, sourceNoData, isExact = false }: RawCells,
+  {
+    crs,
+    box,
+    cols,
+    rows,
+    resampling,
+    sourceNoData,
+    isExact = false,
+    isFullDetail = false,
+  }: RawCells,
 ): Promise<Result<GdalOutput, UserError>> {
   return runner.run('gdalwarp', [
     ...['-q', '-overwrite', '-t_srs', crs, '-te', ...box.map(String)],
     ...['-ts', String(cols), String(rows), '-r', resampling, '-ot', 'Float32'],
     ...(isExact ? EXACT_PLACES : []),
+    ...(isFullDetail ? ['-ovr', 'NONE'] : []),
     ...(sourceNoData === undefined ? [] : ['-srcnodata', String(sourceNoData)]),
     ...['-dstnodata', String(NO_DATA), '-of', 'ENVI', ...inputs, path],
   ]);

@@ -201,7 +201,10 @@ export async function grid(
   // Coarser heights are drawn as a curve through the finer cells that a house needs (ADR-0094).
   const plan = gridPlan(
     frame,
-    Math.min(wantedMm, objectCellMm(config, frame)),
+    Math.min(
+      wantedMm,
+      config.grid.objects === undefined ? Infinity : objectCellMm(config.quality, frame),
+    ),
     config.grid.frameCellMm,
   );
   if (!plan.ok) return plan;
@@ -221,7 +224,11 @@ export async function grid(
     name: string,
     inputs: readonly string[],
     resampling: string,
-    more: { readonly sourceNoData?: number | 'none'; readonly isExact?: boolean } = {},
+    more: {
+      readonly sourceNoData?: number | 'none';
+      readonly isFullDetail?: boolean;
+      readonly isExact?: boolean;
+    } = {},
   ): Promise<Result<RawRaster, PackError>> => {
     const raw = join(work, `${name}.bin`);
     const run = await warpRaw(runner, inputs, raw, {
@@ -295,7 +302,7 @@ export async function grid(
       if (input === null) return ok(null);
       const isBlocks = key === 'canopy' && objects !== null;
       const how = isBlocks ? 'average' : heightResampling(isExact, cellMm, []);
-      return warped(key, files(input), how);
+      return warped(key, files(input), how, { isFullDetail: isBlocks });
     };
     const measured = await heights('dsm', dsm);
     if (!measured.ok) return measured;

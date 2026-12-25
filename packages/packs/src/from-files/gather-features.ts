@@ -65,6 +65,9 @@ const quoted = (name: string): string => `"${name.replaceAll('"', '""')}"`;
 /** What a configuration says of the gathered features. */
 export type GatheredFeatures = Pick<PackBuildConfig['vector'], 'path' | 'layers'>;
 
+/** Reads the outlines of buildings from the gathered features, with what their files say of their heights. */
+export const OUTLINES_SQL = 'SELECT geom AS geometry, height, floors FROM building ORDER BY fid';
+
 /** Writes `features.gpkg` into `workDir` from `files`, cut to `box`. */
 export async function gatherFeatures(
   files: readonly FeaturesFile[],

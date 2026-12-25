@@ -50,18 +50,22 @@ const SMALLER = { quality: 'smaller', isKeepingFiles: false } as const;
 
 /** The state after the files that a pack kept were read: what they are, and what its planner answered. */
 function stateOf({ files, answers }: Kept, name: string): Partial<NewPackState> {
-  const { area, verticalDatum, verticalErrorMm } = answers;
+  const { area, verticalDatum, verticalErrorMm, buildingHeights } = answers;
   return {
     ...SMALLER,
     name,
     files: files.map(({ file }) => file),
     answers: Object.fromEntries(files.map(({ file, crs, shapes }) => [file.id, { crs, shapes }])),
     roles: Object.fromEntries(
-      files.map(({ file, isSurface }) => [file.id, isSurface ? 'surface' : 'ground']),
+      files.flatMap(({ file, role }) => (file.kind === 'heights' ? [[file.id, role]] : [])),
     ),
     area,
     view: keptView(null, area, area),
     ...(verticalDatum !== null && isDatum(verticalDatum) ? { datum: verticalDatum } : {}),
+    ...(buildingHeights !== null && {
+      typicalHeight: String(buildingHeights.typicalMm / 1000),
+      floorHeight: String(buildingHeights.floorMm / 1000),
+    }),
     verticalError: verticalErrorMm === null ? '' : String(verticalErrorMm / 1000),
   };
 }

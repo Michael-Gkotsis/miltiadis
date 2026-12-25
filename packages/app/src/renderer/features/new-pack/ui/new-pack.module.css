@@ -317,6 +317,12 @@
     text-align: right;
   }
 
+  .objects {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
   .sources {
     display: flex;
   }
