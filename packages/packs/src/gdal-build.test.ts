@@ -6,12 +6,15 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { GRID_TILE_CELLS } from '@miltiadis/domain';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
 import { NodeFileSource } from './pmtiles/node-file-source.ts';
 import { parsePackBuildConfig } from './config.ts';
 import { createProcessRunner } from './gdal/process-runner.ts';
-import { buildPack } from './pipeline.ts';
+import { GridFile } from './grid/grid-file.ts';
+import { builtGridKernels } from './grid/read-layer.ts';
+import { buildGrid, buildPack } from './pipeline.ts';
 import { basemap } from './steps/basemap.ts';
 import { contours } from './steps/contours.ts';
 import { demUtm } from './steps/dem-utm.ts';
@@ -227,5 +230,200 @@ test(
     // The working raster, which M2 reads numbers from, keeps its hole.
     const info = await runner.run('gdalinfo', ['-json', '-stats', built.value.dem.path]);
     expect(info.ok && info.value.stdout).toMatch(/"STATISTICS_VALID_PERCENT":"(?!100")/);
+  },
+);
+
+/** The corner of the synthetic town: that of the frame that the builder makes of its extent. */
+const TOWN = { west: 762_880, south: 4_209_664, cellM: 4, sideM: 1536 } as const;
+
+/** Cells of the town, from its south-west corner: the first column and row, and how many. */
+type Block = readonly [col: number, row: number, cols: number, rows: number];
+
+/** Raw values of `size`-metre cells over the town as an ENVI raster; `at` gets the metres of the centre. */
+function writeTownRaster(
+  file: string,
+  size: number,
+  noData: number,
+  at: (east: number, north: number) => number,
+): void {
+  const side = TOWN.sideM / size;
+  const values = Float32Array.from({ length: side * side }, (_, i) =>
+    at(((i % side) + 0.5) * size, TOWN.sideM - (Math.floor(i / side) + 0.5) * size),
+  );
+  writeFileSync(`${file}.bin`, new Uint8Array(values.buffer));
+  const header = [
+    ...['ENVI', `samples = ${String(side)}`, `lines = ${String(side)}`, 'bands = 1'],
+    ...['data type = 4', 'interleave = bsq', 'byte order = 0'],
+    `data ignore value = ${String(noData)}`,
+    `map info = {UTM, 1, 1, ${String(TOWN.west)}, ${String(TOWN.south + TOWN.sideM)}, ${String(size)}, ${String(size)}, 34, North, WGS-84}`,
+  ];
+  writeFileSync(`${file}.hdr`, `${header.join('\n')}\n`);
+}
+
+const isIn = ([col, row, cols, rows]: Block, east: number, north: number): boolean => {
+  const [x, y] = [east / TOWN.cellM - col, north / TOWN.cellM - row];
+  return x >= 0 && x < cols && y >= 0 && y < rows;
+};
+
+/** An outline over `block`, whose parts of a cell are parts of 4 m. */
+const outline = ([col, row, cols, rows]: Block, known: object) => {
+  const [west, south] = [TOWN.west + col * TOWN.cellM, TOWN.south + row * TOWN.cellM];
+  const [east, north] = [west + cols * TOWN.cellM, south + rows * TOWN.cellM];
+  const corners = [
+    [west, south],
+    [east, south],
+    [east, north],
+    [west, north],
+    [west, south],
+  ];
+  const geometry = { type: 'Polygon', coordinates: [corners] };
+  return { type: 'Feature', properties: { height: null, floors: null, ...known }, geometry };
+};
+
+/**
+ * The grid of a made-up town on flat ground of 100 m in cells of 32 m, and how to read a cell of it in quarter
+ * metres. With `isSurveyed` a surface was measured over its western half, where nothing stands.
+ */
+async function aTown(binDir: string, folder: string, isSurveyed: boolean) {
+  writeTownRaster(join(folder, 'dem'), 32, -9999, () => 100);
+  const woods: readonly (readonly [Block, number])[] = [
+    [[60, 60, 4, 4], 5],
+    [[70, 60, 4, 4], 2.5],
+    // Lower than the building with the typical height, and higher.
+    [[30, 10, 1, 3], 6],
+    [[31, 10, 1, 3], 11],
+  ];
+  writeTownRaster(join(folder, 'chm'), 2, 255, (east, north) =>
+    // The map of trees ends before the northern edge.
+    north > 1400 ? 255 : (woods.find(([block]) => isIn(block, east, north))?.[1] ?? 0),
+  );
+  if (isSurveyed)
+    writeTownRaster(join(folder, 'dsm'), 2, -9999, (east) => (east < 64 ? 100 : -9999));
+  const features = [
+    outline([10, 10, 3, 3], { height: 12, floors: 9 }),
+    outline([20, 10, 3, 3], { floors: 5 }),
+    outline([30, 10, 3, 3], {}),
+    // A quarter of each cell, and half of each.
+    outline([40, 10, 0.25, 3], { height: 12 }),
+    outline([45, 10, 0.5, 3], { height: 12 }),
+    // Overlapping outlines, the higher one first, and one higher than the grid holds.
+    outline([50, 10, 3, 3], { height: 20 }),
+    outline([51, 10, 3, 3], { height: 6 }),
+    outline([60, 10, 1, 2], { height: 100 }),
+    // Outside the pack.
+    outline([500, 10, 3, 3], { height: 12 }),
+  ];
+  const crs = { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::32634' } };
+  writeFileSync(
+    join(folder, 'town.geojson'),
+    JSON.stringify({ type: 'FeatureCollection', crs, features }),
+  );
+  const written = aBuildConfig();
+  const source = { title: 'Town', licence: 'CC0-1.0', attribution: 'Synthetic data' };
+  const config = parsePackBuildConfig(
+    JSON.stringify({
+      ...written,
+      elevation: [{ ...written.elevation[0], path: 'dem.bin' }],
+      vector: { ...written.vector, path: 'town.geojson' },
+      grid: {
+        verticalErrorMm: 3000,
+        verticalErrorBasis: 'declared-by-user',
+        dsm: isSurveyed ? { ...source, path: 'dsm.bin' } : null,
+        canopy: { ...source, path: 'chm.bin' },
+        objects: {
+          buildings: {
+            ...source,
+            path: 'town.geojson',
+            sql: 'SELECT geometry, height, floors FROM town ORDER BY rowid',
+          },
+        },
+      },
+    }),
+    folder,
+  );
+  if (!config.ok) throw config.error;
+  const runner = createProcessRunner({ binDir, env: process.env });
+  const outDir = join(folder, 'pack');
+  const built = await buildGrid(config.value, { runner, workDir: join(folder, 'work'), outDir });
+  if (!built.ok) throw built.error;
+  const grid = built.value;
+  if (grid === null) throw new Error('no grid');
+  const kernels = await builtGridKernels();
+  const reader = (key: string) => {
+    const layer = grid.layers.find((made) => made.key === key);
+    if (layer === undefined) throw new Error(`no ${key}`);
+    const file = GridFile.open(layer.path);
+    const cells = file.tile(0, kernels);
+    file.close();
+    return (col: number, row: number) => cells[row * GRID_TILE_CELLS + col];
+  };
+  return { grid, surface: reader('surface'), canopy: reader('canopy') };
+}
+
+/** A folder for one test, and the GDAL, without which the test is skipped. */
+function townPlace(context: { skip: (condition: boolean, note: string) => void }) {
+  const binDir = gdalBin();
+  context.skip(binDir === undefined, 'no GDAL: run `bash ci/gdal.sh install`');
+  const folder = mkdtempSync(join(tmpdir(), 'gdal-town-'));
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+  return [binDir ?? '', folder] as const;
+}
+
+test(
+  'outlines and trees become blocks: the known height, floors, the typical height, the higher of two',
+  // Slow: it runs GDAL itself, about a second.
+  { tags: ['format', 'slow'], timeout: 60_000 },
+  async (context) => {
+    const { grid, surface, canopy } = await aTown(...townPlace(context), false);
+    // Ground of 32 m is brought onto cells of 4 m, on which the houses stand.
+    const cellsMm = grid.layers.map(({ key, nativeLevel }) => [
+      key,
+      grid.frame.cellMm << nativeLevel,
+    ]);
+    expect(cellsMm).toEqual([
+      ['elevation', 4000],
+      ['surface', 4000],
+      ['canopy', 4000],
+    ]);
+    expect(grid.objects).toEqual({
+      withHeight: 6,
+      withFloors: 1,
+      withTypical: 1,
+      floorMm: 3000,
+      typicalMm: 8000,
+    });
+    const row = (y: number, cols: readonly number[]) => cols.map((col) => surface(col, y));
+    // Quarter metres: 12 m, five floors of 3 m; open ground beside them.
+    expect(row(11, [9, 10, 12, 13, 20, 22])).toEqual([0, 48, 48, 0, 60, 60]);
+    // The typical 8 m, but where trees of 6 m and 11 m stand, the higher counts.
+    expect(row(11, [30, 31, 32])).toEqual([32, 44, 32]);
+    expect([30, 31, 32].map((col) => canopy(col, 11))).toEqual([0, 44, 0]);
+    // A quarter of a cell is no building, half of it is one.
+    expect(row(11, [40, 45, 46])).toEqual([0, 48, 0]);
+    expect(row(11, [50, 51, 52, 53])).toEqual([80, 80, 80, 24]);
+    expect([surface(60, 11), grid.layers[1]?.saturatedCells]).toEqual([254, 2]);
+    // Trees of 5 m are a wood, growth of 2.5 m is not; beyond the map of trees nothing is known of them.
+    expect([surface(61, 61), canopy(61, 61), surface(71, 61), canopy(71, 61)]).toEqual([
+      20, 20, 0, 0,
+    ]);
+  },
+);
+
+test(
+  'where a surface was measured no estimate is used, up to the last cell of the survey',
+  // Slow: it runs GDAL itself, about a second.
+  { tags: ['format', 'slow'], timeout: 60_000 },
+  async (context) => {
+    const { grid, surface } = await aTown(...townPlace(context), true);
+    // The survey ends at 64 m, between column 15 and 16, and found nothing where an outline stands.
+    expect([10, 12, 20, 30].map((col) => surface(col, 11))).toEqual([0, 0, 60, 32]);
+    expect(grid.layers.map(({ key, sourceIxs }) => [key, sourceIxs])).toEqual([
+      ['elevation', [0]],
+      // The survey, the outlines and the trees.
+      ['surface', [2, 4, 3]],
+      ['canopy', [3]],
+    ]);
   },
 );
