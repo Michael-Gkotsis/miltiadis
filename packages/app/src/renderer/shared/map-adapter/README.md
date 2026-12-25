@@ -48,6 +48,9 @@ workspace. What differs:
 - **Sharp from a low angle.** `relief/sharp-ground.ts` tries whether the graphics card filters along the ground,
   and wraps `acquireRTT` of MapLibre's painter where it does not. Look at it at every update of MapLibre.
 - **In the air.** `air` (`relief/air-layer.ts`) draws lines with a height, faint where a hill hides them.
+- **Buildings and trees.** `relief.setObjects(isShown)` shows them on raised ground or leaves the ground bare: a
+  measured surface raises the ground itself, estimates stand on it as blocks (`style/fragments/blocks.ts`).
+  `blockAt` says which block is at a place in the window.
 - **Added heights.** `relief.setHeights` gives the ground the better heights that lie over the pack:
   `relief/ground-tiles.ts` writes them into the tiles of the archive and goes deeper than it does.
   `app/map-host/show-heights.ts` calls it. Contours and hillshade stay those of the pack (ADR-0068).

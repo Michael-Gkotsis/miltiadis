@@ -46,6 +46,7 @@ export interface Archives {
   readonly contours: VectorArchive | null;
   readonly elevation: HeightArchives;
   readonly imagery: ImageryArchive | null;
+  readonly objects: VectorArchive | null;
   readonly grid: BuiltGrid | null;
   readonly originals: Originals | null;
 }
@@ -92,7 +93,7 @@ async function layerOf(path: string, known: Known): Promise<PackLayer> {
 const oldest = (dates: readonly (string | null)[]): string | null =>
   dates.includes(null) ? null : ([...dates].sort()[0] ?? null);
 
-/** The layers of the manifest, in the order basemap, contours, elevation, surface, imagery. */
+/** The layers of the manifest, in the order basemap, contours, elevation, surface, imagery, objects. */
 async function layersOf(
   config: PackBuildConfig,
   validated: Validated,
@@ -104,7 +105,10 @@ async function layersOf(
     acquiredOn: oldest(config.elevation.map((input) => input.acquiredOn)),
   };
   const unknown = { verticalErrorMm: null, acquiredOn: null };
-  const vector = (key: 'basemap' | 'contours', archive: VectorArchive): Promise<PackLayer> =>
+  const vector = (
+    key: 'basemap' | 'contours' | 'objects',
+    archive: VectorArchive,
+  ): Promise<PackLayer> =>
     layerOf(archive.path, {
       key,
       encoding: 'mvt',
@@ -148,6 +152,7 @@ async function layersOf(
       }),
     );
   }
+  if (archives.objects !== null) layers.push(await vector('objects', archives.objects));
   return layers;
 }
 

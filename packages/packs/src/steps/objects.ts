@@ -62,6 +62,8 @@ interface Place {
 /** Outlines as a raster of quarter metres, 0 where nothing stands, and where their heights came from. */
 export interface DrawnOutlines {
   readonly path: string;
+  /** The outlines themselves with `quarters`, `basis` and the field of geometry `outline`, in the layer `ranked`. */
+  readonly outlines: string;
   readonly counts: Pick<EstimatedObjects, 'withHeight' | 'withFloors' | 'withTypical'>;
 }
 
@@ -127,7 +129,7 @@ export async function drawOutlines(
     ...['TILED=YES', 'COMPRESS=DEFLATE', 'BIGTIFF=IF_SAFER'].flatMap((option) => ['--co', option]),
     ...[ranked, drawn],
   ]);
-  return drawing.ok ? ok({ path: drawn, counts }) : drawing;
+  return drawing.ok ? ok({ path: drawn, outlines: ranked, counts }) : drawing;
 }
 
 /**

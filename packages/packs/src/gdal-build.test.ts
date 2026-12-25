@@ -16,6 +16,7 @@ import { GridFile } from './grid/grid-file.ts';
 import { builtGridKernels } from './grid/read-layer.ts';
 import { buildGrid, buildPack } from './pipeline.ts';
 import { basemap } from './steps/basemap.ts';
+import { blocks } from './steps/blocks.ts';
 import { contours } from './steps/contours.ts';
 import { demUtm } from './steps/dem-utm.ts';
 import type { PackFraming } from './steps/frame.ts';
@@ -357,7 +358,35 @@ async function aTown(binDir: string, folder: string, isSurveyed: boolean) {
     file.close();
     return (col: number, row: number) => cells[row * GRID_TILE_CELLS + col];
   };
-  return { grid, surface: reader('surface'), canopy: reader('canopy') };
+  /** The blocks of a layer: height, how it was found, and west, south, east and north in cells of 4 m. */
+  const blocksOf = async (layer: string) => {
+    if (grid.blocks === null) throw new Error('no blocks');
+    const made = await blocks(grid.blocks, runner, join(folder, 'work'), outDir);
+    if (!made.ok || made.value === null) throw new Error('no archive');
+    const read = join(folder, `${layer}.geojson`);
+    const run = await runner.run('ogr2ogr', [
+      ...['-f', 'GeoJSON', '-t_srs', 'EPSG:32634', read, made.value.path, layer],
+    ]);
+    if (!run.ok) throw run.error;
+    // SAFETY: GDAL wrote it, from an archive with these fields.
+    const { features: found } = JSON.parse(readFileSync(read, 'utf8')) as {
+      features: {
+        properties: { height_m: number; basis?: string };
+        geometry: { coordinates: unknown[] };
+      }[];
+    };
+    return found
+      .map(({ properties, geometry }) => {
+        const flat = geometry.coordinates.flat(Infinity) as number[];
+        const cells = (from: number, corner: number) =>
+          flat.filter((_, i) => i % 2 === from).map((at) => (at - corner) / TOWN.cellM);
+        const [xs, ys] = [cells(0, TOWN.west), cells(1, TOWN.south)];
+        const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        return [properties.height_m, properties.basis, ...box.map((at) => Math.round(at * 4) / 4)];
+      })
+      .sort((a, b) => Number(a[2]) - Number(b[2]));
+  };
+  return { grid, surface: reader('surface'), canopy: reader('canopy'), blocksOf };
 }
 
 /** A folder for one test, and the GDAL, without which the test is skipped. */
@@ -376,7 +405,7 @@ test(
   // Slow: it runs GDAL itself, about a second.
   { tags: ['format', 'slow'], timeout: 60_000 },
   async (context) => {
-    const { grid, surface, canopy } = await aTown(...townPlace(context), false);
+    const { grid, surface, canopy, blocksOf } = await aTown(...townPlace(context), false);
     // Ground of 32 m is brought onto cells of 4 m, on which the houses stand.
     const cellsMm = grid.layers.map(({ key, nativeLevel }) => [
       key,
@@ -408,6 +437,22 @@ test(
     expect([surface(61, 61), canopy(61, 61), surface(71, 61), canopy(71, 61)]).toEqual([
       20, 20, 0, 0,
     ]);
+
+    // For the map in 3D: every outline as it is, and woods in shapes of 8 m, their heights in steps of 4 m.
+    expect(await blocksOf('buildings')).toEqual([
+      [12, 'withHeight', 10, 10, 13, 13],
+      [15, 'withFloors', 20, 10, 23, 13],
+      [8, 'withTypical', 30, 10, 33, 13],
+      [12, 'withHeight', 40, 10, 40.25, 13],
+      [12, 'withHeight', 45, 10, 45.5, 13],
+      [20, 'withHeight', 50, 10, 53, 13],
+      [6, 'withHeight', 51, 10, 54, 13],
+      [100, 'withHeight', 60, 10, 61, 12],
+    ]);
+    expect(await blocksOf('woods')).toEqual([
+      [12, undefined, 30, 10, 32, 12],
+      [4, undefined, 60, 60, 64, 64],
+    ]);
   },
 );
 
@@ -419,6 +464,8 @@ test(
     const { grid, surface } = await aTown(...townPlace(context), true);
     // The survey ends at 64 m, between column 15 and 16, and found nothing where an outline stands.
     expect([10, 12, 20, 30].map((col) => surface(col, 11))).toEqual([0, 0, 60, 32]);
+    // The survey raises the map itself: a block on it would show each house twice.
+    expect(grid.blocks).toBeNull();
     expect(grid.layers.map(({ key, sourceIxs }) => [key, sourceIxs])).toEqual([
       ['elevation', [0]],
       // The survey, the outlines and the trees.

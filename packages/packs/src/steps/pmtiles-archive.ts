@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: the options of the PMTiles driver.
- * Does not own: the layers and their zooms (`contours.ts`, `basemap.ts`).
+ * Does not own: the layers and their zooms (`contours.ts`, `basemap.ts`, `blocks.ts`).
  * Runs in: Node 24 and 26 only.
  *
  * The driver drops features, silently and with status 0, from a tile that passes its limits of size

@@ -25,6 +25,7 @@ import {
   type PackManifest,
 } from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import { BLOCK_SOURCE, blockLayers } from './fragments/blocks.ts';
 import { buildingLayers, roadLayers } from './fragments/culture.ts';
 import { frameLayers, frameSource } from './fragments/frame.ts';
 import { imageryLayers, landcoverLayers, waterLayers } from './fragments/ground.ts';
@@ -56,6 +57,8 @@ export interface StyleOptions {
   readonly overlays?: Iterable<StyleOverlay>;
   /** How many times its height the ground is raised; null for a flat map. */
   readonly relief?: number | null;
+  /** Whether raised ground carries its buildings and trees; it does when left out. */
+  readonly hasObjects?: boolean;
   /** Where the raised ground comes from when better heights lie over those of the pack. */
   readonly ground?: StyleGround | null;
 }
@@ -95,11 +98,15 @@ export const isPhotoShown = (
 ): boolean => !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
 
 /**
- * The heights to which the map in 3D raises the ground: with trees and buildings when the pack has them, for
- * a photo over the bare ground lets roofs run down the slope.
+ * The heights to which the map in 3D raises the ground: with trees and buildings when a survey measured them
+ * and they are wanted, for a photo over the bare ground lets roofs run down the slope.
  */
-export const raisedFrom = (layers: readonly PackLayer[]): PackLayer | undefined =>
-  layers.find(({ key }) => key === 'surface') ?? layers.find(({ key }) => key === 'elevation');
+export const raisedFrom = (
+  layers: readonly PackLayer[],
+  hasObjects = true,
+): PackLayer | undefined =>
+  (hasObjects ? layers.find(({ key }) => key === 'surface') : undefined) ??
+  layers.find(({ key }) => key === 'elevation');
 
 function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): SourceSpecification {
   const tiles = {
@@ -178,8 +185,8 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     if (key !== 'surface' && key !== 'objects') sources[key] = sourceOf(layer, pack, options);
   }
   const elevation = archives.get('elevation');
-  const heights = raisedFrom(manifest.layers);
-  const { relief = null, ground = null } = options;
+  const { relief = null, ground = null, hasObjects = true } = options;
+  const heights = raisedFrom(manifest.layers, hasObjects);
   const isRaised = relief !== null && heights !== undefined;
   // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
   const terrain = ground?.id ?? 'terrain';
@@ -190,6 +197,10 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
         ? own
         : { ...own, tiles: [ground.tileUrl], maxzoom: ground.maxZoom };
   }
+  // Estimated heights stand as plain blocks; a measured surface already raises the ground itself.
+  const blocks = archives.get('objects');
+  const hasBlocks = isRaised && hasObjects && blocks !== undefined && !archives.has('surface');
+  if (hasBlocks) sources[BLOCK_SOURCE] = sourceOf(blocks, pack, options);
   const font = [...MAP_FONT];
   const overlays = [...(options.overlays ?? [])].sort(
     (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
@@ -214,6 +225,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...roadLayers(palette, isPhotoShown(manifest, options.hidden)),
     ...(hasPhoto ? [] : buildingLayers(palette)),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
+    ...(hasBlocks ? blockLayers(palette, blocks.vectorLayers) : []),
     ...labelLayers(look, font, labelLocale),
   ];
   // The groups of overlays lie over those of the pack.

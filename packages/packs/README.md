@@ -9,7 +9,7 @@ Node 24 and 26, and an Electron utility process; never in main or the renderer. 
 - `src/from-files/`: a pack from a planner's own files. `listPlannerFiles` opens folders and zips, `inspectFile` says what a file holds (heights, a picture, features, or why it cannot be used), `previewHeights` draws the heights small, and `makePack` builds. Features are recognised by the rules of `feature-rules.ts`; what no rule knows is left out.
 - `geoid/egm96-15.tif`: the geoid EGM96, `us_nga_egm96_15.tif` of [PROJ-data](https://github.com/OSGeo/PROJ-data), public domain (NGA). `from-files/above-sea.ts` turns heights above the WGS 84 ellipsoid into heights above the sea with it. A test holds its SHA-256.
 - `@miltiadis/packs/testing`: what the tests start from.
-- Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `grid` (`steps/grid.ts` and `grid/`, which also measures how far the heights are from the files), `contours`, `basemap`, `elevation`, `imagery`, `originals` (the planner's files, hashed and kept when wanted), `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
+- Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `grid` (`steps/grid.ts` and `grid/`, which also measures how far the heights are from the files), `contours`, `blocks` (estimated buildings and woods for the map in 3D), `basemap`, `elevation`, `imagery`, `originals` (the planner's files, hashed and kept when wanted), `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
 - GDAL 3.11 is needed for imagery and for elevation with holes.
 - The command line and the made-up inputs of the fixture packs are in `packages/tools/src/pack/`.
 

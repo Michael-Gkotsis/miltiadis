@@ -15,6 +15,9 @@ map itself draws the photo over land cover, water, shading and buildings.
 `followStrengths(map, settings)` draws slopes, viewsheds and imagery
 as strongly as the setting `map.strengths` says; `ImageryStrength` is the slider of the last.
 
+`ObjectsSwitch` and `useObjectsIn3d(map, settings)`: whether the map in 3D shows buildings and trees, measured
+or estimated, kept in the setting `map.relief.objects`; the switch is not there for a pack without any.
+
 ## Must not import
 
 `widgets`, `pages`, `app`; MapLibre (it speaks to the map through `MapAdapter.setGroupVisible`).

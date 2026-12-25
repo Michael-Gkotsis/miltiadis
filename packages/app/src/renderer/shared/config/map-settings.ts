@@ -9,7 +9,7 @@
  * Does not own: the storage (main, over `shared/api`) or the text of a position (`shared/lib`).
  * Runs in: Electron renderer.
  *
- * A value is never set here ahead of main: `setSystem`, `setBearing`, `setRadii` and `setReliefTimes` write, and
+ * A value is never set here ahead of main: `setSystem`, `setBearing`, `setRadii`, `setReliefTimes` and `setHasObjects` write, and
  * `settings:changed` brings the value back.
  */
 import type { ReferenceSystemId, Settings, SettingValue } from '@miltiadis/domain';
@@ -25,6 +25,8 @@ export interface MapSettings {
   readonly radiiM: readonly number[];
   /** How many times their height the hills of the 3D map are shown. */
   readonly reliefTimes: SettingValue<'map.relief.times'>;
+  /** Whether the 3D map shows buildings and trees. */
+  readonly hasObjects: boolean;
 }
 
 export interface MapSettingsStore {
@@ -34,6 +36,7 @@ export interface MapSettingsStore {
   readonly setBearing: (bearing: BearingReference) => void;
   readonly setRadii: (radiiM: number[]) => void;
   readonly setReliefTimes: (times: SettingValue<'map.relief.times'>) => void;
+  readonly setHasObjects: (hasObjects: boolean) => void;
 }
 
 const stores = new WeakMap<Settings, MapSettingsStore>();
@@ -45,6 +48,7 @@ function create(settings: Settings): MapSettingsStore {
     bearing: 'grid',
     radiiM: [300, 600],
     reliefTimes: 1,
+    hasObjects: true,
   }));
   const readSystem = async (): Promise<void> => {
     const stored = await settings.get('map.reference.system');
@@ -66,18 +70,24 @@ function create(settings: Settings): MapSettingsStore {
     const stored = await settings.get('map.relief.times');
     if (stored.ok) store.setState({ reliefTimes: stored.value });
   };
+  const readObjects = async (): Promise<void> => {
+    const stored = await settings.get('map.relief.objects');
+    if (stored.ok) store.setState({ hasObjects: stored.value });
+  };
   settings.subscribe((key) => {
     if (key === 'map.reference.system') void readSystem();
     if (key === 'map.mgrs.digits') void readDigits();
     if (key === 'map.bearing.reference') void readBearing();
     if (key === 'map.rings.radiiM') void readRadii();
     if (key === 'map.relief.times') void readRelief();
+    if (key === 'map.relief.objects') void readObjects();
   });
   void readSystem();
   void readDigits();
   void readBearing();
   void readRadii();
   void readRelief();
+  void readObjects();
   return {
     store,
     setSystem(system) {
@@ -91,6 +101,9 @@ function create(settings: Settings): MapSettingsStore {
     },
     setReliefTimes(times) {
       void settings.set('map.relief.times', times);
+    },
+    setHasObjects(hasObjects) {
+      void settings.set('map.relief.objects', hasObjects);
     },
   };
 }

@@ -13,6 +13,7 @@ import { err, ok, UserError, type PackManifest, type Result } from '@miltiadis/d
 import type { PackBuildConfig } from './config.ts';
 import type { GdalRunner } from './gdal/runner.ts';
 import { basemap } from './steps/basemap.ts';
+import { blocks } from './steps/blocks.ts';
 import { contours } from './steps/contours.ts';
 import { demUtm, type UtmDem } from './steps/dem-utm.ts';
 import { elevation } from './steps/elevation.ts';
@@ -126,6 +127,11 @@ export async function buildPack(
   if (!analysis.ok) return analysis;
   const lines = await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
   if (!lines.ok) return lines;
+  const standing = analysis.value?.blocks ?? null;
+  const objects = await step('blocks', () =>
+    standing === null ? ok(null) : blocks(standing, runner, workDir, outDir),
+  );
+  if (!objects.ok) return objects;
   const map = await step('basemap', () =>
     basemap(config, validated.value, framing.value, runner, workDir, outDir),
   );
@@ -153,6 +159,7 @@ export async function buildPack(
     contours: lines.value,
     elevation: heights.value,
     imagery: pictures.value,
+    objects: objects.value,
     grid: analysis.value,
     originals: files,
   };

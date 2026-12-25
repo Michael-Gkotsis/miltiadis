@@ -203,6 +203,14 @@
     "times": "Heights ×{times}",
     "noHeights": "This terrain pack has no heights."
   },
+  "block": {
+    "building": "Building · about {height} m high.",
+    "trees": "Trees · about {height} m high.",
+    "withHeight": "Its outline gives this height.",
+    "withFloors": "Estimated from its number of floors.",
+    "withTypical": "Estimated: no height is known for this building.",
+    "canopy": "Estimated from a map of tree heights."
+  },
   "find": {
     "button": "Find",
     "title": "Find a command, a place or a position",

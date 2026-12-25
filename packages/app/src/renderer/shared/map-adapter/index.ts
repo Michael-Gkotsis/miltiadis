@@ -58,6 +58,7 @@ import {
   type BasePack,
   type MapLook,
 } from './style/build-style.ts';
+import { blockAt, type Block } from './style/fragments/blocks.ts';
 import { roadLayers } from './style/fragments/culture.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { forPaper } from './style/for-paper.ts';
@@ -151,6 +152,8 @@ export interface MapAdapter {
    * stop.
    */
   onPackReadFailure(listener: (error: unknown) => void): () => void;
+  /** The estimated building or trees drawn in 3D at a place in the window, in CSS pixels; null for none. */
+  blockAt(clientX: number, clientY: number): Block | null;
   /** The view, moved by call. */
   readonly camera: MapCamera;
   /** Gestures on the map and the place of the pointer. */
@@ -486,6 +489,10 @@ export function createMapAdapter({
     air,
     relief,
     frameBox,
+    blockAt(clientX, clientY) {
+      const { left, top } = map.getContainer().getBoundingClientRect();
+      return blockAt(map, [clientX - left, clientY - top]);
+    },
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });
