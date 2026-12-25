@@ -13,9 +13,9 @@ Written 25 December 2026. Binding on M2 to M14, as `weather-and-conditions.md` i
 | Packs, map sheets, neighbouring packs, buildings in towns (M1, M2, M15 to M17) | Units, order of battle, capability tables (M3) |
 | 2D and 3D, terrain tools, measuring, drawings and the planner's own types | Weather and its effects (M3 on) |
 | The studio: pictures and videos | Tactical graphics, phases, courses of action (M4) |
-| Which parts of a drawn line can be seen from a place (M5, scope 15) | Movement, time estimates, routes of units (M5) |
+| Which parts of a drawn line can be seen from a place, several observers, moving along a line (M2, `map-finish.md`) | Movement, time estimates, routes of units (M5) |
 | Radio link check (M6): it needs only heights and typed values | Planning steps, orders, plan products (M6) |
-| Drawings in and out as GeoJSON, KML and GPX; ready-made map tiles (M4) | Rehearsal, simulation, opposing force, review, batch runs, tactics library (M7 to M14) |
+| Drawings in and out as GeoJSON, KML and GPX, named views, the printed map (M2, `map-finish.md`); ready-made map tiles (M15) | Rehearsal, simulation, opposing force, review, batch runs, tactics library (M7 to M14) |
 | Projects, undo, language, themes, settings | |
 
 The milestone of a map feature is the one its plan names, until the owner moves it.
@@ -38,7 +38,7 @@ A zip of canonical JSON files (M3 plan 3.1: sorted keys, integers only, one elem
 | `manifest.json` | | Kind, version, uid, name, marking, the pack, the list of the other entries with class, size, SHA-256 and how many things each lists |
 | `map.json` | map | Description; the view (centre, zoom, bearing, pitch, 2D or 3D, heights times 1 to 3, height of the centre); a list of named views, empty until something makes them (T141) |
 | `drawings.json` | map | Drawings in list order with their look, and the planner's own types with their meanings |
-| `terrain.json` | map | Kept sight lines, profiles and views: places, heights, range, names, hidden or not; and the last answer with the pack it came from |
+| `terrain.json` | map | Kept sight lines, profiles, views, sets of observers and answers along a line (`map-finish.md` section 2): places, heights, range, names, hidden or not; and the last answer with the pack it came from |
 | `studio.json` | map | Written by the studio (`schemas/studio.ts`); absent until there is a video |
 | `print.json` | map | The settings of the printed map; absent until something is printed |
 | the entries of M3 plan 3.2 but `drawings.json` | content, history | As that plan says |

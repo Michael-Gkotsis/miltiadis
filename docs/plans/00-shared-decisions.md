@@ -66,9 +66,10 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - The planner must not notice it: no blank or blurred ground while the map is moved at a normal pace, held by a measurement.
    - **Nothing that is computed depends on the screen.** Sight lines, viewsheds, routes, products and runs read full-accuracy terrain wherever the map stands (`TER-LEVEL-V1`).
    - Built for one pack at M2 (M02-T30); a requirement on every way to show neighbouring packs (M02-T29).
-19. **A map part and a tactical part, one switch, one project file** (25 December 2026, the owner's messages of 12:29 to 12:34 UTC and the card of 12:32 UTC; ADR-0075, ADR-0076). `map-projects.md` is the design and is binding on M2 to M14.
+20. **A map part and a tactical part, one switch, one project file** (25 December 2026, the owner's messages of 12:29 to 12:34 UTC and the card of 12:32 UTC; ADR-0075, ADR-0076). `map-projects.md` is the design and is binding on M2 to M14.
    - The application is a complete map tool by itself. A switch adds what M3 to M14 build, but for the features that the page names as the map part's. The map part never imports the tactical part.
    - All map work is saved from M2 on, in a project. This takes precedence over "Until M3 they end with the session" in item 16 and over the scenario bundle as a file of its own in the M3 plan.
+21. **The map part is completed in M2** (25 December 2026, the owner's message of 12:33 UTC and card of 12:45 UTC). `map-finish.md` says what moved from M3 to M6 into M2 and M15, and is binding on them. The later plans build on it and do none of it again. In item 10 the day theme and the marking field are M2's.
 
 ## 3. Settled points (binding on every milestone plan)
 

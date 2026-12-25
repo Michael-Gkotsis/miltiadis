@@ -1,6 +1,11 @@
 # M5 Mobility and routes: technical plan
 
-**Part** (shared decisions 2.19, `map-projects.md`): tactical, except scope 15, which parts of a drawn line can be seen from a place, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+**Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
+
+**Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds scope 15 (exposure of a drawn line) and the map share of scope 9 (several observers), with `tk_exposure_accumulate`, its twin and its vectors.
+- T12 keeps exposure seconds, the least-exposure variant and the exposure gate on the reference machine. T13 keeps observers and conditions that a scenario stores, and the route tool.
+- M5 uses the observers, colours and words of M2. A set of observers that a route is worked out against becomes a content entry of M5, copied from the map part's set, because the result depends on it. Exit item 11 is M2's.
+- The first task of M5 folds this into the sections, the work breakdown and the exit checklist, and checks the kernel ABI number.
 
 Written 9 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M5). It describes software only. Every movement, cover and concealment value in it is a placeholder or a public, cited reference; model content for engagement outcomes is the owner's and is out of scope.
 

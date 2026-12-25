@@ -46,13 +46,13 @@ The build plan's goal is kept: **correct, fast terrain kernels on a tiled grid s
 
 ### 1.3 Out of scope
 
-- Mobility, cost tiles, routes, exposure from several observers (M5). M2 hands on the derived-tile store, the slope-band tiles and the viewshed raster they need.
+- Mobility, cost tiles, routes (M5; several observers came into M2 on 25 December 2026, section 1.8). M2 hands on the derived-tile store, the slope-band tiles and the viewshed raster they need.
 - The disk tier of the layer cache (IMP-17, M6). M2 creates the table and the key; no cache file is written.
 - Any GPU analysis path (M5, GPU-09). M2 fixes the raster layout a GPU path must reproduce.
 - A probable viewshed (repeated runs over simulated error fields). The marginal class covers PA-9.
 - Resampling or reprojecting in our own code. A patch that is not in the pack's UTM zone, or not on the pack's cell ladder, is converted by the GDAL in the application and then checked again (Q8, answered on 24 December 2026; section 4.16).
 - Smoothing or feathering of patch seams. Seams are measured, reported and marked.
-- Greek text for the new screens (M3 brings every screen to Greek); strings are externalised now.
+- Greek text for the new screens: changed on 25 December 2026, now in M2 (section 1.8).
 - Model content for engagement outcomes. Heights and slope classes used here are terrain geometry and interface defaults, flagged as placeholders where they are values.
 
 ### 1.4 Changes against the approved build plan
@@ -142,6 +142,10 @@ T30 sets the limits, loads a margin ahead (first the direction of movement; MapL
 ### 1.7 Map projects (added 25 December 2026; ADR-0075, ADR-0076)
 
 By the owner's card of 25 December 2026, 12:32 UTC, saving of all map work is part of M2: projects, versions, autosave, recovery, undo and redo, with the top bar. The design is [map-projects.md](map-projects.md), which is binding. Tasks T120 to T127; T120 to T122 build on the drawings of T80 on only where the shape of a drawing is saved.
+
+### 1.8 The map part completed (added 25 December 2026)
+
+By the owner's card of 25 December 2026, 12:45 UTC, M2 also takes what the later plans held for the map part: seeing a drawn line, several observers, moving along a line, drawings in and out, named views, the printed map, night and day colours, and Greek. The design is [map-finish.md](map-finish.md), which is binding. Tasks T62 to T64 and T128, T129, T140 to T142, T150, T155.
 
 ---
 
@@ -1394,6 +1398,16 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T125 | The top bar, the windows for projects and versions, save, open and recovery, by mouse, touch and keyboard, as the owner's picture shows them | T123, T124 |
 | T126 | Another pack or none: the message, the answers that changed, courses along roads, drawings outside (section 3) | T122, T125 |
 | T127 | The lint rule that keeps the map part free of the tactical part, with its fixture; the journey of section 6; format pages, READMEs, demo steps | T125, T126 |
+| T62 | "Seen from…" on a drawn line (`map-finish.md` section 2): its seen, uncertain and hidden parts on the map, in the height profile and as lengths. Picture for the owner first | T61 |
+| T63 | Several observers together (`map-finish.md` section 2): by how many each place is seen, with `tk_exposure_accumulate` in Rust and TypeScript. Picture for the owner first | T62 |
+| T64 | What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; the answers of T62 to T64 kept in the project | T63, T122 |
+| T128 | Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview | T122, T123 |
+| T129 | Named views in the project (`map-finish.md` section 4) | T125 |
+| T140 | The page of a printed map (`map-finish.md` section 5): paper, frame and scale on the map, grid numbers, scale bar, north, legend, sources; the function for the marking (section 7), if no output of M2 has built it before; the error of the scale. Picture for the owner first. After T103 of the studio | T122, T125 |
+| T141 | The print service (`map-finish.md` section 5; M6 plan 4.10): hidden window and its decision record, the PDF, the printer if it works offline on both systems. After T104 of the studio | T140 |
+| T142 | The print window by mouse, touch and keyboard; scale, text and marking checked in the finished PDF | T141 |
+| T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |
+| T155 | Greek for the map part, the check for missing keys and the walker for clipped text (`map-finish.md` section 6); after the last English text of M2 | T64, T127, T128, T129, T142, T150 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |
@@ -1478,6 +1492,7 @@ The build plan's exit is "analytic cases pass; budgets met or the WebAssembly de
 11. A pack for a new area is made in the application on a machine without GDAL, and a zipped pack opens directly (T26, T28); the owner has decided on the GDAL that ships (T27) and has seen the ways to show neighbouring packs, with their cost (T29).
 12. The map keeps full detail on the screen and in a margin, stays under its memory limit and gives memory back; blank frames, time until sharp and frame times are no worse than before (T30).
 13. Map work is saved: a project with drawings and kept sight lines survives the end of the process, goes back to a named version, opens again from its file, and opens on another pack with the changed answers named; undo and redo restore the same bytes (T120 to T127).
+14. The map part is complete (T62 to T64, T128, T129, T140 to T142, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.
 
 **Demo script** (`docs/demos/M2-demo.md`).
 
