@@ -140,6 +140,16 @@ export function gridPlan(
   return ok({ frame: gridFrameOf(at, cell), nativeLevel: levelOf(cell) });
 }
 
+/**
+ * How GDAL brings heights onto cells of `cellMm`. In a smaller pack finer heights are averaged. An average
+ * leaves heights coarser than the cell as steps, and an exact pack may hold a fine survey inside such heights:
+ * there the curve widens to the cell by itself.
+ */
+export function heightResampling(isExact: boolean, cellMm: number, finestMm: number): string {
+  if (isExact) return 'cubic';
+  return cellMm > finestMm * CELL_TOLERANCE ? 'average' : 'bilinear';
+}
+
 /** Builds the grid files of `config` into `outDir`; null when it has no `grid` block. */
 export async function grid(
   config: PackBuildConfig,
@@ -204,16 +214,12 @@ export async function grid(
   };
 
   try {
-    // In a smaller pack finer heights are averaged. An average leaves heights coarser than the cell as steps, and
-    // an exact pack may hold a fine survey inside such heights; there the curve widens to the cell by itself.
-    const isAveraged = !isExact && cellMm > validated.finestCellMm * CELL_TOLERANCE;
     // The working raster already has these cells: warping the inputs again would give the same heights.
     const isDem = dem.cellM * 1000 === cellMm;
-    const between = isExact ? 'cubic' : 'bilinear';
     const ground = await warped(
       'elevation',
       isDem ? [dem.path] : config.elevation.map(({ path }) => path),
-      isAveraged ? 'average' : between,
+      heightResampling(isExact, cellMm, validated.finestCellMm),
     );
     if (!ground.ok) return ground;
     const elevationIxs = config.elevation.map((_, i) => i);
@@ -224,7 +230,11 @@ export async function grid(
     const firstIx = config.elevation.length + 1 + (config.imagery === null ? 0 : 1);
     for (const [i, { key, input }] of gridRasters(config).entries()) {
       const isCodes = key === 'landcover';
-      const raster = await warped(key, [input.path], isCodes ? 'mode' : between);
+      const raster = await warped(
+        key,
+        [input.path],
+        isCodes ? 'mode' : heightResampling(isExact, cellMm, cellMm),
+      );
       if (!raster.ok) return raster;
       if (isCodes) {
         const codes = new Set(config.grid.classes.map(({ code }) => code));

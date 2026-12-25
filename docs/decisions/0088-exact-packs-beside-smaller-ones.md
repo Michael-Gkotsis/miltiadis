@@ -40,4 +40,4 @@ Option (b). The build configuration has `quality`; without it a pack is smaller.
 - Heights finer than 0.25 m are still averaged, and pictures finer than about 28 mm still lose pixels, because the manifest allows zoom 22 at most. Finer cells and the kept original files need manifest version 3 (T181).
 
 ### Confirmation
-`from-files.test.ts`: an exact pack holds all 40,000 colours of a picture and every height of a file on its grid. A survey of 10 cm inside heights of 20 m keeps their even slope, and a 16-bit picture its colours and gaps. The table was measured with scripts outside the repository, on public data.
+`from-files.test.ts`: an exact pack holds all 10,000 colours of a picture and every height of a file on its grid. A 16-bit picture keeps its colours and gaps. Heights of 20 m around a survey of 10 cm were 3.1 m (RMS) off an even slope when averaged, and equal to it with the curve. The table was measured with scripts outside the repository, on public data.

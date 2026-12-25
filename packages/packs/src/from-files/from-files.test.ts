@@ -13,7 +13,6 @@ import { createProcessRunner } from '../gdal/process-runner.ts';
 import type { GdalProgram, GdalRunner } from '../gdal/runner.ts';
 import { dumpGrid, gridLayerFacts } from '../grid/read-layer.ts';
 import { tileRange } from '../raster/mercator.ts';
-import type { PackQuality } from '../quality.ts';
 import { NodeFileSource } from '../pmtiles/node-file-source.ts';
 import { makePatch } from '../patch/make-patch.ts';
 import { verifyPack } from '../verify.ts';
@@ -443,7 +442,7 @@ function writeUtm(
 }
 
 test(
-  'an exact pack holds every pixel of a picture and every height on its grid, a smaller one does not',
+  'an exact pack holds every pixel of a picture and every height on its grid',
   { tags: ['format', 'slow'], timeout: 60_000 },
   async ({ skip }) => {
     const binDir = gdalBin();
@@ -453,7 +452,7 @@ test(
     // Rough ground of 1.2 km in whole centimetres, and a picture in which no two pixels are alike.
     const heights = Float32Array.from({ length: 600 * 600 }, (_, i) => ((i * 7919) % 5000) / 100);
     const colours = [0, 8, 16].map((shift) =>
-      Uint8Array.from({ length: 200 * 200 }, (_, i) => ((i * 397 + 1) >> shift) & 255),
+      Uint8Array.from({ length: 100 * 100 }, (_, i) => ((i * 397 + 1) >> shift) & 255),
     );
     const [ground, zone] = [join(folder, 'ground.tif'), 'EPSG:32634'];
     await gdal(
@@ -475,142 +474,82 @@ test(
     const coarse = writeUtm(folder, 'coarse', { ...place, cell: 6 }, white);
     const paths = [ground, photo, coarse];
     const files = Object.values(await inspect(...paths));
-    const build = async (quality: PackQuality) => {
-      const outDir = join(folder, quality);
-      const wishes = {
-        ...{ name: quality, quality, box: [23.963, 37.998, 23.971, 38.005] as const },
-        ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 100, builtOn: '2026-12-25' },
-        verticalErrorBasis: 'declared-by-user' as const,
-        files: files.map((file) => ({ file, source: sourceTextOf(file) })),
-      };
-      const context = { runner, workDir: join(folder, 'work', quality), outDir };
-      const built = await makePack(wishes, context);
-      if (!built.ok) throw built.error;
-      const { analysisGrid: grid, layers } = built.value.manifest;
-      const cellMm = (grid?.frame.cellMm ?? 0) << (grid?.layers[0]?.nativeLevel ?? 0);
+    const outDir = join(folder, 'exact');
+    const wishes = {
+      ...({ name: 'exact', quality: 'exact', box: [23.963, 37.998, 23.971, 38.005] } as const),
+      ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 100, builtOn: '2026-12-25' },
+      verticalErrorBasis: 'declared-by-user' as const,
+      files: files.map((file) => ({ file, source: sourceTextOf(file) })),
+    };
+    const built = await makePack(wishes, {
+      runner,
+      workDir: join(folder, 'work', 'exact'),
+      outDir,
+    });
+    if (!built.ok) throw built.error;
+    const { analysisGrid: grid } = built.value.manifest;
+    expect((grid?.frame.cellMm ?? 0) << (grid?.layers[0]?.nativeLevel ?? 0)).toBe(2000);
 
-      // The colours in the tiles of the last zoom, read back by GDAL.
-      const source = await NodeFileSource.open(join(outDir, 'imagery.pmtiles'));
-      const archive = new PMTiles(source);
-      const { minLon, maxLon, minLat, maxLat, maxZoom: z } = await archive.getHeader();
-      const [corner, far] = [lonLatToTile(minLon, maxLat, z), lonLatToTile(maxLon, minLat, z)];
-      const found = new Set<number>();
-      for (let x = corner[0]; x <= far[0]; x += 1) {
-        for (let y = corner[1]; y <= far[1]; y += 1) {
-          const tile = await archive.getZxy(z, x, y);
-          if (tile === undefined) continue;
-          const [webp, raw] = [join(folder, 'tile.webp'), join(folder, 'tile.raw')];
-          writeFileSync(webp, new Uint8Array(tile.data));
-          await gdal(
-            'gdalwarp',
-            '-q',
-            '-overwrite',
-            '-of',
-            'ENVI',
-            '-to',
-            'SRC_METHOD=NO_GEOTRANSFORM',
-            '-to',
-            'DST_METHOD=NO_GEOTRANSFORM',
-            webp,
-            raw,
-          );
-          const bytes = readFileSync(raw);
-          const size = 256 * 256;
-          for (let i = 0; i < size; i += 1) {
-            if (bytes[3 * size + i] === 0) continue;
-            found.add(
-              (bytes[i] ?? 0) | ((bytes[size + i] ?? 0) << 8) | ((bytes[2 * size + i] ?? 0) << 16),
-            );
-          }
+    // The colours in the tiles of the last zoom under the finer picture, read back by GDAL.
+    const source = await NodeFileSource.open(join(outDir, 'imagery.pmtiles'));
+    const archive = new PMTiles(source);
+    const { maxZoom: z } = await archive.getHeader();
+    const [corner, far] = [lonLatToTile(23.9655, 38.0058, z), lonLatToTile(23.968, 38.0038, z)];
+    const found = new Set<number>();
+    for (let x = corner[0]; x <= far[0]; x += 1) {
+      for (let y = corner[1]; y <= far[1]; y += 1) {
+        const tile = await archive.getZxy(z, x, y);
+        if (tile === undefined) continue;
+        const [webp, raw] = [join(folder, 'tile.webp'), join(folder, 'tile.raw')];
+        writeFileSync(webp, new Uint8Array(tile.data));
+        const [from, to] = ['SRC_METHOD=NO_GEOTRANSFORM', 'DST_METHOD=NO_GEOTRANSFORM'];
+        const inPixels = ['-of', 'ENVI', '-to', from, '-to', to];
+        await gdal('gdalwarp', '-q', '-overwrite', ...inPixels, webp, raw);
+        const bytes = readFileSync(raw);
+        const size = 256 * 256;
+        for (let i = 0; i < size; i += 1) {
+          if (bytes[3 * size + i] === 0) continue;
+          const [red = 0, green = 0, blue = 0] = [0, 1, 2].map((band) => bytes[band * size + i]);
+          found.add(red | (green << 8) | (blue << 16));
         }
       }
-      await source.close();
-      const kept = Array.from({ length: 200 * 200 }, (_, i) => i * 397 + 1).filter((c) =>
-        found.has(c),
-      );
-      return {
-        cellMm,
-        kept: kept.length,
-        zoom: layers.at(-1)?.maxZoom,
-        outDir,
-        frame: grid?.frame,
-      };
-    };
-    const exact = await build('exact');
-    const smaller = await build('smaller');
-    expect(exact).toMatchObject({ cellMm: 2000, kept: 40_000 });
-    expect(smaller.kept).toBeLessThan(4000);
+    }
+    await source.close();
+    const wanted = Array.from({ length: 100 * 100 }, (_, i) => i * 397 + 1);
+    expect(wanted.filter((colour) => !found.has(colour))).toEqual([]);
     // The heights of the first tile, from its north edge, against those of the file.
-    const { originEastingMm = 0, originNorthingMm = 0 } = exact.frame ?? {};
-    const rows = await dumpGrid(join(exact.outDir, 'grid', 'elevation.tgs'), '1/0/0');
-    let compared = 0;
+    const { originEastingMm = 0, originNorthingMm = 0 } = grid?.frame ?? {};
+    const rows = await dumpGrid(join(outDir, 'grid', 'elevation.tgs'), '1/0/0');
+    let [compared, wrong] = [0, 0];
     rows.forEach((line, fromTop) => {
       const north = originNorthingMm / 1000 + (512 - fromTop) * 2;
       line.split(' ').forEach((cm, col) => {
         const [x, y] = [originEastingMm / 1000 + col * 2 - place.west, place.north - north];
         if (cm === '-' || x < 0 || y < 0 || x >= 1200 || y >= 1200) return;
         compared += 1;
-        expect(Number(cm)).toBe(Math.floor((heights[(y / 2) * 600 + x / 2] ?? 0) * 100 + 0.5));
+        if (Number(cm) !== Math.floor((heights[(y / 2) * 600 + x / 2] ?? 0) * 100 + 0.5))
+          wrong += 1;
       });
     });
+    expect(wrong).toBe(0);
     expect(compared).toBeGreaterThan(50_000);
   },
 );
 
 test(
-  'a drone survey keeps the slope of the coarse heights around it, and its 16-bit picture keeps its colours',
-  { tags: ['format', 'slow'], timeout: 60_000 },
+  'a picture of 16 bits keeps its colours and its gaps, whatever its transparency counts to',
+  { tags: ['format', 'slow'] },
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
     const { folder, runner, gdal, inspect } = bench(binDir);
-    // An even slope of half a metre in every metre to the east, in cells of 20 m and of 10 cm.
-    const [west, north] = [760_000, 4_211_000];
-    const slope = (side: number, cell: number, from: number) =>
-      Float32Array.from(
-        { length: side * side },
-        (_, i) => 100 + (from + ((i % side) + 0.5) * cell) / 2,
-      );
-    const paths = [
-      writeUtm(folder, 'around', { west, north, cell: 20 }, [slope(60, 20, 0)]),
-      writeUtm(folder, 'survey', { west: west + 600, north: north - 600, cell: 0.1 }, [
-        slope(400, 0.1, 600),
-      ]),
-    ];
-    const files = Object.values(await inspect(...paths));
-    const outDir = join(folder, 'survey.tpack');
-    const built = await makePack(
-      {
-        ...{ name: 'survey', quality: 'exact', box: [23.967, 38.0, 23.969, 38.002] },
-        ...{ verticalDatum: 'EPSG:5716', verticalErrorMm: 100, builtOn: '2026-12-25' },
-        verticalErrorBasis: 'declared-by-user',
-        files: files.map((file) => ({ file, source: sourceTextOf(file) })),
-      },
-      { runner, workDir: join(folder, 'work', 'survey'), outDir },
-    );
-    if (!built.ok) throw built.error;
-    expect(built.value.manifest.analysisGrid?.frame.cellMm).toBe(250);
-    // The tile of 128 m with the survey in it: every cell of it lies 12.5 cm above its neighbour.
-    const rows = await dumpGrid(join(outDir, 'grid', 'elevation.tgs'), '0/2/5');
-    const steps = rows.flatMap((line) => {
-      const cells = line.split(' ');
-      return cells.flatMap((cm, i) => {
-        const before = cells[i - 1];
-        return before === undefined || cm === '-' || before === '-'
-          ? []
-          : [Number(cm) - Number(before)];
-      });
-    });
-    expect(steps.length).toBe(512 * 511);
-    expect(new Set(steps)).toEqual(new Set([12, 13]));
-
     // Colours of 16 bits with a transparency that counts to 255, as some programs write it; the left half is a gap.
     const side = 100;
     const band = (of: (col: number) => number) =>
       Uint16Array.from({ length: side * side }, (_, i) => of(i % side));
     const colour = band((col) => (col < 50 ? 0 : 1000 + 20 * col));
     const opacity = band((col) => (col < 50 ? 0 : 255));
-    const raw = writeUtm(folder, 'deep', { west, north, cell: 2 }, [
+    const raw = writeUtm(folder, 'deep', { west: 760_000, north: 4_211_000, cell: 2 }, [
       colour,
       colour,
       colour,

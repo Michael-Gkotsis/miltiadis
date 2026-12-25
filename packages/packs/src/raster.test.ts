@@ -4,6 +4,7 @@ import { zlibDeflate } from './pmtiles/zlib-deflate.ts';
 import { LayerHash } from './content-hash.ts';
 import { everyPixelZoom, exactCellMm } from './quality.ts';
 import { maxZoomFor } from './raster/mercator.ts';
+import { heightResampling } from './steps/grid.ts';
 import { decodePng, encodePng } from './raster/png.ts';
 import { encodeTerrarium } from './raster/terrarium.ts';
 
@@ -43,6 +44,12 @@ test(
     const onGrid = { cellMm: 2000, lattice };
     expect(exactCellMm([onGrid], 'EPSG:32634')).toBe(2000);
     expect(exactCellMm([onGrid], 'EPSG:32635')).toBe(1000);
+
+    // A survey of 10 cm on cells of 25 cm: averaging would make steps of the coarse heights around it.
+    expect([true, false].map((isExact) => heightResampling(isExact, 250, 100))).toEqual([
+      'cubic',
+      'average',
+    ]);
 
     const png = await encodePng({ width: 2, height: 2, rgb }, zlibDeflate);
     expect(decodePng(png)).toEqual({ width: 2, height: 2, rgb });

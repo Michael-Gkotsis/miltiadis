@@ -1138,7 +1138,7 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "Exact positions, a cubic curve where heights are turned, equal heights on the grid, the finest file on top: `from-files.test.ts`, tests \"an exact pack holds every pixel…\" and \"a drone survey keeps the slope…\". 30 m heights of one area against the file: 0.013 m (RMS) exact, 0.50 m smaller (25 Dec 2026). The difference measured in every build waits for T181. Written by claude-opus-5-6."
+        "Exact positions, a cubic curve where heights are turned, equal heights on the grid, the finest file on top: `from-files.test.ts`, test \"an exact pack holds every pixel…\"; the rule for coarse heights around a fine survey: `raster.test.ts`. 30 m heights of one area against the file: 0.013 m (RMS) exact, 0.50 m smaller (25 Dec 2026). The difference measured in every build waits for T181. Written by claude-opus-5-6."
       ]
     },
     {
