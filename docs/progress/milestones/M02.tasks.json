@@ -726,7 +726,9 @@
         "25 Dec 2026: `relief.journey.ts` passed by mouse (52 s) and by touch (59 s), within the 90 s of the owner's card of 12:28 UTC: a sight line keeps its figures, an end is moved, a line is drawn, axe-core finds nothing. `camera.test.ts`: no place behind the camera is drawn. Looked at in 3D: drawn lines, areas, range rings, a text, the menu of a place, viewshed, slopes, the grid, and the profile card with the place that is read. On a low window (under 960 pixels) the cards stand beside the controls of the map: since T60 they covered the 3D button. Folded, a card says which place is being moved.",
         "25 Dec 2026, with milestone/m2 at 4964cc3 merged in: the static group ok at 6286690; at c8cfa63, which changes a page of text only, `--group unit` ok (330 passed), all 11 journeys passed by mouse (5.5 minutes), `relief.journey.ts` by touch (58 s), and `--group gates` ok. The full run by touch comes at the close, by the owner's word of 25 December 2026, 14:42 UTC. Looked at in 3D: seen from a line, what is seen along a line, and several places together. The place under the pointer was compared with a program of its own (M2-accuracy.md).",
         "25 Dec 2026, after the owner found zooming in 3D slow (16:30 UTC): of what a zoom from 12 to 15 costs, the calculations are a small part, the painting of the ground nearly all. The grid is now painted with the pack, and an overlay sleeps until it has a feature: 85 textures of 2048 pixels painted in place of 168, one kept for each tile in place of two, and the zoom took 48 s in place of 57 s without a graphics card. For the performance check: at a whole zoom step up to 7 new tiles are painted in one frame, which MapLibre does not spread.",
-        "25 Dec 2026, after the owner's pictures of blurred photos and roads in 3D (14:46 and 17:04 UTC): with anisotropic filtering of the graphics card taken away, the application here draws the same blur as on their laptop. It now tries the card when the ground is first raised, and without a working filter blurs the textures of the ground by one halving at most; a raised photo takes tiles as fine across the view as from above (77 in place of 39 in one low view). `sharp-ground.test.ts`; tried in the application with the filter taken away, before and after."
+        "25 Dec 2026, after the owner's pictures of blurred photos and roads in 3D (14:46 and 17:04 UTC): with anisotropic filtering of the graphics card taken away, the application here draws the same blur as on their PC. It now tries the card when the ground is first raised, and without a working filter blurs the textures of the ground by one halving at most; a raised photo takes tiles as fine across the view as from above (77 in place of 39 in one low view). `sharp-ground.test.ts`; tried in the application with the filter taken away, before and after.",
+        "25 Dec 2026, after the owner's performance panel (17:37 UTC, 6.9 / 15.3 / 57.4 ms a frame on a computer with two graphics cards): the application asks for the stronger card; 4 spare textures of the ground are ready whenever the map rests, where MapLibre freed all and made up to 4 in one frame of a zoom (now 1 at most, counted in one zoom of 16 steps with pauses); the overlay tells the longest frame of the last 30 s and how much of it was drawing, because what stalls there cannot be measured here without a graphics card. `spare-ground.test.ts`, `long-frames.test.ts`.",
+        "25 Dec 2026, after the owner's picture of Test 8 (18:52 UTC), on which heights of contours could not be read at a low angle: on raised ground they and the road names stand up to the reader and still follow their line. `build-style.test.ts`; pictures before and after were looked at."
       ]
     },
     {
@@ -1426,8 +1428,10 @@
         "M02-T26"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "ADR-0088: the rule for the cell, measured on public data. Viewshed of 15 km: 0.4 to 1.5 s on 4 m cells against 0.04 to 0.07 s on 16 m (build container, 25 Dec 2026). The reference machine and the length over which a slope is measured are still to do. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T181",
@@ -1447,8 +1451,10 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Exact positions, a cubic curve where heights are turned, equal heights on the grid, the finest file on top: `from-files.test.ts`, test \"an exact pack holds every pixel…\"; the rule for coarse heights around a fine survey: `raster.test.ts`. 30 m heights of one area against the file: 0.013 m (RMS) exact, 0.50 m smaller (25 Dec 2026). The difference measured in every build waits for T181. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T183",
@@ -1457,8 +1463,10 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Every pixel of the source, several pictures with the finest on top, bands by their names, 16 bits without gaps and clouds: `colours.test.ts`, `raster.test.ts`, `from-files.test.ts`. 20 kinds of deep pictures (gaps by value, mask or transparency, infrared, floats, turned) built and read back, 25 Dec 2026. Photo on the map: `layer-store.test.ts`, `build-style.test.ts`, looked at in 2D and 3D. Pictures finer than 28 mm wait for T181. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T184",

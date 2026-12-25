@@ -130,7 +130,7 @@ async function layersOf(
         key: 'imagery',
         encoding: config.imagery.format,
         tileSizePx: IMAGERY_TILE_PX,
-        sourceCellMm: validated.imageryCellMm,
+        sourceCellMm: Math.min(...validated.pictures.map(({ cellMm }) => cellMm)),
         demStepInv: null,
         noDataFilled: false,
         ...unknown,

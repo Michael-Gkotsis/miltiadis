@@ -24,6 +24,16 @@ import {
   parsePackBuildConfig,
 } from '@miltiadis/packs';
 
+/** Files of the planner's own that an area takes, with what their licence asks for. */
+interface OwnFiles {
+  /** Absolute paths; a later file lies over an earlier one. */
+  readonly files: readonly string[];
+  readonly title: string;
+  readonly licence: string;
+  readonly attribution: string;
+  /** What the description of the pack says about them. */
+  readonly about: string;
+}
 interface Area {
   readonly name: string;
   readonly about: string;
@@ -31,6 +41,16 @@ interface Area {
   readonly box: readonly [number, number, number, number];
   /** The UTM zone of the working grid; that of the centre when left out. */
   readonly zone?: number;
+  /** How much of the sources the pack keeps; smaller when left out. */
+  readonly quality?: 'exact' | 'smaller';
+  /** An aerial or satellite picture, all files with the same bands. */
+  readonly photo?: OwnFiles;
+  /** Heights in place of the Copernicus tiles. */
+  readonly heights?: OwnFiles & {
+    readonly verticalDatum: string;
+    /** Their error as a root mean square. */
+    readonly verticalErrorMm: number;
+  };
 }
 interface Inputs {
   readonly release: string;
@@ -124,25 +144,55 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
     );
     title = `OpenStreetMap data from Overture Maps release ${inputs.release}`;
   }
+  const { heights, photo } = area;
+  if (heights !== undefined) {
+    sources = `${heights.about} ${sources.slice(sources.indexOf('Map features:'))}`;
+  }
+
   return JSON.stringify(
     {
       ...sample,
       id,
       name: area.name,
-      description: `${area.about} For testing; not for navigation. ${sources}${inputs.cover.length === 0 ? '' : ' Land cover: ESA WorldCover 2021, in cells of 10 m.'}`,
+      description: `${area.about} For testing; not for navigation. ${sources}${inputs.cover.length === 0 ? '' : ' Land cover: ESA WorldCover 2021, in cells of 10 m.'}${photo === undefined ? '' : ` ${photo.about}`}`,
       builtOn: new Date().toISOString().slice(0, 10),
       extent: { minLon, minLat, maxLon, maxLat },
       utmZone: area.zone ?? 'auto',
-      elevation: inputs.dem.map((tile) => ({
-        ...sample.elevation[0],
-        path: join(data, 'dem', `${tile}.tif`),
-        title: `Copernicus DEM GLO-30, tile ${tile.slice(22, 25)} ${tile.slice(29, 33)}, surface model of TanDEM-X data 2011-2014`,
-      })),
+      ...(area.quality === undefined ? {} : { quality: area.quality }),
+      elevation:
+        heights === undefined
+          ? inputs.dem.map((tile) => ({
+              ...sample.elevation[0],
+              path: join(data, 'dem', `${tile}.tif`),
+              title: `Copernicus DEM GLO-30, tile ${tile.slice(22, 25)} ${tile.slice(29, 33)}, surface model of TanDEM-X data 2011-2014`,
+            }))
+          : heights.files.map((path) => ({
+              path,
+              title: heights.title,
+              licence: heights.licence,
+              attribution: heights.attribution,
+              verticalDatum: heights.verticalDatum,
+              acquiredOn: null,
+            })),
+      ...(photo === undefined
+        ? {}
+        : {
+            imagery: {
+              title: photo.title,
+              licence: photo.licence,
+              attribution: photo.attribution,
+              path: photo.files.at(-1),
+              under: photo.files.slice(0, -1),
+              format: 'webp',
+            },
+          }),
       vector: { ...sample.vector, title, path: join(data, id, 'features.gpkg') },
       // What the source promises for the whole earth: 4 m at 90 % (LE90), over 1.6449 for the RMSE. The
       // sample's own two tiles state less.
       grid: {
-        ...{ verticalErrorMm: 2432, verticalErrorBasis: 'le90-converted' },
+        ...(heights === undefined
+          ? { verticalErrorMm: 2432, verticalErrorBasis: 'le90-converted' }
+          : { verticalErrorMm: heights.verticalErrorMm, verticalErrorBasis: 'declared-by-user' }),
         ...(inputs.cover.length === 0
           ? {}
           : { landcover: { ...COVER, path: coverFileOf(data, id) }, classes: COVER_CLASSES }),
@@ -243,7 +293,6 @@ export async function buildArea({ file, data, id, bin, out }: AreaBuild): Promis
   const real = createProcessRunner({
     binDir: bin,
     env: process.env,
-    timeoutMs: 4 * 3_600_000, // one call on 100 by 100 km with a city takes longer than the usual limit
     sourceDateEpoch: Date.parse(`${config.builtOn}T00:00:00Z`) / 1000,
   });
   const built = await buildPack(config, {
