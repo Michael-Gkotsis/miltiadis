@@ -3,10 +3,11 @@
  *
  * @remarks
  * Owns: what that chunk holds. `workspace-slots.tsx` loads it with a dynamic import, so that these
- * parts and React Aria stay out of the entry chunk.
+ * parts, their messages and React Aria stay out of the entry chunk.
  * Does not own: where they stand (`pages/plan`) or the parts themselves (`widgets/`).
  * Runs in: Electron renderer.
  */
 export { LayersPanel } from '@/widgets/layers-panel/index.ts';
 export { MapControls, ScaleBar, TerrainResults, ToolRail } from '@/widgets/map-canvas/index.ts';
 export { StatusBar } from '@/widgets/status-bar/index.ts';
+export { WorkspaceMessages } from './workspace-messages.tsx';

@@ -4,7 +4,10 @@ import { expect, test, vi } from 'vitest';
 import { createI18n } from './create-i18n.ts';
 import { followLocale } from './follow-locale.ts';
 import { EL } from './resources-el.ts';
-import { EN } from './resources.ts';
+import { EN as EN_FIRST } from './resources.ts';
+import { EN_WORKSPACE } from './resources-workspace.ts';
+
+const EN = { ...EN_FIRST, ...EN_WORKSPACE };
 
 /** The test-only Greek messages (M0 plan 3.11, 10.2), by path; no bundle of the application holds them. */
 const GREEK = import.meta.glob<Record<string, unknown>>(

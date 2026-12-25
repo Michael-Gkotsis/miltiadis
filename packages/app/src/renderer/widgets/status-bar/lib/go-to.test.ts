@@ -1,6 +1,6 @@
 import { geodesicInverse } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
-import { createI18n } from '@/shared/i18n/index.ts';
+import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
 import { readGoTo } from './go-to.ts';
 
 // Landmark alpha of the fixture pack.
@@ -28,6 +28,7 @@ test(
       ['Z AH 00000 00000', 'mgrsPolar'],
     ];
     const i18n = createI18n();
+    addWorkspaceMessages(i18n);
     for (const [text, problem] of refused) {
       const read = readGoTo(text, 'wgs84-mgrs');
       expect.soft(read.ok ? 'a position' : read.problem, text).toBe(problem);

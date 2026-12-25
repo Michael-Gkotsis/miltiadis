@@ -14,3 +14,4 @@
  */
 export { createI18n } from './create-i18n.ts';
 export { followLocale } from './follow-locale.ts';
+export { addWorkspaceMessages } from './resources-workspace.ts';

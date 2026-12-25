@@ -20,13 +20,18 @@ const MapControls = lazy(() => chrome().then((loaded) => ({ default: loaded.MapC
 const ScaleBar = lazy(() => chrome().then((loaded) => ({ default: loaded.ScaleBar })));
 const StatusBar = lazy(() => chrome().then((loaded) => ({ default: loaded.StatusBar })));
 const TerrainResults = lazy(() => chrome().then((loaded) => ({ default: loaded.TerrainResults })));
+const WorkspaceMessages = lazy(() =>
+  chrome().then((loaded) => ({ default: loaded.WorkspaceMessages })),
+);
 const ToolRail = lazy(() => chrome().then((loaded) => ({ default: loaded.ToolRail })));
 
 /** One part with a boundary of its own, so that its failure leaves the map and the other parts. */
 function slot(part: ReactNode): ReactNode {
   return (
     <ErrorBoundary>
-      <Suspense fallback={null}>{part}</Suspense>
+      <Suspense fallback={null}>
+        <WorkspaceMessages>{part}</WorkspaceMessages>
+      </Suspense>
     </ErrorBoundary>
   );
 }

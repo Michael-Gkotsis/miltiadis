@@ -1,6 +1,6 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
-import { createI18n } from '@/shared/i18n/index.ts';
+import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
 import type { BearingReference } from '@/shared/config/index.ts';
 import { readoutOf, type Wording } from './readout.ts';
 
@@ -14,7 +14,9 @@ test(
   'a readout gives the length without a group separator and the bearing from the chosen north',
   { tags: ['hot:geo'] },
   () => {
-    const t = createI18n().getFixedT('en', 'measure');
+    const i18n = createI18n();
+    addWorkspaceMessages(i18n);
+    const t = i18n.getFixedT('en', 'measure');
     const words = (reference: BearingReference, decimalYear = 2026.5): Wording => ({
       t,
       locale: 'en',
