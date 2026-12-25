@@ -11,7 +11,7 @@ Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, t
 - A CI check that every capability CSV committed to the repository carries the `fictional` flag (shared decisions 2.10, public repository).
 - The day theme (shared decisions 2.10, themes) and the clipped-text walker in both languages at the minimum window (shared decisions 6.3; review U4).
 
-**Changed on 25 December 2026** (owner's card; shared decisions 2.19; `map-projects.md`, which wins over the text below). Saving is built in M2, so M3 adds to it:
+**Changed on 25 December 2026** (owner's card; shared decisions 2.20; `map-projects.md`, which wins over the text below). Saving is built in M2, so M3 adds to it:
 - The bundle of section 3.2 is the project file. M3 adds the entries of the tactical part. `drawings.json` is M2's, and class `notes` is class `map`. The endings `.scn` and `.scnz` are replaced.
 - T25 is done by M2. Of T18 M3 keeps what a scenario adds to the windows. Of T02, T04, T05, T07, T09, T10 and T11 it keeps the tactical share: CSV, forces, capability, conditions, hashes, the commands with their recipes, and the journal if whole entries prove too large.
 - M3 builds the Tactical switch and the one module by which the tactical part joins, and "Save a copy without the tactical part".
@@ -19,6 +19,7 @@ Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, t
 
 **Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the day theme and the walker for clipped text, and the Greek of the map part with the glossary file and the check for missing keys.
 - T20 keeps Greek for the namespaces that M3 adds, and the doctrinal terms.
+- The function for the marking of an output is M2's (`map-finish.md` section 7). T19 adds the application setting and the line for placeholder values to it.
 - Tactical symbols and screens take their colours from the three themes that exist.
 
 ## 1. Outcome and scope

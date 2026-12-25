@@ -1,6 +1,6 @@
 # M10 Adjudication machinery: technical plan
 
-**Part** (shared decisions 2.19, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
+**Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
 
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section "M10 Engagements and adjudication"). The build plan states the goal as "deliver the adjudication machinery and the module slots; the model content is the owner's", and lists model forms and real values as out of scope. This plan therefore describes generic software only: schemas, a module contract and its test kit, resolvers, logging, bookkeeping, user interface, tools and gates. Every module shipped by this milestone is a trivially fictional placeholder (it returns a constant or echoes a value from a table flagged as placeholder) that exists only to exercise the framework. Wherever the build plan says "the approved list of effects", this plan says "the owner's list of effect slots" and treats each slot as an opaque named module.
 

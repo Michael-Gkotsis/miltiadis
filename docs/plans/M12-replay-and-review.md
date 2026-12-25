@@ -1,6 +1,6 @@
 # M12 Replay and after-action review: technical plan
 
-**Part** (shared decisions 2.19, `map-projects.md`): tactical; clips reuse the exporter of the studio, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+**Part** (shared decisions 2.20, `map-projects.md`): tactical; clips reuse the exporter of the studio, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
 
 **Views.** A bookmark of a replay holds the values of a named view of the map part ([`map-finish.md`](map-finish.md) section 4), and adds the tick and the filter.
 

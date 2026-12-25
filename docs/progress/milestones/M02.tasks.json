@@ -817,9 +817,10 @@
     },
     {
       "id": "M02-T64",
-      "title": "What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first",
+      "title": "What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; the answers of T62 to T64 kept in the project",
       "needs": [
-        "M02-T63"
+        "M02-T63",
+        "M02-T122"
       ],
       "kind": "task",
       "status": "todo",
@@ -829,7 +830,8 @@
       "id": "M02-T128",
       "title": "Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview",
       "needs": [
-        "M02-T122"
+        "M02-T122",
+        "M02-T123"
       ],
       "kind": "task",
       "status": "todo",
@@ -847,9 +849,10 @@
     },
     {
       "id": "M02-T140",
-      "title": "The page of a printed map (`map-finish.md` section 5): paper, frame and scale on the map, grid numbers, scale bar, north, legend, sources, marking; the error of the scale. Picture for the owner first",
+      "title": "The page of a printed map (`map-finish.md` section 5): paper, frame and scale on the map, grid numbers, scale bar, north, legend, sources, marking; the error of the scale. Picture for the owner first. After T103 of the studio",
       "needs": [
-        "M02-T122"
+        "M02-T122",
+        "M02-T125"
       ],
       "kind": "task",
       "status": "todo",
@@ -857,7 +860,7 @@
     },
     {
       "id": "M02-T141",
-      "title": "The print service (`map-finish.md` section 5; M6 plan 4.10): hidden window and its decision record, the PDF, the printer if it works offline on both systems",
+      "title": "The print service (`map-finish.md` section 5; M6 plan 4.10): hidden window and its decision record, the PDF, the printer if it works offline on both systems. After T104 of the studio",
       "needs": [
         "M02-T140"
       ],
@@ -1105,7 +1108,7 @@
     },
     {
       "id": "M02-X14",
-      "text": "The map part is complete (T62 to T64, T128, T129, T140 to T142, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; each kind of drawing comes back the same from GeoJSON, KML and GPX; a printed page measures true to the scale it states; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
+      "text": "The map part is complete (T62 to T64, T128, T129, T140 to T142, T150, T155): a drawn line shows the same seen and hidden cells as single sight lines along it; one more observer never lowers a count, and a place seen from the whole line is seen from a place on it; each kind of drawing comes back the same from GeoJSON, KML and GPX; hostile files are refused; a named view is there after a restart; a printed page measures true to the scale it states; night, day and dark colours meet the contrast rule; no text of the map part lacks Greek.",
       "passes": false,
       "evidence": []
     }

@@ -1,6 +1,6 @@
 # M4 Tactical graphics and courses of action: technical plan
 
-**Part** (shared decisions 2.19, `map-projects.md`): tactical, except map files read directly (T25 to T27 and T29), which are the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+**Part** (shared decisions 2.20, `map-projects.md`): tactical, except map files read directly (T25 to T27 and T29), which are the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
 
 **Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the exchange of drawings; M15 takes ready-made map tiles and map sheets in the project.
 - T17 is done by M2. Of T18 M4 keeps the tactical share: a namespaced key of its own for graphics, their types and fields on the readers and writers that exist, the rendered mode, and the mapping of what is read to graphics when the switch is on. The map part's key and its meaning do not change.

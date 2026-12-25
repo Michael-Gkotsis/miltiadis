@@ -38,7 +38,7 @@ A zip of canonical JSON files (M3 plan 3.1: sorted keys, integers only, one elem
 | `manifest.json` | | Kind, version, uid, name, marking, the pack, the list of the other entries with class, size and SHA-256, a summary |
 | `map.json` | map | Description; the view (centre, zoom, bearing, pitch, 2D or 3D, heights times 1 to 3, height of the centre); a list of named views, empty until something makes them |
 | `drawings.json` | map | Drawings in list order with their look, and the planner's own types with their meanings |
-| `terrain.json` | map | Kept sight lines, profiles and views: places, heights, range, names, hidden or not; and the last answer with the pack it came from |
+| `terrain.json` | map | Kept sight lines, profiles, views, sets of observers and answers along a line (`map-finish.md` section 2): places, heights, range, names, hidden or not; and the last answer with the pack it came from |
 | `studio.json` | map | Written by the studio (`schemas/studio.ts`); absent until there is a video |
 | `print.json` | map | The settings of the printed map; absent until something is printed |
 | the entries of M3 plan 3.2 but `drawings.json` | content, history | As that plan says |

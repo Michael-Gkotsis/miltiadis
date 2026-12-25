@@ -45,7 +45,7 @@ The foundation review (A14) advises dropping the second import path in `tools` a
 2. The A1 end-to-end flows pass by mouse and by touch, including the zero-request test during an import; axe-core reports no violation on the import wizard and the georeference workspace.
 3. On the reference machine: `sheet.import.a0-pdf-300dpi` at most 180 s, `sheet.import.png-64mpx` at most 60 s, `sheet.import.peak-private-bytes` at most 1,024 MiB, and `map.pan-zoom.base-layers` p95 at most 16.7 ms during an import.
 4. The licence report lists pdfjs-dist and its three Wasm decoders under allowed licences and shows `@napi-rs/canvas` and `quickjs-eval.wasm` absent; the decision records of section 9.5, the `map-sheet` format pages and the English export guide are merged; the A1 questions of section 13.4 are answered or deferred.
-5. A folder of tiles, an MBTiles and a PMTiles file open as map sheets, and hostile ones are refused; a project reopens with its sheets as they were, and says which are missing (T11, T12).
+5. A folder of tiles, an MBTiles and a PMTiles file open as map sheets, and hostile ones are refused; a project reopens with its sheets as they were, and says which are missing; a sheet that is printed brings its sources and marking (T11, T12). The texts of this milestone are there in English and Greek.
 
 **Demo script** (`docs/demos/M15-demo.md`).
 

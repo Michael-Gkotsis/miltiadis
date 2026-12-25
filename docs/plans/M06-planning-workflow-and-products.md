@@ -1,9 +1,10 @@
 # M6 Platoon planning workflow and products: technical plan
 
-**Part** (shared decisions 2.19, `map-projects.md`): tactical, except the radio link check, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
+**Part** (shared decisions 2.20, `map-projects.md`): tactical, except the radio link check, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
 
 **Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the print service of section 4.10 (`PNode`, `toHtmlString`, token root, hidden window and its decision record, the PDF) and the printed map with A4 and A3.
 - T17 keeps the style sheet of the products, the package with its contents page, and PDF-1 and PDF-2 for products.
+- The spike S-M6-1 and the function for the marking are M2's. The export and import log stays here and takes in the outputs of the map part.
 - Question 3 of section 13.3 is answered: the printed overlay can carry the map, through M2's page. The overlay product (row 7) is that page with the plan on it, on A4 or A3.
 - T00 folds this into the sections, the work breakdown and the exit checklist.
 

@@ -193,7 +193,7 @@
     },
     {
       "id": "M15-X05",
-      "text": "A folder of tiles, an MBTiles and a PMTiles file open as map sheets, and hostile ones are refused; a project reopens with its sheets as they were, and says which are missing (T11, T12).",
+      "text": "A folder of tiles, an MBTiles and a PMTiles file open as map sheets, and hostile ones are refused; a project reopens with its sheets as they were, and says which are missing; a sheet that is printed brings its sources and marking (T11, T12). The texts of this milestone are there in English and Greek.",
       "passes": false,
       "evidence": []
     }
