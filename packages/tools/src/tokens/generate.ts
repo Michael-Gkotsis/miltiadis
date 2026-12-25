@@ -370,7 +370,7 @@ function renderTs({ themes, groups }: Model): string {
     `// ${HEADER}`,
     '// Numbers are px for lengths and ms for durations; a name is the custom property without `--`.',
     constant(
-      'Colours of each theme as CSS hex (`#rrggbb`, or `#rrggbbaa`). An empty theme is a slot not yet filled.',
+      'Colours of each theme as CSS hex (`#rrggbb`, or `#rrggbbaa`). `dark` holds every name; the others hold only what differs from it.',
       'COLORS',
       byTheme('color'),
     ),
