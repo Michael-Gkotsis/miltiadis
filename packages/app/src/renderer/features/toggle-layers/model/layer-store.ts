@@ -38,7 +38,10 @@ export const LAYER_SECTIONS = {
 type Visible = Partial<Record<LayerGroupId, boolean>>;
 
 export interface LayerChoice {
-  /** What each group shows; `null` until the stored choices have been read. One it does not name is shown. */
+  /**
+   * What the map shows of the sections that are not hidden; `null` until the stored choices have been read.
+   * A group it does not name is shown.
+   */
   readonly visible: Visible | null;
   readonly hiddenSections: readonly LayerSectionId[];
 }
@@ -70,7 +73,7 @@ export function createLayerStore(settings: Settings): LayerStore {
   void Promise.all([settings.get(KEY), settings.get(SECTIONS_KEY)]).then(([groups, sections]) => {
     // A choice that cannot be read shows everything.
     stored = groups.ok ? groups.value : {};
-    store.setState({ hiddenSections: sections.ok ? sections.value : [] });
+    if (sections.ok) store.setState({ hiddenSections: sections.value });
     publish();
   });
   return {
