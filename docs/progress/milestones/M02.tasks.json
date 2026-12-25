@@ -943,6 +943,7 @@
       "status": "doing",
       "evidence": [
         "First round, 25 December 2026, by claude-opus-5-6: `accuracy:answers` and `check.py` on two packs of 30 m heights (990 heights, 3,000 sight lines, 8 viewsheds, 120 profiles, 6,000 slopes, 600 lines, 200 areas), and 25 places, 5 lines and 3 areas read off the screen of the built application. Results in docs/progress/M2-accuracy.md. Four faults found and mended, each held by a test or by the check.",
+        "Checks of the first round on c59db95: static ok, unit ok, gates ok (4 of 31 steps), terrain journey by mouse passed in 48.8 s.",
         "Open: the second round with every part in, also in 3D, in saved projects, exports and on paper."
       ]
     },

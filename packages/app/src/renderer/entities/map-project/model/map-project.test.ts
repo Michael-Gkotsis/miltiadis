@@ -153,7 +153,7 @@ test(
     }
     expect(sent).toEqual(['create a.json b.json']);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(project.isBehind()).toBe(false);
+    expect(project.isWorkBehind()).toBe(false);
     expect(sent.splice(0)).toEqual(['create a.json b.json', 'save b.json']);
 
     document.note(A, (now) => ({ ...now, view: 0 }));
@@ -237,7 +237,7 @@ test(
     expect(document.get(B)).toBe(B.empty);
     expect(document.get(TITLE).name).toBe('Other');
     expect(document.store.getState().canUndo).toBe(false);
-    expect(project.isBehind()).toBe(false);
+    expect(project.isWorkBehind()).toBe(false);
     project.destroy();
   },
 );
