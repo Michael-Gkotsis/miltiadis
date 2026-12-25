@@ -101,6 +101,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
 - [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
 - [Keep the guide inside the application, as Markdown that takes labels and keys from the application](decisions/0086-a-guide-inside-the-application.md): The owner wants a guide inside the application, opened by buttons, that teaches all of it and says in full how to make map packs: files, formats, heights, drone surveys.
+- [Give keys in families that a planner can change, and show them on the buttons](decisions/0087-keys-in-families-that-a-planner-can-change.md): The owner asked for shortcuts for everything, for the studio too, now and later: "productivity, speed, and correctness".
 
 ## Decision sources
 
@@ -127,7 +128,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [The first ten minutes](../packages/app/src/renderer/features/guide/chapters/en/first-steps.md): Open a map, measure a way, and ask the ground a question.
 - [Heights](../packages/app/src/renderer/features/guide/chapters/en/heights.md): Every answer of the terrain tools rests on the heights.
 - [Every key](../packages/app/src/renderer/features/guide/chapters/en/keys.md): The letters work whenever you are not typing in a field.
-- [Move, layers, positions](../packages/app/src/renderer/features/guide/chapters/en/move.md): The keys work once you have pressed on the map.
+- [Move, layers, positions](../packages/app/src/renderer/features/guide/chapters/en/move.md): The arrows and the plus and minus keys work once you have pressed on the map.
 - [Files and formats](../packages/app/src/renderer/features/guide/chapters/en/pack-files.md): Give the application the files as they are.
 - [What a pack is, and what it needs](../packages/app/src/renderer/features/guide/chapters/en/pack.md): A map pack is one folder with everything about one area: heights, contours, roads, water, buildings, names and, if you have one, a picture of the ground.
 - [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds your work on a map.

@@ -4,14 +4,14 @@
 
 | To do this | Mouse | Keys |
 |---|---|---|
-| Move | {{press:drag}}, or {{press:wheelHeld}} while a tool is chosen | {{press:arrows}} |
+| Move | {{press:drag}}. While a tool is chosen: {{press:spaceHeld}}, or {{press:wheelHeld}} | {{press:arrows}} |
 | Zoom | {{press:wheel}} | {{press:plusMinus}} |
 | Turn | {{press:rightDrag}} sideways | {{press:shiftSideways}} |
-| Tilt | {{press:rightDrag}} up or down | {{press:shiftUpDown}} |
+| Tilt | {{press:rightDrag}} up or down | {{press:shiftUpDown}}, or {{key:tilt}} for the next step |
 | See the whole map | {{map-canvas:controls.wholeMap}} | {{key:wholeMap}} |
-| Put north up | {{map-canvas:controls.resetNorth}} | |
+| Put north up | {{map-canvas:controls.resetNorth}} | {{key:northUp}} |
 
-The keys work once you have pressed on the map. By touch, drag the compass sideways to turn the map with one finger.
+The arrows and the plus and minus keys work once you have pressed on the map. By touch, drag the compass sideways to turn the map with one finger.
 
 ## Choose what the map shows {#layers}
 
@@ -38,7 +38,7 @@ Paste it wherever you need it.
 
 1. Press the position at the bottom left.
 2. Type a part of a place's name, a grid reference, or latitude and longitude.
-3. Press {{status-bar:goTo.go}}, or {{press:enter}}.
+3. Press {{status-bar:goTo.go}}, or {{key:finish}}.
 
 Names are those in the pack. Accents and capitals do not matter. If nothing is found, type fewer letters: the pack may spell the name in another way.
 

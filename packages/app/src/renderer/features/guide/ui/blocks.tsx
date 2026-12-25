@@ -23,7 +23,7 @@ interface PieceProps {
 }
 
 function Mark({ guide, piece }: PieceProps & { readonly piece: Inline & { kind: 'mark' } }) {
-  const words = wordsOfMark(guide.messages, piece.name, piece.value);
+  const words = wordsOfMark(guide.words, piece.name, piece.value);
   if (words === undefined) return null;
   if (words.look === 'key') return <kbd className={styles['key']}>{words.text}</kbd>;
   const icon = words.action === undefined ? undefined : guide.state.offers[words.action]?.icon;
@@ -86,7 +86,7 @@ const TOOLS: readonly string[] = [
 function Start({ guide, action }: { readonly guide: GuideView; readonly action: GuideAction }) {
   const { t } = useTranslation('guide');
   const offer = guide.state.offers[action];
-  const name = wordsOfMark(guide.messages, 'tool', action)?.text ?? '';
+  const name = wordsOfMark(guide.words, 'tool', action)?.text ?? '';
   const isTool = TOOLS.includes(action);
   const isOverWindow = guide.state.over !== null;
   const isPossible = typeof offer?.run === 'function' && !isOverWindow;

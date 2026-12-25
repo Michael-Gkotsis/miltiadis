@@ -25,6 +25,7 @@
     "notNow": "This works once a map pack with heights is open.",
     "overWindow": "Close the guide and the window under it first."
   },
+  "noKey": "no key",
   "links": {
     "guide": "Guide",
     "files": "What files can I use?",

@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { measureSessionOf } from '../model/measure-session.ts';
@@ -48,6 +49,7 @@ export interface MeasureToolsProps {
 
 export function MeasureTools({ map, api }: MeasureToolsProps) {
   const { t } = useTranslation('measure');
+  const keyOf = useKeyOf();
   const [session] = useState(() => measureSessionOf(map, api.settings));
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const tool = useSyncExternalStore(
@@ -90,14 +92,6 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     rings: t('tools.rings'),
     text: t('tools.text'),
   };
-  const shortcuts: Readonly<Record<RailTool, string>> = {
-    select: t('keys.select'),
-    distance: t('keys.distance'),
-    bearing: t('keys.bearing'),
-    area: t('keys.area'),
-    rings: t('keys.rings'),
-    text: t('keys.text'),
-  };
   const hints: Readonly<Record<RailTool, string>> = {
     select: t('hints.select'),
     distance: t('hints.distance'),
@@ -114,7 +108,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
             <IconButton
               key={each}
               label={names[each]}
-              shortcut={shortcuts[each]}
+              shortcut={keyOf(each)}
               hint={hints[each]}
               icon={glyph(GLYPHS[each])}
               isSelected={tool === each && !isSuspended}

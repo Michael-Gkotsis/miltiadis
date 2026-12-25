@@ -53,7 +53,7 @@ To change a ring later, choose the rings with {{key:select}} and turn the wheel 
 
 1. Press {{key:text}}, or {{tool:text}}.
 2. Press the place and type.
-3. Press {{press:enter}}.
+3. Press {{key:finish}}.
 
 Choose the text in the list to change its size, colour, outline and turn.
 

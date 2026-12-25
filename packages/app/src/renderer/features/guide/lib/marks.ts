@@ -4,14 +4,26 @@
  * @remarks
  * Owns: finding a label among the application's messages and a key among its shortcuts, so that a chapter
  * cannot name a button or a key otherwise than the application does, in any language.
- * Does not own: the messages (`shared/i18n`) or the shortcuts (`shared/lib/shortcuts.ts`).
+ * Does not own: the messages (`shared/i18n`) or the shortcuts (`shared/lib/keys/`).
  * Runs in: Electron renderer.
  */
 import type { GuideAction } from '@/shared/guide-door/index.ts';
-import type { Shortcut, WindowShortcut } from '@/shared/lib/index.ts';
+import {
+  textOfPress,
+  WINDOW_SHORTCUTS,
+  type Presses,
+  type Shortcut,
+  type WindowShortcut,
+} from '@/shared/lib/index.ts';
 
 /** Gives the message `key` of `namespace` in the language in use; undefined when there is none. */
 export type Messages = (namespace: string, key: string) => string | undefined;
+
+/** What the application says now: its messages, and the keys in use. */
+export interface AppWords {
+  readonly messages: Messages;
+  readonly presses: Presses;
+}
 
 /** The label of the button of each action, as `namespace:key`. */
 export const ACTION_LABELS: Readonly<Record<GuideAction, string>> = {
@@ -34,43 +46,19 @@ export const ACTION_LABELS: Readonly<Record<GuideAction, string>> = {
   projects: 'manage-projects:menu.projects',
 };
 
-/** Where the application says each key: a key that is added does not compile without its words here. */
-const KEY_WORDS: Readonly<Record<Shortcut | WindowShortcut, string>> = {
-  select: 'letterV',
-  distance: 'letterD',
-  bearing: 'letterN',
-  area: 'letterA',
-  rings: 'letterC',
-  text: 'letterT',
-  draw: 'letterX',
-  freehand: 'letterQ',
-  marker: 'letterM',
-  sight: 'letterL',
-  profile: 'letterP',
-  view: 'letterS',
-  finish: 'enter',
-  undoPoint: 'backspace',
-  undo: 'ctrlZ',
-  redo: 'ctrlY',
-  saveFile: 'ctrlS',
-  projects: 'ctrlO',
-  duplicate: 'ctrlD',
-  cancel: 'escape',
-  addLeg: 'letterE',
-  addPoint: 'letterI',
-  curved: 'letterU',
-  roads: 'letterH',
-  bend: 'letterK',
-  remove: 'delete',
-  wholeMap: 'letterF',
-  relief: 'letterZ',
-  help: 'question',
-  diagnostics: 'ctrlAltD',
-  overlay: 'ctrlAltP',
-};
+const isShortcut = (presses: Presses, name: string): name is Shortcut =>
+  Object.hasOwn(presses, name);
+const isOfWindow = (name: string): name is WindowShortcut => Object.hasOwn(WINDOW_SHORTCUTS, name);
 
-/** The shortcuts that a chapter can name. */
-export const KEY_IDS = Object.keys(KEY_WORDS);
+/** The key of the shortcut `name`, which a planner may have changed; undefined when there is no such one. */
+function keyText({ messages, presses }: AppWords, name: string): string | undefined {
+  if (isOfWindow(name)) {
+    return textOfPress({ code: WINDOW_SHORTCUTS[name], ctrl: true, alt: true });
+  }
+  if (!isShortcut(presses, name)) return undefined;
+  const [first] = presses[name];
+  return first === undefined ? messages('guide', 'noKey') : textOfPress(first);
+}
 
 /** What a mark shows. */
 export interface MarkWords {
@@ -89,20 +77,15 @@ function labelOf(messages: Messages, path: string): string | undefined {
 }
 
 /** The words of the mark `{{name:value}}`; undefined when it names nothing that the application has. */
-export function wordsOfMark(
-  messages: Messages,
-  name: string,
-  value: string,
-): MarkWords | undefined {
+export function wordsOfMark(words: AppWords, name: string, value: string): MarkWords | undefined {
+  const { messages } = words;
   if (name === 'tool') {
     if (!isAction(value)) return undefined;
     const text = labelOf(messages, ACTION_LABELS[value]);
     return text === undefined ? undefined : { look: 'label', text, action: value };
   }
   if (name === 'key') {
-    if (!Object.hasOwn(KEY_WORDS, value)) return undefined;
-    // SAFETY: the line above holds `value` to the names of the table.
-    const text = messages('map-canvas', `press.${KEY_WORDS[value as keyof typeof KEY_WORDS]}`);
+    const text = keyText(words, value);
     return text === undefined ? undefined : { look: 'key', text };
   }
   // The name of any other key, or of what the mouse does.

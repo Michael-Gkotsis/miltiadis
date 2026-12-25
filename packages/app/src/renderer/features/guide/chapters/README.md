@@ -31,7 +31,7 @@ They do not nest: a mark in double braces cannot stand inside `**…**`. A slip 
 | `[text](#chapter/section)` | A link to a chapter or a section |
 | `{{tool:sight}}` | The label of a tool or an action, with its glyph |
 | `{{namespace:key}}` | Any label of the application, from `shared/i18n/locales` |
-| `{{key:sight}}` | The key of a shortcut |
+| `{{key:sight}}` | The key of a shortcut, as the planner has set it |
 | `{{press:drag}}` | Another key or a movement of the mouse, from `press` in `map-canvas.json` |
 | `{{start:sight}}`, alone on a line | A button that starts it |
 | `{{figure:screen}}`, alone on a line | A picture of `../ui/figures.tsx` |

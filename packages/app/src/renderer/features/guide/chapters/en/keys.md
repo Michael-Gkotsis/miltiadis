@@ -1,6 +1,6 @@
 # Every key
 
-The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. {{key:help}} shows a short list at any time.
+The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. Most buttons show their key in the corner. {{key:help}} shows a list at any time, where you can also [change the keys](#keys/own). This guide always names the keys as you have set them.
 
 ## Choose a tool {#tools}
 
@@ -19,6 +19,10 @@ The letters work whenever you are not typing in a field. They are the places of 
 | {{key:profile}} | {{tool:profile}} |
 | {{key:view}} | {{tool:view}} |
 
+### Borrow a tool
+
+Hold the key of a tool, draw with it, and let the key go. What you drew is finished, and the tool that you had before is back. A short press takes the tool up and keeps it.
+
 ## While you draw {#drawing}
 
 | Key | What it does |
@@ -31,7 +35,7 @@ The letters work whenever you are not typing in a field. They are the places of 
 | {{press:ctrlHeld}} | Keeps to steps of 15° |
 | {{press:altHeld}} | Does not join other points |
 
-To draw without a mouse, move the map with {{press:arrows}} and press {{press:enter}} to put a point in its middle. Press it twice at the same place to finish.
+To draw without a mouse, move the map with {{press:arrows}} and press {{key:finish}} to put a point in its middle. Press it twice at the same place to finish.
 
 ## Change a drawing {#editing}
 
@@ -52,10 +56,13 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{press:en
 |---|---|
 | {{key:wholeMap}} | Shows the whole map |
 | {{key:relief}} | [Raises the hills](#relief), or lays the map flat |
+| {{press:spaceHeld}} | Moves, with any tool in hand |
 | {{press:arrows}} | Moves |
 | {{press:plusMinus}} | Zooms |
 | {{press:shiftSideways}} | Turns |
 | {{press:shiftUpDown}} | Tilts |
+| {{key:northUp}} | Puts north up |
+| {{key:tilt}} | Goes to the next tilt |
 
 ## The application {#application}
 
@@ -69,9 +76,26 @@ To draw without a mouse, move the map with {{press:arrows}} and press {{press:en
 | {{key:diagnostics}} | About and diagnostics |
 | {{key:overlay}} | Shows how fast the application runs |
 
+## Change the keys {#own}
+
+1. Press {{key:help}}, or {{map-canvas:shortcuts.button}} at the right of the map.
+2. Press the key beside the action that you want to change.
+3. Press the new key: a letter, alone or with Ctrl, Shift, Ctrl and Shift, or Alt. {{key:cancel}} leaves it as it was.
+4. If another action has that key, press {{map-canvas:ownKeys.swap}} and the two change places, or press a different key.
+
+{{map-canvas:ownKeys.allBack}}, at the foot of the list, gives every action its first key again.
+
+| Switch in the list | What it does |
+|---|---|
+| {{map-canvas:ownKeys.letters}} | Off, a letter alone does nothing, so that a slip of the hand starts nothing |
+| {{map-canvas:ownKeys.onButtons}} | Shows or hides the keys on the buttons |
+
+> Undo, redo and keys with a name, such as Enter, cannot be changed. Ctrl with Q, R or W is kept free, because it closes or reloads things in other programs.
+
 ## Work faster {#faster}
 
 - Keep one hand on the keys and one on the mouse. {{key:distance}}, draw, {{key:finish}}, {{key:view}}, press: a way, and what is seen from its end.
+- Hold {{key:distance}} for one quick measurement in the middle of other work: let go, and you have your tool back.
 - {{key:cancel}} always goes one step back: first the drawing, then the tool.
 - The menu of a place, by right click or a held finger, has what fits what lies there.
-- Hold the pointer still over a button to read its key.
+- Hold the pointer still over a button to read what it does.

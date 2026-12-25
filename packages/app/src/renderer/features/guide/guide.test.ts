@@ -3,16 +3,20 @@ import { GUIDE_CHAPTERS, GUIDE_LINKS } from '@/shared/guide-door/index.ts';
 import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
 import { chaptersIn, LANGUAGES } from './config/chapters.ts';
 import { CONTENTS } from './config/contents.ts';
-import { ACTION_LABELS, KEY_IDS, wordsOfMark, type Messages } from './lib/marks.ts';
+import { pressesOf, WINDOW_SHORTCUTS } from '@/shared/lib/index.ts';
+import { ACTION_LABELS, wordsOfMark, type AppWords } from './lib/marks.ts';
 import { parseChapter, type Block, type ChapterText, type Inline } from './lib/parse.ts';
 import { indexOf, searchGuide } from './lib/search.ts';
 import { FIGURES } from './ui/figures.tsx';
 
 const i18n = createI18n();
 addWorkspaceMessages(i18n);
-const messages: Messages = (namespace, key) => {
-  const text: unknown = i18n.getResource('en', namespace, key);
-  return typeof text === 'string' ? text : undefined;
+const words: AppWords = {
+  messages(namespace, key) {
+    const text: unknown = i18n.getResource('en', namespace, key);
+    return typeof text === 'string' ? text : undefined;
+  },
+  presses: pressesOf({}),
 };
 
 /** Every block of a chapter, those in folds too. */
@@ -63,10 +67,8 @@ test(
           for (const piece of piecesOf(block)) {
             if (piece.kind === 'link') expect.soft([...places], where).toContain(piece.to);
             if (piece.kind === 'mark') {
-              const words = wordsOfMark(messages, piece.name, piece.value);
-              expect
-                .soft(words?.text, `${where}: ${piece.name}:${piece.value}`)
-                .toMatch(/^[^{}]+$/);
+              const said = wordsOfMark(words, piece.name, piece.value);
+              expect.soft(said?.text, `${where}: ${piece.name}:${piece.value}`).toMatch(/^[^{}]+$/);
             }
           }
         }
@@ -89,7 +91,12 @@ test(
         .flatMap(piecesOf)
         .flatMap((piece) => (piece.kind === 'mark' && piece.name === 'key' ? [piece.value] : [])),
     );
-    expect(KEY_IDS.filter((id) => !named.has(id))).toEqual([]);
+    const shortcuts = [...Object.keys(words.presses), ...Object.keys(WINDOW_SHORTCUTS)];
+    expect(shortcuts.filter((id) => !named.has(id))).toEqual([]);
+    // A planner's own key is said, and that there is none.
+    const own = { ...words, presses: pressesOf({ distance: 'KeyW', sight: '' }) };
+    expect(wordsOfMark(own, 'key', 'distance')?.text).toBe('W');
+    expect(wordsOfMark(own, 'key', 'sight')?.text).toBe('no key');
   },
 );
 
@@ -168,7 +175,7 @@ test(
   'a search finds sections by words, in any order, those with the word in the title first',
   { tags: ['format'] },
   () => {
-    const entries = indexOf(chaptersIn('en'), messages);
+    const entries = indexOf(chaptersIn('en'), words);
     const first = (query: string) => searchGuide(entries, query)[0]?.place;
     expect(first('ground points')).toEqual({ chapter: 'drone', section: 'ground-points' });
     expect(first('ROADS curves')).toEqual({ chapter: 'draw', section: 'shape' });

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ContextMenuItem } from '@/shared/ui/index.ts';
 import { isEdge, isPath, isWords } from '../model/kinds.ts';
 import type { LineShape } from '../model/measurement.ts';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { partedAt } from '../lib/changes.ts';
 import { nameOf } from '../lib/readout.ts';
@@ -23,6 +24,7 @@ export interface MeasureMenu {
 export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): MeasureMenu {
   const { t } = useTranslation('measure');
   const { t: drawingT } = useTranslation('drawing');
+  const keyOf = useKeyOf();
   // Closed, it takes no part in what changes with every movement of the pointer.
   const state = useSyncExternalStore(session.store.subscribe, () =>
     at === null ? null : session.store.getState(),
@@ -36,7 +38,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
   const roadsItem = (shape: LineShape): ContextMenuItem => ({
     id: 'roads',
     label: shape === 'roads' ? t('menu.offRoads') : t('menu.roads'),
-    shortcut: t('keys.roads'),
+    shortcut: keyOf('roads'),
     onAction: () => {
       session.toggleShape('roads');
     },
@@ -46,7 +48,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
     {
       id: 'curved',
       label: shape === 'curved' ? t('menu.straight') : t('menu.curved'),
-      shortcut: t('keys.curved'),
+      shortcut: keyOf('curved'),
       onAction: () => {
         session.toggleShape('curved');
       },
@@ -59,20 +61,20 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
     };
     const finish = { id: 'finish', label: t('menu.finish'), onAction: send('finish') };
     return ofDrawing([
-      ...(canFinish(draft) ? [{ ...finish, shortcut: t('keys.enter') }] : []),
+      ...(canFinish(draft) ? [{ ...finish, shortcut: keyOf('finish') }] : []),
       ...(isPath(draft.tool) || isEdge(draft.tool)
         ? shapeItems(state.nextShape, isEdge(draft.tool))
         : []),
       {
         id: 'back',
         label: t('menu.back'),
-        shortcut: t('keys.backspace'),
+        shortcut: keyOf('undoPoint'),
         onAction: send('back'),
       },
       {
         id: 'cancel',
         label: t('menu.cancel'),
-        shortcut: t('keys.escape'),
+        shortcut: keyOf('cancel'),
         onAction: send('cancel'),
       },
     ]);
@@ -85,7 +87,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
           {
             id: 'undo',
             label: drawingT('history.undo'),
-            shortcut: t('keys.undo'),
+            shortcut: keyOf('undo'),
             onAction: session.undo,
           },
         ]
@@ -95,7 +97,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
           {
             id: 'redo',
             label: drawingT('history.redo'),
-            shortcut: t('keys.redo'),
+            shortcut: keyOf('redo'),
             onAction: session.redo,
           },
         ]
@@ -123,7 +125,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
       {
         id: 'duplicate',
         label: drawingT('change.duplicate'),
-        shortcut: t('keys.duplicate'),
+        shortcut: keyOf('duplicate'),
         onAction: () => {
           session.arrange.duplicate(chosenIds);
         },
@@ -131,7 +133,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
       {
         id: 'remove',
         label: drawingT('change.remove'),
-        shortcut: t('keys.delete'),
+        shortcut: keyOf('remove'),
         onAction: () => {
           session.arrange.remove(chosenIds);
         },
@@ -157,7 +159,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
     items.push({
       id: 'add-point',
       label: t('menu.addPoint'),
-      shortcut: t('keys.addPoint'),
+      shortcut: keyOf('addPoint'),
       onAction: () => {
         session.addPoint(at);
       },
@@ -233,7 +235,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Me
     {
       id: 'remove',
       label: t('menu.remove', { name: nameOf({ t }, found) }),
-      ...(id === shownId ? { shortcut: t('keys.delete') } : {}),
+      ...(id === shownId ? { shortcut: keyOf('remove') } : {}),
       onAction: () => {
         session.remove(id);
       },

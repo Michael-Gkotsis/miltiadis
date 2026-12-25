@@ -25,7 +25,7 @@
 | {{map-canvas:controls.relief}} | [Raises the hills](#relief). {{map-canvas:controls.times}} shows them higher |
 | {{map-canvas:controls.tilt}} | Looks at the map from the side, in steps |
 | {{named-views:button}} | [Keeps a view of the map](#move/views), and goes back to it |
-| {{map-canvas:shortcuts.button}} | The list of keys |
+| {{map-canvas:shortcuts.button}} | The list of keys, where you can [change them](#keys/own) |
 
 ## Project bar, across the top {#bar}
 

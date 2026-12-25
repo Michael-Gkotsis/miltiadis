@@ -48,7 +48,6 @@
 
   .header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-8);
   }
@@ -66,6 +65,14 @@
   /* By touch the buttons carry words: what has no room beside the title goes under it. */
   .card:not([data-folded]) .header {
     flex-wrap: wrap;
+  }
+
+  /* Fold and close stay together, at the end of the line that they are on. */
+  .headerEnd {
+    display: flex;
+    flex: none;
+    gap: var(--space-8);
+    margin-left: auto;
   }
 
   .card:not([data-folded]) .title {

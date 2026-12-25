@@ -99,7 +99,7 @@ A kept result is saved with the project. You can name it, name its ends, hide it
 
 ## Move a place by keys {#by-keys}
 
-1. Press {{press:enter}} with a tool chosen to put a place in the middle of the map.
+1. Press {{key:finish}} with a tool chosen to put a place in the middle of the map.
 2. Press Tab until a ring stands round a place.
 3. Move it by one cell with {{press:arrows}}, by ten with {{press:shiftArrows}}.
 

@@ -8,7 +8,7 @@
  */
 import type { GuideChapter, GuidePlace } from '@/shared/guide-door/index.ts';
 import { foldText } from '@/shared/lib/index.ts';
-import { wordsOfMark, type Messages } from './marks.ts';
+import { wordsOfMark, type AppWords } from './marks.ts';
 import type { Block, ChapterText, Line } from './parse.ts';
 
 export interface Entry {
@@ -24,60 +24,60 @@ export interface Found extends Entry {
   readonly snippet: string;
 }
 
-export function lineText(line: Line, messages: Messages): string {
+export function lineText(line: Line, words: AppWords): string {
   return line
     .map((piece) =>
       piece.kind === 'mark'
-        ? (wordsOfMark(messages, piece.name, piece.value)?.text ?? '')
+        ? (wordsOfMark(words, piece.name, piece.value)?.text ?? '')
         : piece.text,
     )
     .join('');
 }
 
-function blockText(block: Block, messages: Messages): string {
+function blockText(block: Block, words: AppWords): string {
   switch (block.kind) {
     case 'paragraph':
     case 'note':
-      return lineText(block.line, messages);
+      return lineText(block.line, words);
     case 'heading':
       return block.text;
     case 'steps':
     case 'list':
-      return block.items.map((item) => lineText(item, messages)).join(' ');
+      return block.items.map((item) => lineText(item, words)).join(' ');
     case 'table':
       return [block.head, ...block.rows]
-        .map((row) => row.map((cell) => lineText(cell, messages)).join(' · '))
+        .map((row) => row.map((cell) => lineText(cell, words)).join(' · '))
         .join('. ');
     case 'fold':
-      return `${block.title}. ${blocksText(block.blocks, messages)}`;
+      return `${block.title}. ${blocksText(block.blocks, words)}`;
     case 'start':
     case 'figure':
       return '';
   }
 }
 
-const blocksText = (blocks: readonly Block[], messages: Messages): string =>
+const blocksText = (blocks: readonly Block[], words: AppWords): string =>
   blocks
-    .map((block) => blockText(block, messages))
+    .map((block) => blockText(block, words))
     .filter((text) => text !== '')
     .join(' ');
 
 export function indexOf(
   chapters: ReadonlyMap<GuideChapter, ChapterText>,
-  messages: Messages,
+  words: AppWords,
 ): readonly Entry[] {
   return [...chapters].flatMap(([chapter, { title, lead, sections }]) => [
     {
       place: { chapter, section: null },
       title,
       within: null,
-      text: blocksText(lead, messages),
+      text: blocksText(lead, words),
     },
     ...sections.map((section) => ({
       place: { chapter, section: section.id },
       title: section.title,
       within: title,
-      text: blocksText(section.blocks, messages),
+      text: blocksText(section.blocks, words),
     })),
   ]);
 }

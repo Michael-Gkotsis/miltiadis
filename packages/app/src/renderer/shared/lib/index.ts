@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the public API of the `lib` segment of `shared`: the number formatters (STD-I18N-05), the
  * fold of text for search, asking only for the newest (`newestOnly`), the text of a position in a reference system, places on the grid of a pack, the target-size measuring that canary S-11 and the
- * journeys share, the table of keyboard shortcuts, and the pointer gestures of a surface (`gesture/`).
+ * journeys share, the keyboard shortcuts with the keys in use, and the pointer gestures of a surface (`gesture/`).
  * Does not own: messages (`shared/i18n`). Engines never format.
  * Runs in: Electron renderer.
  */
@@ -17,7 +17,23 @@ export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
 export { denominatorOf } from './scale.ts';
 export { degreesText, positionCopyText, positionText } from './position-text.ts';
-export { shortcutOf, WINDOW_SHORTCUTS, type Shortcut, type WindowShortcut } from './shortcuts.ts';
+export { setKeymap, shortcutOf, useKeymap, useKeyOf, type Keymap } from './keys/keymap.ts';
+export {
+  defaultKeyOf,
+  holderOf,
+  isChangeable,
+  isPlainKey,
+  isToolShortcut,
+  ownKeyOf,
+  pressesOf,
+  textOfOwnKey,
+  textOfPress,
+  withKey,
+  type OwnKeys,
+  type Presses,
+  type Shortcut,
+} from './keys/shortcuts.ts';
+export { WINDOW_SHORTCUTS, type WindowShortcut } from './keys/window-shortcuts.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
 export {
   FEATURE_TYPE,
