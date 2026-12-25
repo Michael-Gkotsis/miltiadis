@@ -50,6 +50,16 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
     expect(await sight.innerText()).toBe(figures);
   });
 
+  await test.step('another look changes the colours and leaves the hills raised', async () => {
+    const before = await picture();
+    await press(button('Display'));
+    await press(page.getByText('Night', { exact: true }));
+    await page.keyboard.press('Escape');
+    expect((await picture()).equals(before)).toBe(false);
+    await expect(relief).toHaveAttribute('aria-pressed', 'true');
+    expect(await sight.innerText()).toBe(figures);
+  });
+
   await test.step('a place is taken hold of where it stands on the hill', async () => {
     // Folded, the card leaves the places free.
     await press(sight.getByRole('button', { name: 'Fold Line of sight' }));
