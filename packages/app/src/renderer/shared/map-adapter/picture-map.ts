@@ -14,8 +14,11 @@
  *
  * It does not wait for the frames of the window, which stop while the window is minimised.
  */
+import type { LayerGroupId } from '@miltiadis/domain';
 import { Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
 import type { CameraPose } from './camera.ts';
+import type { PaperLook } from './style/for-paper.ts';
+import { CONTOUR_TILE_LAYERS } from './style/fragments/relief.ts';
 import type { OverlayData } from './style/overlay.ts';
 
 /** UNITS: dots of the picture, whole. */
@@ -33,6 +36,12 @@ export interface PictureOptions extends PictureSize {
   readonly without?: readonly string[];
   /** Lines and letters are drawn so many times as large, for a view closer than its scale. */
   readonly grow?: number;
+  /** Groups that are left out though the window shows them. */
+  readonly withoutGroups?: readonly LayerGroupId[];
+  /** What overlays show in this map alone, by their id. */
+  readonly data?: Readonly<Record<string, OverlayData>>;
+  /** Draws the ground for paper instead of the screen. */
+  readonly paper?: PaperLook;
 }
 
 /** A map of a fixed size, for one picture or for the frames of one video. */
@@ -45,6 +54,12 @@ export interface PictureMap {
    * @throws When the picture cannot be complete, or `signal` stops it.
    */
   draw(pose: CameraPose, signal?: AbortSignal): Promise<OffscreenCanvas>;
+  /**
+   * The height between two contours of the last picture; null when it has fewer than two.
+   *
+   * UNITS: m.
+   */
+  contourStepM(): number | null;
   /** Gives the graphics memory back. */
   destroy(): void;
 }
@@ -212,6 +227,19 @@ export function createPictureMap(
         -Math.floor((dots[1] - heightPx) / 2),
       );
       return picture;
+    },
+    contourStepM() {
+      if (map.getSource('contours') === undefined) return null;
+      const heights = new Set(
+        CONTOUR_TILE_LAYERS.flatMap((sourceLayer) =>
+          map
+            .querySourceFeatures('contours', { sourceLayer })
+            .map(({ properties }) => Number(properties['elev_m'])),
+        ),
+      );
+      const rising = [...heights].sort((a, b) => a - b);
+      const steps = rising.slice(1).map((height, i) => height - (rising[i] ?? height));
+      return steps.length === 0 ? null : Math.min(...steps);
     },
     destroy() {
       map.remove();

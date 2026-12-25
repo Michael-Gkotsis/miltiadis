@@ -117,6 +117,7 @@ export {
   parseProjectDrawings,
   parseProjectManifest,
   parseProjectMap,
+  parseProjectPrint,
   parseProjectState,
   parseProjectTerrain,
   savedDrawingOf,
@@ -124,6 +125,7 @@ export {
   projectDrawingsEntry,
   projectEntryFacts,
   projectMapEntry,
+  projectPrintEntry,
   projectTerrainEntry,
   readProject,
   writeProject,
@@ -234,5 +236,6 @@ export {
   sheetGridLines,
   sheetsFor,
   sheetsOf,
+  SHARED_UM,
 } from './print/sheet-layout.ts';
 export { outputMarking } from './core/marking.ts';

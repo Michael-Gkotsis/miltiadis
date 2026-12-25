@@ -1,0 +1,211 @@
+/* The print window, after the owner's pictures of 25 December 2026 (`docs/plans/map-print.md`). */
+@layer components {
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: var(--bg);
+  }
+
+  .modal {
+    width: 100%;
+    height: 100%;
+  }
+
+  .window {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: var(--size-panel) minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    outline: none;
+  }
+
+  .bar {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: var(--space-10);
+    min-height: var(--size-topbar);
+    padding: var(--space-2) var(--space-12);
+    border-bottom: var(--size-border) solid var(--line);
+    background: var(--chrome);
+  }
+
+  .title {
+    flex: 1;
+    margin: 0;
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    line-height: var(--type-title-line-height);
+  }
+
+  .count,
+  .note,
+  .help {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--type-control-font-size);
+    line-height: var(--type-control-line-height);
+  }
+
+  .side {
+    min-height: 0;
+    overflow: auto;
+    border-right: var(--size-border) solid var(--line);
+    background: var(--surface);
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    padding: var(--space-14);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .heading {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--type-label-font-size);
+    font-weight: var(--type-label-font-weight);
+    line-height: var(--type-label-line-height);
+    letter-spacing: var(--type-label-letter-spacing);
+    text-transform: uppercase;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+
+  .turn {
+    display: block;
+    width: var(--space-20);
+    height: var(--space-20);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .work {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--surface-sunken);
+  }
+
+  .room {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .help {
+    padding: var(--space-10);
+    text-align: center;
+  }
+
+  .page,
+  .map,
+  .sheet {
+    position: absolute;
+  }
+
+  .page {
+    box-shadow: var(--shadow-paper);
+  }
+
+  .drawn,
+  .drawn > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hidden {
+    visibility: hidden;
+  }
+
+  /* Paper is white and its ink is black in every theme. */
+  .sheet {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: calc(2 * var(--size-border)) solid black;
+    background: color-mix(in srgb, white 24%, transparent);
+  }
+
+  .number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-target-min);
+    height: var(--size-target-min);
+    border-radius: var(--radius-pill);
+    background: black;
+    color: white;
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+  }
+
+  .grip {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    outline: none;
+    touch-action: none;
+  }
+
+  .grip:active {
+    cursor: grabbing;
+  }
+
+  .grip:focus-visible {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .cover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--bg) calc(var(--opacity-scrim) * 100%), transparent);
+  }
+
+  .progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    width: var(--size-panel);
+    padding: var(--space-16);
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-2xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .failure {
+    position: absolute;
+    top: var(--space-14);
+    left: 50%;
+    width: var(--size-message);
+    max-width: 100%;
+    transform: translateX(-50%);
+  }
+}

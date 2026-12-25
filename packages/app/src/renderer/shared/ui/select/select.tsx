@@ -12,13 +12,21 @@ export interface SelectOption<T extends string> {
 
 export interface SelectProps<T extends string> {
   readonly label: string;
+  /** For a list whose heading already says it; the label is then only read aloud. */
+  readonly isLabelHidden?: boolean;
   readonly value: T;
   readonly onChange: (value: T) => void;
   readonly options: readonly SelectOption<T>[];
 }
 
 /** One choice of several in the room of a text field. Few choices that matter are a `RadioGroup`. */
-export function Select<T extends string>({ label, value, onChange, options }: SelectProps<T>) {
+export function Select<T extends string>({
+  label,
+  isLabelHidden = false,
+  value,
+  onChange,
+  options,
+}: SelectProps<T>) {
   return (
     <AriaSelect
       value={value}
@@ -27,8 +35,9 @@ export function Select<T extends string>({ label, value, onChange, options }: Se
         if (chosen !== undefined) onChange(chosen.value);
       }}
       className={styles['select'] ?? ''}
+      {...(isLabelHidden ? { 'aria-label': label } : {})}
     >
-      <Label className={styles['label'] ?? ''}>{label}</Label>
+      {!isLabelHidden && <Label className={styles['label'] ?? ''}>{label}</Label>}
       <Button className={styles['control'] ?? ''}>
         <SelectValue className={styles['value'] ?? ''} />
         <svg className={styles['arrow']} viewBox="0 0 24 24" aria-hidden="true">

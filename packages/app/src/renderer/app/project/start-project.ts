@@ -19,6 +19,7 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
+  drawnData,
   DRAWINGS_PART,
   measureSessionOf,
   type DrawingExchange,
@@ -31,6 +32,7 @@ import {
   type NamedViews,
 } from '@/features/named-views/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
+import { createPrintSession, PRINT_PART, type PrintSession } from '@/features/print-map/index.ts';
 import {
   areasOf,
   createAnswerChanges,
@@ -42,12 +44,13 @@ import {
   type AnswerChanges,
 } from '@/features/terrain-tools/index.ts';
 import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
+import { mapSettingsOf } from '@/shared/config/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
 
 /** What a project saves beside its name, its marking and its pack. A feature adds its part here. */
-const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART];
+const PARTS: readonly AnyProjectPart[] = [MAP_PART, DRAWINGS_PART, KEPT_PART, PRINT_PART];
 
 /** What the project of the window works with. */
 export interface ProjectDeps {
@@ -62,6 +65,8 @@ export interface WindowProject {
   readonly windows: ProjectWindows;
   /** Its drawings, for and from other map programs. */
   readonly exchange: DrawingExchange;
+  /** Its map on paper. */
+  readonly print: PrintSession;
   /** Views of its map with a name. */
   readonly views: NamedViews;
   /** What another pack than its own changed of its answers. */
@@ -125,9 +130,17 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     worker: { read: readInWorker, write: writeInWorker },
   });
 
+  const mapSettings = mapSettingsOf(api.settings);
+  const print = createPrintSession({
+    ...{ document: project.document, packs, settings: mapSettings, print: api.print },
+    mapNow: () => host.store.getState().map,
+    drawings: (i18n, metresPerPx) =>
+      session === null ? {} : drawnData(session, mapSettings.store.getState(), i18n, metresPerPx),
+  });
+
   const pack = followProject(project, openPackOf(api, packs));
   windows.guardClosing();
   void windows.openLast();
   const views = createNamedViews(project.document, () => host.store.getState().map);
-  return { windows, exchange, views, answers, pack };
+  return { windows, exchange, print, views, answers, pack };
 }

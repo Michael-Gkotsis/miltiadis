@@ -75,7 +75,10 @@ export const dateText = ({ locale, date }: PrintedMap): string =>
   }).format(date);
 
 /** A round length: in kilometres from 1 km on. */
-export function lengthText({ t, locale }: PrintedMap, metres: number): string {
+export function lengthText(
+  { t, locale }: Pick<PrintedMap, 't' | 'locale'>,
+  metres: number,
+): string {
   if (metres < 1000) return t('sheet.metres', { value: formatMeasure(locale, metres) });
   const km = metres / 1000;
   return t('sheet.kilometres', {

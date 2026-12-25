@@ -56,6 +56,7 @@ function useGroups(): readonly Group[] {
     remove: row('editing', t('shortcuts.remove'), t('press.delete')),
     wholeMap: row('map', t('shortcuts.wholeMap'), t('press.letterF')),
     saveFile: row('application', t('shortcuts.saveFile'), t('press.ctrlS')),
+    print: row('application', t('shortcuts.print'), t('press.ctrlP')),
     projects: row('application', t('shortcuts.projects'), t('press.ctrlO')),
     help: row('application', t('shortcuts.help'), t('press.f1'), t('press.question')),
     diagnostics: row('application', t('shortcuts.diagnostics'), t('press.ctrlAltD')),

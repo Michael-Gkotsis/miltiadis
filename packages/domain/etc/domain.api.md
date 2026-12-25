@@ -1625,6 +1625,7 @@ export type Result<T, E> = {
     readonly ok: false;
     readonly error: E;
 };
+export declare const SHARED_UM = 20000;
 export declare const SLOPE_BAND_EDGES_V1: readonly number[];
 export type SavedDrawing = ProjectDrawings['drawings'][number];
 export type SavedDrawingType = ProjectDrawings['types'][number];
@@ -2011,6 +2012,7 @@ export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifes
 export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare const parseProjectMap: (bytes: Uint8Array) => Result<ProjectMap, DataError>;
+export declare const parseProjectPrint: (bytes: Uint8Array) => Result<PrintSettings, DataError>;
 export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
 export declare const parseProjectTerrain: (bytes: Uint8Array) => Result<ProjectTerrain, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
@@ -2024,6 +2026,7 @@ export declare const printGridSpacingM: (scale: PrintScale) => number;
 export declare function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry;
 export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
+export declare const projectPrintEntry: (print: PrintSettings) => ProjectEntry;
 export declare function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
 export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;

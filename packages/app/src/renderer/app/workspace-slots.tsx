@@ -47,8 +47,8 @@ const MessagesOfProject = lazy(() =>
 );
 
 function Bar({ project, packs, api }: ProjectProps) {
-  const { windows, exchange } = use(project);
-  return <TopBar windows={windows} exchange={exchange} packs={packs} api={api} />;
+  const { windows, exchange, print } = use(project);
+  return <TopBar windows={windows} exchange={exchange} print={print} packs={packs} api={api} />;
 }
 
 function Controls({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {

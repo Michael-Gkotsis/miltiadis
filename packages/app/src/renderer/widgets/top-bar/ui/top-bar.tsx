@@ -9,6 +9,7 @@ import {
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
 import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
+import { PrintWindow, usePrintItem, type PrintSession } from '@/features/print-map/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { shortcutOf, type Shortcut } from '@/shared/lib/index.ts';
@@ -18,6 +19,7 @@ import styles from './top-bar.module.css';
 export interface TopBarProps {
   readonly windows: ProjectWindows;
   readonly exchange: DrawingExchange;
+  readonly print: PrintSession;
   readonly packs: PackStore;
   readonly api: Pick<Api, 'settings'>;
 }
@@ -51,13 +53,14 @@ const MARK = (
 );
 
 /** The keys of the whole project, wherever the focus is but in a field, a menu or a dialog. */
-function useKeys({ project, show, saveFile }: ProjectWindows): void {
+function useKeys({ project, show, saveFile }: ProjectWindows, openPrint: () => void): void {
   useEffect(() => {
     const actions: Readonly<Partial<Record<Shortcut, () => void>>> = {
       // Not while something is being drawn: its listener stands before this one and takes the key.
       undo: project.document.undo,
       redo: project.document.redo,
       saveFile: () => void saveFile(),
+      print: openPrint,
       projects: () => {
         show({ kind: 'projects' });
       },
@@ -74,7 +77,7 @@ function useKeys({ project, show, saveFile }: ProjectWindows): void {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [project, show, saveFile]);
+  }, [project, show, saveFile, openPrint]);
 }
 
 /** The first entry takes the focus, so that the arrows go on from there. */
@@ -109,14 +112,15 @@ function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
 }
 
 /** The bar across the top, and the windows for projects that it opens. */
-export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
+export function TopBar({ windows, exchange, print, packs, api }: TopBarProps) {
   const { document } = windows.project;
   const { t } = useTranslation('top-bar');
   const { canUndo, canRedo } = useSyncExternalStore(
     document.store.subscribe,
     document.store.getState,
   );
-  useKeys(windows);
+  useKeys(windows, print.open);
+  const printItem = usePrintItem(print, packs);
   const { t: tx } = useTranslation('exchange');
   const settings = mapSettingsOf(api.settings);
   const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
@@ -151,8 +155,9 @@ export function TopBar({ windows, exchange, packs, api }: TopBarProps) {
         onPress={document.redo}
       />
       <SaveMark project={windows.project} />
-      <ExportMenu items={exports} />
+      <ExportMenu items={[printItem, ...exports]} />
       <ProjectWindow windows={windows} />
+      <PrintWindow session={print} settings={settings} />
       <BringInWindow
         exchange={exchange}
         settings={settings}

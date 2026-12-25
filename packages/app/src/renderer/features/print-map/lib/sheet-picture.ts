@@ -47,6 +47,8 @@ export interface SheetPictures {
   readonly pixelRatio: number;
   /** How many times as large lines and letters are drawn as on a screen. */
   readonly grow: number;
+  /** The ground under a pixel of a drawing's sizes, for what is as large on every scale: an arrow head. */
+  readonly metresPerPx: number;
   readonly pictures: readonly SheetPicture[];
 }
 
@@ -212,5 +214,23 @@ export function sheetPictures(
       piece,
     };
   });
-  return { pixelRatio: dpi / CSS_PX_PER_INCH / closer, grow: SIZE_ON_PAPER * closer, pictures };
+  return {
+    pixelRatio: dpi / CSS_PX_PER_INCH / closer,
+    grow: SIZE_ON_PAPER * closer,
+    // UNITS: a micrometre of paper is `scale` micrometres of ground.
+    metresPerPx: (UM_PER_INCH / CSS_PX_PER_INCH / 1_000_000) * SIZE_ON_PAPER * scale,
+    pictures,
+  };
+}
+
+/** The view that shows `ground` on `widthPx` of the screen: as good as a map in one piece can. */
+export function groundView(grid: SheetGrid, ground: GridRectMm, widthPx: number): PictureView {
+  const { center, bearingRad, perEastMm } = fitTo(grid, ground);
+  const worldPx = widthPx / (perEastMm * (ground.eastMm - ground.westMm));
+  return {
+    center,
+    zoom: Math.log2(worldPx / TILE_PX),
+    bearingDeg: (bearingRad * 180) / Math.PI,
+    pitchDeg: 0,
+  };
 }

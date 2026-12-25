@@ -52,6 +52,7 @@ import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
+import { forPaper } from './style/for-paper.ts';
 import { groupOf } from './style/group.ts';
 import { grown } from './style/grown.ts';
 import {
@@ -112,7 +113,7 @@ export interface BasemapTiles {
 /** What the application does with the map. */
 export interface MapAdapter {
   /** Moves the one canvas into `container`; never creates a second map. */
-  mount(container: HTMLElement): void;
+  mount(container: HTMLElement): () => void;
   /** Calls `listener` once, at the first complete frame, at once if it is past; returns the stop. */
   onFirstFrame(listener: () => void): () => void;
   /**
@@ -366,9 +367,16 @@ export function createMapAdapter({
       map.getCanvas().focus({ preventScroll: true });
     },
     mount(container) {
-      if (host.parentElement === container) return;
-      container.append(host);
-      map.resize();
+      const before = host.parentElement;
+      const moveTo = (parent: HTMLElement): void => {
+        if (host.parentElement === parent) return;
+        parent.append(host);
+        map.resize();
+      };
+      moveTo(container);
+      return () => {
+        if (before !== null) moveTo(before);
+      };
     },
     onFirstFrame(listener) {
       if (hasLoaded) listener();
@@ -447,15 +455,28 @@ export function createMapAdapter({
       }
     },
     createGeoJsonOverlay: overlays.createGeoJsonOverlay,
-    createPictureMap({ hasGround = true, without = [], grow = 1, ...size }) {
-      const { layers, ...rest } = style(hasGround ? shown : null);
+    createPictureMap(options) {
+      const { hasGround = true, without = [], withoutGroups = [], grow = 1, paper } = options;
+      const { data = {} } = options;
+      const { layers, sources, ...rest } = style(hasGround ? shown : null);
+      const own = Object.entries(data)
+        .filter(([id]) => id in sources)
+        .map(([id, features]) => [id, { type: 'geojson', data: features }] as const);
       const left = layers.filter(
-        ({ id }) => !without.includes(id) && (hasGround || id !== 'background'),
+        (layer) =>
+          !without.includes(layer.id) &&
+          !withoutGroups.some((group) => group === groupOf(layer)) &&
+          (hasGround || layer.id !== 'background'),
       );
-      return createPictureMap(size, {
-        style: { ...rest, layers: grow === 1 ? left : grown(left, grow) },
+      const looked = paper === undefined ? left : forPaper(left, paper);
+      return createPictureMap(options, {
+        style: {
+          ...rest,
+          sources: { ...sources, ...Object.fromEntries(own) },
+          layers: grow === 1 ? looked : grown(looked, grow),
+        },
         prepare: (on) => {
-          givePictures(on, overlays.picture);
+          givePictures(on, overlays.picture, grow);
         },
         addRasters(on) {
           const copy = createAnalysisLayer(on, overAnalysis(on), () => true);

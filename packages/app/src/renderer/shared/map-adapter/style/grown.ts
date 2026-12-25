@@ -16,7 +16,8 @@ const SIZES: ReadonlySet<string> = new Set([
   ...['line-width', 'line-gap-width', 'line-offset', 'line-blur'],
   ...['circle-radius', 'circle-stroke-width'],
   ...['text-size', 'text-halo-width', 'text-halo-blur', 'text-padding', 'symbol-spacing'],
-  ...['icon-size', 'icon-padding'],
+  // A picture itself is made larger where it is added (`overlay.ts`), as a pattern has no size to grow.
+  ...['icon-padding', 'icon-text-fit-padding'],
 ]);
 
 /** `value` times `by`. An expression on the zoom may stand only outermost, so its results are multiplied. */

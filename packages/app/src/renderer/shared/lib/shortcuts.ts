@@ -44,6 +44,7 @@ const SHORTCUTS = {
   ],
   saveFile: [{ code: 'KeyS', ctrl: true }],
   projects: [{ code: 'KeyO', ctrl: true }],
+  print: [{ code: 'KeyP', ctrl: true }],
   duplicate: [{ code: 'KeyD', ctrl: true }],
   cancel: [{ key: 'Escape' }],
   addLeg: [{ code: 'KeyE' }],

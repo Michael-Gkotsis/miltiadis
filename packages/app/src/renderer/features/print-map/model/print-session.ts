@@ -1,0 +1,271 @@
+/**
+ * The print window: its settings, moving and fitting the sheets, and the one job that saves or prints them
+ * (`docs/plans/map-print.md` sections 1 and 5).
+ *
+ * @remarks
+ * Pattern: a store outside React with the actions on it, as `features/manage-projects`.
+ * Owns: whether the window is open, what it is set to, how far the job is and why it failed.
+ * Does not own: the sheets on the ground (`../lib/print-plan.ts`), the pages (`print-pages.ts`), the PDF and
+ * the printer (main) or anything on screen (`../ui/`).
+ * Runs in: Electron renderer.
+ *
+ * INVARIANT: one job at a time, and its pages show the settings of the moment it began: while it runs,
+ * nothing in the window can be changed. Whatever ends it, main forgets its pages.
+ */
+import { outputMarking, type PrintSettings, type ReferenceSystemId } from '@miltiadis/domain';
+import type { i18n as I18n } from 'i18next';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import { TITLE, type ProjectDocument } from '@/entities/map-project/index.ts';
+import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { pictureName, type IpcError, type PagePrint } from '@/shared/api/index.ts';
+import type { MapSettingsStore } from '@/shared/config/index.ts';
+import type { MapAdapter, OverlayData } from '@/shared/map-adapter/index.ts';
+import {
+  centreOf,
+  fitted,
+  movedCentre,
+  planOf,
+  savedCentre,
+  type Place,
+  type PrintPlan,
+} from '../lib/print-plan.ts';
+import { PRINT_PART } from './print-part.ts';
+import { makePage, pageCountOf, type PrintSource } from './print-pages.ts';
+
+/** What is done with the pages. */
+export type PrintAction = 'pdf' | 'printer';
+
+export interface PrintJob {
+  readonly action: PrintAction;
+  /** The page being made, from 1; one more than `pages` while main saves or prints. */
+  readonly page: number;
+  readonly pages: number;
+}
+
+/** Why the last job did not come about: the map could not be drawn, or main refused. */
+export type PrintFailure = 'picture' | IpcError['code'];
+
+export interface PrintState {
+  /** Null while the window is closed. */
+  readonly settings: PrintSettings | null;
+  readonly job: PrintJob | null;
+  readonly failure: PrintFailure | null;
+  /** The last fitting found no scale that holds the area. */
+  readonly isTooLarge: boolean;
+}
+
+export type SettingsChange = Partial<Omit<PrintSettings, 'kind' | 'schemaVersion'>>;
+
+export interface PrintSession {
+  readonly store: StoreApi<PrintState>;
+  readonly open: () => void;
+  /** Closes the window; a job that runs is given up. */
+  readonly close: () => void;
+  readonly change: (change: SettingsChange) => void;
+  /** Moves the sheets over the ground. `isDone` once a movement ends, which is then saved. */
+  readonly move: (plan: PrintPlan, eastMm: number, northMm: number, isDone: boolean) => void;
+  readonly fitDrawings: (i18n: I18n) => void;
+  /** Fits the sheets to what the map showed when the window was opened. */
+  readonly fitView: () => void;
+  readonly hasDrawings: (i18n: I18n) => boolean;
+  readonly run: (action: PrintAction, i18n: I18n) => Promise<void>;
+  /** Gives up the job. */
+  readonly stop: () => void;
+  /** What would be printed now; null with no map or no pack. */
+  readonly source: (i18n: I18n) => PrintSource | null;
+  readonly system: () => ReferenceSystemId;
+}
+
+export interface PrintDeps {
+  readonly document: ProjectDocument;
+  readonly packs: PackStore;
+  readonly settings: MapSettingsStore;
+  readonly print: PagePrint;
+  readonly mapNow: () => MapAdapter | null;
+  /** The drawings of the project, as `PrintSource` has them. */
+  readonly drawings: (i18n: I18n, metresPerPx: number) => Readonly<Record<string, OverlayData>>;
+}
+
+const LONGEST_TITLE = 80;
+/** UNITS: dots to an inch. */
+const PRINT_DPI = [300, 200, 150] as const;
+/** For the places of the drawings alone, on which the scale has no say. */
+const ANY_SCALE = 1;
+
+const FIRST: Omit<PrintSettings, 'centre' | 'title'> = {
+  ...{ kind: 'map-print', schemaVersion: 1 },
+  ...{ paper: 'a4', turn: 'wide', scale: 25_000, across: 1, down: 1 },
+  ...{ drawings: true, lighterHills: false, signs: true },
+};
+
+function placesOf(data: Readonly<Record<string, OverlayData>>): Place[] {
+  return Object.values(data).flatMap(({ features }) =>
+    features.flatMap(({ geometry }): readonly Place[] => {
+      if (geometry.type === 'Point') return [geometry.coordinates];
+      return geometry.type === 'LineString' ? geometry.coordinates : geometry.coordinates.flat();
+    }),
+  );
+}
+
+export function createPrintSession(deps: PrintDeps): PrintSession {
+  const { document, packs, settings: mapSettings, print, mapNow, drawings } = deps;
+  const store = createStore<PrintState>()(() => ({
+    settings: null,
+    job: null,
+    failure: null,
+    isTooLarge: false,
+  }));
+  /** The corners of what the map showed when the window opened. */
+  let view: readonly Place[] = [];
+  let running: AbortController | null = null;
+
+  const system = (): ReferenceSystemId => mapSettings.store.getState().system;
+  const keep = (settings: PrintSettings): void => {
+    store.setState({ settings, failure: null, isTooLarge: false });
+    document.note(PRINT_PART, () => settings);
+  };
+  const fitTo = (places: readonly Place[]): void => {
+    const { settings } = store.getState();
+    if (settings === null) return;
+    const next = fitted(settings, system(), places);
+    if (next === null) store.setState({ isTooLarge: true });
+    else keep(next);
+  };
+  const stop = (): void => {
+    running?.abort();
+  };
+
+  const source = (i18n: I18n): PrintSource | null => {
+    const map = mapNow();
+    const { pack } = packs.store.getState();
+    if (map === null || pack === null) return null;
+    return {
+      ...{ map, pack, system: system() },
+      marking: outputMarking(document.get(TITLE).marking),
+      drawings: (metresPerPx) => drawings(i18n, metresPerPx),
+      t: i18n.getFixedT(null, 'print-map'),
+      locale: i18n.language,
+    };
+  };
+
+  /** Hands every page to main and has them saved or printed; the code of a refusal, or null. */
+  async function send(
+    action: PrintAction,
+    from: PrintSource,
+    settings: PrintSettings,
+    plan: PrintPlan,
+    signal: AbortSignal,
+  ): Promise<IpcError['code'] | null> {
+    const { paper, turn } = settings;
+    const title = settings.title === '' ? from.pack.manifest.name : settings.title;
+    const language = from.locale === 'el' ? 'el' : 'en';
+    const begun = await print.begin({ paper, turn, title, language });
+    if (!begun.ok) return begun.error.code;
+    const { job } = begun.value;
+    const giveUp = (): void => void print.cancel(job);
+    signal.addEventListener('abort', giveUp);
+    try {
+      const pages = pageCountOf(plan);
+      for (let page = 1; page <= pages; page += 1) {
+        store.setState({ job: { action, page, pages } });
+        const made = await makePage(from, settings, plan, page, {
+          dpi: PRINT_DPI,
+          hrefs: (pictures) => pictures.map((_, i) => pictureName(page, i + 1)),
+          signal,
+        });
+        const pictures = await Promise.all(made.pictures.map((blob) => blob.bytes()));
+        signal.throwIfAborted();
+        const added = await print.addPage({ job, page, svg: made.svg, pictures });
+        if (!added.ok) return added.error.code;
+      }
+      store.setState({ job: { action, page: pages + 1, pages } });
+      const done = await (action === 'pdf' ? print.savePdf(job, title) : print.send(job));
+      return done.ok ? null : done.error.code;
+    } finally {
+      signal.removeEventListener('abort', giveUp);
+      giveUp();
+    }
+  }
+
+  return {
+    store,
+    system,
+    source,
+    stop,
+    open() {
+      const map = mapNow();
+      const { pack } = packs.store.getState();
+      if (map === null || pack === null || store.getState().settings !== null) return;
+      const { west, south, east, north } = map.camera.view();
+      view = [
+        [west, south],
+        [west, north],
+        [east, south],
+        [east, north],
+      ];
+      const { center } = map.camera.pose();
+      const saved = document.get(PRINT_PART);
+      const at = saved && centreOf(saved);
+      // The sheets come back to where they were, unless the planner has gone to another place since.
+      const isInView =
+        at !== null &&
+        at.lonDeg > west &&
+        at.lonDeg < east &&
+        at.latDeg > south &&
+        at.latDeg < north;
+      const name = document.get(TITLE).name;
+      const first = {
+        ...FIRST,
+        title: (name === '' ? pack.manifest.name : name).slice(0, LONGEST_TITLE),
+      };
+      keep({
+        ...(saved ?? first),
+        centre: saved !== null && isInView ? saved.centre : savedCentre(center),
+      });
+    },
+    close() {
+      stop();
+      store.setState({ settings: null, failure: null, isTooLarge: false });
+    },
+    change(change) {
+      const { settings, job } = store.getState();
+      if (settings === null || job !== null) return;
+      const next = { ...settings, ...change };
+      keep({ ...next, title: next.title.slice(0, LONGEST_TITLE) });
+    },
+    move(plan, eastMm, northMm, isDone) {
+      const { settings, job } = store.getState();
+      const centre = movedCentre(plan, eastMm, northMm);
+      if (settings === null || job !== null || centre === null) return;
+      const next = { ...settings, centre: savedCentre(centre) };
+      if (planOf(next, system()) === null) return;
+      if (isDone) keep(next);
+      else store.setState({ settings: next });
+    },
+    fitDrawings(i18n) {
+      fitTo(placesOf(drawings(i18n, ANY_SCALE)));
+    },
+    fitView() {
+      fitTo(view);
+    },
+    hasDrawings: (i18n) => placesOf(drawings(i18n, ANY_SCALE)).length > 0,
+    async run(action, i18n) {
+      const { settings, job } = store.getState();
+      const from = source(i18n);
+      const plan = settings && planOf(settings, system());
+      if (settings === null || plan === null || from === null || job !== null) return;
+      const own = new AbortController();
+      running = own;
+      store.setState({ job: { action, page: 1, pages: pageCountOf(plan) }, failure: null });
+      let failure: PrintFailure | null;
+      try {
+        failure = await send(action, from, settings, plan, own.signal);
+      } catch {
+        failure = 'picture';
+      }
+      running = null;
+      const isWanted = own.signal.aborted || failure === 'user.cancelled';
+      store.setState({ job: null, failure: isWanted ? null : failure });
+    },
+  };
+}

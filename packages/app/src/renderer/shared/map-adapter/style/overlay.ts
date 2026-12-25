@@ -95,6 +95,7 @@ function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
 export function givePictures(
   map: MapLibreMap,
   pictureOf: (name: string) => OverlayPicture | null,
+  grow = 1,
 ): void {
   map.setMissingStyleImageResolver((id) => {
     const picture = pictureOf(id);
@@ -107,7 +108,7 @@ export function givePictures(
             stretchX: [[...stretch.x]] as [number, number][],
             stretchY: [[...stretch.y]] as [number, number][],
           };
-    map.addImage(id, { width, height, data }, { pixelRatio, ...stretched });
+    map.addImage(id, { width, height, data }, { pixelRatio: pixelRatio / grow, ...stretched });
   });
 }
 

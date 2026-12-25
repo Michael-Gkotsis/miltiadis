@@ -29,6 +29,7 @@ import {
   type SavedDrawing,
 } from '../schemas/drawings.ts';
 import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
+import { PrintSettings } from '../schemas/print.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
@@ -55,12 +56,15 @@ const TERRAIN_MAX_BYTES = 33_554_432;
 
 /** The largest state of a project that is read, in bytes. */
 const STATE_MAX_BYTES = 4096;
+/** Settings of one window, with a title of 80 characters. */
+const PRINT_MAX_BYTES = 4096;
 
 const MANIFEST = 'manifest.json';
 const META = 'meta.json';
 const MAP = 'map.json';
 const DRAWINGS = 'drawings.json';
 const TERRAIN = 'terrain.json';
+const PRINT = 'print.json';
 
 /** What a project is, beside its entries. */
 export type ProjectHead = Pick<ProjectManifest, 'uid' | 'name' | 'marking' | 'pack'>;
@@ -120,6 +124,15 @@ export function projectMapEntry(map: ProjectMap): ProjectEntry {
 /** Reads the bytes of a `map.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectMap = (bytes: Uint8Array): Result<ProjectMap, DataError> =>
   readEntry(MAP, 'project-map', ProjectMapV1, MAP_MAX_BYTES, bytes);
+
+/** What the print window was set to, as an entry of a project. */
+export const projectPrintEntry = (print: PrintSettings): ProjectEntry => ({
+  ...{ path: PRINT, class: 'map', items: 0, data: canonicalJson(print) },
+});
+
+/** Reads the bytes of a `print.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectPrint = (bytes: Uint8Array): Result<PrintSettings, DataError> =>
+  readEntry(PRINT, 'map-print', PrintSettings, PRINT_MAX_BYTES, bytes);
 
 /** `drawings` as an entry of a project. */
 export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
@@ -244,6 +257,8 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
   if (!drawings.ok) return drawings;
   const terrain = mapPart(held, TERRAIN, parseProjectTerrain);
   if (!terrain.ok) return terrain;
+  const print = mapPart(held, PRINT, parseProjectPrint);
+  if (!print.ok) return print;
   const head = { uid, name, marking, pack };
   return ok({
     head,

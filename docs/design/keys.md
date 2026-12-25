@@ -65,6 +65,7 @@ The first that applies takes it, and nothing below sees it:
 | `Ctrl+D` | Duplicates | M2 for drawings; M3 |
 | `Ctrl+S` | Saves the project to its file | M2 |
 | `Ctrl+O` | List of projects | M2 |
+| `Ctrl+P` | Opens the print window | M2 |
 | `Alt+1` to `Alt+4` | Whose picture is shown | M9 |
 | `Alt` + arrows | Moves a unit or a rule in its list | M3, M11 |
 | `Ctrl+Alt+D`, `Ctrl+Alt+P` | Diagnostics, performance overlay | M0 |
