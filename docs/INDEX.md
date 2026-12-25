@@ -205,6 +205,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Design](design/README.md): The Miltiadis look lives in two linked places.
 - [README.md](design/design-system/README.md): A dark, dense interface for planning, rehearsing, simulating and reviewing platoon operations offline.
 - [Keys and mouse of the whole product](design/keys.md): Every key of M1 to M15 in one table, so that no letter is given twice (the owner's request, 24 December 2026).
+- [Neighbouring packs as one map: the ways and their cost](design/neighbouring-packs.md): The design of M02-T29 for the owner's decision at Stop B.
 
 ## Agent kit
 
