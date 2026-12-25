@@ -15,8 +15,12 @@
         "M02-T188"
       ],
       "kind": "task",
-      "status": "doing",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 6b3a3aa: docs/progress/M17-measurement.md. Buildings alone: \"visible\" right for 10 to 22 % in towns within 2.5 km (2 to 12 % today); buildings and woods 34 to 51 %. Go or no-go is the owner's.",
+        "25 December 2026, on 6b3a3aa: `pnpm check`: static and unit groups ok (215 files, 401 tests); the run was cut off after 560 s in the gates group, with terrain.viewshed.r3-800m reported as failed in its process. `node ci/check.mjs --group gates` run again alone: ok, exit 0. No code changed.",
+        "Independent review (a fresh agent, Opus 5.6): FIX FIRST with 9 findings on figures and wording, all taken in before 6b3a3aa; its own ray calculation agreed on 99.8 % of 3,000 lines."
+      ]
     },
     {
       "id": "M17-T02",
