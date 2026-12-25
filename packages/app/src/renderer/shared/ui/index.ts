@@ -16,7 +16,7 @@ export { ContextMenu } from './context-menu/context-menu.tsx';
 export type { ContextMenuItem, ContextMenuProps } from './context-menu/context-menu.tsx';
 export { Dialog } from './dialog/dialog.tsx';
 export type { DialogProps } from './dialog/dialog.tsx';
-export { CLOSE_GLYPH } from './glyphs.tsx';
+export { CLOSE_GLYPH, EyeGlyph } from './glyphs.tsx';
 export { IconButton } from './icon-button/icon-button.tsx';
 export type { IconButtonProps } from './icon-button/icon-button.tsx';
 export { List, ListRow } from './list-row/list-row.tsx';

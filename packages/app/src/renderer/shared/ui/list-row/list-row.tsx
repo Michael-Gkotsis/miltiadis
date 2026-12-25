@@ -27,6 +27,8 @@ export interface ListRowProps {
   /** Makes the text of the row a button that chooses it; `isSelected` says that it is chosen. */
   readonly onPress?: () => void;
   readonly isSelected?: boolean;
+  /** What it stands for is not on the map now; the words beside it say so too. */
+  readonly isFaded?: boolean;
   /** Told when a mouse or the keyboard comes to the row, and when it leaves. */
   readonly onHint?: (isOn: boolean) => void;
   /** What belongs to the row, under it: a `List` or the fields that change it. */
@@ -35,7 +37,17 @@ export interface ListRowProps {
 
 /** One entry of a `List`. */
 export function ListRow(all: ListRowProps) {
-  const { label, detail, mark, children, onPress, isSelected = false, onHint, below } = all;
+  const {
+    label,
+    detail,
+    mark,
+    children,
+    onPress,
+    isSelected = false,
+    onHint,
+    below,
+    isFaded = false,
+  } = all;
   const text = (
     <>
       <span className={styles['label']}>{label}</span>
@@ -77,7 +89,12 @@ export function ListRow(all: ListRowProps) {
         };
   return (
     <li className={styles['entry']}>
-      <div className={styles['row']} data-selected={isSelected || undefined} {...hinting}>
+      <div
+        className={styles['row']}
+        data-selected={isSelected || undefined}
+        data-faded={isFaded || undefined}
+        {...hinting}
+      >
         {mark}
         {onPress === undefined ? (
           <span className={styles['text']}>{text}</span>

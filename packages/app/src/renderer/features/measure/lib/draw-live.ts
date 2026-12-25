@@ -183,3 +183,29 @@ export function paintHighlight(
   if (chosen !== null) dot(context, pixelOf(camera, chosen), color.info, 10);
   context.restore();
 }
+
+/** A leg that is typed as numbers, before it is added, with its bearing and length beside its middle. */
+export function paintTyped(
+  context: CanvasRenderingContext2D,
+  camera: MapCamera,
+  { a, b }: { readonly a: Geodetic; readonly b: Geodetic },
+  text: string,
+): void {
+  paintDrawing(context, camera, { kind: 'distance', points: [a, b], radiiM: [] });
+  const [[ax, ay], [bx, by]] = [pixelOf(camera, a), pixelOf(camera, b)];
+  const [x, y] = [(ax + bx) / 2, (ay + by) / 2];
+  // Beside the line on its lower right, or on its lower left where it falls to the right.
+  const isFalling = (bx - ax) * (by - ay) > 0;
+  context.save();
+  context.font = '600 13px Inter';
+  context.textAlign = isFalling ? 'right' : 'left';
+  context.textBaseline = 'top';
+  context.lineJoin = 'round';
+  context.lineWidth = 4;
+  context.strokeStyle = color['map-halo'];
+  context.fillStyle = color['paper-ink'];
+  const at = [x + (isFalling ? -10 : 10), y + 8] as const;
+  context.strokeText(text, ...at);
+  context.fillText(text, ...at);
+  context.restore();
+}

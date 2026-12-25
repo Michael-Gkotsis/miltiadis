@@ -14,6 +14,8 @@ import {
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
 import {
   createLayerStore,
+  followStrengths,
+  ImageryStrength,
   LayerSwitch,
   type SwitchedGroup,
 } from '@/features/toggle-layers/index.ts';
@@ -93,6 +95,10 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
   const hasImagery = pack?.manifest.layers.some((layer) => layer.key === 'imagery') === true;
 
   useEffect(() => (map === null ? undefined : layers.follow(map)), [map, layers]);
+  useEffect(
+    () => (map === null ? undefined : followStrengths(map, api.settings)),
+    [map, api.settings],
+  );
 
   return (
     <section className={styles['panel']} aria-labelledby={titleId}>
@@ -117,6 +123,7 @@ export function LayersPanel({ map, packs, terrain, api }: LayersPanelProps) {
             <h3 className={styles['caption']}>{t('imagery')}</h3>
             <div className={styles['row']}>
               <LayerSwitch layers={layers} group="imagery" system={system} />
+              <ImageryStrength settings={api.settings} />
             </div>
           </>
         )}

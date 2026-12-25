@@ -26,7 +26,7 @@ import type { SectionCardProps } from './terrain-toolbar.tsx';
 import { useDirection } from './use-direction.ts';
 import { useFold } from './use-fold.ts';
 import { useHeights } from './use-heights.ts';
-import { useMetres } from './use-metres.ts';
+import { useLength, useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
 import { useSectionView, type ShownSection } from './use-section-view.ts';
 import { useSectionWords } from './use-section-words.ts';
@@ -100,6 +100,7 @@ export function SectionCard(props: SectionCardProps) {
     tools.settings.store.getState,
   );
   const metres = useMetres();
+  const lengthOf = useLength();
   const heights = useHeights(api.settings);
   const wordsOf = useSightWords(names);
   const isInUse = tool === 'sight' || tool === 'profile';
@@ -130,7 +131,7 @@ export function SectionCard(props: SectionCardProps) {
     figures === null
       ? ''
       : t('line.figures', {
-          length: metres(section?.lengthMm ?? 0),
+          length: lengthOf(section?.lengthMm ?? 0),
           lowest: heights.short(figures.lowestMm),
           highest: heights.short(figures.highestMm),
           climb: metres(figures.climbMm),
@@ -144,7 +145,7 @@ export function SectionCard(props: SectionCardProps) {
     ) : (
       <>
         <strong className={styles['answer']} data-tone={words?.tone}>
-          {words?.main ?? metres(section.lengthMm)}
+          {words?.main ?? lengthOf(section.lengthMm)}
         </strong>{' '}
         {words?.detail ?? `${summary}${counted}`}
       </>
@@ -232,7 +233,7 @@ export function SectionCard(props: SectionCardProps) {
               />
               <p className={styles['detail']}>
                 {t('line.cells', {
-                  length: metres(section.lengthMm),
+                  length: lengthOf(section.lengthMm),
                   cell: metres(section.cellMm, section.cellMm < 1000 ? 1 : 0),
                 })}
               </p>

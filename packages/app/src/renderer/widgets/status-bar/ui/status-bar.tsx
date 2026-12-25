@@ -48,7 +48,7 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
   return (
     <div className={styles['bar']}>
       <div className={styles['position']}>
-        <PositionReadout map={map} settings={settings} />
+        <PositionReadout map={map} pack={pack?.manifest ?? null} settings={settings} />
         <SystemChoice settings={settings} />
       </div>
       <GroundReadout map={map} terrain={terrain} settings={api.settings} />

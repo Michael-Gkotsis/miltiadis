@@ -6,7 +6,8 @@
  * Does not own: the figures (`compute.ts`) or the messages (`shared/i18n`).
  * Runs in: Electron renderer.
  *
- * A distance has no group separator (`1000 m`), so that it is not read as a decimal number.
+ * A distance has no group separator (`1000 m`), so that it is not read as a decimal number, and is in
+ * kilometres from ten on (`37.5 km`).
  */
 import {
   polygonArea,
@@ -17,7 +18,7 @@ import {
 } from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
 import type { BearingReference } from '@/shared/config/index.ts';
-import { bearingOf, formatMeasure, roundedRise, type Bearing } from '@/shared/lib/index.ts';
+import { bearingOf, formatMeasure, isLong, roundedRise, type Bearing } from '@/shared/lib/index.ts';
 import type { MeasureKind } from '../model/tool-machine.ts';
 import type { Rise } from '../model/measure-session.ts';
 import type { Measurement } from '../model/measurement.ts';
@@ -44,6 +45,9 @@ const parts = (all: readonly (string | null)[]): string =>
   all.filter((part) => part !== null).join(' · ');
 
 export function metresText({ t, locale }: Wording, metres: number, fractionDigits = 0): string {
+  if (isLong(metres)) {
+    return t('kilometres', { value: formatMeasure(locale, metres / 1000, fractionDigits + 1) });
+  }
   return t('metres', { value: formatMeasure(locale, metres, fractionDigits) });
 }
 
@@ -63,7 +67,7 @@ function namedGridOf({ system }: Wording): string | null {
 }
 
 /** The words of each north; a key is written out where it is used. */
-function degreesText(words: Wording, { degrees, reference }: Bearing): string {
+export function northOf(words: Wording, reference = words.reference): string {
   const { t } = words;
   const name = namedGridOf(words);
   const north = {
@@ -71,7 +75,12 @@ function degreesText(words: Wording, { degrees, reference }: Bearing): string {
     true: t('reference.true'),
     magnetic: t('reference.magnetic'),
   };
-  return t('degrees', { value: String(degrees).padStart(3, '0'), reference: north[reference] });
+  return north[reference];
+}
+
+function degreesText(words: Wording, { degrees, reference }: Bearing): string {
+  const value = String(degrees).padStart(3, '0');
+  return words.t('degrees', { value, reference: northOf(words, reference) });
 }
 
 /** Outside the area of its system there is no grid to count from: that is said, not left out. */
@@ -84,7 +93,9 @@ function missingGridOf({ t, reference, system }: Wording, a: Geodetic, b: Geodet
 function notes(words: Wording, gridM: number | null, shownM: number, bearing: Bearing | null) {
   const { t } = words;
   // A decimal where whole metres would not show the difference.
-  const digits = gridM !== null && Math.round(gridM) === Math.round(shownM) ? 1 : 0;
+  const isSame = gridM !== null && Math.round(gridM) === Math.round(shownM);
+  // Of a long line too the two lengths are told apart, to the metre.
+  const digits = isLong(shownM) ? 2 : isSame ? 1 : 0;
   const name = namedGridOf(words);
   const onGrid = (distance: string): string =>
     name === null ? t('onGrid', { distance }) : t('onNamedGrid', { distance, system: name });

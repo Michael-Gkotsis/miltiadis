@@ -53,11 +53,16 @@ its places. Kept ones last until the application is closed (M3 saves them). Anot
 A class is told by a pattern as well as by its colour. "Uncertain" is a gap within half the vertical
 error that the pack states (ADR-0064).
 
+A place of the pack is found by its name (`lib/place-search.ts`: without accents, in Greek or Latin letters; the
+names are read from the map tiles at the first search, `model/pack-places.ts`). How strongly slopes and viewsheds are drawn is the
+setting `map.strengths`; `features/toggle-layers` puts it on the map.
+
 ## Public interface
 `TerrainToolbar`, `PlaceHandles`, `SectionCard`, `ViewCard`, `PathCard`, `KeptList`, `useHasKept` (`{ map, terrain, api }`), `SlopeSwitch({ map, terrain })`,
 `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
 `useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from. `AreaReadout({ map, terrain })`: the kind of ground.
+`usePlaceSearch(map, pack, text)` and `FoundPlaces`: places by name, for the field of `widgets/status-bar`.
 
 ## Must not import
 `widgets`, `pages`, `app`, another feature; MapLibre; run-time code of `@miltiadis/terrain`.
