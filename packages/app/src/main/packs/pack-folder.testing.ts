@@ -138,6 +138,7 @@ export function addGrid({ folder, manifest }: PackFolder): PackFolder {
       ],
       surfaceClasses: [],
       quantisation: 'floor(m*100+0.5)',
+      objects: null,
     },
   };
   writeManifest(folder, withGrid);
@@ -178,7 +179,7 @@ export function writePatch(
     throw new Error('the pack has no heights');
   }
   // A patch has the source of version 2 of the manifest.
-  const source = { ...own, fileCount: undefined, difference: undefined };
+  const source = { ...own, fileCount: undefined, difference: undefined, isEstimate: undefined };
   const patch: TerrainPatch = {
     kind: 'terrain-patch',
     schemaVersion: 1,

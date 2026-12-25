@@ -1,13 +1,13 @@
 # Buildings and woods with estimated heights
 
-The design of M17-T02. The owner decided on 25 December 2026, 21:38 UTC, after the [measurement](../progress/M17-measurement.md): build both, as simple estimated blocks, and test them only with data that costs nothing. **Nothing here is built before the owner's yes to this design and its pictures.** The decision record is [ADR-0094](../decisions/0094-estimated-buildings-and-woods.md).
+The design of M17-T02. The owner decided on 25 December 2026, 21:38 UTC, after the [measurement](../progress/M17-measurement.md): build both, as simple estimated blocks, and test them only with data that costs nothing. The owner approved this design and its pictures the same day, 22:07 UTC. The decision record is [ADR-0094](../decisions/0094-estimated-buildings-and-woods.md).
 
 ## What the planner gets
 
 - A pack of a town or of woodland hides behind houses and trees, not only behind the ground.
 - What only an estimate hides has a class of its own, **Probably hidden**, on the map, in the figures and in the words of a sight line. "Dead ground" stays what the ground hides. In a pack whose surface is wholly measured nothing changes: what it hides is dead ground, as today.
 - In 3D estimated buildings and woods are plain grey and green blocks. Measured surfaces keep the photo on them (ADR-0089).
-- One switch, "Estimated buildings and trees block", works everything out without them.
+- Every detail that costs speed is behind a switch (the owner, 25 December 2026, 22:10 UTC: "So we can retain and warn about performance"). "Buildings and trees block" works everything out over the bare ground when it is off, and "Buildings and trees in 3D" shows the bare ground. Both hold for measured surfaces too, and each says in one line what it costs, from measured figures.
 
 ## Words
 
@@ -38,7 +38,7 @@ Woods take the heights of a canopy file, in whole quarter metres. They were as g
 `packs/make.sh` fetches two things more:
 
 - **Outlines from Microsoft**, which Overture publishes with those of OpenStreetMap and which packs leave out today. In five towns looked at they are 87 to 99 % of all buildings. They are drawn on the map as well, so that a block never stands where the flat map shows nothing.
-- **The canopy height map** of Meta and the World Resources Institute, version 2 of 2026, CC BY 4.0, whole earth, about 1 m. It is a new source and needs the owner's yes. Its credit goes into the manifest and "Sources".
+- **The canopy height map** of Meta and the World Resources Institute, version 2 of 2026, CC BY 4.0, whole earth, about 1 m. It is a new source, which the owner approved. Its credit goes into the manifest and "Sources".
 
 ## How sure an answer is
 
@@ -74,7 +74,7 @@ Measured with the method of T01, buildings at 8 m and woods at their own heights
 
 So "probably" is a careful word here: at least 97 of 100 such places are hidden, for an eye and a target in the open. Places inside woods and buildings were not measured. That is partly because so few places in a town are visible at all. The weak answer is still "visible": right for a third to a half in towns. The card says so while a pack has estimates.
 
-The new model assumption, for the owner's yes, in words for a planner (T05 puts it into `docs/assumptions/terrain.md`):
+The new model assumption, approved by the owner, in words for a planner (T05 puts it into `docs/assumptions/terrain.md`):
 
 > **TER-OBJECT-V1: estimated buildings and trees.** Where no survey gives their heights, buildings stand as solid blocks of the height in the map data, of 3 m for each floor, or of one typical height that the maker of the pack chose, and trees as solid blocks of the canopy map. **Effect:** what only they hide is called "probably hidden". Gaps under trees, leafless woods, sheds without an outline and buildings newer than the data are not known. A larger typical height hides more, also what can be seen.
 
@@ -87,7 +87,7 @@ A pack with a measured surface in one part and estimates in another gives "Proba
 - An archive `objects` holds the blocks: buildings with height and kind of source, woods as areas of the calculation's cells joined where their height is the same to 4 m. It is read only in 3D.
 - A block of a building has the height of the calculation. A block of woods is drawn up to 2 m higher or lower than the calculation has it; the height that a tap gives is that of the calculation.
 - A block stands on the lowest ground under it, so no gap opens on a slope.
-- Where the pack has a measured surface, the map is raised to it and no block is drawn.
+- Where the pack has a measured surface, the map is raised to it and no block is drawn. The switch covers both.
 - "Buildings and trees in 3D" in the left panel switches the blocks. They change no answer; the other switch does that.
 - A roof in the photo beside a block stays flat on the ground when outline and photo do not match. That is not mended.
 - Drawing many blocks was not measured on a graphics card. T06 measures it first, on the reference laptop. If they slow the map beyond its budget, woods are left out of 3D first, and blocks are drawn only from near by.
@@ -134,7 +134,7 @@ Eight, and no new journey; steps go into the journey of the 3D map.
 | Words of the cards | Every outlet that shows the class says "estimated" |
 | Style of the map | Blocks only in 3D, never over a measured surface |
 
-The exit list of the plan says "In open country the results do not change by one byte". A pack with estimates has finer cells than one without, so this can hold only on the same cells. The owner is asked to accept it with these words.
+The exit list of the plan says "In open country the results do not change by one byte". A pack with estimates has finer cells than one without, so this can hold only on the same cells. The owner accepted it with these words.
 
 ## Left out
 

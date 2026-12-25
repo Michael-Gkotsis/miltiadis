@@ -105,11 +105,9 @@ export {
   PACK_ORIGINALS_MAX,
   PACK_SHAPES,
   PACK_ZOOM_MAX,
-  PackLayerV3,
-  PackManifestV3,
-  TerrainSourceV3,
 } from './schemas/pack-manifest-v3.ts';
-export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v3.ts';
+export { PackLayerV4, PackManifestV4, TerrainSourceV4 } from './schemas/pack-manifest-v4.ts';
+export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v4.ts';
 export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
 export type {
   BegunStep,

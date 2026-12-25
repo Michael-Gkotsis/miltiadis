@@ -10,6 +10,7 @@ Version 2 with what the pack kept of its files: whether it is exact, the files i
 | `kind`, `schemaVersion` | `terrain-pack`, `3` |
 | Schema | [`PackManifestV3`](../../packages/domain/src/schemas/pack-manifest-v3.ts) |
 | Parser | [`parsePackManifest`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Current version | [Version 4](terrain-pack-manifest-v4.md); a version 3 file is read as version 4 and is never rewritten |
 | Step from version 2 | [`packManifestV2ToV3`](../../packages/domain/src/formats/migrations/pack-manifest-v2-to-v3.ts): `quality` and each `difference` are null, `originals` is empty |
 | Decision | [ADR-0088](../decisions/0088-exact-packs-beside-smaller-ones.md) |
 

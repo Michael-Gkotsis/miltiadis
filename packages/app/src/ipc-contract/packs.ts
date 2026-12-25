@@ -14,7 +14,7 @@
  * its pack. One request has one, `packs:openDropped`: the preload asks Electron where the dropped file
  * lies and sends that, so the page neither chooses the path nor sees it.
  */
-import { PackManifestV1, PackManifestV3, Sha256Hex, TerrainPatchV1 } from '@miltiadis/domain';
+import { PackManifestV1, PackManifestV4, Sha256Hex, TerrainPatchV1 } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import { MountId } from './mount-id.ts';
@@ -100,7 +100,7 @@ export const packsRecent = defineChannel({
 const Patches = z.array(TerrainPatchV1).check(z.maxLength(64));
 
 /** A mounted pack. */
-const mounted = { mountId: MountId, manifest: PackManifestV3, patches: Patches };
+const mounted = { mountId: MountId, manifest: PackManifestV4, patches: Patches };
 
 /** `packs:open`. A refused pack is a reply with one of the `pack.*` codes. */
 export const packsOpen = defineChannel({

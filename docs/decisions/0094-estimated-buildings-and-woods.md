@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-25
-decision-makers: the owner (to build them, 25 December 2026, 21:38 UTC); the design waits for the owner's yes
+decision-makers: the owner (to build them, 25 December 2026, 21:38 UTC; the design and its pictures, 22:07 UTC; a switch for each, 22:10 UTC)
 source: M17-T01 and M17-T02; docs/design/buildings-and-woods.md
 ---
 # Let estimated buildings and woods block, and call what only they hide probably hidden

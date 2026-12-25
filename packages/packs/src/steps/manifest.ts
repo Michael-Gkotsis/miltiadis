@@ -196,6 +196,7 @@ function sourcesOf(
     verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
     nativeCellMm: validated.cellsMm[i] ?? null,
     difference: grid?.differences[i] ?? null,
+    isEstimate: false,
   }));
 }
 
@@ -221,6 +222,7 @@ function analysisGridOf(
     })),
     surfaceClasses: config.grid?.classes ?? [],
     quantisation: 'floor(m*100+0.5)',
+    objects: null,
   };
 }
 
@@ -243,7 +245,7 @@ export async function writeManifest(
   const analysisGrid = analysisGridOf(config, sources, archives.grid);
   const manifest: PackManifest = {
     kind: 'terrain-pack',
-    schemaVersion: 3,
+    schemaVersion: 4,
     id: config.id,
     name: config.name,
     description: config.description,
@@ -270,6 +272,8 @@ export async function writeManifest(
       ...file,
       sourceIx: sources.findIndex(({ id }) => id === of),
     })),
+    joinedFrom: [],
+    area: null,
   };
   const text = stableJson(manifest);
   // The same door as the application's, so a pack that is built can be opened.

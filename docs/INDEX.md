@@ -308,6 +308,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: terrain pack manifest (version 1)](formats/terrain-pack-manifest-v1.md): What a terrain pack holds: its identity, the frame in its working zone, the magnetic values, the sources with their licences, and one entry for each map archive.
 - [Format: terrain pack manifest (version 2)](formats/terrain-pack-manifest-v2.md): Version 1 with the analysis grid, which holds the heights that sight lines and slopes are computed from, and with the stated error of every source.
 - [Format: terrain pack manifest (version 3)](formats/terrain-pack-manifest-v3.md): Version 2 with what the pack kept of its files: whether it is exact, the files it was made of, and how far its heights are from theirs.
+- [Format: terrain pack manifest (version 4)](formats/terrain-pack-manifest-v4.md): Version 3 with what is estimated in a pack, and with the packs that it was joined from or cut with.
 - [Format: terrain patch manifest (version 1)](formats/terrain-patch-v1.md): Better heights for a part of a terrain pack, which the planner added.
 - [Format: a cell of a viewshed (version 1)](formats/viewshed-texel.md): The 32-bit word that the viewshed kernels write for each cell, that the layer cache keeps, and that the shader of the map reads.
 - [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).
