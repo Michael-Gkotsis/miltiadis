@@ -50,7 +50,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
     id: 'terrain-line-blocked',
     type: 'line',
     filter: ['all', ['==', ['get', 'role'], 'line'], ['==', ['get', 'part'], 'blocked']],
-    paint: { 'line-color': color['map-viewshed'], 'line-width': 3, 'line-dasharray': [2, 1.5] },
+    paint: { 'line-color': color['map-blocked'], 'line-width': 3, 'line-dasharray': [2, 1.5] },
   },
   {
     id: 'terrain-place',
@@ -70,7 +70,7 @@ export const TOOL_LAYERS: readonly OverlayLayerSpec[] = [
     paint: {
       'circle-radius': 5,
       'circle-color': color['map-halo'],
-      'circle-stroke-color': color['map-viewshed'],
+      'circle-stroke-color': color['map-blocked'],
       'circle-stroke-width': 3,
     },
   },

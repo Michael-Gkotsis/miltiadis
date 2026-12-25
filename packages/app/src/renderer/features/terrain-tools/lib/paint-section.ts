@@ -111,7 +111,7 @@ export function paintSection(
 
   if (lineMm !== null) {
     // What stands above the line.
-    context.fillStyle = color['map-viewshed'];
+    context.fillStyle = color['map-blocked'];
     for (let i = 1; i < groundMm.length - 1; i += 1) {
       const [ground, line] = [groundMm[i] ?? null, lineMm[i] ?? 0];
       if (ground === null || ground <= line) continue;
@@ -196,7 +196,7 @@ function paintPath(
     for (const [x, y] of top) context.lineTo(x, y);
     context.lineTo(top.at(-1)?.[0] ?? 0, at.foot);
     context.lineTo(top[0]?.[0] ?? 0, at.foot);
-    context.fillStyle = color['map-viewshed'];
+    context.fillStyle = color['map-blocked'];
     context.fill();
   }
   context.textAlign = 'center';

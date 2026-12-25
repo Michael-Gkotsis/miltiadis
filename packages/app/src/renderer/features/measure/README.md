@@ -10,7 +10,7 @@ with mils, area, range rings and text; what was drawn is changed on the map and 
   from grid, true or magnetic north), their words and the painting of what is being drawn. The grid is
   that of the chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`),
   so a bearing from grid north agrees with the grid lines on the map.
-- `lib/shape.ts`: legs added at any point or taken out, and a point moved; `lib/under-pointer.ts`: what
+- `lib/shape.ts`: legs added at any point or taken out, and a point moved, put into a leg or taken out; `lib/under-pointer.ts`: what
   lies under a place of the screen; `lib/radii.ts`: the steps of a slider and of the wheel.
 - `ui/`: the tool rail, the readout chip (in the bottom left corner of the map, off the ground being
   drawn on), the card of the next rings, the
@@ -19,7 +19,8 @@ with mils, area, range rings and text; what was drawn is changed on the map and 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
 (two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T` choose a
 tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
-`E` starts a leg at the point nearest to the pointer, or at the chosen one, and `Delete` removes
+`E` starts a leg at the point nearest to the pointer, or at the chosen one, `I` puts a point on the
+line under the pointer, and `Delete` removes
 what is lit up, else the chosen leg or the shown drawing. A drawing whose layer is off takes none of
 these. Who draws
 by key puts a point at the centre of the map with `Enter` and finishes with a second one at the same

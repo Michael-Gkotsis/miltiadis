@@ -2,8 +2,8 @@
  * The course of a distance: where its line runs between the points, by its shape (M1 plan 8).
  *
  * @remarks
- * Owns: the smooth curve through the points, the leg bent by hand and the course along roads as it was
- * found.
+ * Owns: the smooth curve through the points, the leg bent by hand, the course along roads as it was
+ * found, and a point put on the course of a leg.
  * Does not own: finding the roads (`roads/`) or the points themselves (`shape.ts`).
  * Runs in: Electron renderer, without the DOM.
  *
@@ -16,7 +16,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { Measurement } from '../model/measurement.ts';
-import { isSamePlace } from './shape.ts';
+import { isSamePlace, legsOf, withBend, withPoint } from './shape.ts';
 
 /** What decides a course; a line that is still being drawn has it too. */
 export type Line = Pick<Measurement, 'points' | 'branches' | 'shape' | 'bends' | 'ways'>;
@@ -108,6 +108,34 @@ export const coursePaths = (line: Line): readonly Places[] =>
 /** The course of one leg, counted through all paths. */
 export const legCourse = (line: Line, leg: number): Places | undefined =>
   courseOf(line).flat()[leg];
+
+/** The place at `share`, 0 to 1, of the steps of `course`. */
+export function placeOn(course: Places, share: number): Geodetic | undefined {
+  const step = share * (course.length - 1);
+  const [a, b] = [course[Math.floor(step)], course[Math.ceil(step)]];
+  return a === undefined || b === undefined ? undefined : between(a, b, step - Math.floor(step));
+}
+
+/**
+ * `measurement` with a point put on its leg number `leg`, at `share` of the steps of its course. A bent
+ * leg keeps its form: both halves are bent through the places it passed halfway along each.
+ */
+export function split(measurement: Measurement, leg: number, share: number): Measurement {
+  const ends = legsOf(measurement)[leg];
+  const course = legCourse(measurement, leg) ?? [];
+  const at = placeOn(course, share);
+  if (ends === undefined || at === undefined) return measurement;
+  if (isSamePlace(at, ends.a) || isSamePlace(at, ends.b)) return measurement;
+  const made = withPoint(measurement, leg, at);
+  const isBent = measurement.bends.some(
+    (bend) => isSamePlace(bend.a, ends.a) && isSamePlace(bend.b, ends.b),
+  );
+  if (!isBent) return made;
+  const before = placeOn(course, share / 2) ?? null;
+  const after = placeOn(course, (1 + share) / 2) ?? null;
+  const parted = withBend(withBend(made, ends, null), { a: ends.a, b: at }, before);
+  return withBend(parted, { a: at, b: ends.b }, after);
+}
 
 /** Whether the line runs anywhere but straight from point to point. */
 export const isShaped = ({ shape, bends }: Pick<Line, 'shape' | 'bends'>): boolean =>

@@ -25,7 +25,7 @@ const color = COLORS.dark;
 function colorOf({ kind, line }: Kept): string {
   if (kind === 'view') return color['map-viewshed'];
   if (line?.sight == null) return color.accent;
-  return isSeen(line) ? color.success : color['map-viewshed'];
+  return isSeen(line) ? color.success : color['map-blocked'];
 }
 
 /** What a kept one says, in one line. */

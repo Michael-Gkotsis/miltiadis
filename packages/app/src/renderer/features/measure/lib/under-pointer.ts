@@ -19,14 +19,16 @@ export const GRAB_PX = 22;
 /** A line is thinner than a point and lies among others, so less is near enough. */
 const LINE_PX = 12;
 
-/** How far `p` is from the line between `a` and `b`. */
-function fromLine([x, y]: Pixel, [ax, ay]: Pixel, [bx, by]: Pixel): number {
+/** How far `p` is from the line between `a` and `b`, and at which part of it, 0 to 1, it is nearest. */
+function nearestOn([x, y]: Pixel, [ax, ay]: Pixel, [bx, by]: Pixel): readonly [number, number] {
   const [dx, dy] = [bx - ax, by - ay];
   const length = dx * dx + dy * dy;
   const share = length === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / length;
   const t = Math.min(1, Math.max(0, share));
-  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+  return [Math.hypot(x - ax - t * dx, y - ay - t * dy), t];
 }
+
+const fromLine = (p: Pixel, a: Pixel, b: Pixel): number => nearestOn(p, a, b)[0];
 
 /** The point of `measurements` within a finger's reach of `at`, the nearest if there are several. */
 export function pointUnder(
@@ -66,23 +68,31 @@ export function bendUnder(
   return undefined;
 }
 
+/** A leg under the pointer, with its number and the share of the steps of its course that is nearest. */
+export interface LegUnder extends Leg {
+  readonly id: number;
+  readonly index: number;
+  readonly share: number;
+}
+
 /** The leg of `measurements` that runs under `at`, for a finger too, the nearest if there are several. */
 export function legUnder(
   camera: MapCamera,
   measurements: readonly Measurement[],
   at: Geodetic,
-): (Leg & { readonly id: number }) | undefined {
+): LegUnder | undefined {
   const pixel = pixelOf(camera, at);
-  let found: (Leg & { readonly id: number }) | undefined;
+  let found: LegUnder | undefined;
   let least = GRAB_PX;
   for (const measurement of measurements) {
     for (const [i, leg] of legsOf(measurement).entries()) {
       const course = (legCourse(measurement, i) ?? []).map((place) => pixelOf(camera, place));
       for (const [k, to] of course.entries()) {
-        const away = fromLine(pixel, course[k - 1] ?? to, to);
+        const [away, part] = nearestOn(pixel, course[k - 1] ?? to, to);
         if (away >= least) continue;
         least = away;
-        found = { id: measurement.id, ...leg };
+        const share = Math.max(0, k - 1 + part) / Math.max(1, course.length - 1);
+        found = { id: measurement.id, ...leg, index: i, share };
       }
     }
   }

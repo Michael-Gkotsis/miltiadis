@@ -72,8 +72,9 @@
   --map-key-terrain: #7a2fb0;
   --map-key-terrain-ink: #5d1f8a;
   --map-avenue: #2f6b2f;
-  --map-dead-ground: #3c5a9a;
-  --map-viewshed: #e6463c;
+  --map-dead-ground: #2b3543;
+  --map-viewshed: #12a150;
+  --map-blocked: #e6463c;
   --map-hazard: #e07a00;
   --map-hazard-ink: #b35f00;
   --map-planning-ink: #7a5200;

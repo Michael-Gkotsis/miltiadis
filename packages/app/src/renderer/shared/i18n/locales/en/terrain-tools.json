@@ -108,6 +108,12 @@
     "marginal": "Uncertain",
     "hidden": "Dead ground",
     "unknown": "No heights",
+    "meaning": {
+      "seen": "A target of this height is seen here.",
+      "marginal": "Too close to call with these heights.",
+      "hidden": "Something in between hides the target.",
+      "unknown": "The pack has no heights here."
+    },
     "showHidden": "Show dead ground",
     "close": "Clear the viewshed"
   },

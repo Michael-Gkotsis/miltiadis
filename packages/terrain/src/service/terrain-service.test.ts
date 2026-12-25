@@ -175,7 +175,7 @@ test(
     const { fromA, fromB, profile, ...line } = found.value;
     expect(line).toMatchObject({ level: 0, cellMm: 1000, lengthMm: 200_000, from: at(420, 300) });
     // The crest, 20 m high, 80 m from A: the line stands 1.8 m above the ground there.
-    expect(fromA).toMatchObject({ class: 'hidden', critDistMm: 80_000, marginMm: 200 });
+    expect(fromA).toMatchObject({ class: 'hidden', critDistMm: 80_000, marginMm: 50 });
     expect(fromA.minClearMm).toBe(1800 - 20_000);
     // 18 m up over 80 m, 200 m away: 2 + 45 m.
     expect(fromA.requiredMm).toBe(47_000);
@@ -194,7 +194,7 @@ test(
     const near = { a: at(100, 100), b: at(140, 130), ...heights, isCurved: false } as const;
     const sure = await service.lineOfSight({ ...near, blockMode: 'bare' });
     expect(sure).toMatchObject({ value: { fromA: { class: 'visible' }, lengthMm: 50_000 } });
-    await service.openPack(packOf('ridge', 900));
+    await service.openPack(packOf('ridge', 3600));
     const vague = await service.lineOfSight({ ...near, blockMode: 'bare' });
     expect(vague).toMatchObject({
       value: { fromA: { class: 'marginal-visible', marginMm: 1800 } },
@@ -350,8 +350,8 @@ test(
     const plain = packOf('coarse', 300);
     await service.openPack({ ...plain, files: plain.files.map((f) => ({ ...f, nativeLevel: 1 })) });
     expect([await seen(480), await seen(300)]).toEqual([
-      [1, 'visible', 600],
-      [1, 'visible', 600],
+      [1, 'visible', 150],
+      [1, 'visible', 150],
     ]);
 
     const wall = { file: 'wall', bytes: FILES['wall']?.length ?? 0, nativeLevel: 0 };
@@ -366,8 +366,8 @@ test(
     });
     // Tiles that hold cells of both sources have the margin of the worse one.
     expect([await seen(480), await seen(300)]).toEqual([
-      [0, 'hidden', 600],
-      [1, 'hidden', 600],
+      [0, 'hidden', 150],
+      [1, 'hidden', 150],
     ]);
     const points = await service.heightsAt([at(500, 9), at(700, 9)]);
     expect(points).toMatchObject({ value: { level: 0, groundMm: [110_000, 100_000] } });

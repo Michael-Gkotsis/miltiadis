@@ -76,6 +76,26 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
+  if (found?.kind === 'distance' && target !== null && target.at === undefined) {
+    items.push({
+      id: 'add-point',
+      label: t('menu.addPoint'),
+      shortcut: t('keys.addPoint'),
+      onAction: () => {
+        session.addPoint(at);
+      },
+    });
+  }
+  if (isOnPoint && session.canTakeOut(start ?? { id: found.id, at })) {
+    const point = { id: found.id, at: target.at };
+    items.push({
+      id: 'take-out',
+      label: t('menu.takeOut'),
+      onAction: () => {
+        session.takeOut(point);
+      },
+    });
+  }
   const chosen = seen.find(({ id }) => id === picked?.id);
   const place = picked?.at;
   if (chosen !== undefined && place !== undefined && target?.at === undefined) {

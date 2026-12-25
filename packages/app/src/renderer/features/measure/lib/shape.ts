@@ -2,7 +2,8 @@
  * The shape of a finished drawing: its lines, legs and points, and how each change leaves it.
  *
  * @remarks
- * Owns: adding legs at any point, taking one out, moving a point and finding the nearest one.
+ * Owns: adding legs at any point, taking one out, putting a point into a leg or taking it out, moving a
+ * point and finding the nearest one.
  * Does not own: keeping the drawings (`../model/measure-session.ts`) or what lies under the pointer in
  * pixels (`under-pointer.ts`).
  * Runs in: Electron renderer, without the DOM.
@@ -73,6 +74,42 @@ export function withoutLeg(measurement: Measurement, leg: number): Measurement |
   const gone = legsOf(measurement)[leg];
   const parted = gone === undefined ? measurement : withBend(measurement, gone, null);
   return { ...parted, points, branches };
+}
+
+/** `measurement` with a point at `at` in its leg number `leg`, which becomes two. */
+export function withPoint(measurement: Measurement, leg: number, at: Geodetic): Measurement {
+  let first = 0;
+  const [points, ...branches] = pathsOf(measurement).map((path) => {
+    const before = leg - first;
+    first += path.length - 1;
+    if (before < 0 || before >= path.length - 1) return path;
+    return [...path.slice(0, before + 1), at, ...path.slice(before + 1)];
+  });
+  return { ...measurement, points: points ?? measurement.points, branches };
+}
+
+/**
+ * `measurement` without the point at `at`, whose two legs become one; bent through that place if one of
+ * them was bent. `null` where the point is an end, or where lines meet.
+ */
+export function withoutPoint(measurement: Measurement, at: Geodetic): Measurement | null {
+  if (measurement.kind !== 'distance') return null;
+  const all = pathsOf(measurement);
+  if (all.flat().filter((point) => isSamePlace(point, at)).length !== 1) return null;
+  const path = all.find((each) => each.slice(1, -1).some((point) => isSamePlace(point, at)));
+  const i = path?.findIndex((point) => isSamePlace(point, at)) ?? 0;
+  const [a, b] = [path?.[i - 1], path?.[i + 1]];
+  if (a === undefined || b === undefined || isSamePlace(a, b)) return null;
+  const without = (points: readonly Geodetic[]) =>
+    points.filter((point) => !isSamePlace(point, at));
+  const bends = measurement.bends.filter(
+    (bend) => !isSamePlace(bend.a, at) && !isSamePlace(bend.b, at),
+  );
+  const left = {
+    ...{ ...measurement, bends },
+    ...{ points: without(measurement.points), branches: measurement.branches.map(without) },
+  };
+  return bends.length === measurement.bends.length ? left : withBend(left, { a, b }, at);
 }
 
 /** `bend` after one end of its leg moved: it goes half as far, and so keeps its form. */

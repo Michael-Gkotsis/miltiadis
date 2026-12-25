@@ -599,7 +599,7 @@ The modelling choices are named, versioned assumptions. Together they are `terra
 | `TER-SAMPLE-V1` | The surface is bilinear through cell-centre heights. Rays run between cell centres and are sampled where they cross the major-axis grid lines through cell centres. Interpolation is exact rational arithmetic |
 | `TER-CURV-V1` | Curvature and refraction on by default: coefficient 6/7 as in GDAL [F], radius 6,378,137 m, applied as a bulge between the two ends, rounded to 1 mm |
 | `TER-BLOCK-V1` | Blocking surface: `bare` (ground), `surface` (ground plus lidar surface height; the default), `structures` (surface height only where canopy is 0). Eye and target stand on the ground of their own cell; the two end cells never block |
-| `TER-MARGIN-V1` | Marginal when the smallest clearance is within twice the stated vertical error; the error is the largest among the tiles the ray crossed |
+| `TER-MARGIN-V2` | Marginal when the smallest clearance is within half the stated vertical error (owner, 25 December 2026; V1 said twice, which left almost nothing certain on 30 m data); the error is the largest among the tiles the ray crossed |
 | `TER-R2-OWNER-V1` | In R2 a cell takes its value from the one perimeter ray nearest its direction (section 4.7) |
 | `TER-BANDS-V1` | Beyond 2,048 cells a viewshed continues at the next coarser level, with the max plane as blocking surface |
 | `TER-LEVEL-V1` | A job runs at the finest level with real data at the observer (for a sight line, at either end). Missing tiles at that level are bilinear upsamples of the finest coarser data |
@@ -666,7 +666,7 @@ clearN(k) = (t − e) × k − S(k)                       gap between sight line
 
 ### 4.6 The marginal class
 
-For a sight line: marginal when `|minClearMm| ≤ marginMm[rank]`, with `marginMm[r] = 2 × verticalErrorMm` of rank r and `rank` the largest `sourceRank` of the tiles walked. A ray that leaves a 1 m patch and crosses 32 m base data takes the base's error. Rank 15 (error not stated) gives no marginal class and sets a flag the interface shows.
+For a sight line: marginal when `|minClearMm| ≤ marginMm[rank]`, with `marginMm[r] = verticalErrorMm / 2` of rank r and `rank` the largest `sourceRank` of the tiles walked. A ray that leaves a 1 m patch and crosses 32 m base data takes the base's error. Rank 15 (error not stated) gives no marginal class and sets a flag the interface shows.
 
 For a raster the smallest clearance of every cell at every target height cannot be stored. The texel holds `reqCm` and `crit`. The drawing step estimates `clearance ≈ (targetCm − reqCm) × crit / 255` and applies the same test. The visible or hidden boundary is exact at any target height. The marginal band is a first-order estimate: exact as the clearance tends to 0, and it can differ where a second sample is almost as critical as the first. Why `crit` is needed: behind a ridge one tenth of the way to the target, 0.5 m of spare target height is only 5 cm of clearance at the ridge, well inside lidar error; without `crit` that cell would be shown as certain.
 
@@ -1195,7 +1195,7 @@ export function pinResident(t: SharedTables, page: PageIndex): number {
 | Shared memory layout v2 and memory classes | One `WebAssembly.Memory`, generated layout, tile pool by bytes, the three classes (C7; replaces M0's spike plan) |
 | Sight-line sampling rule | `TER-SAMPLE-V1` and `TER-CURV-V1` (shared decisions 3.7; C2) |
 | Viewshed algorithms | R2 by sectors with cell ownership, R3 as oracle and for products, range bands, the stored required height (C6) |
-| Marginal class | `TER-MARGIN-V1`, source ranks, the drawing-time estimate (PA-9) |
+| Marginal class | `TER-MARGIN-V2`, source ranks, the drawing-time estimate (PA-9) |
 | Kernel sets, self-test and fallback | `KernelSet`, the triplet rule, capture and replay (IMP-01, -02, -04) |
 | Terrain jobs in `terrain` | Job board, priorities, epochs; the pool outside `app` (C9) |
 | Analysis overlay | One custom layer, shader colour ramp, uniforms for target height and margins (C11) |
@@ -1374,6 +1374,8 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T30 | Detail follows the screen, for one pack (owner, 24 December 2026; shared decisions 2.17; section 1.6): a limit on map tiles, a margin loaded ahead, memory given back. Proof: the figures of section 1.6 before and after, none worse; the result of an analysis is the same bytes wherever the map stands | T06 |
 | T31 | What the owner asked for while trying the second test version (25 December 2026): the ends A and B named in both charts; a pack deleted from the pack window, by way of the system's recycle bin; the analysis colours with smooth edges and a switch for the exact cells; sight lines, profiles and views that are kept on the map with a label and names of their own, in one list with the measurements | T20, T21, T28 |
 | T32 | The drawing tools and the heights together (owner, 25 December 2026): the height profile of any drawn distance, straight, curved or along the roads, with climb, descent and steepest part, said to be approximate; a sight line or a view that starts at a drawn point, from the menu. Mockup for the owner first. Exposure of a drawn line is M5, scope 15 | T31 |
+| T33 | A point put anywhere on a drawn distance, and taken out again (owner, 25 December 2026): the leg becomes two, each with its own length and bearing; from the menu and by `I`; also on a curve, a bent leg and a line along roads | T32 |
+| T34 | The viewshed refined (owner, 25 December 2026, by card with pictures): green for visible, grey stripes for dead ground, the meaning under each word, and "uncertain" within half the stated error in place of twice (`TER-MARGIN-V2`), for sight lines too | T32 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |

@@ -35,6 +35,7 @@ const SHORTCUTS = {
   undoPoint: [{ key: 'Backspace' }, { code: 'KeyZ', ctrl: true }],
   cancel: [{ key: 'Escape' }],
   addLeg: [{ code: 'KeyE' }],
+  addPoint: [{ code: 'KeyI' }],
   curved: [{ code: 'KeyU' }],
   roads: [{ code: 'KeyH' }],
   bend: [{ code: 'KeyK' }],

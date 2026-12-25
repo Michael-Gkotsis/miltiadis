@@ -8,7 +8,7 @@
  * Does not own: the texels (`viewshed-r2.ts`, `viewshed-r3.ts`).
  * Runs in: every runtime. No DOM, no Node imports.
  *
- * ASSUMPTION(TER-MARGIN-V1): a gap within the margin of the worst source on the ray is marginal. A texel does
+ * ASSUMPTION(TER-MARGIN-V2): a gap within the margin of the worst source on the ray is marginal. A texel does
  * not hold the gap, so it is estimated from the critical sample: exact as the gap nears 0.
  *
  * DETERMINISM: integers only. Test: `viewshed-r3.parity.test.ts`.

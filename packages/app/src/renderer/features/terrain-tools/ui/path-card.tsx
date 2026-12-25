@@ -35,7 +35,7 @@ const LAYERS: readonly OverlayLayerSpec[] = [
     type: 'line',
     filter: ['==', ['get', 'role'], 'steepest'],
     layout: { 'line-cap': 'round' },
-    paint: { 'line-color': color['map-viewshed'], 'line-width': 5 },
+    paint: { 'line-color': color['map-blocked'], 'line-width': 5 },
   },
   {
     id: 'drawn-line-read',

@@ -23,6 +23,7 @@ The first that applies takes it, and nothing below sees it:
 | `E` | Add a leg (extend) | M1; was `L` |
 | `F` | Whole map | M1 |
 | `G` | Draw a tactical graphic | M4, proposed here; that plan named no key |
+| `I` | Adds a point on the line under the pointer (insert) | M2, the owner's request |
 | `L` | Line of sight | M2 |
 | `N` | Bearing (from north) | M1; was `B` |
 | `P` | Elevation profile | M2 |
@@ -36,7 +37,7 @@ The first that applies takes it, and nothing below sees it:
 | `H` | A line along roads | M1 |
 | `K` | Bend a line | M1 |
 | `U` | A curved line | M1 |
-| `I`, `J`, `M`, `Q`, `X`, `Z` | Free | |
+| `J`, `M`, `Q`, `X`, `Z` | Free | |
 
 ## Other keys
 

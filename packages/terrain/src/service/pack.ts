@@ -12,7 +12,7 @@
  * SECURITY: a pack is hostile until the reader accepts its files. Their frame must be the one that the
  * descriptor states, so no index can name a tile outside the page table.
  *
- * ASSUMPTION(TER-MARGIN-V1): a gap is marginal within twice the stated vertical error of the worst source.
+ * ASSUMPTION(TER-MARGIN-V2): a gap is marginal within half the stated vertical error of the worst source.
  */
 import {
   err,
@@ -24,6 +24,7 @@ import {
   type Result,
   type TerrainPatch,
 } from '@miltiadis/domain';
+import { divFloor } from '@miltiadis/domain/det-math';
 import type { OpenGridFile } from '../cache/grid-file-source.ts';
 import type { OpenGrid, PatchArea } from '../cache/tile-cache.ts';
 import { GRID_HEADER_BYTES, LAYER_KINDS } from '../gridstore/format.ts';
@@ -102,7 +103,7 @@ export function ranksOf(errorsMm: PackDescriptor['errorsMm']): number[] {
 export function marginsOf(errorsMm: PackDescriptor['errorsMm']): number[] {
   const margins = new Array<number>(RANK_NOT_STATED + 1).fill(0);
   ranksOf(errorsMm).forEach((rank, i) => {
-    const margin = 2 * (errorsMm[i] ?? 0);
+    const margin = divFloor(errorsMm[i] ?? 0, 2);
     if (margin > (margins[rank] ?? 0)) margins[rank] = margin;
   });
   return margins;

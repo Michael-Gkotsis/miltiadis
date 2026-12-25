@@ -84,7 +84,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Reserve one shared memory of a fixed size, in three classes](decisions/0061-one-shared-memory-in-three-sizes.md): All terrain workers and the renderer read the same tiles and results.
 - [Run sight lines between cell centres and sample them on grid lines](decisions/0062-sight-lines-between-cell-centres.md): The answer to "is B seen from A" depends on how heights between cells are read.
 - [Work out a viewshed by rays, in bands, and store the height that is needed](decisions/0063-viewsheds-by-rays-in-bands.md): What can be seen from a place within 2 km at 1 m asks for 12.6 million cells.
-- [Call a sight line uncertain when its gap is within twice the error of the heights](decisions/0064-uncertain-within-twice-the-error.md): Heights are wrong by decimetres to metres.
+- [Call a sight line uncertain when its gap is within half the error of the heights](decisions/0064-uncertain-within-half-the-error.md): Heights are wrong by decimetres to metres.
 - [Ship every kernel twice and change to TypeScript when the module fails](decisions/0065-two-kernel-sets-that-agree.md): The kernels are Rust in WebAssembly.
 - [Hand out terrain work through a job board in shared memory, inside the terrain package](decisions/0066-job-board-in-the-terrain-package.md): Large questions are cut into chunks that several workers take.
 - [Draw analysis rasters from raw values in one custom layer of the map](decisions/0067-analysis-rasters-in-one-map-layer.md): A viewshed has millions of cells, and the target height, the margins and the dead ground switch change how they look.

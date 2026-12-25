@@ -594,6 +594,39 @@
       ]
     },
     {
+      "id": "M02-T33",
+      "title": "A point put anywhere on a drawn distance, and taken out again (owner, 25 December 2026): the leg becomes two, each with its own length and bearing; from the menu and by `I`; also on a curve, a bent leg and a line along roads",
+      "needs": [
+        "M02-T32"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; measure and terrain journeys passed by mouse and by touch (terrain by touch 3 of 3)."
+      ],
+      "notes": [
+        "25 December 2026, 08:39 UTC, the owner: \"We also want in a drawing line to be able to insert a node at a certain point and start also affecting from there.\" Tests: shape.test.ts, measure-session.test.ts; looked at on a real pack, straight and curved."
+      ]
+    },
+    {
+      "id": "M02-T34",
+      "title": "The viewshed refined (owner, 25 December 2026, by card with pictures): green for visible, grey stripes for dead ground, the meaning under each word, and \"uncertain\" within half the stated error in place of twice (`TER-MARGIN-V2`), for sight lines too",
+      "needs": [
+        "M02-T32"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; measure and terrain journeys passed by mouse and by touch (terrain by touch 3 of 3).",
+        "Accuracy (ADR-0064): against a separate calculation at six places of a real pack, under 1 % of the cells called visible or dead ground differ; against USGS lidar heights in two areas, visible right for 94 to 97 %, dead ground for 99.9 %."
+      ],
+      "notes": [
+        "25 December 2026, 08:23 UTC, the owner doubted the viewshed and found red misleading; 08:43 UTC, owner's card: \"Green for visible\", which also approved the rule; 08:47 UTC: \"check the viewshed change for accuracy\"."
+      ]
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -678,6 +711,8 @@
         "M02-T30",
         "M02-T31",
         "M02-T32",
+        "M02-T33",
+        "M02-T34",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

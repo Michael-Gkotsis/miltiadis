@@ -193,7 +193,7 @@ function addLeg(map: MapAdapter, session: MeasureSession): void {
 /**
  * The keys of the tools: a letter chooses one; `Enter` finishes what the pointer draws; `Backspace`
  * or `Ctrl`+`Z` takes the last point; `E` draws a leg from the point nearest to the pointer, or from
- * the chosen one; `U` curves a distance and `H` leads it along roads, or make it straight again; `K`
+ * the chosen one; `I` puts a point on the line under the pointer; `U` curves a distance and `H` leads it along roads, or make it straight again; `K`
  * starts and ends the bending of legs; `Delete` removes what is lit up, else the chosen leg or the shown drawing;
  * `Esc` lets go of what is drawn, then of the readout, then of the tool. Who draws by key puts a point at the centre of the map with `Enter`, and finishes with a
  * second `Enter` at the same place or with `Shift`+`Enter`.
@@ -249,6 +249,13 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
         addLeg(map, session);
         map.focus();
         return;
+      case 'addPoint': {
+        const at = pointerOf(map) ?? centreOf(map);
+        if (event.repeat || !session.addPoint(at)) return;
+        event.preventDefault();
+        map.focus();
+        return;
+      }
       case 'remove':
         // Held down it would go on from the leg to the whole distance.
         if (isDrawing || event.repeat) return;

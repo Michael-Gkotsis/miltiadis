@@ -45,6 +45,7 @@ function useGroups(): readonly Group[] {
     addLeg: row('drawing', t('shortcuts.addLeg'), t('press.letterE')),
     curved: row('drawing', t('shortcuts.curved'), t('press.letterU')),
     roads: row('drawing', t('shortcuts.roads'), t('press.letterH')),
+    addPoint: row('editing', t('shortcuts.insertPoint'), t('press.letterI')),
     bend: row('editing', t('shortcuts.bend'), t('press.letterK')),
     remove: row('editing', t('shortcuts.remove'), t('press.delete')),
     wholeMap: row('map', t('shortcuts.wholeMap'), t('press.letterF')),

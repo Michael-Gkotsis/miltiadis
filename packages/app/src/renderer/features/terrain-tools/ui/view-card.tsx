@@ -78,12 +78,22 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
     counts === undefined ? 0 : counts.seen + counts.marginal + counts.hidden + counts.unknown;
   const share = (part: number): string =>
     all === 0 ? '' : t('share', { percent: formatMeasure(locale, (100 * part) / all, 1) });
-  const rows = [
-    { id: 'seen', label: t('view.seen'), count: counts?.seen },
-    { id: 'marginal', label: t('view.marginal'), count: counts?.marginal },
-    { id: 'hidden', label: t('view.hidden'), count: counts?.hidden },
-    { id: 'unknown', label: t('view.unknown'), count: counts?.unknown },
-  ] as const;
+  const labels = {
+    seen: t('view.seen'),
+    marginal: t('view.marginal'),
+    hidden: t('view.hidden'),
+    unknown: t('view.unknown'),
+  };
+  const meanings = {
+    seen: t('view.meaning.seen'),
+    marginal: t('view.meaning.marginal'),
+    hidden: t('view.meaning.hidden'),
+    unknown: t('view.meaning.unknown'),
+  };
+  const rows = (['seen', 'marginal', 'hidden', 'unknown'] as const).map((id) => ({
+    id,
+    ...{ label: labels[id], meaning: meanings[id], count: counts?.[id] ?? 0 },
+  }));
   const status =
     viewProblem === 'outside'
       ? t('problems.outside')
@@ -146,12 +156,15 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
       {view?.tookMs === null && !view.isStopped && tool !== null && <ViewProgress tools={tools} />}
       {view !== null && (
         <dl className={styles['legend']}>
-          {rows.map(({ id, label, count = 0 }) =>
+          {rows.map(({ id, label, meaning, count }) =>
             id === 'unknown' && count === 0 ? null : (
               <div key={id} className={styles['entry']}>
                 <dt>
                   <Swatch look={VIEW_SWATCHES[id]} />
-                  {label}
+                  <span>
+                    {label}
+                    <span className={styles['meaning']}>{meaning}</span>
+                  </span>
                 </dt>
                 <dd>{share(count)}</dd>
               </div>

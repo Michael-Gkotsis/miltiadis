@@ -1,9 +1,17 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { FIGURE_STYLE, type Measurement } from '../model/measurement.ts';
-import { coursePaths, legCourse } from './course.ts';
+import { coursePaths, legCourse, split } from './course.ts';
 import { ringAround, stepOf, turned, RADIUS_STEPS_M } from './radii.ts';
-import { grown, legsOf, nearestPoint, withBend, withMoved, withoutLeg } from './shape.ts';
+import {
+  grown,
+  legsOf,
+  nearestPoint,
+  withBend,
+  withMoved,
+  withoutLeg,
+  withoutPoint,
+} from './shape.ts';
 
 const at = (lonDeg: number, latDeg = 38): Geodetic => ({ latDeg, lonDeg });
 const [A, B, C, D, E] = [at(24), at(24.01), at(24.02), at(24.03), at(24.01, 38.01)];
@@ -92,5 +100,44 @@ test(
     expect.soft(moved.bends[0]?.via.lonDeg).toBeCloseTo(24.02, 9);
     expect.soft(withBend(bent, { a: B, b: C }, null)).toEqual(route);
     expect.soft(withoutLeg(bent, 1)?.bends).toEqual([]);
+  },
+);
+
+test(
+  'a point put on a leg makes two of it that run as it did, and taken out again leaves one',
+  { tags: ['hot:view'] },
+  () => {
+    const forked = grown(route, [B, E]);
+    const halved = split(forked, 2, 0.5);
+    const middle = halved.branches[0]?.[1] ?? A;
+    expect.soft(halved).toMatchObject({ points: [A, B, C], branches: [[B, middle, E]] });
+    expect.soft(middle.latDeg).toBeCloseTo(38.005, 9);
+    expect.soft(withoutPoint(halved, middle)).toEqual(forked);
+    // Neither an end nor a place where lines meet is taken out, and an end is not put in twice.
+    expect.soft(withoutPoint(forked, A)).toBeNull();
+    expect.soft(withoutPoint(forked, B)).toBeNull();
+    expect.soft(split(route, 0, 0)).toBe(route);
+
+    const bent = withBend(route, { a: A, b: B }, at(24.005, 38.004));
+    const parted = split(bent, 0, 0.25);
+    const [whole, first, second] = [
+      legCourse(bent, 0) ?? [],
+      legCourse(parted, 0) ?? [],
+      legCourse(parted, 1) ?? [],
+    ];
+    expect.soft(parted.bends).toHaveLength(2);
+    // A quarter of 24 steps on, the first half ends; its middle lay at step 3, that of the rest at 15.
+    for (const [part, step, of] of [
+      [first, 24, 6],
+      [first, 12, 3],
+      [first, 4, 1],
+      [second, 12, 15],
+      [second, 4, 9],
+    ] as const) {
+      expect.soft(part[step]?.latDeg).toBeCloseTo(whole[of]?.latDeg ?? 0, 9);
+      expect.soft(part[step]?.lonDeg).toBeCloseTo(whole[of]?.lonDeg ?? 0, 9);
+    }
+    const point = parted.points[1];
+    expect.soft(point && withoutPoint(parted, point)?.bends).toHaveLength(1);
   },
 );

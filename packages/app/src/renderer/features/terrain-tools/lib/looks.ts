@@ -32,7 +32,7 @@ export const SLOPE_CLASSES = [
     fromBand: 9,
     fromDeg: 24,
     toDeg: null,
-    color: color['map-viewshed'],
+    color: color['map-blocked'],
     alpha: 0.6,
   },
 ] as const;
@@ -46,14 +46,15 @@ export const SLOPE_LOOKS: readonly ClassLook[] = Array.from({ length: 16 }, (_, 
 export const VIEW_SWATCHES = {
   seen: { color: color['map-viewshed'], pattern: 'solid' },
   marginal: { color: color['map-hazard'], pattern: 'dots' },
-  hidden: { color: color['map-dead-ground'], pattern: 'stripes' },
+  // Lighter than on the map: the card is dark.
+  hidden: { color: color.muted, pattern: 'stripes' },
   unknown: { color: color['paper-ink'], pattern: 'solid' },
 } as const satisfies Readonly<Record<string, Swatch>>;
 
 /** By class of a view: seen, marginal, hidden, unknown. */
 export const viewLooks = (hasDeadGround: boolean): readonly ClassLook[] => [
-  look(VIEW_SWATCHES.seen.color, 0.45),
-  look(VIEW_SWATCHES.marginal.color, 0.8, 'dots'),
-  hasDeadGround ? look(VIEW_SWATCHES.hidden.color, 0.6, 'stripes') : NOTHING,
+  look(VIEW_SWATCHES.seen.color, 0.5),
+  look(VIEW_SWATCHES.marginal.color, 0.85, 'dots'),
+  hasDeadGround ? look(color['map-dead-ground'], 0.6, 'stripes') : NOTHING,
   look(VIEW_SWATCHES.unknown.color, 0.3),
 ];

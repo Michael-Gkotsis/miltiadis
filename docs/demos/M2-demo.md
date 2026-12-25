@@ -37,10 +37,9 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
 
 ## Step 2: is B seen from A?
 
-1. Press `L`, press on A, then on B. The card says **Uncertain: B is probably seen from A**, with a
-   smallest gap of about 1.8 m. The heights are off by up to 1.2 m, so a gap **under 2.3 m counts as
-   uncertain**.
-2. Set **Target height** to 3. The answer becomes **B is seen from A**. Set it back to 1.
+1. Press `L`, press on A, then on B. The card says **B is seen from A**, with a smallest gap of
+   about 1.8 m. A gap **under 0.6 m counts as uncertain**, half of what the heights can be off by.
+2. Set **Target height** to 0. The gap shrinks to about 0.9 m. Set it back to 1.
 3. Press on B: it grows, and the card asks for its new place. Press somewhere behind a ridge. The line on
    the map is dashed from the first thing in the way, and the card says how high B would have to be.
 4. Drag B about. The answer and the chart follow. Drag it back to its summit.
@@ -53,11 +52,11 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
 
 ## Step 4: what can be seen from A?
 
-1. Press `S`, then press on A. A coarse picture comes at once and a sharp one replaces it. Red is seen,
-   orange dots are uncertain and blue stripes are dead ground.
-2. Set **Range** to 2000. About 18 % is visible, 24 % uncertain and 58 % dead ground. The card says how long
+1. Press `S`, then press on A. A coarse picture comes at once and a sharp one replaces it. Green is seen,
+   orange dots are uncertain and grey stripes are dead ground; the card says what each means.
+2. Set **Range** to 2000. About 23 % is visible, 7 % uncertain and 70 % dead ground. The card says how long
    it took and with which heights.
-3. Set **Target height** to 5, as for a vehicle with an antenna. More is seen (about 25 %), and the card
+3. Set **Target height** to 5, as for a vehicle with an antenna. More is seen (about 27 %), and the card
    says **Worked out earlier**: only the drawing changed.
 4. Drag the place along the ridge and watch the picture follow. Switch **Show dead ground** off and on.
 5. Right click somewhere (or hold a finger) and choose **Viewshed from here**.

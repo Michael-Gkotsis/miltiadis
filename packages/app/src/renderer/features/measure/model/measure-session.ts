@@ -15,18 +15,20 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { GeoJsonOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { decimalYearOf } from '../lib/compute.ts';
-import type { Line } from '../lib/course.ts';
+import { split, type Line } from '../lib/course.ts';
 import { heldToStep } from '../lib/fixed-angle.ts';
 import { JOIN_PX, joined, joinsOfDraft, joinsOfMove } from '../lib/join.ts';
 import { MEASURE_LAYERS, RING_LAYERS } from '../lib/overlay-layers.ts';
 import {
   grown,
   isSamePlace,
+  legsOf,
   nearestPoint,
   pathsOf,
   withBend,
   withMoved,
   withoutLeg,
+  withoutPoint,
   type Leg,
   type PointOf,
 } from '../lib/shape.ts';
@@ -128,6 +130,11 @@ export interface MeasureSession {
    * the new leg, if it is known. Nothing while something is drawn.
    */
   readonly extend: (from?: PointOf, to?: Geodetic) => void;
+  /** Puts a point on the leg that runs under `at` and chooses it; false where no distance does. */
+  readonly addPoint: (at: Geodetic) => boolean;
+  /** Takes a point out, so that its two legs are one; nothing where `canTakeOut` says no. */
+  readonly takeOut: (point: PointOf) => void;
+  readonly canTakeOut: (point: PointOf) => boolean;
   /** Puts range rings round a place, whatever the tool in use. */
   readonly ringsAt: (at: Geodetic) => void;
   readonly setNextRings: (rings: readonly Ring[]) => void;
@@ -457,6 +464,28 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       store.setState({ onto: start, nextShape: base?.shape ?? 'straight' });
       if (to !== undefined) send({ type: 'tap', at: join(to) }, false);
     },
+    addPoint(at) {
+      const { committed, draft } = store.getState();
+      if (draft.points.length > 0 || under(at)?.at !== undefined) return false;
+      const seen = committed.filter((each) => each.kind === 'distance' && isSeen(each));
+      const leg = legUnder(map.camera, seen, at);
+      if (leg === undefined) return false;
+      change(leg.id, (it) => split(it, leg.index, leg.share));
+      const made = store.getState().committed.find(({ id }) => id === leg.id);
+      const point = made === undefined ? undefined : legsOf(made)[leg.index]?.b;
+      store.setState({
+        ...{ ...none, shownId: leg.id, isBending: false },
+        picked: { id: leg.id, ...(point === undefined ? {} : { at: point }) },
+      });
+      return true;
+    },
+    takeOut({ id, at }) {
+      change(id, (it) => withoutPoint(it, at) ?? it);
+      const { end } = store.getState();
+      store.setState({ picked: { id }, hinted: null, ...(end?.id === id ? { end: null } : {}) });
+    },
+    canTakeOut: ({ id, at }) =>
+      store.getState().committed.some((it) => it.id === id && withoutPoint(it, at) !== null),
     ringsAt(at) {
       store.setState(keep({ kind: 'rings', points: [at] }, null));
     },

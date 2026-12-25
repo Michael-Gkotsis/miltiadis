@@ -76,6 +76,22 @@ test(
     session.endMove(true);
     expect.soft(session.store.getState().committed[0]?.branches[0]?.[0]).toEqual(at(24.011));
 
+    // A point put on a line lies on it, is chosen, and starts a leg; not on a point, nor off every line.
+    const session2 = setUp({ isOn: true });
+    session2.send({ type: 'choose', tool: 'distance' });
+    for (const point of [A, B]) session2.send({ type: 'tap', at: point });
+    session2.send({ type: 'finish' });
+    expect
+      .soft([session2.addPoint(B), session2.addPoint(at(24.005, 38.1))])
+      .toEqual([false, false]);
+    expect.soft(session2.addPoint(at(24.004, 38.0005))).toBe(true);
+    const put = session2.store.getState().picked?.at;
+    expect.soft(put?.latDeg).toBe(38);
+    expect.soft(put?.lonDeg).toBeCloseTo(24.004, 9);
+    expect.soft(session2.nextLeg()).toEqual({ id: 1, at: put });
+    if (put !== undefined) session2.takeOut({ id: 1, at: put });
+    expect.soft(session2.store.getState().committed[0]?.points).toEqual([A, B]);
+
     // Lit up in the list, the second goes, though the first is chosen; then a chosen leg.
     session.hint({ id: 2 });
     session.removeShown();

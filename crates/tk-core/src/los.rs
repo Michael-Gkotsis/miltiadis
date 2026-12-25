@@ -9,7 +9,7 @@
 //! ASSUMPTION(TER-SAMPLE-V1): the surface is bilinear through the centres of the cells; a ray between two
 //! centres is sampled where it crosses the grid lines of its longer axis.
 //! ASSUMPTION(TER-CURV-V1): the curved earth stands above the chord between the ends, rounded to 1 mm.
-//! ASSUMPTION(TER-MARGIN-V1): a gap within the margin of the worst source on the ray is marginal.
+//! ASSUMPTION(TER-MARGIN-V2): a gap within the margin of the worst source on the ray is marginal.
 //!
 //! UNITS: millimetres. Inside the walk everything is multiplied by the number of steps `n`, so that no
 //! step divides.

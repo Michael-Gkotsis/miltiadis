@@ -37,7 +37,9 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   const profile = card('Elevation profile');
   const viewshed = card('Viewshed');
   const seen = async (): Promise<string> =>
-    /Visible\s*([\d.]+) %/.exec(await viewshed.innerText())?.[1] ?? '';
+    /Visible\s*A target of this height is seen here\.\s*([\d.]+) %/.exec(
+      await viewshed.innerText(),
+    )?.[1] ?? '';
   await expect(tool('Viewshed')).toBeEnabled();
 
   await test.step('slopes are drawn, with their legend', async () => {

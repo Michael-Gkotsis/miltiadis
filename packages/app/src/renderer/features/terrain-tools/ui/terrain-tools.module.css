@@ -97,13 +97,19 @@
 
   .entry dt {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-8);
   }
 
   .entry dd {
     margin: 0;
     font-variant-numeric: tabular-nums;
+  }
+
+  .meaning {
+    display: block;
+    color: var(--muted);
+    font-size: var(--type-caption-font-size);
   }
 
   .swatch {
