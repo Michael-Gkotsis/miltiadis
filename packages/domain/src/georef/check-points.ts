@@ -21,6 +21,8 @@ import {
 
 /** How the points of a sheet agree. */
 export interface PointCheck {
+  /** The fit of the points that agree: of all, or of the others when one does not fit. The sheet lies by it. */
+  readonly fit: SheetFit;
   /**
    * Metres between where each point was said to be and where the fit puts it, in the order of the points
    * given. With a point that does not fit, the fit is that of the others, so the wrong one shows its whole
@@ -103,6 +105,7 @@ export function checkPoints(fit: SheetFit, points: readonly ControlPoint[]): Poi
   const odd = findOdd(fit.model, points);
   const judge = odd?.fit ?? fit;
   return {
+    fit: judge,
     offM: points.map((point) => offBy(judge, point)),
     odd: odd && { id: odd.point.id, expected: judge.toGrid(odd.point.sheet) },
   };

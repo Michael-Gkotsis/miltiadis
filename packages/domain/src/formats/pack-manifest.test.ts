@@ -4,22 +4,21 @@ import type { Result } from '../core/result.ts';
 import { frameHashOf, gridFrameOf } from '../geo/grid-frame.ts';
 import { packFrameOf } from '../geo/pack-frame.ts';
 import { GRID_MAX_CELLS, PackManifestV2 } from '../schemas/pack-manifest-v2.ts';
-import {
-  PACK_ZOOM_MAX,
-  PackManifestV3,
-  type GridLayer,
-  type PackManifest,
-} from '../schemas/pack-manifest-v3.ts';
+import { PACK_ZOOM_MAX, PackManifestV3 } from '../schemas/pack-manifest-v3.ts';
+import { PackManifestV4, type GridLayer, type PackManifest } from '../schemas/pack-manifest-v4.ts';
 import { PackManifestV1 } from '../schemas/pack-manifest.ts';
 import { TerrainPatchV1 } from '../schemas/terrain-patch.ts';
 import { aPackLayer, aPackManifest } from '../testing/builders.ts';
 import { fieldTable } from './format-page.testing.ts';
-import frozenV1AsV3 from './migrations/terrain-pack-manifest-v1-as-v3.json?raw';
+import frozenV1AsV4 from './migrations/terrain-pack-manifest-v1-as-v4.json?raw';
 import frozenV1 from './migrations/terrain-pack-manifest-v1.json?raw';
-import frozenV2AsV3 from './migrations/terrain-pack-manifest-v2-as-v3.json?raw';
+import frozenV2AsV4 from './migrations/terrain-pack-manifest-v2-as-v4.json?raw';
 import frozenV2 from './migrations/terrain-pack-manifest-v2.json?raw';
+import frozenV3AsV4 from './migrations/terrain-pack-manifest-v3-as-v4.json?raw';
+import frozenV3 from './migrations/terrain-pack-manifest-v3.json?raw';
 import { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './pack-manifest.ts';
 import { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './terrain-patch.ts';
+import { packFieldsV4, storedPackManifest, type PackFieldV4 } from './written-manifest.ts';
 
 /** `TextEncoder` is in every runtime, but not in the language library that `domain` compiles with. */
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
@@ -55,10 +54,11 @@ test(
     const brokenBytes = file(manifest);
     brokenBytes[brokenBytes.indexOf(0x45)] = 0xff; // the `E` of the name: never a byte of UTF-8
     const cases: readonly (readonly [string, Uint8Array, string])[] = [
-      ['version 4', file({ ...manifest, schemaVersion: 4 }), newer],
-      ['version 5, other shape', file({ kind: 'terrain-pack', schemaVersion: 5 }), newer],
-      ['version 3 that says 1', file({ ...manifest, schemaVersion: 1 }), `${broken} sources.0`],
-      ['version 3 that says 2', file({ ...manifest, schemaVersion: 2 }), `${broken} sources.0`],
+      ['version 5', file({ ...manifest, schemaVersion: 5 }), newer],
+      ['version 6, other shape', file({ kind: 'terrain-pack', schemaVersion: 6 }), newer],
+      ['version 4 that says 1', file({ ...manifest, schemaVersion: 1 }), `${broken} sources.0`],
+      ['version 4 that says 2', file({ ...manifest, schemaVersion: 2 }), `${broken} sources.0`],
+      ['version 4 that says 3', file({ ...manifest, schemaVersion: 3 }), `${broken} sources.0`],
       ['version 0', file({ ...manifest, schemaVersion: 0 }), `${broken} schemaVersion`],
       ['version as text', file({ ...manifest, schemaVersion: '2' }), `${broken} schemaVersion`],
       ['version 1.5', file({ ...manifest, schemaVersion: 1.5 }), `${broken} schemaVersion`],
@@ -229,15 +229,33 @@ test(
 );
 
 test(
-  'versions 1 and 2 read as version 3, and the steps to it never change',
+  'versions 1 to 3 read as version 4, and the steps to it never change',
   { tags: ['format'] },
   () => {
-    for (const [old, asV3] of [
-      [frozenV1, frozenV1AsV3],
-      [frozenV2, frozenV2AsV3],
+    for (const [old, asV4] of [
+      [frozenV1, frozenV1AsV4],
+      [frozenV2, frozenV2AsV4],
+      [frozenV3, frozenV3AsV4],
     ] as const) {
       const read = parsePackManifest(utf8(old));
-      expect(read).toEqual({ ok: true, value: JSON.parse(asV3) as unknown });
+      expect(read).toEqual({ ok: true, value: JSON.parse(asV4) as unknown });
+    }
+    // The way back: what uses nothing new is stored as version 3, and anything new keeps version 4.
+    const plain = JSON.parse(frozenV3AsV4) as PackManifest;
+    expect(storedPackManifest(plain)).toEqual(JSON.parse(frozenV3));
+    const part = { id: 'west', name: 'West', contentHash: plain.contentHash };
+    const said = { crs: null, shapes: 'height', verticalDatum: null } as const;
+    const news: readonly (readonly [PackFieldV4, Partial<PackManifest>])[] = [
+      ['isEstimate', { sources: plain.sources.map((one) => ({ ...one, isEstimate: true })) }],
+      ['objects', { layers: [...plain.layers, { ...basemap, key: 'objects' }] }],
+      ['joinedFrom', { joinedFrom: [part] }],
+      ['area', { area: { id: 'large', name: 'Large', part: 1, parts: 2 } }],
+      ['height', { originals: plain.originals.map((one) => ({ ...one, said })) }],
+    ];
+    for (const [field, change] of news) {
+      const changed = { ...plain, ...change };
+      expect.soft(packFieldsV4(changed)).toEqual([field]);
+      expect.soft(storedPackManifest(changed)).toBe(changed);
     }
   },
 );
@@ -259,6 +277,7 @@ const patchSource = {
 const source: PackManifest['sources'][number] = {
   ...patchSource,
   fileCount: 2,
+  isEstimate: false,
   difference: { rmsMm: 13, p95Mm: 25, largestMm: 410, places: 1_000_000 },
 };
 
@@ -292,7 +311,14 @@ test(
       layers: [gridLayer, landcover],
       surfaceClasses: classes,
       quantisation: 'floor(m*100+0.5)',
+      objects: null,
     };
+    const surface = { ...gridLayer, key: 'surface', file: 'surface.tgs' };
+    const objects = {
+      ...{ withHeight: 14, withFloors: 37, withTypical: 1153 },
+      ...{ floorMm: 3000, typicalMm: 8000 },
+    };
+    const blocks = { ...basemap, key: 'objects', path: 'objects.pmtiles' };
     const good = { ...manifest, sources: [source], analysisGrid: grid };
     const kept = {
       sourceIx: 0,
@@ -368,6 +394,52 @@ test(
         'an error that rests on nothing',
         { ...good, sources: [{ ...source, verticalErrorBasis: null }] },
         'pack.invalid error-basis sources.0.verticalErrorBasis',
+      ],
+      ['estimated buildings', withGrid({ layers: [gridLayer, surface, landcover], objects }), 'ok'],
+      [
+        'estimated buildings that no layer holds',
+        withGrid({ objects }),
+        `pack.invalid objects ${at}.objects`,
+      ],
+      [
+        'a building higher than the grid can hold',
+        withGrid({ objects: { ...objects, typicalMm: 63_501 } }),
+        `pack.invalid schema ${at}.objects.typicalMm`,
+      ],
+      [
+        'blocks of nothing',
+        { ...good, layers: [basemap, elevation, blocks] },
+        'pack.invalid objects layers',
+      ],
+      [
+        'the third of two parts',
+        { ...good, area: { id: 'large', name: 'Large', part: 3, parts: 2 } },
+        'pack.invalid area area.part',
+      ],
+      [
+        'no typical height, though one pack was built',
+        withGrid({
+          layers: [gridLayer, surface, landcover],
+          objects: { ...objects, typicalMm: null },
+        }),
+        `pack.invalid objects ${at}.objects`,
+      ],
+      [
+        'one of three parts of an area, itself joined from packs of other typical heights',
+        {
+          ...withGrid({
+            layers: [gridLayer, surface, landcover],
+            objects: { ...objects, typicalMm: null },
+          }),
+          joinedFrom: [{ id: 'west', name: 'West', contentHash: manifest.contentHash }],
+          area: { id: 'large', name: 'Large', part: 3, parts: 3 },
+        },
+        'ok',
+      ],
+      [
+        'a kept file of heights',
+        { ...good, originals: [{ ...kept, said: { ...kept.said, shapes: 'height' } }] },
+        'ok',
       ],
       ['a file kept', { ...good, originals: [kept] }, 'ok'],
       [
@@ -474,7 +546,7 @@ What a terrain pack holds: its identity, the frame in its working zone, the magn
 | \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`1\` |
 | Schema | [\`PackManifestV1\` and \`PackLayerV1\`](../../packages/domain/src/schemas/pack-manifest.ts) |
 | Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
-| Current version | [Version 3](terrain-pack-manifest-v3.md); a version 1 file is read as version 3 and is never rewritten |
+| Current version | [Version 4](terrain-pack-manifest-v4.md); a version 1 file is read as version 4 and is never rewritten |
 | Plan | [M1 plan 3.1 to 3.3 and 3.11](../plans/M01-offline-map.md) |
 
 ## Rules
@@ -483,7 +555,7 @@ A pack comes from another person's machine, so a reader takes the manifest throu
 
 - The file is UTF-8 JSON of at most ${String(PACK_MANIFEST_MAX_BYTES)} bytes.
 - Every object is strict: an unknown field is refused.
-- A \`terrain-pack\` with a \`schemaVersion\` above 3 is refused as \`pack.newer-schema\`; every other refusal is \`pack.invalid\`.
+- A \`terrain-pack\` with a \`schemaVersion\` above 4 is refused as \`pack.newer-schema\`; every other refusal is \`pack.invalid\`.
 - \`layers[].path\` is a flat file name, so it has no folder separator and no \`..\`.
 - Each layer key occurs once; \`basemap\` and \`elevation\` are present.
 - \`minZoom\` is not above \`maxZoom\`.
@@ -513,7 +585,7 @@ Version 1 with the analysis grid, which holds the heights that sight lines and s
 | \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`2\` |
 | Schema | [\`PackManifestV2\`](../../packages/domain/src/schemas/pack-manifest-v2.ts) |
 | Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
-| Current version | [Version 3](terrain-pack-manifest-v3.md); a version 2 file is read as version 3 and is never rewritten |
+| Current version | [Version 4](terrain-pack-manifest-v4.md); a version 2 file is read as version 4 and is never rewritten |
 | Step from version 1 | [\`packManifestV1ToV2\`](../../packages/domain/src/formats/migrations/pack-manifest-v1-to-v2.ts): \`analysisGrid\` and the new fields of sources and layers are null |
 | Plan | [M2 plan 3.1 to 3.3](../plans/M02-terrain-analysis.md) |
 
@@ -550,6 +622,7 @@ Version 2 with what the pack kept of its files: whether it is exact, the files i
 | \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`3\` |
 | Schema | [\`PackManifestV3\`](../../packages/domain/src/schemas/pack-manifest-v3.ts) |
 | Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Current version | [Version 4](terrain-pack-manifest-v4.md); a version 3 file is read as version 4 and is never rewritten |
 | Step from version 2 | [\`packManifestV2ToV3\`](../../packages/domain/src/formats/migrations/pack-manifest-v2-to-v3.ts): \`quality\` and each \`difference\` are null, \`originals\` is empty |
 | Decision | [ADR-0088](../decisions/0088-exact-packs-beside-smaller-ones.md) |
 
@@ -568,6 +641,43 @@ The rules of [version 2](terrain-pack-manifest-v2.md) and [version 1](terrain-pa
 Every field is required.
 
 ${fieldTable(PackManifestV3)}
+`;
+}
+
+/** The format page of version 4. */
+function pageOfV4(): string {
+  return `${generatedFrom('pack-manifest-v4.ts')}
+
+# Format: terrain pack manifest (version 4)
+
+Version 3 with what is estimated in a pack, and with the packs that it was joined from or cut with.
+
+| | |
+|---|---|
+| File | \`manifest.json\` in the pack folder \`<name>.tpack/\` |
+| \`kind\`, \`schemaVersion\` | \`terrain-pack\`, \`4\` |
+| Schema | [\`PackManifestV4\`](../../packages/domain/src/schemas/pack-manifest-v4.ts) |
+| Parser | [\`parsePackManifest\`](../../packages/domain/src/formats/pack-manifest.ts) |
+| Step from version 3 | [\`packManifestV3ToV4\`](../../packages/domain/src/formats/migrations/pack-manifest-v3-to-v4.ts): \`isEstimate\` is false, \`objects\` and \`area\` are null, \`joinedFrom\` is empty |
+| Decision | [ADR-0094](../decisions/0094-estimated-buildings-and-woods.md) |
+
+## Rules
+
+The rules of [version 3](terrain-pack-manifest-v3.md) and the versions before it hold, and these:
+
+- With \`analysisGrid.objects\` the grid has a layer \`surface\`, which holds the estimated buildings and woods. What only they hide is called probably hidden.
+- An archive \`objects\` comes only with \`analysisGrid.objects\`.
+- \`isEstimate\` is general: it marks the canopy map and the outlines whose heights were worked out, and also ground that a filter found among laser points.
+- The counts of a joined pack are the sums of its parts, so a building across a border may count twice.
+- \`area.part\` is at most \`area.parts\`.
+- A builder writes version 3 for a pack that uses none of the new fields (\`storedPackManifest\`). The application refuses a pack with a field that it cannot show yet as one of a newer version.
+- \`contentHash\` covers \`analysisGrid.objects\` where it is not null; \`isEstimate\`, \`joinedFrom\` and \`area\` are outside it.
+
+## Fields
+
+Every field is required.
+
+${fieldTable(PackManifestV4)}
 `;
 }
 
@@ -609,5 +719,6 @@ test('the format pages say what the schemas say', { tags: ['format'] }, async ()
   await expect(pageOfV1()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v1.md`);
   await expect(pageOfV2()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v2.md`);
   await expect(pageOfV3()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v3.md`);
+  await expect(pageOfV4()).toMatchFileSnapshot(`${folder}terrain-pack-manifest-v4.md`);
   await expect(pageOfPatch()).toMatchFileSnapshot(`${folder}terrain-patch-v1.md`);
 });

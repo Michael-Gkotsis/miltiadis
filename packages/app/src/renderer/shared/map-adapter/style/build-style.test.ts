@@ -39,11 +39,10 @@ test(
     });
 
     // The groups lie together and in their order.
+    const known: readonly string[] = LAYER_GROUP_IDS;
     const groups = style.layers.map(groupOf).filter((group) => group !== undefined);
     expect.soft([...new Set(groups)]).toEqual(groups.filter((g, i) => g !== groups[i - 1]));
-    expect
-      .soft(groups)
-      .toEqual([...groups].sort((a, b) => LAYER_GROUP_IDS.indexOf(a) - LAYER_GROUP_IDS.indexOf(b)));
+    expect.soft(groups).toEqual([...groups].sort((a, b) => known.indexOf(a) - known.indexOf(b)));
     // Only the ground and the cover outside the frame cannot be switched off.
     const fixed = style.layers.filter((layer) => groupOf(layer) === undefined);
     expect.soft(fixed.map(({ id }) => id)).toEqual(['background', 'frame-outside', 'frame-edge']);

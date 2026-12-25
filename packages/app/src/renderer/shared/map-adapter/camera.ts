@@ -21,6 +21,17 @@ export interface CameraPose {
   readonly pitchDeg: number;
   /** How many times its height the ground is raised; null for the flat map. */
   readonly relief: number | null;
+  /**
+   * The height of the middle of the view, before the ground is raised so many times; null on the flat map.
+   *
+   * UNITS: m.
+   */
+  readonly centerHeightM?: number | null;
+  /**
+   * Holds the middle at that height, for a movement that is given step by step: otherwise it lies on the
+   * ground, and the camera goes up and down with every hill. A drag, the wheel or a key of the map ends it.
+   */
+  readonly isHeightHeld?: boolean;
 }
 
 /** The view, moved by call. A move is eased, except under "reduce motion", where it jumps. */
@@ -73,6 +84,20 @@ const MOST_STEPS = 64;
 const FIT_PADDING_PX = 90;
 /** About 1:6,000: a marker alone is shown with the ground round it. */
 const FIT_ZOOM = 15;
+
+/**
+ * Holds the middle of the view where `pose` has it, or on the ground; gives what a jump of `map` needs.
+ * `times` is how the ground of `map` is raised, which is null without a pack, whatever the pose asks for.
+ */
+export function holdHeight(
+  map: Pick<MapLibreMap, 'setCenterClampedToGround'>,
+  { centerHeightM = null, isHeightHeld = false }: CameraPose,
+  times: number | null,
+): { readonly elevation?: number } {
+  const isHeld = isHeightHeld && times !== null && centerHeightM !== null;
+  map.setCenterClampedToGround(!isHeld);
+  return isHeld ? { elevation: centerHeightM * times } : {};
+}
 
 /** The camera of `map`; `frame` gives the box of the terrain pack on it, or null, and `relief` its ground. */
 export function createCamera(
@@ -133,15 +158,18 @@ export function createCamera(
     },
     pose() {
       const { lng, lat } = map.getCenter().wrap();
+      const times = relief.get();
       return {
         center: { latDeg: lat, lonDeg: lng },
         zoom: map.getZoom(),
         bearingDeg: map.getBearing(),
         pitchDeg: map.getPitch(),
-        relief: relief.get(),
+        relief: times,
+        centerHeightM: times === null ? null : map.getCenterElevation() / times,
       };
     },
-    jumpTo({ center, zoom, bearingDeg, pitchDeg, relief: times }, isUnderWay = false) {
+    jumpTo(pose, isUnderWay = false) {
+      const { center, zoom, bearingDeg, pitchDeg, relief: times } = pose;
       // First, since the raised map tilts further.
       relief.set(times);
       const to = {
@@ -149,6 +177,7 @@ export function createCamera(
         zoom,
         bearing: bearingDeg,
         pitch: pitchDeg,
+        ...holdHeight(map, pose, relief.get()),
       };
       // MapLibre copies the data onto the events of the movement.
       map.jumpTo(to, isUnderWay ? { isUnderWay: true } : undefined);

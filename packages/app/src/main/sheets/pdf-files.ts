@@ -15,7 +15,7 @@ import { createReadStream } from 'node:fs';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { PDF_PAGE_FILES } from '../../common/pdf-page.ts';
+import { PDF_BLOCK_PX, PDF_PAGE_FILES } from '../../common/pdf-page.ts';
 import { BASE_HEADERS } from '../protocol/headers.ts';
 import { contentTypeOf } from '../protocol/mime.ts';
 import { APP_ORIGIN } from '../protocol/scheme.ts';
@@ -35,13 +35,35 @@ export const PDF_PAGE_POLICY = [
 /** A block has 16 MB of pixels at most; as a PNG it is hardly ever larger. */
 const MOST_BLOCK_BYTES = 24 * 1024 * 1024;
 
+/** A PNG begins with these bytes, and its first part says how large it is. */
+const PNG_START = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+
+/** Whether `bytes` begin as a PNG of at most one block. */
+function isBlock(bytes: Buffer): boolean {
+  if (bytes.length < PNG_START.length + 8 || !bytes.subarray(0, 16).equals(PNG_START)) return false;
+  const [width, height] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  return width > 0 && height > 0 && Math.max(width, height) <= PDF_BLOCK_PX;
+}
+
+/** All of `body`; null as soon as it is more than a block can be. */
+async function readBlock(body: PdfRequest['body']): Promise<Buffer | null> {
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for await (const piece of body ?? []) {
+    size += piece.byteLength;
+    if (size > MOST_BLOCK_BYTES) return null;
+    pieces.push(piece);
+  }
+  return Buffer.concat(pieces);
+}
+
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>PDF</title><script type="module" src="${PDF_PAGE_FILES.script}"></script></head><body></body></html>`;
 
 /** The part of a `Request` that is read. */
 export interface PdfRequest {
   readonly method: string;
   readonly url: string;
-  readonly arrayBuffer: () => Promise<ArrayBuffer>;
+  readonly body: AsyncIterable<Uint8Array> | null;
 }
 
 /** Where the blocks go that main waits for. */
@@ -115,8 +137,8 @@ export function createPdfFiles(bundleDir: string, dataDir: string, refused: () =
     if (goal === null || !/^\d{1,4}$/.test(number)) return refuse();
     const index = Number(number);
     if (index >= goal.mostBlocks) return refuse();
-    const bytes = new Uint8Array(await request.arrayBuffer());
-    if (bytes.length > MOST_BLOCK_BYTES || goal !== target) return refuse();
+    const bytes = await readBlock(request.body);
+    if (bytes === null || !isBlock(bytes) || goal !== target) return refuse();
     await writeFile(blockFile(goal.folder, index), bytes);
     return respond(204);
   };

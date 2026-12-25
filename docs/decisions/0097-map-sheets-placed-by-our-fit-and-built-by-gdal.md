@@ -30,4 +30,4 @@ Option (c).
 - Bad, because a change of a point builds the whole sheet again.
 
 ### Confirmation
-`fit.test.ts` holds the fit against known answers and GDAL's own; `sheet.contract.test.ts` builds sheets and looks for their marks on the ground; the journey `map-sheets` finds a line of a drawing on its place, flat and raised.
+`fit.test.ts` holds the fit against known answers, which NumPy worked out, and against places that are known; `sheet.contract.test.ts` builds sheets with GDAL and looks for their marks on the ground; the journey `map-sheets` finds a line of a drawing on its place, flat and raised.

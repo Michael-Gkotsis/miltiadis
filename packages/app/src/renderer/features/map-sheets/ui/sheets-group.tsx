@@ -10,6 +10,7 @@ import { LEAST_POINTS, modelOf } from '@miltiadis/domain/georef';
 import type { MapSheet } from '@miltiadis/domain';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, FoldGroup, IconButton, Slider, Switch } from '@/shared/ui/index.ts';
+import { datumOf } from '../lib/sheet-points.ts';
 import type { SheetRow } from '../lib/sheet-rows.ts';
 import type { MapSheets } from '../model/map-sheets.ts';
 import type { Placing } from '../model/placing.ts';
@@ -30,7 +31,14 @@ function useFit(): (sheet: MapSheet) => string {
     const count = placed.points.filter(({ isUsed }) => isUsed).length;
     if (count <= LEAST_POINTS[modelOf(placed.paper, count)]) return t('row.untested', { count });
     const distance = formatMeasure(i18n.language, Math.max(1, Math.ceil(placed.offMm / 1000)));
-    return t('row.fits', { distance });
+    const datum = datumOf(placed.grid);
+    if (datum === null) return t('row.fits', { distance });
+    const accuracy = formatMeasure(i18n.language, datum.accuracyM);
+    return t('row.fitsInDatum', {
+      distance,
+      system: datum.name === 'ed50' ? t('system.ed50') : t('system.greek'),
+      accuracy,
+    });
   };
 }
 

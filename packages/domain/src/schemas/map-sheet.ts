@@ -73,7 +73,9 @@ const PlacedV1 = z.discriminatedUnion('by', [
       .array(PointV1)
       .check(z.minLength(2), z.maxLength(MOST_SHEET_POINTS), z.describe('The points.')),
     offMm: whole(0, 1e13).check(
-      z.describe('The largest distance of a used point from its place, in millimetres.'),
+      z.describe(
+        'The largest distance of a point from its place, in millimetres, without one that does not fit.',
+      ),
     ),
   }),
   z.strictObject({

@@ -112,22 +112,30 @@ export function registerSheetHandlers(register: RegisterChannel, deps: SheetHand
     if (pack === null) return missing(sheetsBuild.name);
     const { manifest, roots } = pack;
     const { replaces } = request;
-    const built = await maker.build(request, {
-      packId: manifest.id,
-      isSouth: manifest.frame.hemisphere === 'S',
-      makePlace: () => SHEET_SHELF.place(roots),
-      replace:
-        replaces === null
-          ? null
-          : async (folder) => {
-              // Closed first: Windows moves no file that is open.
-              await serve(pack, replaces);
-              await SHEET_SHELF.replace(roots, replaces, folder);
-            },
-    });
-    if (!built.ok) return reply(sheetsBuild.name, built);
-    if (built.value.outcome === 'refused') return ok(built.value);
-    return ok({ ...built.value, sheets: await serve(pack) });
+    /** The sheet that is placed anew is off the map while its files are moved. */
+    const old = { isOff: false };
+    const replace = async (id: string, folder: string): Promise<void> => {
+      // Closed first: Windows moves no file that is open.
+      old.isOff = true;
+      await serve(pack, id);
+      await SHEET_SHELF.replace(roots, id, folder);
+    };
+    try {
+      const built = await maker.build(request, {
+        packId: manifest.id,
+        isSouth: manifest.frame.hemisphere === 'S',
+        makePlace: () => SHEET_SHELF.place(roots, replaces),
+        replace: replaces === null ? null : (folder) => replace(replaces, folder),
+      });
+      if (!built.ok) return reply(sheetsBuild.name, built);
+      if (built.value.outcome === 'refused') return ok(built.value);
+      const sheets = await serve(pack);
+      old.isOff = false;
+      return ok({ ...built.value, sheets });
+    } finally {
+      // It did not work: the old sheet is where it was, and is shown again.
+      if (old.isOff) await serve(pack);
+    }
   });
 
   register(sheetsCancel, async ({ forget }) => {

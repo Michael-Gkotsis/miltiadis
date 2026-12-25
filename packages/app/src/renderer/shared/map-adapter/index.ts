@@ -62,7 +62,8 @@ import { roadLayers } from './style/fragments/culture.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { isSheetLayer, sheetLayerId, type MapSheetLayer } from './style/fragments/sheets.ts';
 import { forPaper } from './style/for-paper.ts';
-import { groupOf } from './style/group.ts';
+import { createGroupShares, type GroupShares } from './style/group-shares.ts';
+import { groupOf, type MapGroupId } from './style/group.ts';
 import { grown } from './style/grown.ts';
 import type { InColors, MapPalette } from './style/look.ts';
 import {
@@ -89,6 +90,8 @@ export type {
   ClassLook,
   ClassPattern,
   RasterKind,
+  RasterShown,
+  ShareOf,
 } from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';
 export { GraphicsLimitError, ratioFor } from './picture-map.ts';
@@ -119,6 +122,7 @@ export { metresPerPixelAt } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
 export type { Relief } from './relief/relief.ts';
+export type { GroupShares } from './style/group-shares.ts';
 export type { ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */
@@ -200,6 +204,8 @@ export interface MapAdapter {
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
+  /** How much of some groups is there, whatever is chosen for them; an empty map gives them all back. */
+  setGroupShares(shares: GroupShares): void;
   /** The colours that the map is drawn in now. */
   palette(): MapPalette;
   /**
@@ -243,7 +249,7 @@ export interface MapAdapter {
 }
 
 /** The groups that are drawn over an analysis. */
-const OVER_ANALYSIS: ReadonlySet<LayerGroupId | undefined> = new Set(
+const OVER_ANALYSIS: ReadonlySet<MapGroupId | undefined> = new Set(
   LAYER_GROUP_IDS.slice(LAYER_GROUP_IDS.indexOf('contours')),
 );
 
@@ -292,7 +298,7 @@ export function createMapAdapter({
   let look = firstLook;
   const palette = (): MapPalette => look.palette;
   const lookListeners = new Set<() => void>();
-  const hidden = new Set<LayerGroupId>();
+  const hidden = new Set<MapGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
   let laid: { readonly mountId: string; readonly sheets: readonly MapSheetLayer[] } | null = null;
@@ -365,6 +371,16 @@ export function createMapAdapter({
     () => {
       restyle();
     },
+    (times) => {
+      const terrain = isStyleLoaded ? map.getTerrain() : null;
+      if (terrain === null) {
+        restyle();
+        return;
+      }
+      // Nothing else of the style depends on how high the ground is raised.
+      map.setTerrain({ ...terrain, exaggeration: times });
+      air.restore();
+    },
   );
   const overlays = createOverlays(
     (id) => map.getSource(id),
@@ -390,6 +406,9 @@ export function createMapAdapter({
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   const startAnew = holdGround(map);
+  map.on('movestart', ({ originalEvent }) => {
+    if (originalEvent !== undefined) map.setCenterClampedToGround(true);
+  });
   const pointer = createPointer(map);
   const sharpGround = createSharpGround(map, () => [
     'imagery',
@@ -412,16 +431,17 @@ export function createMapAdapter({
   };
   const analysis = createAnalysisLayer(map, overAnalysis(map), () => isStyleLoaded, palette);
 
+  /** Under the places of the tools and their names, over all that lies on the ground. */
+  const underTools = (on: MapLibreMap) => () =>
+    on.getLayersOrder().find((id) => {
+      const layer = on.getLayer(id);
+      return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
+    });
   const air = createAirLayer(
     map,
     palette,
     () => (hidden.has('analysis') ? null : relief.get()),
-    // Under the places of the tools and their names, over all that lies on the ground.
-    () =>
-      map.getLayersOrder().find((id) => {
-        const layer = map.getLayer(id);
-        return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
-      }),
+    underTools(map),
     () => isStyleLoaded,
   );
 
@@ -444,6 +464,7 @@ export function createMapAdapter({
     const isShown = visible && !(sleeps && relief.get() !== null);
     map.setLayoutProperty(id, 'visibility', isShown ? 'visible' : 'none');
   };
+  const fading = createGroupShares(map, show, (group) => !hidden.has(group));
   /** Draws the roads of the pack as they are with a photo under them, or without one. */
   const paintRoads = (): void => {
     if (shown === null) return;
@@ -470,6 +491,8 @@ export function createMapAdapter({
       if (group !== undefined) show(id, !hidden.has(group));
     }
     paintRoads();
+    // Here alone: MapLibre tells of a style that it only compared as well, and twice would fade twice.
+    fading.again();
     points.restore();
     analysis.restore();
     air.restore();
@@ -589,6 +612,7 @@ export function createMapAdapter({
       if (shown === null || (before.length === 0 && now.length === 0)) return;
       const isOnlyFainter =
         isStyleLoaded &&
+        !fading.now().has('sheets') &&
         before.length === now.length &&
         now.every(
           (sheet, i) =>
@@ -619,6 +643,7 @@ export function createMapAdapter({
       if (group === 'analysis') air.restore();
       if (group === 'imagery' && isChange) paintRoads();
     },
+    setGroupShares: fading.set,
     palette,
     setLook(next) {
       if (next === look) return;
@@ -661,12 +686,13 @@ export function createMapAdapter({
       return createPictureMap(options, {
         style: { ...rest, layers: grow === 1 ? looked : grown(looked, grow) },
         maxPitch: rest.terrain === undefined ? FLAT_MAX_PITCH : RAISED_MAX_PITCH,
+        groupShares: fading.now(),
         overlays: new Map([...overlays.all].map((own) => [own.id, data[own.id] ?? own.data])),
         pictureOf(name) {
           const picture = overlays.picture(name, pictureLook.palette);
           return picture && { ...picture, pixelRatio: picture.pixelRatio / grow };
         },
-        addRasters(on) {
+        addOwn(on, raisedBy) {
           const copy = createAnalysisLayer(
             on,
             overAnalysis(on),
@@ -675,7 +701,26 @@ export function createMapAdapter({
             Infinity,
           );
           if (hasGround) analysis.copyTo(copy);
-          return () => copy.isSent();
+          const lines = createAirLayer(
+            on,
+            () => pictureLook.palette,
+            () => (hidden.has('analysis') ? null : raisedBy()),
+            underTools(on),
+            () => true,
+          );
+          air.copyTo(lines);
+          return {
+            setShares: (shareOf) => {
+              copy.setShares(shareOf);
+            },
+            setAir: (next) => {
+              lines.setLines(next);
+            },
+            restore: () => {
+              lines.restore();
+            },
+            isSent: () => copy.isSent(),
+          };
         },
       });
     },

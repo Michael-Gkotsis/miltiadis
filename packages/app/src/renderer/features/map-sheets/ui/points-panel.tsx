@@ -21,6 +21,7 @@ import {
   type GridChoice,
   type Paper,
   type SheetPoint,
+  datumOf,
 } from '../lib/sheet-points.ts';
 import type { Placing, PlacingState } from '../model/placing.ts';
 import styles from './map-sheets.module.css';
@@ -139,7 +140,7 @@ function PointRow({ placing, state, point }: PartProps & { readonly point: Sheet
 function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: PreparedSheet }) {
   const { t, i18n } = useTranslation('map-sheets');
   const { judged, paper, points } = state;
-  const { placement, odd, isTested, worstM } = judged;
+  const { placement, odd, isTested, fitsM } = judged;
   const metres = (value: number): string =>
     formatMeasure(i18n.language, Math.max(1, Math.ceil(value)));
   if (placement === null) {
@@ -155,7 +156,7 @@ function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: Prepar
     return <p className={styles['hint']}>{t('place.needsMore', { count })}</p>;
   }
   const pixelM = groundPixelM(placement.fit, [sheet.widthPx / 2, sheet.heightPx / 2]);
-  const fitsM = odd?.othersOffM ?? worstM;
+  const datum = datumOf(state.grid.id);
   const pixels = Math.max(1, Math.round(fitsM / pixelM));
   return (
     <>
@@ -197,6 +198,14 @@ function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: Prepar
             <strong>{t('place.untested')}</strong>
             <p className={styles['hint']}>{t('place.untestedText')}</p>
           </>
+        )}
+        {datum !== null && (
+          <p className={styles['hint']}>
+            {t('place.datum', {
+              system: datum.name === 'ed50' ? t('system.ed50') : t('system.greek'),
+              metres: metres(datum.accuracyM),
+            })}
+          </p>
         )}
       </div>
     </>

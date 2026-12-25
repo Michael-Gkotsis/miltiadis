@@ -16,7 +16,7 @@ GDAL has shipped since M2 (ADR-0057, ADR-0070), and a process of its own already
 | Warp workers beside the map, budgets for them | The builder process, which M2 has measured beside the map | Nothing new competes with the map |
 | 110 tests | 22 tests, 1 journey (below) | Most of the code is not written |
 
-What stays ours: the fit, its residuals and the point that does not fit (`domain/georef`), because the window shows them while a point is moved. A test holds our fit against GDAL's own for each model.
+What stays ours: the fit, its residuals and the point that does not fit (`domain/georef`), because the window shows them while a point is moved. GDAL is given the places that our fit has worked out; tests hold the fit against known places, and the marks of finished sheets against the ground.
 
 ## Other differences
 
@@ -67,7 +67,7 @@ Electron 45.8.2, pdfjs-dist 6.5.438 outside the repository, a hidden window with
 
 | Tests | What a planner would notice if it broke |
 |---|---|
-| Fit, 6 | Known answers of each model; too few points or points on one line; there and back; the point that does not fit is named; the suggested crossing; the same place as GDAL's fit |
+| Fit, 6 | Known answers of each model; too few points or points on one line; there and back; the point that does not fit is named; the suggested crossing; the place from the saved record |
 | Files, 3 | World file and QGIS points; the record and its rules; a `.cdr`, `.odg` or renamed file is recognised |
 | Building, 4 | A sheet lands on its place; margin and white; a file with coordinates; tile sets, also hostile ones |
 | Keeping, 3 | Hostile records; a stopped build leaves nothing; order and removal |
@@ -98,3 +98,14 @@ T02 (fit and formats), T04 (choose, recognise, keep), T05 (hidden window), T06 (
 6. The packaging refused the worker of the PDF reader, whose name the list of modules held without its folder.
 7. The view moved east by half the width of the panel at each start, about 1 km at 1:19 400, because the panel that comes back was taken for one that is pulled wider. An older fault of M2.
 8. The list of what an application archive may hold did not know the files of the PDF reader. It names their exact kinds now; the two fallbacks without WebAssembly are not shipped.
+
+## Found by the independent review, and mended
+
+1. With a point that does not fit, the window told how well the others fit, and the sheet was built by a compromise between all of them. What is shown, built and kept is now the fit of the others.
+2. The figure for the fit said nothing of ED50 (about 10 m) and the Greek Grid (about 1 m), whose place on WGS 84 is known only so well. Window and list name it beside the fit.
+3. A page of the PDF window that was taken over could have given GDAL a text that names other files. Main takes only the start of a PNG of the right size, in pieces up to the limit, and GDAL reads it only as a PNG.
+4. Scans with 16 bits a colour were refused.
+5. Placing a sheet anew failed when its folder lay on another disk than the place for new ones, and at the most sheets a pack can have; and after any failure the old one was off the map until the pack was opened again.
+6. Printed degrees on both sides of the equator were taken for a sheet that lies face down.
+
+The points and their undo have a module of their own (`placed-points.ts`). In a video the sheets fade as one layer, "Map sheets".

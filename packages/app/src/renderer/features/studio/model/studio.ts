@@ -16,7 +16,7 @@ import type { SavedMapView, SavedStep, SavedVideo } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import {
   isSameView,
-  poseOf,
+  heldPoseOf,
   savedView,
   type ProjectDocument,
 } from '@/entities/map-project/index.ts';
@@ -52,12 +52,20 @@ export interface StudioThing extends SceneThing {
   readonly color: string;
 }
 
+/** A layer of the map as the list of the studio shows it. */
+export interface StudioLayer {
+  readonly layer: string;
+  readonly name: string;
+}
+
 export interface StudioDeps {
   readonly document: ProjectDocument;
   readonly mapNow: () => MapAdapter | null;
   readonly scene: Scene;
   /** What can be in a video, in the order of the map's list. */
   readonly things: () => readonly StudioThing[];
+  /** The layers of the map that a step can be of, in their order. */
+  readonly layers: () => readonly StudioLayer[];
   /** The colours that a drawing can have, as CSS takes them. */
   readonly paints: Readonly<Record<Paint, string>>;
   /** What stands on a video beside its own words. */
@@ -66,7 +74,8 @@ export interface StudioDeps {
 
 export type Paint = NonNullable<NonNullable<SavedStep['change']>['paint']>;
 
-export interface Studio extends Pick<StudioDeps, 'paints' | 'marksOf' | 'mapNow'>, StepChanges {
+export interface Studio
+  extends Pick<StudioDeps, 'paints' | 'marksOf' | 'mapNow' | 'layers'>, StepChanges {
   readonly store: StoreApi<StudioState>;
   readonly document: ProjectDocument;
   readonly videos: Videos;
@@ -108,7 +117,7 @@ const REST_MS = 200;
 const LONGEST_TICK_MS = 100;
 
 export function createStudio(deps: StudioDeps): Studio {
-  const { document, mapNow, scene, things, paints, marksOf } = deps;
+  const { document, mapNow, scene, things, layers, paints, marksOf } = deps;
   const store = createStore<StudioState>()(() => CLOSED);
   const videos = createVideos(document);
   /** Where the map stood before the studio was opened. */
@@ -147,7 +156,7 @@ export function createStudio(deps: StudioDeps): Studio {
     const at = performance.now();
     const isUnderWay = direction !== 0 && at - restedAt < REST_MS;
     if (!isUnderWay) restedAt = at;
-    map.camera.jumpTo(poseOf(now.view), isUnderWay);
+    map.camera.jumpTo(heldPoseOf(now.view), isUnderWay);
   };
 
   const rest = (): void => {
@@ -214,6 +223,7 @@ export function createStudio(deps: StudioDeps): Studio {
     marksOf,
     videos,
     things,
+    layers,
     all,
     video,
     step,

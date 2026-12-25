@@ -19,12 +19,7 @@
  * belongs to no group and lies under the labels. Map sheets belong to none either: they lie over all of the
  * pack but its names, and under the grid and whatever is drawn or worked out.
  */
-import {
-  LAYER_GROUP_IDS,
-  type LayerGroupId,
-  type PackLayer,
-  type PackManifest,
-} from '@miltiadis/domain';
+import { LAYER_GROUP_IDS, type PackLayer, type PackManifest } from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import { buildingLayers, roadLayers } from './fragments/culture.ts';
 import { frameLayers, frameSource } from './fragments/frame.ts';
@@ -32,7 +27,7 @@ import { imageryLayers, landcoverLayers, waterLayers } from './fragments/ground.
 import { labelLayers, type LabelLocale } from './fragments/labels.ts';
 import { contourLayers, hillshadeLayers } from './fragments/relief.ts';
 import { asideFrom, sheetLayers, sheetSources, type MapSheetLayer } from './fragments/sheets.ts';
-import { groupOf } from './group.ts';
+import { groupOf, type MapGroupId } from './group.ts';
 import { MAP_FONT, type MapLook } from './look.ts';
 import { isAsleep, isUpright, type StyleOverlay } from './overlay.ts';
 
@@ -50,7 +45,7 @@ export interface BasePack {
 export interface StyleOptions {
   readonly look: MapLook;
   /** The groups that are not shown. */
-  readonly hidden: ReadonlySet<LayerGroupId>;
+  readonly hidden: ReadonlySet<MapGroupId>;
   readonly tileUrl: (mountId: string, file: string) => string;
   /** 0 to 1; opaque without it. */
   readonly imageryOpacity?: number;
@@ -93,10 +88,8 @@ export function boundsOf({ extentE7 }: PackManifest): [number, number, number, n
 }
 
 /** Whether a photo of the ground is drawn: the pack has one and its group is not hidden. */
-export const isPhotoShown = (
-  { layers }: PackManifest,
-  hidden: ReadonlySet<LayerGroupId>,
-): boolean => !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
+export const isPhotoShown = ({ layers }: PackManifest, hidden: ReadonlySet<MapGroupId>): boolean =>
+  !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
 
 /**
  * The heights to which the map in 3D raises the ground: with trees and buildings when the pack has them, for
@@ -125,6 +118,7 @@ function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): Sour
       return { type: 'raster', tileSize: layer.tileSizePx ?? 256, ...tiles };
     case 'basemap':
     case 'contours':
+    case 'objects':
       return { type: 'vector', ...tiles };
   }
 }
@@ -140,7 +134,7 @@ function hide(
 }
 
 /** Whether the group of a layer is one of `hidden`. */
-const isIn = (hidden: ReadonlySet<LayerGroupId>) => (layer: LayerSpecification) => {
+const isIn = (hidden: ReadonlySet<MapGroupId>) => (layer: LayerSpecification) => {
   const group = groupOf(layer);
   return group !== undefined && hidden.has(group);
 };
@@ -177,8 +171,8 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   const archives = new Map(manifest.layers.map((layer) => [layer.key, layer]));
   const sources: Record<string, SourceSpecification> = { frame: frameSource(manifest) };
   for (const [key, layer] of archives) {
-    // The flat map does not show the surface; the raised one has a source of its own for it below.
-    if (key !== 'surface') sources[key] = sourceOf(layer, pack, options);
+    // The flat map shows neither the surface nor blocks; the raised one has a source of its own below.
+    if (key !== 'surface' && key !== 'objects') sources[key] = sourceOf(layer, pack, options);
   }
   const elevation = archives.get('elevation');
   const heights = raisedFrom(manifest.layers);

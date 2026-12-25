@@ -19,7 +19,7 @@ A map from a drawing program, a scan or a photograph, placed on the ground besid
 - `file.page` and `file.dpi` are stated exactly for a PDF, and `placed.utmZone` exactly for a grid with zones.
 - The ids of the points differ, and points and margin lie on the sheet.
 - The fit is not saved: `placeSheet` works it out from the points, the same on every machine.
-- Whoever opens the sheet compares `packId` with that of the pack, and size and digest with `sheet.pmtiles`.
+- Whoever opens the sheet compares `packId` with that of the pack, and the size with `sheet.pmtiles`. The digest tells one state of a sheet from another; it is not worked out at each opening.
 
 ## Fields
 
@@ -58,7 +58,7 @@ Every field is required.
 | `placed.points[].east` | integer, -10000000000000 to 10000000000000 | East in the grid, in millimetres; for `wgs84-geo` the longitude in 10^-8 degree. South of the equator a northing has the false northing. |
 | `placed.points[].north` | integer, -10000000000000 to 10000000000000 | North in the grid, or the latitude, in that unit. |
 | `placed.points[].isUsed` | true or false | Whether the sheet is placed by it. |
-| `placed.offMm` | integer, 0 to 10000000000000 | The largest distance of a used point from its place, in millimetres. |
+| `placed.offMm` | integer, 0 to 10000000000000 | The largest distance of a point from its place, in millimetres, without one that does not fit. |
 | `placed.by` | `file` | The file states where it lies. |
 | `placed.crs` | text, at most 200 characters | Name of the coordinate system of the file. |
 | `margin` | list of object, 4 to 4 entries or null | Corners of what is kept of the sheet, in turn; null for all of it. |

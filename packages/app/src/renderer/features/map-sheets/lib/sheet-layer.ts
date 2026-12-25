@@ -20,13 +20,13 @@ const BENT_STEPS = 8;
 
 /** The WGS 84 place of a place on a sheet, longitude first; null for one outside its grid. */
 export function groundPlace(
-  { fit, grid }: Pick<SheetPlacement, 'fit' | 'grid'>,
+  { fit, grid, isSouth: ownSide }: Pick<SheetPlacement, 'fit' | 'grid' | 'isSouth'>,
   place: Place,
   isSouth: boolean,
 ): LonLat | null {
   const out = new Float64Array(2);
   const [e, n] = fit.toGrid(place);
-  if (geodeticFromGrid(grid, e, n, out, isSouth) !== GeoStatus.Ok) return null;
+  if (geodeticFromGrid(grid, e, n, out, ownSide ?? isSouth) !== GeoStatus.Ok) return null;
   const [lat = 0, lon = 0] = out;
   return [lon, lat];
 }

@@ -31,6 +31,8 @@ import type {
   AnalysisStyle,
   ClassPattern,
   RasterKind,
+  RasterShown,
+  ShareOf,
 } from './analysis-raster.ts';
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './shaders.ts';
 
@@ -54,8 +56,11 @@ const UNIFORMS = [
   'u_patterns',
   'u_pixel_ratio',
   'u_hole',
+  'u_within',
   'u_is_smooth',
 ] as const;
+
+const WHOLE_RASTER: RasterShown = { opacity: 1, reachMm: null };
 
 /** What the program needs in one context. */
 interface Shared {
@@ -247,6 +252,7 @@ export function createAnalysisLayer(
   const staging = new Uint8Array(STAGING_BYTES);
   let shared: Shared | null = null;
   let isSmooth = false;
+  let shareOf: ShareOf | null = null;
   /** Objects of rasters that are gone, freed in the next frame. */
   const gone: Loaded[] = [];
 
@@ -270,6 +276,7 @@ export function createAnalysisLayer(
     { gl, uniforms }: Shared,
     kind: RasterKind,
     style: AnalysisStyle | undefined,
+    share: number,
   ): boolean => {
     if (style === undefined) return false;
     const of = (name: (typeof UNIFORMS)[number]) => uniforms.get(name) ?? null;
@@ -280,7 +287,7 @@ export function createAnalysisLayer(
       .slice(0, CLASSES)
       .entries()) {
       const [red, green, blue, alpha] = color;
-      colors.set([red, green, blue, Math.min(1, alpha * strength)], i * 4);
+      colors.set([red, green, blue, Math.min(1, alpha * strength) * share], i * 4);
       patterns[i] = PATTERN[pattern];
     }
     const margins = new Int32Array(CLASSES);
@@ -294,7 +301,13 @@ export function createAnalysisLayer(
     return true;
   };
 
-  const draw = (held: Shared, raster: AnalysisRaster, loaded: Loaded, m: ArrayLike<number>) => {
+  const draw = (
+    held: Shared,
+    raster: AnalysisRaster,
+    loaded: Loaded,
+    m: ArrayLike<number>,
+    reachMm: number | null,
+  ) => {
     const { gl, uniforms } = held;
     const of = (name: (typeof UNIFORMS)[number]) => uniforms.get(name) ?? null;
     // PERF: as for the points (PERF-REN-02): the middle of the raster goes into the matrix in float64.
@@ -304,7 +317,7 @@ export function createAnalysisLayer(
       matrix[12 + row] =
         (m[row] ?? 0) * loaded.origin.x + (m[4 + row] ?? 0) * loaded.origin.y + (m[12 + row] ?? 0);
     }
-    const { hole, cellMm, originCol, originRow } = raster;
+    const { hole, eye, cellMm, originCol, originRow } = raster;
     gl.uniformMatrix4fv(of('u_matrix'), false, matrix);
     if (hole === undefined) gl.uniform3f(of('u_hole'), 0, 0, 0);
     else {
@@ -313,6 +326,15 @@ export function createAnalysisLayer(
         hole.xMm / cellMm - originCol,
         hole.yMm / cellMm - originRow,
         hole.radiusMm / cellMm,
+      );
+    }
+    if (eye === undefined || reachMm === null) gl.uniform3f(of('u_within'), 0, 0, -1);
+    else {
+      gl.uniform3f(
+        of('u_within'),
+        eye.xMm / cellMm - originCol,
+        eye.yMm / cellMm - originRow,
+        reachMm / cellMm,
       );
     }
     gl.bindTexture(gl.TEXTURE_2D, loaded.texture);
@@ -354,19 +376,23 @@ export function createAnalysisLayer(
     gl.uniform1f(held.uniforms.get('u_pixel_ratio') ?? null, pixelRatio);
     gl.uniform1i(held.uniforms.get('u_is_smooth') ?? null, isSmooth ? 1 : 0);
     let style: AnalysisStyle | undefined;
+    let itsShare = 1;
     let isStyled = false;
     const sorted = [...entries.values()].sort((a, b) => a.raster.order - b.raster.order);
     for (const entry of sorted) {
       const isSent = entry.loaded !== null && entry.loaded.sent >= entry.raster.rows;
       const shown = isSent ? entry : entry.before;
       if (shown?.loaded == null) continue;
-      const { kind, style: own } = shown.raster;
+      const { id, kind, style: own } = shown.raster;
+      const { opacity: share, reachMm } = shareOf?.(id) ?? WHOLE_RASTER;
+      if (share <= 0) continue;
       const its = own ?? styles.get(kind);
-      if (its !== style || !isStyled) {
+      if (its !== style || share !== itsShare || !isStyled) {
         style = its;
-        isStyled = setLook(held, kind, its);
+        itsShare = share;
+        isStyled = setLook(held, kind, its, share);
       }
-      if (isStyled) draw(held, shown.raster, shown.loaded, m);
+      if (isStyled) draw(held, shown.raster, shown.loaded, m, reachMm);
     }
     gl.bindVertexArray(null);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -426,6 +452,7 @@ export function createAnalysisLayer(
       other.setSmooth(isSmooth);
       for (const [kind, style] of styles) other.setStyle(kind, style);
       for (const [kind, share] of strengths) other.setStrength(kind, share);
+      other.setShares(shareOf);
       for (const { raster } of entries.values()) {
         const copy = { ...raster, data: raster.data.slice() };
         delete copy.release;
@@ -462,6 +489,11 @@ export function createAnalysisLayer(
     },
     setStrength(kind, share) {
       strengths.set(kind, share);
+      if (entries.size > 0) touched();
+    },
+    setShares(next) {
+      if (next === null && shareOf === null) return;
+      shareOf = next;
       if (entries.size > 0) touched();
     },
     setStyle(kind, style) {

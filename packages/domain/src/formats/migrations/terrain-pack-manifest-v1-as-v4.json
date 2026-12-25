@@ -1,6 +1,6 @@
 {
   "kind": "terrain-pack",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "fixture-tiny",
   "name": "Fixture tiny (fictional)",
   "description": "Synthetic terrain for tests: a plane, two hills, a lake, roads and places that do not exist.",
@@ -60,7 +60,8 @@
       "verticalErrorBasis": null,
       "nativeCellMm": null,
       "fileCount": 1,
-      "difference": null
+      "difference": null,
+      "isEstimate": false
     },
     {
       "id": "vector",
@@ -74,7 +75,8 @@
       "verticalErrorBasis": null,
       "nativeCellMm": null,
       "fileCount": 1,
-      "difference": null
+      "difference": null,
+      "isEstimate": false
     }
   ],
   "licence": "CC0-1.0",
@@ -140,5 +142,7 @@
   ],
   "analysisGrid": null,
   "quality": null,
-  "originals": []
+  "originals": [],
+  "joinedFrom": [],
+  "area": null
 }

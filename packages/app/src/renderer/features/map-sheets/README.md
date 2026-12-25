@@ -7,8 +7,8 @@ builds them (`src/main/sheets/`); `@miltiadis/domain/georef` works out their pla
 
 - `model/map-sheets.ts`: the list of sheets, what the map shows of it, its sources and markings;
   `model/sheets-part.ts`: `sheets.json` of a project. The project is the truth, so every change is undone there.
-- `model/placing.ts`: the window "Import map sheet": its two steps, the points with their own undo, and the one
-  job.
+- `model/placing.ts`: the window "Import map sheet": its two steps and the one job;
+  `model/placed-points.ts`: its points and margin, with their own undo.
 - `lib/sheet-rows.ts`: which sheet of the pack each entry of the project means; `lib/sheet-layer.ts`: a sheet as
   the map draws it; `lib/sheet-points.ts`: what the points say of the place.
 - `lib/view-tiles.ts` and `lib/paint-sheet.ts`: the sheet in the window, and over the map while it is placed, on

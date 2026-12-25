@@ -20,7 +20,7 @@
  */
 import { err, ok, type Result } from '../core/result.ts';
 import { abs, ceil, floor, max, min, round } from '../det-math/exact.ts';
-import type { PackManifest } from '../schemas/pack-manifest-v3.ts';
+import type { PackManifest } from '../schemas/pack-manifest-v4.ts';
 import { DEGREES_PER_RADIAN, type GeoError } from './geodetic.ts';
 import { GeoStatus, tmForward, tmInverse, UTM_WGS84 } from './transverse-mercator.ts';
 import { centralMeridianOf, utmZone, type UtmZone } from './utm.ts';

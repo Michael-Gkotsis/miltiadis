@@ -167,6 +167,8 @@ test(
       const found = check(typed);
       expect(found.odd?.id).toBe(wrong.id);
       near(found.odd?.expected ?? [0, 0], wrong.grid, 15);
+      // The sheet lies by the others, and not between them and the wrong one.
+      near(found.fit.toGrid(wrong.sheet), wrong.grid, 15);
       const others = found.offM.filter((_, i) => typed[i]?.id !== wrong.id);
       expect(others.reduce((a, b) => max(a, b), 0)).toBeLessThan(2);
     }
@@ -239,6 +241,17 @@ test(
     expect(inMetres.value.fit.model).toBe('affine');
     const place: Place = [1234.5, 6789];
     near(inDegrees.value.fit.toGrid(place), inMetres.value.fit.toGrid(place), 0.002);
+
+    // Printed degrees on both sides of the equator, one minute apart, are one sheet.
+    const across = [0, 1, 2, 3].map((i) => ({
+      id: i + 1,
+      at: { xMilli: (i % 2) * 1_000_000, yMilli: i < 2 ? 0 : 1_000_000 },
+      east: 2_100_000_000 + (i % 2) * 1_666_667,
+      north: i < 2 ? 833_333 : -833_334,
+      isUsed: true,
+    }));
+    const equator = placeSheet({ grid: 'wgs84-geo', utmZone: null, paper: 'flat', points: across });
+    expect(equator.ok && equator.value.check.offM.every((off) => off < 0.1)).toBe(true);
 
     const ed50 = placeSheet({ grid: 'ed50-utm', utmZone: 34, paper: 'flat', points: saved(false) });
     if (!ed50.ok) throw new Error('no place');

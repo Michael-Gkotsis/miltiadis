@@ -5,7 +5,7 @@
  * @remarks
  * Owns: `PackManifestV3` and what is new in it: the quality, the kept originals, the measured difference,
  * finer cells and zooms, and room for the notices of more sources.
- * Does not own: the fields of version 2 (`pack-manifest-v2.ts`), the step from 2 to 3
+ * Does not own: the fields of version 2 (`pack-manifest-v2.ts`) and 4 (`pack-manifest-v4.ts`), the step from 2 to 3
  * (`../formats/migrations/pack-manifest-v2-to-v3.ts`) or the rules across fields
  * (`../formats/pack-manifest.ts`, which a reader of a pack calls).
  * Runs in: every runtime. No DOM, no Node imports.
@@ -95,7 +95,7 @@ export const PACK_SHAPES = [
 ] as const;
 
 /** What the planner said of a file, without which it could not be read again in the same way. */
-const Said = z.strictObject({
+export const SaidV3 = z.strictObject({
   crs: z
     .nullable(z.string().check(z.regex(/^EPSG:\d{4,6}$/)))
     .check(z.describe('Coordinate system of a file that names none.')),
@@ -106,7 +106,7 @@ const Said = z.strictObject({
 });
 
 /** A file that the pack was made of, kept byte for byte. */
-const Original = z.strictObject({
+export const PackOriginalV3 = z.strictObject({
   sourceIx: Count.check(
     z.describe('Position in `sources` of the source that the file belongs to.'),
   ),
@@ -122,7 +122,7 @@ const Original = z.strictObject({
   bytes: Count.check(z.describe('Size of the file, in bytes.')),
   sha256: Sha256Hex.check(z.describe('SHA-256 of the bytes of the file.')),
   said: z
-    .nullable(Said)
+    .nullable(SaidV3)
     .check(z.describe('What the planner said of it; null when the file says everything itself.')),
 });
 
@@ -170,18 +170,12 @@ export const PackManifestV3 = z.extend(PackManifestV2, {
       ),
     ),
   originals: z
-    .array(Original)
+    .array(PackOriginalV3)
     .check(
       z.maxLength(PACK_ORIGINALS_MAX),
       z.describe('The files the pack was made of; empty when they were left out.'),
     ),
 });
 
-/** A layer of map tiles of a parsed pack manifest. */
-export type PackLayer = z.infer<typeof PackLayerV3>;
-
-/** A layer of the analysis grid of a parsed pack manifest. */
-export type GridLayer = NonNullable<PackManifest['analysisGrid']>['layers'][number];
-
-/** A parsed terrain pack manifest, in the current version whichever version the file has. */
-export type PackManifest = z.infer<typeof PackManifestV3>;
+/** A manifest as a file of version 3 holds it; a reader gets `PackManifest`, the current version. */
+export type PackManifestAsV3 = z.infer<typeof PackManifestV3>;

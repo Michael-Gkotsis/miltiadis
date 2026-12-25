@@ -4,7 +4,7 @@
  * @remarks
  * Owns: `stepActions`: going along the time by frames, seconds and edges, from one thing to the next, and the
  * changes of the chosen step that need no value.
- * Does not own: which key it is (`../lib/studio-keys.ts`) or the changes themselves (`../lib/step-edits.ts`).
+ * Does not own: which key it is (`shared/lib/keys/studio-keys.ts`) or the changes themselves (`../lib/step-edits.ts`).
  * Runs in: Electron renderer.
  */
 import { frameTimeMs, type SavedStep } from '@miltiadis/domain';

@@ -33,7 +33,9 @@
 | The name of the project | [Its menu](#projects): projects, name, versions, file |
 | {{top-bar:undo}}, {{top-bar:redo}} | One change back, or again |
 | {{manage-projects:saved.saved}} | Every change of the project is on the disk |
-| {{exchange:export.button}} | [Drawings as a file](#drawings/send) for other programs |
+| {{tool:studio}} | [Videos and pictures](#studio) of the map |
+| {{exchange:export.button}} | [A print or a PDF](#print), [a picture](#studio/picture), or [drawings as a file](#drawings/send) for other programs |
+| {{top-bar:display.button}} | [Day, Dark or Night](#screen/look) |
 | {{guide:button}} | This guide |
 
 ## Status bar, at the foot {#status}

@@ -30,7 +30,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "`packages/domain/src/georef/`: fit, residuals, the point that does not fit, suggested crossings, world files, QGIS points; 6 tests, one of which holds the fit against GDAL's own.",
+        "`packages/domain/src/georef/`: fit, residuals, the point that does not fit, suggested crossings, world files, QGIS points; 6 tests, held against NumPy and against known places.",
         "How it differs from the plan: `docs/progress/M15-reconcile.md`.",
         "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
         "Written by claude-opus-5-6."

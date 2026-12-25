@@ -231,7 +231,7 @@ test(
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
-    const { path, folder, read, build, tilesAt, runner } = bench(binDir);
+    const { path, folder, gdal, read, build, tilesAt, runner } = bench(binDir);
     await drawSheet(path('drawn.png'));
     const picture = await read('drawn.png', 'png');
     const toGrid = ([x, y]: Pair): Pair => [740_000 + 5 * x, 4_210_000 - 5 * y];
@@ -250,6 +250,26 @@ test(
     expect((await colourAt([150, 150]))[3], 'white').toBe(0);
     expect(await colourAt([300, 200])).toEqual([128, 128, 128, 255]);
     expect(await colourAt([420.5, 300.5])).toEqual([255, 0, 0, 255]);
+
+    // As a scanner saves it with 16 bits: the same colours, and white paper stays white.
+    const larger = ['--input-min', '0', '--input-max', '255', '--output-max', '65535'];
+    await gdal(
+      'gdal',
+      ...['raster', 'pipeline', '-q', 'read', path('drawn.png'), '!', 'set-type', '--ot', 'UInt16'],
+      ...['!', 'scale', ...larger, '--output-min', '0', '!', 'write', path('deep.tif')],
+    );
+    const deep = await read('deep.tif', 'tiff');
+    const raw = path('deep.raw');
+    const byPixel = ['--of', 'ENVI', '--co', 'INTERLEAVE=BIP'];
+    await gdal('gdal', 'raster', 'convert', '-q', ...byPixel, deep.parts[0]?.path ?? '', raw);
+    const colours = readFileSync(raw);
+    const bandsAt = (x: number, y: number) => [
+      ...colours.subarray((y * WIDTH + x) * 3, (y * WIDTH + x + 1) * 3),
+    ];
+    expect([bandsAt(5, 5), bandsAt(300, 200)]).toEqual([
+      [255, 255, 255],
+      [128, 128, 128],
+    ]);
 
     const last = await writeSheetView(picture, path('view'), runner, folder);
     expect(last).toEqual({ ok: true, value: 1 });
@@ -336,5 +356,9 @@ test(
       const read = await readSheet(path(name), format, runner, folder);
       expect(read.ok ? 'read' : read.error.code, name).toBe('sheet.unusable');
     }
+    // Neither as a part of a page that the window for PDF files is said to have drawn.
+    const part = { path: path('vrt.png'), driver: 'PNG', x: 0, y: 0, width: WIDTH, height: HEIGHT };
+    const page = { size: [WIDTH, HEIGHT], parts: [part], hasAlpha: false, own: null } as const;
+    expect((await writeSheetView(page, path('view'), runner, folder)).ok).toBe(false);
   },
 );

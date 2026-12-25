@@ -11,7 +11,7 @@
  */
 import { err, ok, type Result } from '../core/result.ts';
 import { gridFromGeodetic, sheetGrid, type SheetGrid } from '../geo/crs.ts';
-import { GeoStatus } from '../geo/transverse-mercator.ts';
+import { GeoStatus, SOUTH_FALSE_NORTHING_M } from '../geo/transverse-mercator.ts';
 import { utmZone, utmZoneOf } from '../geo/utm.ts';
 import type { PlacedSheet, SavedSheetPoint } from '../schemas/map-sheet.ts';
 import { checkPoints, type PointCheck } from './check-points.ts';
@@ -28,9 +28,12 @@ export type PlacedByPoints = Extract<PlacedSheet, { by: 'points' }>;
 
 /** A sheet with its place. */
 export interface SheetPlacement {
+  /** Without the point that does not fit the others, if there is one: what is shown and what is built. */
   readonly fit: SheetFit;
   /** The grid of the fit, in metres: that of the sheet, or for printed degrees the UTM zone they lie in. */
   readonly grid: SheetGrid;
+  /** The side of the equator from which printed degrees count north; null for a grid, which has that of the pack. */
+  readonly isSouth: boolean | null;
   /** The points that were used, in the grid of the fit. */
   readonly points: readonly ControlPoint[];
   readonly check: PointCheck;
@@ -50,11 +53,12 @@ export function modelOf(paper: PlacedByPoints['paper'], count: number): SheetMod
 function metric(
   { grid, utmZone: zoneNumber }: Pick<PlacedByPoints, 'grid' | 'utmZone'>,
   points: readonly SavedSheetPoint[],
-): { readonly grid: SheetGrid; readonly points: readonly ControlPoint[] } | null {
+): Pick<SheetPlacement, 'grid' | 'isSouth' | 'points'> | null {
   const sheetOf = ({ at }: SavedSheetPoint) => [at.xMilli / 1000, at.yMilli / 1000] as const;
   if (grid !== 'wgs84-geo') {
     return {
       grid: sheetGrid(grid, zoneNumber === null ? null : utmZone(zoneNumber)),
+      isSouth: null,
       points: points.map((point) => ({
         id: point.id,
         sheet: sheetOf(point),
@@ -67,14 +71,19 @@ function metric(
   const zone = utmZoneOf({ latDeg: first.north / 1e8, lonDeg: first.east / 1e8 });
   if (!zone.ok) return null;
   const utm = sheetGrid('wgs84-utm', zone.value);
+  const isSouth = first.north < 0;
   const out = new Float64Array(2);
   const projected: ControlPoint[] = [];
   for (const point of points) {
     const status = gridFromGeodetic(utm, point.north / 1e8, point.east / 1e8, out);
     if (status !== GeoStatus.Ok) return null;
-    projected.push({ id: point.id, sheet: sheetOf(point), grid: [out[0] ?? 0, out[1] ?? 0] });
+    const [east = 0, own = 0] = out;
+    // A point across the equator counts from the other side; one sheet has one count.
+    const across =
+      point.north < 0 === isSouth ? 0 : isSouth ? SOUTH_FALSE_NORTHING_M : -SOUTH_FALSE_NORTHING_M;
+    projected.push({ id: point.id, sheet: sheetOf(point), grid: [east, own + across] });
   }
-  return { grid: utm, points: projected };
+  return { grid: utm, isSouth, points: projected };
 }
 
 /** Places a sheet by the points of its record that are used. */
@@ -87,5 +96,6 @@ export function placeSheet(
   if (found === null) return err('outside-grid');
   const fit = fitSheet(modelOf(placed.paper, used.length), found.points);
   if (!fit.ok) return fit;
-  return ok({ ...found, fit: fit.value, check: checkPoints(fit.value, found.points) });
+  const check = checkPoints(fit.value, found.points);
+  return ok({ ...found, fit: check.fit, check });
 }

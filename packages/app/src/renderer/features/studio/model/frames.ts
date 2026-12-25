@@ -12,7 +12,7 @@
  * says, so a slow computer takes longer and gives the same video.
  */
 import { WHOLE_SHARE, type SavedVideo } from '@miltiadis/domain';
-import { poseOf } from '@/entities/map-project/index.ts';
+import { heldPoseOf, poseOf } from '@/entities/map-project/index.ts';
 import {
   isSameOnMap,
   lettersOf,
@@ -21,7 +21,14 @@ import {
   type Moment,
   type PlaceOn,
 } from '@/entities/moment/index.ts';
-import { metresPerPixelAt, type MapAdapter, type OverlayData } from '@/shared/map-adapter/index.ts';
+import {
+  metresPerPixelAt,
+  type AirLine,
+  type GroupShares,
+  type MapAdapter,
+  type OverlayData,
+  type ShareOf,
+} from '@/shared/map-adapter/index.ts';
 import { measureText, paintMarks } from '../lib/draw-marks.ts';
 import { dotsToUnit, frameMarks, type Frame, type FrameWords } from '../lib/frame-marks.ts';
 import { dotsOf, STAGE, type VideoHeight } from '../lib/video-size.ts';
@@ -31,6 +38,14 @@ import type { OverlaysFor, PictureWish } from './take-picture.ts';
 export interface Scene {
   /** The overlays of what is drawn, by their ids, as they are at a moment and a scale. */
   readonly overlaysAt: (moment: Moment, metresPerPx: number) => ReadonlyMap<string, OverlayData>;
+  /** The rest: the lines in the air over raised ground, and how much of each analysis raster and layer is there. */
+  readonly restAt: (moment: Moment) => {
+    readonly air: readonly AirLine[];
+    readonly shareOf: ShareOf;
+    readonly groups: GroupShares;
+  };
+  /** Resolves once what the video shows is worked out. */
+  readonly settled: () => Promise<void>;
   readonly placeOn: PlaceOn;
   readonly gridFor: OverlaysFor;
 }
@@ -45,6 +60,8 @@ export interface Frames {
    * @throws When it cannot be complete, or `signal` stops it.
    */
   readonly draw: (atMs: number, signal: AbortSignal) => Promise<OffscreenCanvas>;
+  /** Whether the frames at two times show the same. */
+  readonly isSame: (atMs: number, otherMs: number) => boolean;
   readonly destroy: () => void;
 }
 
@@ -102,18 +119,34 @@ export function createFrames(
   const context = canvas.getContext('2d');
   if (context === null) throw new Error('frames: no canvas');
   let before: Moment | null = null;
+  /** The moment that `isSame` worked out last: it is asked about one frame after the other. */
+  let last: { atMs: number; moment: Moment } | null = null;
 
   const put = (overlays: ReadonlyMap<string, OverlayData>): void => {
     for (const [id, data] of overlays) picture.setData(id, data);
   };
+  const isSameFrom = (a: Moment, b: Moment): boolean =>
+    JSON.stringify(a.view) === JSON.stringify(b.view);
   return {
+    isSame(atMs, otherMs) {
+      const a = last?.atMs === atMs ? last.moment : momentOf(video, atMs, scene.placeOn);
+      const b = momentOf(video, otherMs, scene.placeOn);
+      last = { atMs: otherMs, moment: b };
+      return isSameOnMap(a, b) && isSameFrom(a, b);
+    },
     async draw(atMs, signal) {
       const moment = momentOf(video, atMs, scene.placeOn);
-      const isSameView = JSON.stringify(before?.view) === JSON.stringify(moment.view);
+      const isSameView = before !== null && isSameFrom(before, moment);
       const isSame = before !== null && isSameOnMap(before, moment);
       if (isSame && isSameView) return canvas;
-      const pose = poseOf(moment.view);
+      const pose = heldPoseOf(moment.view);
       const isScaled = before?.view.zoomMilli !== moment.view.zoomMilli || !isSameView;
+      if (!isSame || before?.view.is3d !== moment.view.is3d) {
+        const { air, shareOf, groups } = scene.restAt(moment);
+        picture.setGroupShares(groups);
+        picture.setShares(shareOf);
+        picture.setAir(air);
+      }
       if (!isSame || isScaled) {
         put(scene.overlaysAt(moment, metresPerPixelAt(pose.center.latDeg, pose.zoom)));
       }

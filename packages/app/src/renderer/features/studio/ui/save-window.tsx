@@ -42,7 +42,7 @@ export function SaveWindow(props: SaveWindowProps) {
 
 function OpenWindow({ saving, video, title }: SaveWindowProps) {
   const { t } = useTranslation('studio');
-  const { what, phase, share } = useSyncExternalStore(
+  const { what, phase, share, leftMs } = useSyncExternalStore(
     saving.store.subscribe,
     saving.store.getState,
   );
@@ -54,6 +54,13 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
   const cannot = what === 'film' && formats?.length === 0;
   const isBusy = phase === 'working';
   const percent = Math.floor(share * 100);
+  const minutes = leftMs === null ? null : Math.round(leftMs / 60_000);
+  const sayProgress = (): string => {
+    const done = { share: String(percent) };
+    if (minutes === null) return share === 0 ? t('save.asking') : t('save.drawing', done);
+    if (minutes === 0) return t('save.soon', done);
+    return t('save.left', { ...done, minutes: String(minutes) });
+  };
   const isTilted = (saving.viewNow() ?? video.view).pitchMilliDeg !== 0;
   const about = { 720: t('save.small'), 1080: t('save.hd'), 2160: t('save.large') };
   const formatOption = (value: VideoFormat, label: string, description: string) => {
@@ -101,11 +108,7 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
         </Callout>
       )}
       {isBusy ? (
-        <ProgressBar
-          label={t('save.title')}
-          value={percent}
-          valueText={share === 0 ? t('save.asking') : t('save.drawing', { share: String(percent) })}
-        />
+        <ProgressBar label={t('save.title')} value={percent} valueText={sayProgress()} />
       ) : (
         <>
           <RadioGroup

@@ -186,6 +186,7 @@ export function createPdfReader(deps: PdfReaderDeps): PdfReader {
         ];
         return {
           path: blockFile(folder, index),
+          driver: 'PNG',
           x,
           y,
           width: Math.min(PDF_BLOCK_PX, widthPx - x),

@@ -113,11 +113,9 @@ export {
   PACK_ORIGINALS_MAX,
   PACK_SHAPES,
   PACK_ZOOM_MAX,
-  PackLayerV3,
-  PackManifestV3,
-  TerrainSourceV3,
 } from './schemas/pack-manifest-v3.ts';
-export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v3.ts';
+export { PackLayerV4, PackManifestV4, TerrainSourceV4 } from './schemas/pack-manifest-v4.ts';
+export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v4.ts';
 export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
 export type {
   BegunStep,
@@ -204,6 +202,8 @@ export {
 } from './formats/project.ts';
 export { canonicalJson } from './formats/canonical-json.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
+export type { PackFieldV4 } from './formats/written-manifest.ts';
+export { packFieldsV4, storedPackManifest } from './formats/written-manifest.ts';
 export type { Ellipsoid } from './geo/ellipsoid.ts';
 export type { TmGrid } from './geo/transverse-mercator.ts';
 export {

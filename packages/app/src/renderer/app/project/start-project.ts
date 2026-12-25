@@ -65,12 +65,23 @@ import {
   areasOf,
   createAnswerChanges,
   drawnLinesOf,
+  followTools,
   keepInProject,
   keepQuestions,
   KEPT_PART,
   terrainToolsOf,
+  thingsKept,
+  toolsAt,
   type AnswerChanges,
+  type KeptThing,
+  type TerrainTools,
 } from '@/features/terrain-tools/index.ts';
+import {
+  followLayersOfVideo,
+  layersAt,
+  textsOf,
+  VIDEO_LAYERS,
+} from '@/features/toggle-layers/index.ts';
 import {
   createIpcDrawings,
   createIpcPrint,
@@ -130,6 +141,16 @@ export interface WindowProject {
   readonly saving: Saving;
 }
 
+/** A kept one as the studio lists it: green where it says what is seen. */
+const studioThingOf = ({ kind, ...thing }: KeptThing): StudioThing => ({
+  ...thing,
+  color: kind === 'profile' ? 'var(--map-drawing)' : 'var(--map-seen)',
+  rings: 0,
+  hasFill: false,
+  hasLabel: false,
+  on: null,
+});
+
 /** Makes the project for as long as the application runs, and opens the last one. */
 export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): WindowProject {
   const projects = createIpcProjects();
@@ -171,6 +192,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   const answers = createAnswerChanges();
   /** Joins what works on the map to the project, once there is a map. */
   let session: MeasureSession | null = null;
+  let tools: TerrainTools | null = null;
   const join = (): void => {
     const { map } = host.store.getState();
     if (session !== null || map === null) return;
@@ -184,10 +206,12 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     };
     packs.store.subscribe(sayPack);
     sayPack();
-    const tools = terrainToolsOf(map, terrain, api.settings);
+    tools = terrainToolsOf(map, terrain, api.settings);
     keepInProject(tools, terrain, project, packOnMap, answers);
     const areas = areasOf(map, terrain, api.settings);
     keepQuestions(areas, tools, drawnLinesOf(terrain), project);
+    followTools(map, terrain, api.settings, i18n);
+    followLayersOfVideo(map);
     const { packChanged } = keepPresentView(
       map,
       project,
@@ -253,19 +277,40 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     saves: api.export,
   });
 
-  /** The things that were listed last: the same until the drawings that are shown or the language change. */
+  /** The things that were listed last: the same until what is shown or the language changes. */
   let listed: { of: readonly unknown[]; things: readonly StudioThing[] } | null = null;
   const things = (): readonly StudioThing[] => {
     const now = session?.store.getState();
-    const of = [now?.committed, now?.groups, now?.onlyIds, i18n.language];
+    const kept = tools?.store.getState().kept;
+    const of = [now?.committed, now?.groups, now?.onlyIds, kept, i18n.language];
     if (listed === null || of.some((each, i) => each !== listed?.of[i])) {
-      listed = { of, things: session === null ? [] : drawnThings(session, i18n) };
+      listed = {
+        of,
+        things: [
+          ...(session === null ? [] : drawnThings(session, i18n)),
+          ...(tools === null ? [] : thingsKept(tools, i18n).map(studioThingOf)),
+        ],
+      };
     }
     return listed.things;
   };
   const scene: Parameters<typeof createStudio>[0]['scene'] = {
     overlaysAt: (moment, metresPerPx) =>
-      session === null ? new Map() : drawingsAt(session, mapSettings, i18n, moment, metresPerPx),
+      new Map([
+        ...(session === null ? [] : drawingsAt(session, mapSettings, i18n, moment, metresPerPx)),
+        ...(tools === null
+          ? []
+          : toolsAt(tools, api.settings, i18n, moment, moment.view.is3d).overlays),
+      ]),
+    restAt: (moment) => ({
+      groups: layersAt(moment),
+      ...(tools === null
+        ? { air: [], shareOf: () => ({ opacity: 1, reachMm: null }) }
+        : toolsAt(tools, api.settings, i18n, moment, moment.view.is3d)),
+    }),
+    settled: async () => {
+      await tools?.settled();
+    },
     placeOn: (id, share) => session && placeOnLine(session, id, share),
     gridFor,
   };
@@ -274,6 +319,24 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     mapNow,
     scene,
     things,
+    layers: () => {
+      const texts = textsOf(
+        i18n.getFixedT(null, 'toggle-layers'),
+        mapSettings.store.getState().system,
+      );
+      const hasPhoto = packs.store
+        .getState()
+        .pack?.manifest.layers.some(({ key }) => key === 'imagery');
+      const isThere = (layer: (typeof VIDEO_LAYERS)[number]): boolean => {
+        if (layer === 'imagery') return hasPhoto === true;
+        return layer !== 'sheets' || sheets.isAnyShown();
+      };
+      const sheetsName = i18n.getFixedT(null, 'map-sheets')('title');
+      return VIDEO_LAYERS.filter(isThere).map((layer) => ({
+        layer,
+        name: layer === 'sheets' ? sheetsName : texts[layer].label,
+      }));
+    },
     paints: FILES.paints,
     marksOf: marksOfVideos(i18n, creditsNow, markingNow),
   });

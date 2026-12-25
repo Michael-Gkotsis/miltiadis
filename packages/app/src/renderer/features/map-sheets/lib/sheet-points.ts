@@ -78,6 +78,19 @@ export const firstMargin = ({
 export const gridOf = ({ id, utmZone: zone }: GridChoice): SheetGrid =>
   sheetGrid(id, zone === null ? null : utmZone(zone));
 
+/**
+ * The older system that a printed grid belongs to, and how well its place on the map is known; null for WGS 84.
+ * No point can tell of it: they agree with each other however far the whole system lies off.
+ */
+export function datumOf(
+  id: GridChoice['id'],
+): { readonly name: 'ed50' | 'greek'; readonly accuracyM: number } | null {
+  if (id !== 'ed50-utm' && id !== 'ggrs87-tm87') return null;
+  // The accuracy is that of the system, the same in each zone.
+  const { accuracyMm } = sheetGrid(id, id === 'ed50-utm' ? utmZone(34) : null);
+  return { name: id === 'ed50-utm' ? 'ed50' : 'greek', accuracyM: accuracyMm / 1000 };
+}
+
 /** East and north of `point` in `grid`, or longitude and latitude; null while they are not known. */
 export function valueOf({ said }: SheetPoint, grid: SheetGrid): Place | null {
   if (said.by === 'text') {
@@ -135,8 +148,6 @@ export interface OddPoint {
   readonly others: number;
   /** What they suggest instead, as a text for the field. */
   readonly text: string;
-  /** UNITS: metres; how well the others fit. */
-  readonly othersOffM: number;
 }
 
 export interface Judgement {
@@ -146,8 +157,8 @@ export interface Judgement {
   readonly error: PlacementError | null;
   /** UNITS: metres; how far each used point is off, by its number. */
   readonly offM: ReadonlyMap<number, number>;
-  /** The largest of them. */
-  readonly worstM: number;
+  /** How far the points that agree are off at most: how well the sheet lies by them. */
+  readonly fitsM: number;
   /** Whether there are more points than the fit needs: else they agree whatever they say. */
   readonly isTested: boolean;
   readonly odd: OddPoint | null;
@@ -157,7 +168,7 @@ const NOTHING: Judgement = {
   placement: null,
   error: null,
   offM: new Map(),
-  worstM: 0,
+  fitsM: 0,
   isTested: false,
   odd: null,
 };
@@ -176,30 +187,32 @@ export function judge(points: readonly SheetPoint[], choice: GridChoice, paper: 
     placement,
     error: null,
     offM,
-    worstM: Math.max(0, ...check.offM),
+    fitsM: Math.max(
+      0,
+      ...used.flatMap(({ id }, i) => (id === check.odd?.id ? [] : (check.offM[i] ?? 0))),
+    ),
     isTested: used.length > LEAST_POINTS[modelOf(paper, used.length)],
-    odd: check.odd && oddOf(check.odd, placed, placement, grid),
+    odd: check.odd && oddOf(check.odd, placement, grid),
   };
 }
 
 function oddOf(
   { id, expected }: NonNullable<SheetPlacement['check']['odd']>,
-  placed: Pick<PlacedByPoints, 'grid' | 'utmZone' | 'paper' | 'points'>,
-  { grid: fitGrid, points: all }: SheetPlacement,
+  { fit, grid: fitGrid, isSouth, points: all }: SheetPlacement,
   grid: SheetGrid,
 ): OddPoint {
-  const others = placed.points.filter((point) => point.id !== id);
-  const rest = placeSheet({ ...placed, points: others });
+  const others = all.filter((point) => point.id !== id);
   const at = all.find((point) => point.id === id)?.sheet;
   let meant = expected;
-  if (rest.ok && at !== undefined && grid.id !== 'wgs84-geo') {
+  if (at !== undefined && grid.id !== 'wgs84-geo') {
     // What is printed there is a crossing, if the others stand on some.
-    meant = suggestCrossing(rest.value.fit, rest.value.points, at) ?? expected;
+    meant = suggestCrossing(fit, others, at) ?? expected;
   }
   const out = new Float64Array(2);
   if (grid.id === 'wgs84-geo') {
-    const isSouth = others.some(({ north }) => north < 0);
-    if (geodeticFromGrid(fitGrid, expected[0], expected[1], out, isSouth) === GeoStatus.Ok) {
+    if (
+      geodeticFromGrid(fitGrid, expected[0], expected[1], out, isSouth ?? false) === GeoStatus.Ok
+    ) {
       meant = [out[1] ?? 0, out[0] ?? 0];
     }
   }
@@ -207,7 +220,6 @@ function oddOf(
     id,
     others: others.length,
     text: textOf(meant, grid),
-    othersOffM: rest.ok ? Math.max(0, ...rest.value.check.offM) : 0,
   };
 }
 

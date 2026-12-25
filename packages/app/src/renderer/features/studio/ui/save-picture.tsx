@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { scaleText } from '../lib/scale-text.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, Dialog, RadioGroup, Switch } from '@/shared/ui/index.ts';
 import type { Pictures } from '../model/pictures.ts';
 import type { PictureFile } from '../model/take-picture.ts';
@@ -33,6 +34,7 @@ export function SavePicture(props: SavePictureProps) {
 
 function PictureWindow({ pictures, about }: SavePictureProps) {
   const { t, i18n } = useTranslation('studio');
+  const { t: guide } = useTranslation('guide');
   const { isTilted, isBusy, hasFailed } = useSyncExternalStore(
     pictures.store.subscribe,
     pictures.store.getState,
@@ -52,6 +54,11 @@ function PictureWindow({ pictures, about }: SavePictureProps) {
       isOpen
       onOpenChange={pictures.close}
       title={t('picture.title')}
+      headerLink={
+        <GuideLink to="picture" isInWindow>
+          {guide('links.guide')}
+        </GuideLink>
+      }
       closeLabel={t('picture.close')}
       footer={
         <>

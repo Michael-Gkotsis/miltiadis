@@ -49,6 +49,7 @@ export {
   type Presses,
   type Shortcut,
 } from './keys/shortcuts.ts';
+export { STUDIO_KEYS, studioKeyText, type StudioKey } from './keys/studio-keys.ts';
 export { WINDOW_SHORTCUTS, type WindowShortcut } from './keys/window-shortcuts.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';
 export {

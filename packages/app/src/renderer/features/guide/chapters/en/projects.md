@@ -2,7 +2,7 @@
 
 A project holds your work on a map. It is saved on this computer as you work, named or not.
 
-In it are your drawings and types, the sight lines, profiles and viewsheds that you [kept](#terrain/keep), your [named views](#move/views), and where the map stood.
+In it are your drawings and types, your [videos](#studio), what you chose for [printing](#print), the sight lines, profiles and viewsheds that you [kept](#terrain/keep), your [named views](#move/views), and where the map stood.
 
 ## Name your project {#name}
 
@@ -10,7 +10,7 @@ In it are your drawings and types, the sight lines, profiles and viewsheds that 
 2. Choose {{manage-projects:menu.details}}.
 3. Type the name, and press {{manage-projects:details.apply}}.
 
-The same window has {{manage-projects:details.marking}}: a line that is written into the files of [drawings that you export](#drawings/send). The picture of a profile carries it too. Its table does not.
+The same window has {{manage-projects:details.marking}}: a line such as who may see the map. It stands at the top of [printed sheets](#print), [pictures and videos](#studio), and is written into the files of [drawings that you export](#drawings/send). The picture of a profile carries it too. Its table does not.
 
 ## Open another project {#open}
 

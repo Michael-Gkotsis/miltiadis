@@ -59,6 +59,8 @@ export interface MapSheets {
   readonly sources: () => readonly string[];
   /** The markings that an output of the map carries because of them; each once. */
   readonly markings: () => readonly string[];
+  /** Whether there is a sheet on the map, which a video could fade. */
+  readonly isAnyShown: () => boolean;
 }
 
 export interface MapSheetsDeps {
@@ -213,5 +215,6 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
     },
     sources: () => wordsOf(shownRows(), 'source'),
     markings: () => wordsOf(shownRows(), 'marking'),
+    isAnyShown: () => shownRows().length > 0,
   };
 }

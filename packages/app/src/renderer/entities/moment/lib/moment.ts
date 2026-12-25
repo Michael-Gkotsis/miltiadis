@@ -174,7 +174,8 @@ const latitudeOf = (y: number): number => ((Math.atan(Math.exp(y)) - Math.PI / 4
 
 /**
  * The view that is `share` of the way from `a` to `b`. The zoom goes evenly, and the centre so that what both
- * views share seems to grow out of one place; the map turns the shorter way.
+ * views share seems to grow out of one place; the map turns the shorter way. From flat to raised ground the
+ * heights grow from none to those of the raised view.
  */
 export function viewBetween(a: SavedMapView, b: SavedMapView, share: number): SavedMapView {
   if (share <= 0) return a;
@@ -185,6 +186,11 @@ export function viewBetween(a: SavedMapView, b: SavedMapView, share: number): Sa
   const [from, to] = [mercatorOf(a.latE8 / E8), mercatorOf(b.latE8 / E8)];
   const turn = ((b.bearingMilliDeg - a.bearingMilliDeg + 1.5 * TURN) % TURN) - TURN / 2;
   const bearing = Math.round(a.bearingMilliDeg + turn * share);
+  // Flat ground rises out of nothing, and sinks back into it.
+  const [low, high] =
+    a.is3d === b.is3d
+      ? [a, b].map((view) => view.heightScaleMilli)
+      : [a, b].map((view) => (view.is3d ? view.heightScaleMilli : 0));
   const known = a.centreHeightMm !== null && b.centreHeightMm !== null;
   return {
     latE8: Math.round(latitudeOf(mix(from, to, way)) * E8),
@@ -193,7 +199,7 @@ export function viewBetween(a: SavedMapView, b: SavedMapView, share: number): Sa
     bearingMilliDeg: ((bearing % TURN) + TURN) % TURN,
     pitchMilliDeg: Math.round(mix(a.pitchMilliDeg, b.pitchMilliDeg, share)),
     is3d: a.is3d || b.is3d,
-    heightScaleMilli: Math.round(mix(a.heightScaleMilli, b.heightScaleMilli, share)),
+    heightScaleMilli: Math.max(1, Math.round(mix(low ?? 0, high ?? 0, share))),
     centreHeightMm: known
       ? Math.round(mix(a.centreHeightMm ?? 0, b.centreHeightMm ?? 0, way))
       : null,
@@ -227,6 +233,8 @@ function viewAfter(
     ...way,
     latE8: Math.round(mix(before.latE8, latE8, soft)),
     lonE8: Math.round(mix(before.lonE8, lonE8, soft)),
+    // It goes up and down with the line.
+    centreHeightMm: null,
   };
 }
 

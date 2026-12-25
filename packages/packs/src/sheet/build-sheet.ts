@@ -178,8 +178,9 @@ export async function buildSheet(
     const found = placeSheet(placed);
     if (!found.ok) return invalid('placed');
     const { fit, grid } = found.value;
-    gdal = byPoints(found.value, size, isSouth);
-    box = boxOn(grid, isSouth, along(outline).map(fit.toGrid));
+    const side = found.value.isSouth ?? isSouth;
+    gdal = byPoints(found.value, size, side);
+    box = boxOn(grid, side, along(outline).map(fit.toGrid));
     pixelM = groundPixelM(fit, [width / 2, height / 2]);
   } else {
     const stated = own?.by === 'file' ? own : null;

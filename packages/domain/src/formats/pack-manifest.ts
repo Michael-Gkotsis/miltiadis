@@ -5,7 +5,7 @@
  * @remarks
  * Owns: `parsePackManifest`, its byte limit, which versions are read, the newer-version outcome and the
  * rules across fields that a schema cannot hold.
- * Does not own: the shape of the fields (`../schemas/pack-manifest.ts`, `-v2.ts`, `-v3.ts`),
+ * Does not own: the shape of the fields (`../schemas/pack-manifest.ts`, `-v2.ts` to `-v4.ts`),
  * the steps from older versions (`migrations/`), reading the file (the caller), or what needs the files beside
  * it: their sizes, digests and headers.
  * Runs in: every runtime. No DOM, no Node imports.
@@ -14,7 +14,7 @@
  * decoded, the schema refuses unknown keys and any file name with a folder in it, and an error
  * holds no text of the file (STD-SEC-09, STD-LOG-02).
  *
- * @see docs/formats/terrain-pack-manifest-v3.md
+ * @see docs/formats/terrain-pack-manifest-v4.md
  */
 import { DataError } from '../core/errors.ts';
 import { err, ok, type Result } from '../core/result.ts';
@@ -22,17 +22,19 @@ import { max } from '../det-math/exact.ts';
 import { frameHashOf, gridFrameOf, type GridFrame } from '../geo/grid-frame.ts';
 import { frameExtentE7, packFrameOf } from '../geo/pack-frame.ts';
 import { PackManifestV2, type PackManifestAsV2 } from '../schemas/pack-manifest-v2.ts';
-import { PackManifestV3, type GridLayer, type PackManifest } from '../schemas/pack-manifest-v3.ts';
+import { PackManifestV3, type PackManifestAsV3 } from '../schemas/pack-manifest-v3.ts';
+import { PackManifestV4, type GridLayer, type PackManifest } from '../schemas/pack-manifest-v4.ts';
 import { PackManifestV1, type PackManifestAsV1 } from '../schemas/pack-manifest.ts';
 import { packManifestV1ToV2 } from './migrations/pack-manifest-v1-to-v2.ts';
 import { packManifestV2ToV3 } from './migrations/pack-manifest-v2-to-v3.ts';
+import { packManifestV3ToV4 } from './migrations/pack-manifest-v3-to-v4.ts';
 import { readJson, versionOf, type JsonFault } from './read-json.ts';
 
 /** The largest `manifest.json` that is read, in bytes; a caller may refuse a larger file unread. */
 export const PACK_MANIFEST_MAX_BYTES = 8_388_608;
 
 /** The version that this application writes and works with. */
-const CURRENT = 3;
+const CURRENT = 4;
 
 const FILE = 'manifest.json';
 
@@ -51,6 +53,8 @@ type Reason =
   | 'grid-layer'
   | 'grid-source'
   | 'grid-classes'
+  | 'objects'
+  | 'area'
   | 'originals';
 
 function invalid(reason: Reason, field = ''): Result<never, DataError> {
@@ -110,7 +114,15 @@ function brokenGridRule(manifest: PackManifest): Result<never, DataError> | unde
   const isDistinct =
     codes.size === grid.surfaceClasses.length && names.size === grid.surfaceClasses.length;
   const isNamed = keys.has('landcover') === codes.size > 0 && !names.has('default');
-  return isDistinct && isNamed ? undefined : invalid('grid-classes', 'analysisGrid.surfaceClasses');
+  if (!isDistinct || !isNamed) return invalid('grid-classes', 'analysisGrid.surfaceClasses');
+  // What is estimated stands in the surface; counts without it would promise what the pack lacks.
+  const { objects } = grid;
+  if (objects === null) return undefined;
+  // Only packs that were joined can have had different typical heights.
+  const isOneHeight = objects.typicalMm !== null && objects.floorMm !== null;
+  return keys.has('surface') && (isOneHeight || manifest.joinedFrom.length > 0)
+    ? undefined
+    : invalid('objects', 'analysisGrid.objects');
 }
 
 /** The first rule across fields that `manifest` breaks, or undefined. */
@@ -138,6 +150,12 @@ function brokenRule(manifest: PackManifest): Result<never, DataError> | undefine
   if (unstated >= 0) {
     return invalid('error-basis', `sources.${String(unstated)}.verticalErrorBasis`);
   }
+  if (keys.has('objects') && (manifest.analysisGrid?.objects ?? null) === null) {
+    return invalid('objects', 'layers');
+  }
+  if (manifest.area !== null && manifest.area.part > manifest.area.parts) {
+    return invalid('area', 'area.part');
+  }
   const paths = new Set<string>();
   for (const [index, { path, sourceIx }] of manifest.originals.entries()) {
     const at = `originals.${String(index)}`;
@@ -150,16 +168,29 @@ function brokenRule(manifest: PackManifest): Result<never, DataError> | undefine
 }
 
 /** `manifest` in the current version, one step at a time. */
-function currentOf(manifest: PackManifestAsV1 | PackManifestAsV2 | PackManifest): PackManifest {
-  if (manifest.schemaVersion === 1) return packManifestV2ToV3(packManifestV1ToV2(manifest));
-  return manifest.schemaVersion === 2 ? packManifestV2ToV3(manifest) : manifest;
+function currentOf(
+  manifest: PackManifestAsV1 | PackManifestAsV2 | PackManifestAsV3 | PackManifest,
+): PackManifest {
+  switch (manifest.schemaVersion) {
+    case 1:
+      return currentOf(packManifestV1ToV2(manifest));
+    case 2:
+      return currentOf(packManifestV2ToV3(manifest));
+    case 3:
+      return packManifestV3ToV4(manifest);
+    case 4:
+      return manifest;
+  }
 }
 
+/** The schema of each version, the first at 0. */
+const SCHEMAS = [PackManifestV1, PackManifestV2, PackManifestV3, PackManifestV4] as const;
+
 /**
- * Reads the bytes of a `manifest.json` of version 1, 2 or 3.
+ * Reads the bytes of a `manifest.json` of version 1 to 4.
  *
  * @remarks
- * The answer is always in version 3; the file is left as it is. A `DataError` has the code
+ * The answer is always in version 4; the file is left as it is. A `DataError` has the code
  * `pack.newer-schema` for a manifest of a later version and `pack.invalid` for every other refusal. Its
  * `field` is a dotted path, when one field is at fault.
  */
@@ -172,8 +203,7 @@ export function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataE
     return err(new DataError('pack.newer-schema', where, { data: { schemaVersion: version } }));
   }
   // The path of an issue holds names of the schema and positions, never a key of the file.
-  const schema =
-    version === CURRENT ? PackManifestV3 : version === 2 ? PackManifestV2 : PackManifestV1;
+  const schema = SCHEMAS[(version ?? 1) - 1] ?? PackManifestV1;
   const parsed = schema.safeParse(json.value);
   if (!parsed.success) return invalid('schema', parsed.error.issues[0]?.path.join('.'));
   const manifest = currentOf(parsed.data);

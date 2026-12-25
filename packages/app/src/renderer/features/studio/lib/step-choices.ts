@@ -41,7 +41,7 @@ export function partsOf({ of, id, sort, rings, hasFill, hasLabel }: SceneThing):
 /** The ways in which `thing` comes and goes; `sort` is that of its drawing. */
 export function waysOf(thing: Thing, sort: SceneThing['sort']): readonly Way[] {
   if (thing.of === 'words') return ['fade', 'letters', 'grow'];
-  if (thing.of === 'kept') return sort === 'line' ? ['along', 'fade'] : ['fade'];
+  if (thing.of === 'kept') return sort === 'line' ? ['along', 'fade'] : ['grow', 'fade'];
   if (thing.of !== 'drawing') return ['fade'];
   if (thing.part === 'label') return ['fade', 'letters'];
   if (thing.part === 'fill') return ['fade'];

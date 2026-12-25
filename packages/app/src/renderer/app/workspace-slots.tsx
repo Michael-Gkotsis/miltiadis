@@ -138,6 +138,7 @@ export function Pages({ map, settings, project, children }: PagesProps) {
       studio={studio}
       saving={saving}
       onSaveProject={() => void windows.saveFile()}
+      side={<Guide />}
     />,
   );
 }

@@ -2,7 +2,7 @@
 
 The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results. So except from all the functionality working perfectly together, we need to make sure that all our data are accurate and they are used properly and calculated properly." This page is task M02-T65.
 
-Each figure was worked out a second time by programs that share no code with the application, from the original height files and not from the pack ([how](../../packages/tools/src/accuracy/README.md)). First round: 25 December 2026, on two packs of 30 m heights, one of high mountains (38 by 36 km) and one of hills and plains (92 by 87 km). **Open: the second round, with every part of M2 in, also in 3D, in saved projects, in exports and on paper.**
+Each figure was worked out a second time by programs that share no code with the application, from the original height files and not from the pack ([how](../../packages/tools/src/accuracy/README.md)). First round: 25 December 2026, on two packs of 30 m heights, one of high mountains (38 by 36 km) and one of hills and plains (92 by 87 km). The 3D map, saved projects, pictures, videos, paper and a drone survey followed the same day. **Open: the parts that are still to come into M2.**
 
 The drawings were checked by a script of their own, against GeographicLib, PROJ and GEOS (shapely 2.1.2), on random shapes from 20 m to some 50 km between 35° and 42° north. It reads the drawing code of the renderer, which `packages/tools` may not, so it is kept with the project's files (`m2-build/accuracy-drawings/`) and not here.
 
@@ -78,9 +78,25 @@ A map sheet was checked on 25 December 2026: the PDF of the exercise sheet (A4, 
 |---|---|---|
 | Grid lines of the sheet on the ground, one pixel is 1.9 m | 0.5 m | 0.9 m |
 
-The application said "Fits within 1 m". Of the difference, 0.7 m to the west is the press itself, a third of a pixel beside the crossing; the rest is under 0.3 m. A scan or a folded sheet lies as well as its paper and its points allow, which is what the window says of it.
+The application said "Fits within 1 m". With two points more, one of them mistyped by 1 km, the sheet lay just as well. Of the difference, 0.7 m to the west is the press itself, a third of a pixel beside the crossing; the rest is under 0.3 m. A scan or a folded sheet lies as well as its paper and its points allow, which is what the window says of it.
 
-Open: pictures of the 3D map, which were only compared by eye with the map in the window, paper from a real printer, and other places on the earth.
+Pictures of the 3D map were held against the map in the window on 25 December 2026, 1920 by 1080 against 896 by 724: a line of five corners, flat, raised, and turned with heights ×2. Half of its dots lie within 0.4 of a dot of the picture. What lies on the raised ground is blurred there, which does not move it.
+
+Open: paper from a real printer, and other places on the earth.
+
+A drone survey was checked on 25 December 2026, through an exact pack (heights of 0.10 m made into cells of 0.125 m; bare ground, and the surface with trees and buildings) against the survey's own two files, at four sets of random places:
+
+| In the pack of a drone survey | Checked at | Typical | 95 % | Worst |
+|---|---|---|---|---|
+| Height at a place | 919 places | under 0.01 m | 0.01 m | 0.12 m |
+| Heights along a profile | 106,693 | 0.02 m | 0.02 m | 1.2 m, on a steep edge |
+| Metres climbed along a line | 10 lines | 2 % | | 4 % |
+| Slope | 3,129 cells | 75 to 84 % in the band that is shown | | 99.8 % in it or the next |
+| Heights shown along a sight line, with trees and buildings | 36,225 | 0.07 m | 0.09 m | 7 m, beside a wall or a tree |
+| "Seen" and "hidden" for certain, sight lines | 690 lines | all right | | |
+| "Seen" and "hidden", cells of a viewshed | 6,454 cells | 99.6 % right | | wrong ones by 0.1 m at most |
+
+A wall stands in one cell of the pack and may stand in the next one of the survey, 0.1 m further: there a single height is off by the height of the wall, and nothing else is. How true the survey itself is, is another matter: see its own note.
 
 ## What was wrong, and is mended
 
@@ -100,4 +116,5 @@ Open: pictures of the 3D map, which were only compared by eye with the map in th
 - **From the file to the pack** heights move by 0.3 to 0.5 m, because they are turned from degrees onto the grid of metres. Most of the "typical" errors above are this. Exact packs (T180 to T188) take it down to about 0.03 m.
 - **A wide arrow whose head starts in a bend** has a small wedge between its body and its head. The application counts it as covered, as it is drawn, and so does the reference. A corridor is laid off with the length that a degree has at its middle: one that runs 30 km north to south is 0.2 % too wide at one end and as much too narrow at the other, and its area stays right. A corridor that lies over itself shows no area and says that its edges cross. Where a corridor shows no area, the figures of its ground are those of the outline that is drawn.
 - **Metres climbed** depend on how finely a line is read; small steps of the ground that lie within a cell do not count. Hence "about" on the cards.
+- **The length at the tip of a sight line that runs in a video** is the same share of the whole length as the tip is of the way on the map. Against lengths on a sphere it was at most 0.6 m off in the middle of a line of 10 km and 5.8 m on 30 km (0.02 %), and the whole length at the end is the one of the card.
 - **What can be seen** is right for the heights in the pack, not for what stands on the ground: see the [measurements in towns and woods](M2-use-test.md).

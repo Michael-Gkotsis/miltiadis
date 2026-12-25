@@ -61,10 +61,12 @@ test(
     placing.pressSheet([3500, 3500]);
     placing.pressSheet([2500, 1500]);
     expect.soft(said().slice(2)).toEqual(['762000 4209000', '765000 4209000', '764000 4211000']);
-    expect.soft(now().judged.worstM).toBeLessThan(2);
+    expect.soft(now().judged.fitsM).toBeLessThan(2);
 
     placing.say(4, '765000 4209100');
     expect.soft(now().judged.odd).toMatchObject({ id: 4, others: 4, text: '765000 4209000' });
+    // The sheet lies by the four that agree, not by a compromise with the wrong one.
+    expect.soft(now().judged.fitsM).toBeLessThan(2);
     placing.undo();
     expect.soft(said()[3]).toBe('765000 4209000');
     expect.soft(now().judged.odd).toBeNull();

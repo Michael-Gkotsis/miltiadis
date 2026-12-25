@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Session } from 'electron';
 import { expect, onTestFinished, test } from 'vitest';
 import type { PdfPageApi } from '../../common/pdf-page.ts';
-import { createPdfFiles } from './pdf-files.ts';
+import { createPdfFiles, type PdfRequest } from './pdf-files.ts';
 import { pdfWindowOptions } from './pdf-window-options.ts';
 import { createPdfReader } from './pdf-window-reader.ts';
 import type { PdfWindow } from './pdf-window.ts';
@@ -17,12 +17,20 @@ function aFolder(): string {
   return folder;
 }
 
-const post = (url: string, bytes: number) => ({
+/** The start of a PNG of `side` pixels, which is all of it that is looked at, as `bytes` bytes. */
+function png(side: number, bytes = 24): Buffer<ArrayBuffer> {
+  const picture = Buffer.alloc(bytes);
+  picture.write('89504e470d0a1a0a0000000d49484452', 'hex');
+  picture.writeUInt32BE(side, 16);
+  picture.writeUInt32BE(side, 20);
+  return picture;
+}
+const post = (url: string, bytes: Buffer<ArrayBuffer>) => ({
   method: 'POST',
   url,
-  arrayBuffer: () => Promise.resolve(new ArrayBuffer(bytes)),
+  body: new Blob([bytes]).stream(),
 });
-const get = (url: string) => ({ ...post(url, 0), method: 'GET' });
+const get = (url: string) => ({ method: 'GET', url, body: null });
 
 test(
   'the window for PDF files is closed off: no preload, and nothing but its own files and numbered blocks',
@@ -46,7 +54,7 @@ test(
     writeFileSync(join(folder, 'sheet.pdf'), '%PDF-1.7');
     let refused = 0;
     const files = createPdfFiles(folder, folder, () => (refused += 1));
-    const ask = async (request: ReturnType<typeof get>): Promise<number> =>
+    const ask = async (request: PdfRequest): Promise<number> =>
       (await files.answer(request)).status;
     const app = 'app://bundle';
     const wrong = [
@@ -57,7 +65,7 @@ test(
         '/~pack/0123/basemap.pmtiles',
       ],
     ].map((path) => get(app + path));
-    for (const request of [...wrong, get('https://example.com/'), post(`${app}/block/0`, 1)]) {
+    for (const request of [...wrong, get('https://example.com/'), post(`${app}/block/0`, png(9))]) {
       expect.soft(await ask(request), request.url).toBe(404);
     }
     expect(refused).toBe(wrong.length + 2);
@@ -69,9 +77,15 @@ test(
 
     const blocks = aFolder();
     files.takeBlocks({ folder: blocks, mostBlocks: 2 });
-    const sent = ['1', '2', '../1', '1.png', '-1'].map((name) => post(`${app}/block/${name}`, 1));
-    const answers = await Promise.all([...sent, post(`${app}/block/0`, 25 * 1024 * 1024)].map(ask));
-    expect(answers).toEqual([204, 404, 404, 404, 404, 404]);
+    const names = ['1', '2', '../1', '1.png', '-1'];
+    const sent = names.map((name) => post(`${app}/block/${name}`, png(2048)));
+    // Too long, too large, and a text by which GDAL would open another file.
+    const text = Buffer.from('<VRTDataset rasterXSize="9" rasterYSize="9"></VRTDataset>');
+    const odd = [png(9, 25 * 1024 * 1024), png(2049), text];
+    const answers = await Promise.all(
+      [...sent, ...odd.map((bytes) => post(`${app}/block/0`, bytes))].map(ask),
+    );
+    expect(answers).toEqual([204, 404, 404, 404, 404, 404, 404, 404]);
     expect(readdirSync(blocks)).toEqual(['1.png']);
   },
 );
@@ -96,7 +110,7 @@ function aReader(page: Partial<Page>, freeMemory = 8 * 1024 ** 3) {
     return {
       call: async (name, ...args) => {
         calls.push([name, ...args]);
-        if (name === 'look') await files.answer(post('app://bundle/block/0', 3));
+        if (name === 'look') await files.answer(post('app://bundle/block/0', png(9)));
         const answer = page[name] as ((...list: unknown[]) => unknown) | undefined;
         return answer === undefined ? { pages: 2 } : answer(...args);
       },

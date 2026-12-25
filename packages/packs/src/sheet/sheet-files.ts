@@ -20,6 +20,8 @@ export interface Srs {
 /** A picture that is a part of a sheet, by where its upper left corner stands, in pixels. */
 export interface SheetPart {
   readonly path: string;
+  /** The one GDAL driver that may read it; null for a file that the builder wrote itself. */
+  readonly driver: string | null;
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -69,8 +71,11 @@ export function crsOf({ id, utmZone }: SheetGrid, isSouth: boolean): string {
 const rect = (name: string, x: number, y: number, width: number, height: number): string =>
   `<${name} xOff="${String(x)}" yOff="${String(y)}" xSize="${String(width)}" ySize="${String(height)}"/>`;
 
-const source = (path: string, band: number): string =>
-  `<SourceFilename relativeToVRT="0">${escaped(path)}</SourceFilename><SourceBand>${String(band)}</SourceBand>`;
+/**
+ * SECURITY: with its driver named, a part that is no picture but a text for GDAL cannot lead it to other files.
+ */
+const source = (path: string, band: number, driver: string | null = null): string =>
+  `<SourceFilename relativeToVRT="0">${escaped(driver === null ? path : `vrt://${path}?if=${driver}`)}</SourceFilename><SourceBand>${String(band)}</SourceBand>`;
 
 /** Where a sheet lies, as it stands in the file for GDAL. */
 export type VrtPlace =
@@ -114,8 +119,8 @@ export function sheetVrt({ size, parts, hasAlpha, alphaPath, place }: SheetVrt):
         ? `<SimpleSource>${source(alphaPath, 1)}</SimpleSource>`
         : parts
             .map(
-              ({ path, x, y, width, height }) =>
-                `<SimpleSource>${source(path, band)}${rect('SrcRect', 0, 0, width, height)}${rect('DstRect', x, y, width, height)}</SimpleSource>`,
+              ({ path, driver, x, y, width, height }) =>
+                `<SimpleSource>${source(path, band, driver)}${rect('SrcRect', 0, 0, width, height)}${rect('DstRect', x, y, width, height)}</SimpleSource>`,
             )
             .join('');
     return `<VRTRasterBand dataType="Byte" band="${String(band)}"><ColorInterp>${colour}</ColorInterp>${sources}</VRTRasterBand>`;

@@ -2,7 +2,7 @@
  * Saving a video: every frame drawn, encoded and written (M2 plan 1.11, T106; ADR-0080).
  *
  * @remarks
- * Owns: `film`: asking where to save, the order of the frames, how far it is, and giving up without leaving a
+ * Owns: `film`: asking where to save, the order of the frames, how far it is and how long it takes, giving up without leaving a
  * part of a file; `saveSteps`: the number of a file and cutting it into pieces, also for `step-pictures.ts`.
  * Does not own: a frame (`frames.ts`), the encoder (`shared/video`), or the dialog and the disk
  * (`export:video`).
@@ -11,6 +11,7 @@
 import { frameCountOf, frameTimeMs } from '@miltiadis/domain';
 import { MAX_VIDEO_PIECE_BYTES, type FileExport, type VideoSaveStep } from '@/shared/api/index.ts';
 import { createVideoWriter, type VideoFormat, type VideoWriter } from '@/shared/video/index.ts';
+import { createTimeLeft } from '../lib/time-left.ts';
 import { FRAMES_PER_S } from '../lib/video-size.ts';
 import type { Frames } from './frames.ts';
 
@@ -70,7 +71,7 @@ export async function film(
   makeFrames: () => Frames,
   saves: Saves,
   signal: AbortSignal,
-  onShare: (share: number) => void,
+  onProgress: (share: number, leftMs: number | null) => void,
 ): Promise<boolean> {
   const step = saveSteps(saves);
   if (!(await step({ do: 'begin', kind: format, name }))) return false;
@@ -87,10 +88,23 @@ export async function film(
       },
     });
     frames = makeFrames();
+    const { draw, isSame } = frames;
+    const timeOf = (i: number): number => frameTimeMs(i, FRAMES_PER_S);
+    const time = createTimeLeft(count, (i) => i === 0 || !isSame(timeOf(i - 1), timeOf(i)));
+    // The first one waits for the map itself, which says nothing of the others.
+    await draw(0, signal);
+    for (const i of time.tries) {
+      const from = performance.now();
+      await draw(timeOf(i), signal);
+      time.took(i, performance.now() - from, true);
+      onProgress(0, time.leftMs());
+    }
     for (let i = 0; i < count; i += 1) {
       signal.throwIfAborted();
-      await writer.addFrame(await frames.draw(frameTimeMs(i, FRAMES_PER_S), signal));
-      onShare((i + 1) / count);
+      const from = performance.now();
+      await writer.addFrame(await draw(timeOf(i), signal));
+      time.took(i, performance.now() - from);
+      onProgress((i + 1) / count, time.leftMs());
     }
     await writer.finish();
     signal.throwIfAborted();

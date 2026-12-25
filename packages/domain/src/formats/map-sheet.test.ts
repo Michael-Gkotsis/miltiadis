@@ -123,7 +123,7 @@ A map from a drawing program, a scan or a photograph, placed on the ground besid
 - \`file.page\` and \`file.dpi\` are stated exactly for a PDF, and \`placed.utmZone\` exactly for a grid with zones.
 - The ids of the points differ, and points and margin lie on the sheet.
 - The fit is not saved: \`placeSheet\` works it out from the points, the same on every machine.
-- Whoever opens the sheet compares \`packId\` with that of the pack, and size and digest with \`sheet.pmtiles\`.
+- Whoever opens the sheet compares \`packId\` with that of the pack, and the size with \`sheet.pmtiles\`. The digest tells one state of a sheet from another; it is not worked out at each opening.
 
 ## Fields
 

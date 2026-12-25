@@ -9,6 +9,7 @@
   "ok": "OK",
   "row": {
     "fits": "fits within {distance} m",
+    "fitsInDatum": "fits within {distance} m; {system} itself is known to about {accuracy} m",
     "untested": "placed by {count} points, not checked",
     "byFile": "placed by the file itself",
     "hidden": "not shown",
@@ -190,6 +191,11 @@
     "reduced": "Photographs in the sheet were made less sharp, because the memory of this computer did not reach.",
     "foot": "Two points are enough for a clean export, four or more for a scan. Points of a file with coordinates are filled in.",
     "back": "Back",
-    "build": "Put on the map"
+    "build": "Put on the map",
+    "datum": "Not counted here: where {system} lies on this map is known to about {metres} m."
+  },
+  "system": {
+    "ed50": "ED50",
+    "greek": "Greek Grid"
   }
 }

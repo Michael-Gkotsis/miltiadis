@@ -50,9 +50,13 @@ export interface Shelf {
   /**
    * Makes a place for the next one: in the pack folder, or in that of the application when the pack folder
    * cannot be written. Null when the pack has as many as it can be opened with. One is built at a time, so
-   * what a crash left behind is removed here.
+   * what a crash left behind is removed here. For one that takes the place of `replaces` it is on the same
+   * disk as that one.
    */
-  readonly place: (roots: readonly [string, string]) => Promise<ShelfPlace | null>;
+  readonly place: (
+    roots: readonly [string, string],
+    replaces?: string | null,
+  ) => Promise<ShelfPlace | null>;
   /**
    * Puts what is finished in `built`, a folder in the temporary one of a place, where `id` lies. No file of
    * `id` may be open. When that fails the old one is still there.
@@ -114,10 +118,12 @@ export function createShelf({ folder, letter, record, most }: ShelfKind): Shelf 
       return [...places].sort(([a], [b]) => a.localeCompare(b, 'en'));
     },
 
-    async place(roots) {
+    async place(roots, replaces = null) {
       const taken = [...(await idsIn(roots[0])), ...(await idsIn(roots[1]))];
       const last = Math.max(0, ...taken.map((id) => Number(id.slice(1))));
-      if (taken.length >= most || last >= 9999) return null;
+      // Beside the one it replaces: a folder is not renamed onto another disk.
+      const there = (await shelf.list(roots)).find(([name]) => name === replaces)?.[1];
+      if (there === undefined && (taken.length >= most || last >= 9999)) return null;
       const id = `${letter}${String(last + 1).padStart(4, '0')}`;
       const make = async (root: string): Promise<ShelfPlace> => {
         const temporary = join(root, folder, BUILDING);
@@ -125,6 +131,7 @@ export function createShelf({ folder, letter, record, most }: ShelfKind): Shelf 
         await mkdir(temporary, { recursive: true });
         return { id, temporary, keep: (built) => rename(built, join(root, folder, id)) };
       };
+      if (there !== undefined && (await isOwn(there, folder))) return make(there);
       try {
         if (await isOwn(roots[0], folder)) return await make(roots[0]);
         return await make(roots[1]);

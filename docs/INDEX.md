@@ -107,6 +107,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
+- [Let estimated buildings and woods block, and call what only they hide probably hidden](decisions/0094-estimated-buildings-and-woods.md): Public heights hold no buildings and no trees.
 - [Work out the place of a map sheet ourselves, and let GDAL put it there](decisions/0097-map-sheets-placed-by-our-fit-and-built-by-gdal.md): A planner lays a map that was made in CorelDRAW or LibreOffice Draw, or scanned, over the pack, by a few known points.
 - [Read PDF files with pdf.js in a hidden window that can reach nothing](decisions/0098-a-closed-window-that-reads-pdf-files.md): CorelDRAW and LibreOffice Draw save a map as PDF.
 - [Keep map sheets beside their pack, and how they are shown in the project](decisions/0099-map-sheets-beside-the-pack-shown-by-the-project.md): A sheet takes from some to several hundred megabytes and is the same for every project on its pack.
@@ -140,10 +141,12 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Move, layers, positions](../packages/app/src/renderer/features/guide/chapters/en/move.md): The arrows and the plus and minus keys work once you have pressed on the map.
 - [Files and formats](../packages/app/src/renderer/features/guide/chapters/en/pack-files.md): Give the application the files as they are.
 - [What a pack is, and what it needs](../packages/app/src/renderer/features/guide/chapters/en/pack.md): A map pack is one folder with everything about one area: heights, contours, roads, water, buildings, names and, if you have one, a picture of the ground.
+- [Print the map](../packages/app/src/renderer/features/guide/chapters/en/print.md): A printed sheet is true to scale: you can measure on it with a ruler, and read positions from its grid.
 - [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds your work on a map.
 - [If a file is refused](../packages/app/src/renderer/features/guide/chapters/en/refused.md): The list says why a file cannot be used.
 - [The map in 3D](../packages/app/src/renderer/features/guide/chapters/en/relief.md): The 3D map raises the hills by the heights in the pack.
 - [Everything on the screen](../packages/app/src/renderer/features/guide/chapters/en/screen.md): {{figure:screen}}
+- [Videos and pictures](../packages/app/src/renderer/features/guide/chapters/en/studio.md): The studio makes a video of what you drew: a route fills along its way, rings grow, names appear in their turn.
 - [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
 - [Words](../packages/app/src/renderer/features/guide/chapters/en/words.md)
 - [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
@@ -266,6 +269,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Design
 
 - [Design](design/README.md): The Miltiadis look lives in two linked places.
+- [Buildings and woods with estimated heights](design/buildings-and-woods.md): The design of M17-T02.
 - [README.md](design/design-system/README.md): A dark, dense interface for planning, rehearsing, simulating and reviewing platoon operations offline.
 - [Keys and mouse of the whole product](design/keys.md): Every key of M1 to M15 in one table, so that no letter is given twice (the owner's request, 24 December 2026).
 - [Neighbouring packs as one map: the ways and their cost](design/neighbouring-packs.md): The design of M02-T29 for the owner's decision at Stop B.
@@ -312,6 +316,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: terrain pack manifest (version 1)](formats/terrain-pack-manifest-v1.md): What a terrain pack holds: its identity, the frame in its working zone, the magnetic values, the sources with their licences, and one entry for each map archive.
 - [Format: terrain pack manifest (version 2)](formats/terrain-pack-manifest-v2.md): Version 1 with the analysis grid, which holds the heights that sight lines and slopes are computed from, and with the stated error of every source.
 - [Format: terrain pack manifest (version 3)](formats/terrain-pack-manifest-v3.md): Version 2 with what the pack kept of its files: whether it is exact, the files it was made of, and how far its heights are from theirs.
+- [Format: terrain pack manifest (version 4)](formats/terrain-pack-manifest-v4.md): Version 3 with what is estimated in a pack, and with the packs that it was joined from or cut with.
 - [Format: terrain patch manifest (version 1)](formats/terrain-patch-v1.md): Better heights for a part of a terrain pack, which the planner added.
 - [Format: a cell of a viewshed (version 1)](formats/viewshed-texel.md): The 32-bit word that the viewshed kernels write for each cell, that the layer cache keeps, and that the shader of the map reads.
 - [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).

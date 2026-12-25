@@ -107,6 +107,23 @@ function ownPlace(info: z.infer<typeof Info>): OwnPlace | null {
   };
 }
 
+/** The picture in `path` with 8 bits a colour; `isWhole` when its numbers use all 16 bits, as those of scanners do. */
+async function inEightBits(
+  path: string,
+  isWhole: boolean,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<Result<string, UserError>> {
+  const to = join(workDir, 'eight-bits.tif');
+  const range = isWhole ? ['--input-min', '0', '--input-max', '65535'] : [];
+  const run = await runner.run('gdal', [
+    ...['raster', 'pipeline', '-q', 'read', path, '!', 'scale', ...range],
+    ...['--output-min', '0', '--output-max', '255', '!', 'set-type', '--ot', 'Byte'],
+    ...['!', 'write', '--overwrite', to],
+  ]);
+  return run.ok ? ok(to) : run;
+}
+
 /** Reads the picture in `path`, which is of `format`; copies that it needs go into `workDir`. */
 export async function readSheet(
   path: string,
@@ -141,13 +158,23 @@ export async function readSheet(
     isStraight: turnX === 0 && turnY === 0,
     changes: pictureChanges(bands),
   };
-  const plain = await plainPictures([file], runner, workDir);
+  // A picture of the ground is stretched to what it shows. A sheet without a place is drawn or scanned, and
+  // keeps its colours: white paper has to stay white.
+  const isDeep = own?.by !== 'file' && file.changes.some(({ how }) => how === 'eight-bits');
+  const changes = isDeep ? file.changes.filter(({ how }) => how !== 'eight-bits') : file.changes;
+  const plain = await plainPictures([{ ...file, changes }], runner, workDir);
   if (!plain.ok) return plain;
-  const [picture = path] = plain.value;
+  let [picture = path] = plain.value;
+  if (isDeep) {
+    const shallow = await inEightBits(picture, bands[0]?.type === 'UInt16', runner, workDir);
+    if (!shallow.ok) return shallow;
+    picture = shallow.value;
+  }
+  const driver = picture === path ? SHEET_DRIVERS[format] : null;
   const hasAlpha =
-    file.changes.some(({ how }) => how !== 'pick-bands') ||
+    changes.some(({ how }) => how !== 'pick-bands') ||
     bands.some(({ colorInterpretation }) => colorInterpretation === 'Alpha');
-  return ok({ size, parts: [{ path: picture, x: 0, y: 0, width, height }], hasAlpha, own });
+  return ok({ size, parts: [{ path: picture, driver, x: 0, y: 0, width, height }], hasAlpha, own });
 }
 
 /** The edge of a tile of the view, in pixels. */

@@ -2,9 +2,9 @@
  * The window "Import map sheet": from the file to the finished sheet (M15-T07).
  *
  * @remarks
- * Owns: `createPlacing`: the steps and what each of them knows, the points with their undo, what is under
- * way, and why something did not work.
- * Does not own: reading, drawing and building (main), what the points say (`../lib/sheet-points.ts`), the
+ * Owns: `createPlacing`: the steps and what each of them knows, what is under way, and why something did not
+ * work.
+ * Does not own: reading, drawing and building (main), the points with their undo (`placed-points.ts`), the
  * list of sheets (`map-sheets.ts`) or the window (`../ui`).
  * Runs in: Electron renderer.
  *
@@ -25,33 +25,25 @@ import type {
 } from '@/shared/api/index.ts';
 import {
   firstMargin,
-  firstSaid,
   gridOf,
   judge,
   pointOf,
   savedPoint,
-  valueOf,
   type GridChoice,
-  type Judgement,
-  type Margin,
-  type Paper,
-  type Said,
-  type SheetPoint,
 } from '../lib/sheet-points.ts';
 import type { MapSheets, SheetWords } from './map-sheets.ts';
+import {
+  createPlacedPoints,
+  UNPLACED,
+  type PlacedPoints,
+  type PointActions,
+} from './placed-points.ts';
 
 /** What is under way. */
 export type PlacingWork = 'reading' | 'looking' | 'preparing' | 'building';
 export type ChosenFile = Extract<ChosenSheet, { outcome: 'pdf' | 'picture' }>;
 
-/** What can be taken back in the second step. */
-export interface Placed {
-  readonly points: readonly SheetPoint[];
-  /** The corners of what is kept, in turn; null for all of the sheet. */
-  readonly margin: Margin | null;
-}
-
-export interface PlacingState extends Placed {
+export interface PlacingState extends PlacedPoints {
   readonly isOpen: boolean;
   readonly step: 'file' | 'place';
   readonly work: PlacingWork | null;
@@ -68,20 +60,9 @@ export interface PlacingState extends Placed {
   readonly isWhiteClear: boolean;
   /** The sheet that is placed anew; null for a new one. */
   readonly replaces: string | null;
-  readonly sheet: PreparedSheet | null;
-  /** Whether the place that the file states is taken. */
-  readonly isByFile: boolean;
-  readonly grid: GridChoice;
-  readonly paper: Paper;
-  /** The point that the planner works on. */
-  readonly active: number | null;
-  /** The corners of the margin are being moved. */
-  readonly isCutting: boolean;
-  readonly canUndo: boolean;
-  readonly judged: Judgement;
 }
 
-export interface Placing {
+export interface Placing extends PointActions {
   readonly store: StoreApi<PlacingState>;
   readonly open: () => void;
   /** Opens a sheet of the pack again, with its points, or at the corners of its margin. */
@@ -101,21 +82,6 @@ export interface Placing {
   /** Back to the file, or stops what is under way. */
   readonly back: () => void;
   readonly stop: () => void;
-  readonly setGrid: (grid: GridChoice) => void;
-  readonly setPaper: (paper: Paper) => void;
-  /** A press on the sheet. */
-  readonly pressSheet: (at: Place) => void;
-  /** A press on the map: the ground under the point that has none yet. */
-  readonly pressMap: (place: Place) => void;
-  readonly activate: (id: number) => void;
-  readonly movePoint: (id: number, at: Place) => void;
-  readonly say: (id: number, text: string) => void;
-  readonly usePoint: (id: number, isUsed: boolean) => void;
-  readonly removePoint: (id: number) => void;
-  /** Puts these in the place of the points. */
-  readonly takePoints: (points: readonly SheetPoint[]) => void;
-  readonly setMargin: (margin: Margin | null) => void;
-  readonly undo: () => void;
   readonly build: () => Promise<void>;
 }
 
@@ -127,8 +93,6 @@ const PT_PER_INCH = 72;
 const MOST_PX = 400_000_000;
 const MOST_SIDE_PX = 65_536;
 const DPIS = [100, 150, 200, 300, 400, 600] as const;
-/** As many points as a sheet can have. */
-const MOST_POINTS = 200;
 const LONGEST_NAME = 120;
 
 /** The sharpnesses at which `page` can be drawn, the coarsest first. */
@@ -142,17 +106,6 @@ export function dpisFor(page: Pick<SheetPage, 'widthPt' | 'heightPt'> | null): r
 }
 
 const zoneOf = ({ frame }: PackManifest): number => frame.utmZone;
-
-/** What stands in the second step before anything is said. */
-const UNPLACED = {
-  points: [],
-  margin: null,
-  active: null,
-  isCutting: false,
-  canUndo: false,
-  paper: 'flat',
-  isByFile: false,
-} as const satisfies Partial<PlacingState>;
 
 export interface PlacingDeps {
   readonly api: Pick<Sheets, 'choose' | 'look' | 'prepare' | 'build' | 'cancel'>;
@@ -190,10 +143,10 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
   };
   const store = createStore<PlacingState>()(closed);
   const now = store.getState;
+  const points = createPlacedPoints(store);
 
   /** The number of the last request. */
   let asked = 0;
-  let past: readonly { readonly before: Placed; readonly gesture: string | null }[] = [];
 
   /** Runs one request; `null` when it was overtaken, stopped or refused, which is then shown. */
   async function ask<Answer extends { readonly outcome: string }>(
@@ -234,51 +187,6 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
     }));
   };
 
-  const judgeNow = (): void => {
-    store.setState(({ points, grid, paper }) => ({ judged: judge(points, grid, paper) }));
-  };
-  const forget = (): void => {
-    past = [];
-    store.setState({ canUndo: false });
-  };
-  /** Changes the points or the margin as one step; those with the same `gesture` in a row are one. */
-  const change = (next: Partial<Placed>, gesture: string | null = null): void => {
-    const { points, margin } = now();
-    const isMore = gesture !== null && past.at(-1)?.gesture === gesture;
-    if (!isMore) past = [...past, { before: { points, margin }, gesture }];
-    store.setState({ ...next, canUndo: true });
-    if (next.points !== undefined) judgeNow();
-  };
-  const changePoint = (
-    id: number,
-    amend: (point: SheetPoint) => SheetPoint,
-    gesture: string | null = null,
-  ): void => {
-    const { points } = now();
-    change({ points: points.map((point) => (point.id === id ? amend(point) : point)) }, gesture);
-  };
-
-  /** Points and grid as the file itself has them. */
-  const placeAsStated = ({ own }: PreparedSheet): void => {
-    forget();
-    store.setState({ ...UNPLACED, isByFile: own?.by === 'file' });
-    if (own?.by === 'world-file') {
-      const points = own.corners.map(({ sheet: at, ground: [e, n] }, i): SheetPoint => {
-        const isDegrees = Math.abs(e) <= 180 && Math.abs(n) <= 90;
-        const text = isDegrees ? `${String(n)}, ${String(e)}` : `${String(e)} ${String(n)}`;
-        const said: Said = { by: 'text', text, isSuggested: true };
-        return { id: i + 1, at, said, isUsed: true };
-      });
-      store.setState(({ grid }) => ({
-        points,
-        grid: points.every(({ said }) => said.by === 'text' && said.text.includes(','))
-          ? { id: 'wgs84-geo', utmZone: null }
-          : grid,
-      }));
-    }
-    judgeNow();
-  };
-
   const drawing = () => {
     const { file, page, dpi, layersOff } = now();
     return file?.outcome === 'pdf' ? { page, dpi, layersOff } : null;
@@ -309,7 +217,7 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
   const close = (): void => {
     if (!now().isOpen) return;
     asked += 1;
-    past = [];
+    points.forget();
     store.setState(closed());
     sheets.holdBack(null);
     void api.cancel(true);
@@ -328,7 +236,7 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       const pack = packNow();
       const { file, placed, margin } = sheet;
       if (pack === null) return;
-      past = [];
+      points.forget();
       const { name, source, marking, sheetId, isWhiteClear } = sheet;
       store.setState({
         ...closed(),
@@ -350,7 +258,7 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
         });
         const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
         if (ready === null) return;
-        placeAsStated(ready);
+        points.placeAsStated(ready);
         const corners = margin?.map(({ xMilli, yMilli }): Place => [xMilli / 1000, yMilli / 1000]);
         const [a, b, c, d] = corners ?? [];
         store.setState({
@@ -361,10 +269,10 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
         });
         if (placed.by === 'points') {
           const grid = { id: placed.grid, utmZone: placed.utmZone };
-          const points = placed.points.map((point) => pointOf(point, gridOf(grid)));
-          store.setState({ grid, paper: placed.paper, points });
+          const known = placed.points.map((point) => pointOf(point, gridOf(grid)));
+          store.setState({ grid, paper: placed.paper, points: known });
         }
-        judgeNow();
+        points.judge();
         sheets.holdBack(sheetId);
       };
       void run();
@@ -394,9 +302,9 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       if (ready === null) return;
       const { sheet: before } = now();
       const isSame =
-        before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx && past.length > 0;
+        before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx && now().canUndo;
       // After a look back at the file the points are still there.
-      if (!isSame) placeAsStated(ready);
+      if (!isSame) points.placeAsStated(ready);
       store.setState({ step: 'place', sheet: ready });
     },
     back() {
@@ -404,72 +312,11 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       else stop();
     },
     stop,
-    setGrid(grid) {
-      store.setState({ grid });
-      judgeNow();
-    },
-    setPaper(paper) {
-      store.setState({ paper });
-      judgeNow();
-    },
-    pressSheet(at) {
-      const { points, judged, grid, sheet } = now();
-      if (sheet === null || points.length >= MOST_POINTS) return;
-      const [x, y] = at;
-      if (x < 0 || y < 0 || x > sheet.widthPx || y > sheet.heightPx) return;
-      const id = Math.max(0, ...points.map((point) => point.id)) + 1;
-      const point = { id, at, said: firstSaid(at, judged, grid), isUsed: true };
-      store.setState({ active: id });
-      change({ points: [...points, point] });
-    },
-    pressMap(place) {
-      const { points, active, grid } = now();
-      const on = gridOf(grid);
-      const isOpen = (point: SheetPoint): boolean => valueOf(point, on) === null;
-      const waiting =
-        points.find((point) => point.id === active && isOpen(point)) ?? points.findLast(isOpen);
-      if (waiting === undefined) return;
-      changePoint(waiting.id, (point) => ({ ...point, said: { by: 'map', place } }));
-    },
-    activate(id) {
-      store.setState({ active: id });
-    },
-    movePoint(id, [x, y]) {
-      const { sheet } = now();
-      if (sheet === null) return;
-      const at: Place = [
-        Math.min(Math.max(x, 0), sheet.widthPx),
-        Math.min(Math.max(y, 0), sheet.heightPx),
-      ];
-      changePoint(id, (point) => ({ ...point, at }), `move-${String(id)}`);
-    },
-    say(id, text) {
-      const said: Said = { by: 'text', text, isSuggested: false };
-      changePoint(id, (point) => ({ ...point, said }), `say-${String(id)}`);
-    },
-    usePoint(id, isUsed) {
-      changePoint(id, (point) => ({ ...point, isUsed }));
-    },
-    removePoint(id) {
-      change({ points: now().points.filter((point) => point.id !== id) });
-    },
-    takePoints(points) {
-      change({ points: points.slice(0, MOST_POINTS) });
-    },
-    setMargin(margin) {
-      change({ margin }, margin === null ? null : 'margin');
-    },
-    undo() {
-      const last = past.at(-1);
-      if (last === undefined) return;
-      past = past.slice(0, -1);
-      store.setState({ ...last.before, canUndo: past.length > 0 });
-      judgeNow();
-    },
+    ...points.actions,
     async build() {
       const pack = packNow();
       const { sheet, words, margin, isWhiteClear, replaces, isByFile, grid, paper } = now();
-      const { points, judged } = now();
+      const { points: all, judged } = now();
       if (pack === null || sheet === null) return;
       const own = sheet.own?.by === 'file' && isByFile ? sheet.own : null;
       if (own === null && judged.placement === null) return;
@@ -481,8 +328,8 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
               grid: grid.id,
               utmZone: on.utmZone,
               paper,
-              points: points.flatMap((point) => savedPoint(point, on) ?? []),
-              offMm: Math.ceil(judged.worstM * 1000),
+              points: all.flatMap((point) => savedPoint(point, on) ?? []),
+              offMm: Math.ceil(judged.fitsM * 1000),
             }
           : { by: 'file', crs: own.crs };
       const { mountId } = pack;

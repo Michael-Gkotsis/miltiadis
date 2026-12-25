@@ -14,6 +14,7 @@ import type {
   LayerSpecification,
   SourceSpecification,
 } from 'maplibre-gl';
+import { inGroup } from '../group.ts';
 
 /** A map sheet as the map draws it. */
 export interface MapSheetLayer {
@@ -34,6 +35,20 @@ export interface MapSheetLayer {
   readonly strength: number;
   /** Whether nothing of the map is seen where it lies. */
   readonly hidesMap: boolean;
+}
+
+const ASIDE = 'miltiadis:aside';
+
+/** What is drawn of a layer of names beside a sheet that hides the map, and where no sheet is. */
+export interface AsideFilters {
+  readonly beside: FilterSpecification;
+  readonly own: FilterSpecification | null;
+}
+
+/** The two filters of a layer that stands aside for a sheet; undefined for any other. */
+export function asideOf(layer: { readonly metadata?: unknown }): AsideFilters | undefined {
+  // SAFETY: `asideFrom` is the only writer of the key.
+  return (layer.metadata as Record<string, AsideFilters> | undefined)?.[ASIDE];
 }
 
 /** The name of the layer that draws the sheet `key`. */
@@ -64,24 +79,27 @@ export const sheetLayers = (
   sheets: readonly MapSheetLayer[],
   light: number,
 ): LayerSpecification[] =>
-  sheets.flatMap(({ key, strength, hidesMap }) => {
-    const id = sheetLayerId(key);
-    const sheet: LayerSpecification = {
-      id,
-      type: 'raster',
-      source: id,
-      paint: { 'raster-opacity': strength, 'raster-brightness-max': light },
-    };
-    if (!hidesMap) return [sheet];
-    // The sheet once more, all of it white: so the map is hidden just where the sheet is, whatever its shape.
-    const ground: LayerSpecification = {
-      id: `${id}-ground`,
-      type: 'raster',
-      source: id,
-      paint: { 'raster-brightness-min': light, 'raster-brightness-max': light },
-    };
-    return [ground, sheet];
-  });
+  inGroup(
+    'sheets',
+    sheets.flatMap(({ key, strength, hidesMap }) => {
+      const id = sheetLayerId(key);
+      const sheet: LayerSpecification = {
+        id,
+        type: 'raster',
+        source: id,
+        paint: { 'raster-opacity': strength, 'raster-brightness-max': light },
+      };
+      if (!hidesMap) return [sheet];
+      // The sheet once more, all of it white: so the map is hidden just where the sheet is, whatever its shape.
+      const ground: LayerSpecification = {
+        id: `${id}-ground`,
+        type: 'raster',
+        source: id,
+        paint: { 'raster-brightness-min': light, 'raster-brightness-max': light },
+      };
+      return [ground, sheet];
+    }),
+  );
 
 /**
  * `layers` without the names and heights that stand on a sheet that hides the map. They stand upright on
@@ -111,6 +129,7 @@ export function asideFrom(
     const own = layer.filter as ExpressionSpecification | undefined;
     const filter: FilterSpecification =
       own === undefined ? isOutside : (['all', own, isOutside] as FilterSpecification);
-    return { ...layer, filter };
+    const metadata = { ...(layer.metadata ?? {}), [ASIDE]: { beside: filter, own: own ?? null } };
+    return { ...layer, filter, metadata };
   });
 }
