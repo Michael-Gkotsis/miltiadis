@@ -550,6 +550,35 @@
       ]
     },
     {
+      "id": "M02-T31",
+      "title": "What the owner asked for while trying the second test version (25 December 2026): the ends A and B named in both charts; a pack deleted from the pack window, by way of the system's recycle bin; the analysis colours with smooth edges and a switch for the exact cells; sight lines, profiles and views that are kept on the map with a label and names of their own, in one list with the measurements",
+      "needs": [
+        "M02-T20",
+        "M02-T21",
+        "M02-T28"
+      ],
+      "kind": "task",
+      "status": "in-progress",
+      "evidence": [],
+      "notes": [
+        "25 December 2026, the owner in the thread. 06:36 UTC: whether the slope colours are meant to look this pixelated; card of 06:51 UTC: smooth, with a switch. 06:41: labels, own names for A and B, and lines that stay; mockup approved in words at 06:53. 06:42: show A and B in the graph. 06:44: remove or delete packs, which covers the new channel packs:delete.",
+        "packs:delete moves the folder with shell.trashItem and never erases. Tried on Linux with the real recycle bin (XDG): the folder lands in Trash/files. On Windows it is not tried here; Electron rejects where a drive has no recycle bin, and the window then says that nothing was deleted."
+      ]
+    },
+    {
+      "id": "M02-T32",
+      "title": "The drawing tools and the heights together (owner, 25 December 2026): the height profile of any drawn distance, straight, curved or along the roads, with climb, descent and steepest part, said to be approximate; a sight line or a view that starts at a drawn point, from the menu. Mockup for the owner first. Exposure of a drawn line is M5, scope 15",
+      "needs": [
+        "M02-T31"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": [],
+      "notes": [
+        "25 December 2026, 06:55 UTC: the owner accepted the proposal (profile of drawn lines and starting from a drawn point in M2, exposure in M5, nothing for rings). A mockup goes to the owner before it is built."
+      ]
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -630,6 +659,8 @@
         "M02-StopA",
         "M02-T29",
         "M02-T30",
+        "M02-T31",
+        "M02-T32",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

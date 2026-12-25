@@ -56,6 +56,8 @@ export type PackEvent =
       readonly patches: readonly TerrainPatch[];
     }
   | { readonly kind: 'refused'; readonly code: IpcError['code'] }
+  /** The open pack is taken off the map and no other takes its place. */
+  | { readonly kind: 'closed' }
   /** An attempt ended with nothing to say, or what it said has been read. */
   | { readonly kind: 'settled' }
   /** The map could not read the open pack's files. */
@@ -78,6 +80,14 @@ function frozen<T>(value: T): T {
   return value;
 }
 
+const NO_PACK: PackState = {
+  status: 'none',
+  pack: null,
+  patches: [],
+  failure: null,
+  isUnreadable: false,
+};
+
 function next(state: PackState, event: PackEvent): PackState {
   switch (event.kind) {
     case 'opening':
@@ -93,6 +103,8 @@ function next(state: PackState, event: PackEvent): PackState {
       return { ...state, patches: frozen(event.patches) };
     case 'refused':
       return { ...state, status: 'failed', failure: event.code };
+    case 'closed':
+      return NO_PACK;
     case 'settled':
       return { ...state, status: state.pack === null ? 'none' : 'open', failure: null };
     case 'read-failed':
@@ -104,13 +116,7 @@ function next(state: PackState, event: PackEvent): PackState {
 
 /** Makes the one store of the application, with no pack open. */
 export function createPackStore(): PackStore {
-  const store = createStore<PackState>()(() => ({
-    status: 'none',
-    pack: null,
-    patches: [],
-    failure: null,
-    isUnreadable: false,
-  }));
+  const store = createStore<PackState>()(() => NO_PACK);
   return {
     store,
     send(event) {

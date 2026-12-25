@@ -46,6 +46,8 @@ export const DiagnosticEvent = z
     'pack.opened',
     'pack.open-failed',
     'pack.closed',
+    'pack.deleted',
+    'pack.delete-failed',
     'error.uncaught',
   ])
   .check(z.describe('The event name; a closed set.'));
@@ -114,6 +116,8 @@ export const DiagnosticData = {
   'pack.opened': z.strictObject({ layers: count, ms: count }),
   'pack.open-failed': z.strictObject({ code: token }),
   'pack.closed': z.strictObject({}),
+  'pack.deleted': z.strictObject({}),
+  'pack.delete-failed': z.strictObject({}),
   'error.uncaught': z.strictObject({
     source: token,
     name: none,

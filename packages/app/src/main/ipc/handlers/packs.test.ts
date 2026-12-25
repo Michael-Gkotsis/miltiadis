@@ -33,6 +33,7 @@ function harness(folders: readonly string[]) {
     packsFolder: '',
     patchesFolder: '',
     unpacking: () => undefined,
+    trash: () => Promise.resolve(),
     now: () => 0,
     log: () => undefined,
     open: files.open,

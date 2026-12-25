@@ -90,7 +90,9 @@
   /* The button stands at the foot of the card, level with its neighbour's. */
   .action {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
+    gap: var(--space-8);
     margin-top: auto;
   }
 }

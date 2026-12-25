@@ -22,7 +22,8 @@ import {
   type ScanSummary,
 } from './indexers/library-scan.ts';
 import { bindQuery } from './queries/define-query.ts';
-import { selectItemAt } from './queries/packs.ts';
+import { deleteProblem } from './queries/library.ts';
+import { deleteItem, selectItemAt } from './queries/packs.ts';
 import { createLibraryRepo, type ProblemCursor, type RootRow } from './repos/library-repo.ts';
 import { AT_ROOT, createSqlPackCatalogue } from './repos/pack-repo.ts';
 
@@ -57,6 +58,8 @@ export interface CatalogueOps {
   'packs.recent': { args: { limit: number }; result: { rows: PackSummary[] } };
   /** SECURITY: the answer holds a path, for main alone. */
   'packs.place': { args: { item: ItemId }; result: { folder: string; damaged: boolean } | null };
+  /** Takes the pack out of the library. Its folder is not touched. */
+  'packs.forget': { args: { item: ItemId }; result: null };
   'recent.touch': { args: { item: ItemId; nowMs: number }; result: null };
 }
 
@@ -97,6 +100,9 @@ export function createCatalogueOperations(driver: SqlDriver, deps: OperationDeps
   const library = createLibraryRepo(driver, { validateRows });
   const scanner = createLibraryScanner(driver, deps);
   const items = bindQuery(selectItemAt, driver.prepare(selectItemAt.sql), validateRows);
+
+  const dropItem = bindQuery(deleteItem, driver.prepare(deleteItem.sql), validateRows);
+  const dropProblem = bindQuery(deleteProblem, driver.prepare(deleteProblem.sql), validateRows);
 
   /** The library folder that holds, or is made to hold, the pack folder `folder`. */
   const rootFor = (folder: string, nowMs: number): { root: RootRow; relPath: string } => {
@@ -171,6 +177,21 @@ export function createCatalogueOperations(driver: SqlDriver, deps: OperationDeps
     'packs.place': ({ item }) => {
       const place = packs.place(item);
       return place === null ? null : { folder: place.folder, damaged: place.damaged };
+    },
+    'packs.forget': ({ item }) => {
+      const place = packs.place(item);
+      if (place === null) return null;
+      const { rootId, relPath } = place;
+      // A library folder that was the pack itself has nothing left to look for.
+      if (relPath === AT_ROOT) {
+        library.removeRoot(rootId);
+        deps.localChanged();
+      } else {
+        dropItem.run(item);
+        dropProblem.run(rootId, relPath);
+      }
+      deps.changed();
+      return null;
     },
     'recent.touch': ({ item, nowMs }) => {
       const place = packs.place(item);

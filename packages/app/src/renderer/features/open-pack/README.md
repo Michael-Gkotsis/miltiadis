@@ -13,6 +13,9 @@ the setting `library.lastPack` and opened again at the next start. Its texts are
 `openPackOf(api, packs)`: the one model behind it. The message over the map about a pack whose files
 stopped answering (`app/notices`) calls its `reopen` and `show`.
 
+Each card has "Delete…", which asks once: the pack leaves the map if it is the open one, and main moves its
+folder to the recycle bin. A pack whose folder is gone only leaves the list.
+
 The dialog also leads to a new pack (`onNewPack`). Of what is dropped on the window, one folder or one zip
 is tried as a pack; anything else, and a zip or folder without a pack in it, goes to `onMapFiles`. While a
 new pack is put together (`isMakingPack`) everything dropped belongs to it.

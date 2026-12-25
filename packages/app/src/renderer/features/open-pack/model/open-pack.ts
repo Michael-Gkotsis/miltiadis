@@ -3,7 +3,7 @@
  * shows of the library (M1 plan 2.5, 8).
  *
  * @remarks
- * Owns: the calls to main that open and close a pack, the setting `library.lastPack`, the state of the
+ * Owns: the calls to main that open, close and delete a pack, the setting `library.lastPack`, the state of the
  * dialog, marking when a pack was asked for, and the one model of a pack store (`openPackOf`).
  * Does not own: which pack is open (`entities/terrain-pack`), the catalogue or main's folder
  * dialogs (main), or showing anything (`../ui/`).
@@ -55,7 +55,8 @@ export type Opening = ItemId | 'folder' | 'zip';
 export type OpenPackNote =
   | { readonly kind: 'last-pack-missing' }
   | { readonly kind: 'folder-added'; readonly folder: string }
-  | { readonly kind: 'folder-failed' };
+  | { readonly kind: 'folder-failed' }
+  | { readonly kind: 'deleted' | 'forgotten' | 'delete-failed'; readonly name: string };
 
 export interface OpenPackState {
   readonly isOpen: boolean;
@@ -63,6 +64,8 @@ export interface OpenPackState {
   readonly library: LibraryView;
   readonly note: OpenPackNote | null;
   readonly opening: Opening | null;
+  /** The pack that the person is asked about before it is deleted; `isUnderWay` once they said yes. */
+  readonly deletion: { readonly row: PackSummary; readonly isUnderWay: boolean } | null;
   /** How far main is with a zip; `null` while none is unpacked. */
   readonly unpacking: UnpackProgress | null;
 }
@@ -95,6 +98,12 @@ export interface OpenPackModel {
   readonly cancelUnpack: () => void;
   /** Asks main for a folder of packs and adds it to the library. */
   readonly addFolder: () => Promise<void>;
+  /** Asks whether the pack is to be deleted. */
+  readonly askDelete: (row: PackSummary) => void;
+  /** The answer no. One that is under way is not stopped. */
+  readonly keepPack: () => void;
+  /** The answer yes: closes the pack if it is on the map, and moves it to the recycle bin. */
+  readonly deletePack: () => Promise<void>;
   /** Follows the catalogue while the dialog is shown, and an unpacking; returns the stop. */
   readonly connect: () => () => void;
   /**
@@ -116,6 +125,7 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
     library: { kind: 'loading' },
     note: null,
     opening: null,
+    deletion: null,
     unpacking: null,
   }));
   let reads = 0;
@@ -287,6 +297,43 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       } else if (reply.error.code !== 'user.cancelled') {
         store.setState({ note: { kind: 'folder-failed' } });
       }
+    },
+    askDelete(row) {
+      if (packs.store.getState().status === 'opening') return;
+      store.setState({ deletion: { row, isUnderWay: false }, note: null });
+    },
+    keepPack() {
+      if (store.getState().deletion?.isUnderWay === false) store.setState({ deletion: null });
+    },
+    async deletePack() {
+      const { deletion } = store.getState();
+      if (deletion === null || deletion.isUnderWay) return;
+      const { row } = deletion;
+      store.setState({ deletion: { row, isUnderWay: true } });
+      const { pack } = packs.store.getState();
+      if (pack?.item === row.item) {
+        // Off the map before its files go, so that nothing reads them.
+        packs.send({ kind: 'closed' });
+        await api.packs.close(pack.mountId);
+      }
+      const reply = await api.packs.delete(row.item);
+      if (reply.ok) {
+        const last = await api.settings.get('library.lastPack');
+        // Without this the next start would say that the pack is missing.
+        if (last.ok && last.value?.uid === row.uid && last.value.contentHash === row.contentHash) {
+          await api.settings.set('library.lastPack', null);
+        }
+      }
+      const kind = !reply.ok
+        ? 'delete-failed'
+        : reply.value.outcome === 'recycled'
+          ? 'deleted'
+          : 'forgotten';
+      store.setState({
+        deletion: null,
+        note: { kind, name: row.name },
+      });
+      await reload();
     },
     connect() {
       const stops = [

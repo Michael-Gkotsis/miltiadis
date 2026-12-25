@@ -67,6 +67,13 @@
     line-height: var(--type-title-line-height);
   }
 
+  .say {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--type-body-font-size);
+    line-height: var(--type-body-line-height);
+  }
+
   /* Pushes the buttons of the footer to its end. */
   .lead {
     align-self: center;

@@ -66,6 +66,7 @@ export interface Bridge {
     /** Calls `listener` while a zip is unpacked; returns the function that stops it. */
     readonly onUnpacking: (listener: (progress: unknown) => void) => () => void;
     readonly close: (mountId: string) => Promise<unknown>;
+    readonly delete: (item: number) => Promise<unknown>;
     readonly addHeights: (request: unknown) => Promise<unknown>;
     readonly removeHeights: (mountId: string, patchId: string) => Promise<unknown>;
   };
@@ -166,6 +167,7 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       onUnpacking: (listener: (progress: unknown) => void) =>
         subscribe(ipc, EVENT_NAMES.packUnpacking, (payload) => payload, listener),
       close: (mountId: string) => ipc.invoke(CHANNEL_NAMES.packsClose, { mountId }),
+      delete: (item: number) => ipc.invoke(CHANNEL_NAMES.packsDelete, { item }),
       addHeights: (request: unknown) => ipc.invoke(CHANNEL_NAMES.packsAddHeights, request),
       removeHeights: (mountId: string, patchId: string) =>
         ipc.invoke(CHANNEL_NAMES.packsRemoveHeights, { mountId, patchId }),

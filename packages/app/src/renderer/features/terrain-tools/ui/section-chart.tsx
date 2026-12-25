@@ -37,6 +37,7 @@ export function SectionChart({ section, label, cursor, onCursor }: SectionChartP
       context.scale(ratio, ratio);
       paintSection(context, { width, height: HEIGHT_PX }, section, cursor, {
         metres: (metres) => t('metres', { value: formatMeasure(locale, metres) }),
+        ends: ['A', 'B'],
       });
     };
     paint.current();

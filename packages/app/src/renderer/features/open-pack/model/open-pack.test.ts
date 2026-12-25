@@ -40,10 +40,13 @@ const failure = (code: IpcError['code']) => err<IpcError>({ code, message: 'refu
 function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []) {
   const catalogue = createMemoryPackCatalogue(rows, (name) => name);
   const asked: { opened: ItemId[]; closed: string[] } = { opened: [], closed: [] };
+  /** What main was asked to delete, and whether its pack was still on the map. */
+  const deleted: { item: ItemId; wasShown: boolean }[] = [];
   /** What main refuses, and what the folder dialog ends in. */
   const answers = {
     refused: new Map<ItemId, IpcError['code']>(),
     folder: 'user.cancelled' as IpcError['code'] | ItemId,
+    deletion: 'recycled' as 'recycled' | 'forgotten' | null,
   };
   const listeners = new Set<() => void>();
   const mount = (item: ItemId) => {
@@ -80,6 +83,11 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
     onUnpacking: (listener) => {
       tell = listener;
       return () => undefined;
+    },
+    delete: (item) => {
+      deleted.push({ item, wasShown: store.store.getState().pack?.item === item });
+      const { deletion: outcome } = answers;
+      return Promise.resolve(outcome === null ? failure('pack.not-deleted') : ok({ outcome }));
     },
     addHeights: () => Promise.resolve(failure('new-pack.failed')),
     removeHeights: () => Promise.resolve(ok({ patches: [] })),
@@ -119,6 +127,7 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
   return {
     api,
     asked,
+    deleted,
     answers,
     store,
     model: createOpenPack({ api, packs: store }),
@@ -318,5 +327,46 @@ test(
     fail();
     await model.open(2);
     expect(state()).toEqual({ item: 2, isUnreadable: false, why: null, dialog: false });
+  },
+);
+
+test(
+  'a pack is deleted only after a yes, the open one leaves the map first, and the next start does not miss it',
+  { tags: ['exit:M01-X04'] },
+  async () => {
+    const rows = [aRow(1), aRow(2), aRow(3)] as const;
+    const { model, store, asked, deleted, answers, lastPack } = aWorld(rows);
+    const note = () => model.store.getState().note;
+    await model.open(1);
+
+    await model.deletePack();
+    model.askDelete(rows[1]);
+    model.keepPack();
+    await model.deletePack();
+    expect(deleted).toEqual([]);
+
+    // Another pack than the open one: the map and the last pack stay.
+    model.askDelete(rows[1]);
+    await Promise.all([model.deletePack(), model.deletePack()]);
+    expect(deleted).toEqual([{ item: 2, wasShown: false }]);
+    expect(note()).toEqual({ kind: 'deleted', name: 'Pack 002' });
+    expect(store.store.getState().pack?.item).toBe(1);
+    expect(await lastPack()).toEqual(lastOf(1));
+
+    // Refused: the pack is closed, and its files and the last pack stay.
+    answers.deletion = null;
+    model.askDelete(rows[0]);
+    await model.deletePack();
+    expect(deleted.at(-1)).toEqual({ item: 1, wasShown: false });
+    expect(asked.closed).toEqual([hashOf(1).slice(0, 16)]);
+    expect(store.store.getState()).toMatchObject({ status: 'none', pack: null });
+    expect(note()).toEqual({ kind: 'delete-failed', name: 'Pack 001' });
+    expect(await lastPack()).toEqual(lastOf(1));
+
+    answers.deletion = 'forgotten';
+    model.askDelete(rows[0]);
+    await model.deletePack();
+    expect(note()).toEqual({ kind: 'forgotten', name: 'Pack 001' });
+    expect(await lastPack()).toBe(null);
   },
 );

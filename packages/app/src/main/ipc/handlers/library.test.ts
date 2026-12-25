@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DiagnosticData, type LogDiagnostic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
@@ -40,6 +40,8 @@ function harness(folder: string, packsFolder = '') {
     database.refuses && op === 'library.addPack'
       ? Promise.reject(new Error('storage.full'))
       : library.call(op, args);
+  /** The system's recycle bin: what went there, and whether it takes anything. */
+  const bin = { refuses: false, folders: [] as string[] };
   const logged: string[] = [];
   const log: LogDiagnostic = (_level, _source, event, data) => {
     expect.soft(DiagnosticData[event].safeParse(data).success, event).toBe(true);
@@ -54,6 +56,12 @@ function harness(folder: string, packsFolder = '') {
     packsFolder,
     patchesFolder: '',
     unpacking: (progress) => void told.push(progress),
+    trash: (folder) => {
+      if (bin.refuses) return Promise.reject(new Error('no recycle bin'));
+      bin.folders.push(folder);
+      rmSync(folder, { recursive: true });
+      return Promise.resolve();
+    },
   });
   const replies: unknown[] = [];
   const call = async (channel: string, request: unknown = {}): Promise<Reply> => {
@@ -61,7 +69,7 @@ function harness(folder: string, packsFolder = '') {
     replies.push(reply);
     return reply as Reply;
   };
-  return { library, mounts, dialog, database, logged, replies, told, call };
+  return { library, mounts, dialog, database, bin, logged, replies, told, call };
 }
 
 // slow: it writes pack folders and a database file.
@@ -224,6 +232,75 @@ test(
       expect(JSON.stringify([main.replies, told])).not.toContain(shelf.root);
       await library.idle();
       await mounts.closeAll();
+      library.close();
+    } finally {
+      shelf.remove();
+      catalogue.remove();
+    }
+  },
+);
+
+// slow: it writes pack folders and a database file.
+test(
+  'a deleted pack goes to the recycle bin with no handle on it and leaves the library; a refusal changes nothing',
+  { tags: ['security', 'slow'] },
+  async () => {
+    const shelf = packShelf();
+    const catalogue = temporaryCatalogue();
+    try {
+      const named = (name: string, hash: string) =>
+        shelf.pack(name, {
+          contentHash: hash.repeat(64),
+          manifest: { id: `pack-${hash}`, name: hash },
+        });
+      const kept = named('maps/kept', 'a');
+      const going = named('maps/going', 'b');
+      const outside = named('outside', 'c');
+      const away = named('away', 'd');
+      const main = harness(catalogue.folder);
+      const { bin, call, dialog, library, mounts } = main;
+      const listed = async () => {
+        const { value } = await call('packs:list', { sort: 'name', limit: 200 });
+        return (value as { rows: { item: number; name: string }[] }).rows;
+      };
+      const names = async () => (await listed()).map((row) => row.name);
+      dialog.push(join(shelf.root, 'maps'), outside.folder, away.folder);
+      await call('library:addRoot');
+      await library.idle();
+      await call('packs:openFolder');
+      await call('packs:openFolder');
+      await library.idle();
+      const items = new Map((await listed()).map((row) => [row.name, row.item]));
+      const remove = (name: string) => call('packs:delete', { item: items.get(name) });
+      expect(await names()).toEqual(['a', 'b', 'c', 'd']);
+      await call('packs:open', { item: items.get('b') });
+
+      bin.refuses = true;
+      expect(await remove('b')).toMatchObject({ error: { code: 'pack.not-deleted' } });
+      expect(existsSync(going.folder)).toBe(true);
+      expect(await names()).toEqual(['a', 'b', 'c', 'd']);
+      bin.refuses = false;
+
+      await call('packs:open', { item: items.get('b') });
+      expect(await remove('b')).toMatchObject({ value: { outcome: 'recycled' } });
+      expect(mounts.find('b'.repeat(16))).toBeUndefined();
+      // One that was opened by itself takes its place in the library with it.
+      expect(await remove('c')).toMatchObject({ value: { outcome: 'recycled' } });
+      expect(bin.folders).toEqual([going.folder, outside.folder]);
+
+      // Its drive is away: only the entry goes.
+      await mounts.closeAll();
+      rmSync(away.folder, { recursive: true });
+      expect(await remove('d')).toMatchObject({ value: { outcome: 'forgotten' } });
+      expect(bin.folders).toHaveLength(2);
+      expect(await remove('d')).toMatchObject({ error: { code: 'pack.missing' } });
+
+      await call('library:rescan');
+      await library.idle();
+      expect(await names()).toEqual(['a']);
+      expect(existsSync(kept.folder)).toBe(true);
+      expect(await call('library:listRoots')).toMatchObject({ value: { roots: [{ id: 1 }] } });
+      expect(JSON.stringify(main.replies)).not.toContain(shelf.root);
       library.close();
     } finally {
       shelf.remove();

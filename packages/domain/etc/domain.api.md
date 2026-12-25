@@ -232,6 +232,8 @@ export declare const DiagnosticData: {
         code: z.ZodMiniString<string>;
     }, z.core.$strict>;
     'pack.closed': z.ZodMiniObject<{}, z.core.$strict>;
+    'pack.deleted': z.ZodMiniObject<{}, z.core.$strict>;
+    'pack.delete-failed': z.ZodMiniObject<{}, z.core.$strict>;
     'error.uncaught': z.ZodMiniObject<{
         source: z.ZodMiniString<string>;
         name: z.ZodMiniOptional<z.ZodMiniString<string>>;
@@ -254,6 +256,8 @@ export declare const DiagnosticEvent: z.ZodMiniEnum<{
     "library.scanned": "library.scanned";
     "net.blocked": "net.blocked";
     "pack.closed": "pack.closed";
+    "pack.delete-failed": "pack.delete-failed";
+    "pack.deleted": "pack.deleted";
     "pack.hash-mismatch": "pack.hash-mismatch";
     "pack.indexed": "pack.indexed";
     "pack.open-failed": "pack.open-failed";
@@ -294,6 +298,8 @@ export declare const DiagnosticRecord: z.ZodMiniObject<{
         "library.scanned": "library.scanned";
         "net.blocked": "net.blocked";
         "pack.closed": "pack.closed";
+        "pack.delete-failed": "pack.delete-failed";
+        "pack.deleted": "pack.deleted";
         "pack.hash-mismatch": "pack.hash-mismatch";
         "pack.indexed": "pack.indexed";
         "pack.open-failed": "pack.open-failed";

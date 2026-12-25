@@ -47,6 +47,9 @@ const Sources = z.array(PackManifestV1.shape.sources.def.element);
 
 /** Where the pack of an item lies and what the catalogue says of it. */
 export interface PackPlace {
+  readonly rootId: number;
+  /** `AT_ROOT` when the library folder is itself the pack. */
+  readonly relPath: string;
   /** SECURITY: the absolute path of the pack folder; never sent or logged. */
   readonly folder: string;
   readonly status: PackStatus;
@@ -179,9 +182,10 @@ export function createSqlPackCatalogue(
     place(item) {
       const row = places.get(item);
       if (row === undefined) return null;
-      const { abs_path, rel_path, status, uid, name, problem } = row;
+      const { root_id, abs_path, rel_path, status, uid, name, problem } = row;
       const folder = rel_path === AT_ROOT ? abs_path : join(abs_path, rel_path);
-      return { folder, status, damaged: status === 'invalid' && problem === 'hash', uid, name };
+      const damaged = status === 'invalid' && problem === 'hash';
+      return { rootId: root_id, relPath: rel_path, folder, status, damaged, uid, name };
     },
     copiesOf: (uid) => byUid.all(uid).map(toSummary),
   };

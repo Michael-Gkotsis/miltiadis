@@ -43,6 +43,8 @@ const SAMPLE: Readonly<Record<DiagnosticEvent, Readonly<Record<string, unknown>>
   'pack.opened': { layers: 2, ms: 12 },
   'pack.open-failed': { code: 'pack.missing' },
   'pack.closed': {},
+  'pack.deleted': {},
+  'pack.delete-failed': {},
   'error.uncaught': { source: 'window-error', name: 'TypeError', place: 'index.js:1:2' },
 };
 

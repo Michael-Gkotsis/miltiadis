@@ -6,7 +6,7 @@
  * Main's dialog is answered in main. A drop comes from Chromium's own input, with the path of the file, as
  * a drop from the file manager does.
  */
-import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { zipOf } from '../../src/main/packs/zip.testing.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
@@ -71,6 +71,32 @@ test('own-packs: a zipped pack opens from the dialog and dropped on the window @
     await expect(dialog).toBeHidden();
     await expect(terrain).toContainText(PACK_NAME);
     expect(readdirSync(join(shell.userData, 'packs'))).toHaveLength(1);
+  });
+
+  await test.step('the planner deletes the open pack: it leaves the map and the list, for the recycle bin', async () => {
+    const bin = join(place, 'recycle-bin');
+    // The recycle bin of this machine is not the test's to fill.
+    await shell.app.evaluate(({ shell: system }, to) => {
+      system.trashItem = async (folder) => {
+        const { rename } = process.getBuiltinModule('node:fs/promises');
+        await rename(folder, to);
+      };
+    }, bin);
+    await press(page.getByRole('button', { name: 'Open terrain pack…' }));
+    await press(page.getByRole('button', { name: `Delete… ${PACK_NAME}` }));
+    const question = page.getByRole('dialog', { name: `Delete ${PACK_NAME}?` });
+    await expect(question).toContainText('The pack is on the map. It is closed first.');
+    await expectAccessible(page);
+    await press(question.getByRole('button', { name: 'Keep it' }));
+    await expect(question).toBeHidden();
+    await expect(terrain).toContainText(PACK_NAME);
+
+    await press(page.getByRole('button', { name: `Delete… ${PACK_NAME}` }));
+    await press(question.getByRole('button', { name: 'Delete', exact: true }));
+    await expect(dialog).toContainText(`${PACK_NAME} is in the recycle bin.`);
+    await expect(dialog).toContainText('No terrain packs yet.');
+    expect(existsSync(join(bin, 'manifest.json'))).toBe(true);
+    expect(readdirSync(join(shell.userData, 'packs'))).toEqual([]);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

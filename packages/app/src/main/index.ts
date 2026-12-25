@@ -32,6 +32,7 @@ import {
   powerMonitor,
   protocol,
   session,
+  shell,
 } from 'electron';
 import type { BuildManifest, HardwareProfile, Settings } from '@miltiadis/domain';
 import { EVENT_NAMES } from '../ipc-contract/names.ts';
@@ -427,6 +428,7 @@ function registerIpc(
     unpacking: (progress) => {
       sendToWindow(EVENT_NAMES.packUnpacking, progress);
     },
+    trash: (folder) => shell.trashItem(folder),
     now: Date.now,
     log,
   });

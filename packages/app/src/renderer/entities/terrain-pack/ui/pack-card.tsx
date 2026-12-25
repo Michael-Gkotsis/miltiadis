@@ -12,7 +12,7 @@ export type PackRelation = 'open' | 'copy' | null;
 export interface PackCardProps {
   readonly pack: PackSummary;
   readonly relation: PackRelation;
-  /** The button that opens the pack. */
+  /** The buttons that act on the pack. */
   readonly action: ReactNode;
 }
 

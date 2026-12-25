@@ -2,7 +2,8 @@
  * Paints the section along a line on a canvas (M2 plan 8).
  *
  * @remarks
- * Owns: the ground, the line of sight, the parts in the way, the scale of heights and the cursor.
+ * Owns: the ground, the line of sight, the parts in the way, the two ends with their names, the scale of
+ * heights and the cursor.
  * Does not own: the canvas and its size (`../ui/section-chart.tsx`).
  * Runs in: Electron renderer.
  */
@@ -10,9 +11,10 @@ import { COLORS } from '@/shared/ui/index.ts';
 import type { Section } from './section.ts';
 
 const color = COLORS.dark;
-/** Room for the heights at the left, and for the points at the top and the foot, in CSS pixels. */
-export const MARGIN = { left: 52, right: 12, top: 10, bottom: 20 } as const;
+/** Room for the heights at the left, the names of the ends at the top and the lengths at the foot, in CSS pixels. */
+export const MARGIN = { left: 52, right: 12, top: 26, bottom: 20 } as const;
 const FONT = '11px Inter';
+const NAME_FONT = '600 13px Inter';
 
 /** A round step that cuts `span` in at most `count` parts. */
 function stepFor(span: number, count: number): number {
@@ -24,6 +26,8 @@ function stepFor(span: number, count: number): number {
 export interface SectionTexts {
   /** A height or a distance in metres, with its unit. */
   readonly metres: (metres: number) => string;
+  /** The names of the ends, as they are on the map. */
+  readonly ends: readonly [string, string];
 }
 
 export function paintSection(
@@ -31,7 +35,7 @@ export function paintSection(
   { width, height }: { readonly width: number; readonly height: number },
   { groundMm, lineMm, lengthMm }: Section,
   cursor: number | null,
-  { metres }: SectionTexts,
+  { metres, ends }: SectionTexts,
 ): void {
   context.clearRect(0, 0, width, height);
   const known = [...groundMm.filter((mm) => mm !== null), ...(lineMm ?? [])];
@@ -100,6 +104,29 @@ export function paintSection(
     context.strokeStyle = color.accent;
     context.lineWidth = 2;
     context.stroke();
+  }
+
+  // The ends as they are on the map: at the eye and at the target, or on the ground where nobody looks.
+  const last = groundMm.length - 1;
+  for (const [i, name, align] of [
+    [0, ends[0], 'left'],
+    [last, ends[1], 'right'],
+  ] as const) {
+    const ground = groundMm[i] ?? null;
+    const top = y(lineMm?.[i] ?? ground ?? low);
+    context.fillStyle = color.accent;
+    if (ground !== null) context.fillRect(x(i) - 1, top, 2, y(ground) - top);
+    context.beginPath();
+    context.arc(x(i), top, 5, 0, 2 * Math.PI);
+    context.fill();
+    context.strokeStyle = color['paper-ink'];
+    context.lineWidth = 1.5;
+    context.stroke();
+    context.font = NAME_FONT;
+    context.textAlign = align;
+    context.fillStyle = color['ink-strong'];
+    context.fillText(name, x(i) + (align === 'left' ? -5 : 5), top - 14);
+    context.font = FONT;
   }
 
   if (cursor !== null) {

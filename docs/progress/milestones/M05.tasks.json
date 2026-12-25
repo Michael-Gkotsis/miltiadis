@@ -133,7 +133,7 @@
     },
     {
       "id": "M05-T12",
-      "title": "Exposure job and `tk_exposure_accumulate`; exposure seconds; least-exposure variant",
+      "title": "Exposure job and `tk_exposure_accumulate`; exposure seconds; least-exposure variant; exposure of a drawn line (scope 15)",
       "needs": [
         "M05-T11",
         "M02-Close"
@@ -144,7 +144,7 @@
     },
     {
       "id": "M05-T13",
-      "title": "Route tool (`R`), route panel, observers, obstacle roles, \"copy to avenue\" (mouse and touch)",
+      "title": "Route tool (`R`), route panel, observers, obstacle roles, \"copy to avenue\", \"Seen from…\" on a drawn line (mouse and touch)",
       "needs": [
         "M05-T5",
         "M05-T11",
@@ -310,6 +310,12 @@
     {
       "id": "M05-X10",
       "text": "READMEs, AGENTS updates, `docs/assumptions/mobility.md` and the ADRs merged.",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M05-X11",
+      "text": "A drawn line over F-ridge shows the same seen and hidden cells as single sight lines along it (scope 15).",
       "passes": false,
       "evidence": []
     }

@@ -2,7 +2,7 @@
  * The handlers of the `packs:*` channels (M1 plan 2.5, 7.4).
  *
  * @remarks
- * Owns: the answers of the channels, from an item id to the mounted pack, the folder dialog of
+ * Owns: the answers of the channels, from an item id to the mounted pack or to the recycle bin, the folder dialog of
  * `packs:openFolder`, one unpacking at a time with its progress and cancel, the record of what was opened and the pack events of the log.
  * Does not own: checking and mounting a pack (`../../packs/`), the catalogue that knows the ids
  * (`../../storage/`), the schemas (`../../../ipc-contract/`) or the sender check (`../register.ts`).
@@ -11,9 +11,10 @@
  * SECURITY: the renderer sends an item id and gets a mount id and a manifest. The folder stays in
  * main: no reply, no error message and no log record holds a path. A place that does not come from the
  * catalogue is one that the person chose in main's own dialog or dropped on the window, and nothing in it
- * is changed: a zip is unpacked into the application's own folder.
+ * is changed: a zip is unpacked into the application's own folder. Only `packs:delete` takes files away,
+ * the folder of an item of the catalogue, and only into the recycle bin, from where it can come back.
  */
-import { open as openHandle, stat } from 'node:fs/promises';
+import { open as openHandle, realpath, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import {
   err,
@@ -28,6 +29,7 @@ import type { IpcError, PackErrorCode, ZipErrorCode } from '../../../ipc-contrac
 import {
   packsCancelUnpack,
   packsClose,
+  packsDelete,
   packsGet,
   packsList,
   packsOpen,
@@ -57,6 +59,8 @@ export interface PackHandlerDeps {
   /** Its folder for heights that were added to packs which cannot be written. */
   readonly patchesFolder: string;
   readonly unpacking: (progress: UnpackProgress) => void;
+  /** Moves a folder to the system's recycle bin; it rejects when that cannot be. */
+  readonly trash: (folder: string) => Promise<void>;
   /** The wall clock, Unix epoch milliseconds. */
   readonly now: () => number;
   readonly log: LogDiagnostic;
@@ -208,5 +212,28 @@ export function registerPackHandlers(register: RegisterChannel, deps: PackHandle
     await mounts.close(mountId);
     log('info', 'main', 'pack.closed', {});
     return ok({});
+  });
+
+  register(packsDelete, async ({ item }) => {
+    const place = await catalogue('packs.place', { item });
+    if (place === null) {
+      return err<IpcError>({ code: 'pack.missing', message: `${packsDelete.name}: no such item` });
+    }
+    let outcome: ResponseOf<typeof packsDelete>['outcome'] = 'recycled';
+    try {
+      // An open file keeps Windows from moving the folder.
+      await mounts.closeFolder(await realpath(place.folder));
+      await deps.trash(place.folder);
+    } catch (error) {
+      // Of a pack that is gone, or on a drive that is not there, only the entry is left.
+      if (!isAbsent(error)) {
+        log('warn', 'main', 'pack.delete-failed', {});
+        return err<IpcError>({ code: 'pack.not-deleted', message: `${packsDelete.name}: refused` });
+      }
+      outcome = 'forgotten';
+    }
+    await catalogue('packs.forget', { item });
+    log('info', 'main', 'pack.deleted', {});
+    return ok({ outcome });
   });
 }

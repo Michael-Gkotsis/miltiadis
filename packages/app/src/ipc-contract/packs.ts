@@ -170,6 +170,18 @@ export const packsClose = defineChannel({
 });
 
 /**
+ * `packs:delete`: moves the folder of a pack to the system's recycle bin and takes the pack out of the
+ * library; a pack whose folder is gone is only taken out. `pack.not-deleted` when the system refuses, such
+ * as on a drive that has no recycle bin: nothing is ever erased for good.
+ */
+export const packsDelete = defineChannel({
+  name: CHANNEL_NAMES.packsDelete,
+  request: z.strictObject({ item: ItemId }),
+  /** `forgotten`: its folder was not there, so nothing went to the recycle bin. */
+  response: z.strictObject({ outcome: z.enum(['recycled', 'forgotten']) }),
+});
+
+/**
  * `packs:addHeights`: cuts better heights for a part of an open pack out of files that `newPack:chooseFiles`
  * or `newPack:addDropped` read, and puts them over the pack. `newPack:cancel` stops it.
  */

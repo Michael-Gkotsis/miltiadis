@@ -113,12 +113,13 @@ export const selectSources = defineQuery({
 
 /** Where the pack of an item lies and what the catalogue says of it. */
 export const selectPackPlace = defineQuery({
-  sql: `SELECT r.abs_path, i.rel_path, i.status, i.uid, i.name, x.message AS problem FROM item i
+  sql: `SELECT r.root_id, r.abs_path, i.rel_path, i.status, i.uid, i.name, x.message AS problem FROM item i
         JOIN library_root r ON r.root_id = i.root_id
         LEFT JOIN index_problem x ON x.root_id = i.root_id AND x.rel_path = i.rel_path
         WHERE i.kind = 'terrain_pack' AND i.item_pk = ?`,
   params: z.tuple([Int]),
   row: z.strictObject({
+    root_id: Int,
     abs_path: Text,
     rel_path: Text,
     status: Status,
@@ -193,6 +194,13 @@ export const upsertItem = defineQuery({
 export const updateItemStatus = defineQuery({
   sql: 'UPDATE item SET status = ?, indexer_version = ? WHERE item_pk = ?',
   params: z.tuple([Status, Int, Int]),
+  row: z.strictObject({}),
+});
+
+/** Forgets an item; its pack rows and its place in the search go with it. */
+export const deleteItem = defineQuery({
+  sql: 'DELETE FROM item WHERE item_pk = ?',
+  params: z.tuple([Int]),
   row: z.strictObject({}),
 });
 

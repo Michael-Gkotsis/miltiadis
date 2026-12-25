@@ -31,6 +31,7 @@ import {
 import {
   packsCancelUnpack,
   packsClose,
+  packsDelete,
   packsAddHeights,
   packsRemoveHeights,
   packsGet,
@@ -75,6 +76,7 @@ export {
   newPackPreview,
   packsCancelUnpack,
   packsClose,
+  packsDelete,
   packsAddHeights,
   packsRemoveHeights,
   packsGet,
@@ -113,6 +115,7 @@ export const ALL_CHANNELS = [
   packsOpenDropped,
   packsCancelUnpack,
   packsClose,
+  packsDelete,
   packsAddHeights,
   packsRemoveHeights,
   newPackChooseFiles,

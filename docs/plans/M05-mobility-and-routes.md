@@ -32,6 +32,7 @@ Show where movement is possible and where it is exposed, and plan routes with ho
 | 12 | Idle-time precompute on one worker | IMP-16 |
 | 13 | Optional WebGPU display path for viewshed and exposure layers | Shared decisions 2.3 and 3.8; GPU-01 to GPU-12 |
 | 14 | Nightly Miri job over the Rust core crates | IMP-28 |
+| 15 | Exposure along a line that the planner drew: which parts of it can be seen from one or more positions, without planning a route | The owner's word, 25 December 2026 |
 
 ### 1.3 Out of scope
 
@@ -535,6 +536,8 @@ Memory [A]: three 800 m observers hold 69 MB of windows and rasters, then window
 
 **Exposure seconds** (change C10). Every path cell within an observer's range and arc becomes a `LosPair` (eye height; the movement type's target height) run by M2's `tk_los_batch` on the CPU, at most 6,000 for 2 km and three observers [A]. `tk_route_measure` adds a step's `edgeTu` to `exposedTu` when the entered cell is visible (not marginal) to at least one observer, else to `marginalTu` when marginal to one (`MOB-EXPOSURE-V1`). The result names the sight-line kernel and version; the raster of section 4.8 never feeds a stored number.
 
+**Exposure of a drawn line** (owner, 25 December 2026). A distance that the planner drew, straight, curved or along the roads, is stepped at the cell of the heights and each step becomes a `LosPair` for `tk_los_batch`, as the path of a route does. The answer is the parts of the line that are seen, marginal and hidden, with their lengths and, for each part, which observers see it. It gives lengths and no times: a drawn line knows no movement type. Nothing is written into the drawing.
+
 **Least-exposure variant.** At materialisation each cell's pace becomes `min(pace × (2 + w × (2 × vis + marg)) >> 1, 2^22 − 1)`, with counts from the exposure raster and `w` the route's `exposureWeight` (clamps counted). The heuristic keeps the unweighted minimum, so it stays admissible. Both variants are measured alike, and on F-ridge the test asserts that the least-exposed route has fewer exposed seconds (build plan verification).
 
 ### 4.10 Cost fields, route cache and idle precompute
@@ -737,6 +740,7 @@ Terrain jobs use M2's job board; no new message kinds. The GPU worker takes `ini
 | Movement type, conditions, layer toggles Mobility / Cover / Concealment, legend | `features/show-mobility-layers` in `widgets/terrain-analysis-panel` | No-go is hatched, so colour is never the only cue; a data line names the movement type, the function and the placeholder count |
 | Observers (add by click or tap; eye height, range, arc), "Combine all observers", counts | `features/analyse-exposure` | Legend: seen by 0, 1, 2, 3+ observers, marginal hatched (PA-9); "GPU" mark on GPU layers |
 | Route planner: waypoints, leg table (length, time range, exposure seconds, status), totals, variant and weight, "Compare fastest and least exposed", "Copy to avenue of approach" | `widgets/route-panel`, `features/plan-route` | Times always as a range with nominal value and function, for example "24–33 min (nominal 28) · Tobler 1993" |
+| Exposure of a drawn line: "Seen from…" in the menu and the card of a drawn distance; the seen parts are marked on the line by colour and pattern, in its height profile (M2-T32), and as lengths | `features/analyse-exposure` through a port of `features/measure` | Works without a scenario and without a route |
 | Route line, leg labels, handles, observer markers | `entities/route`, `entities/exposure-set` through `shared/map-adapter` | Out-of-date routes dashed, with a text badge |
 | Settings, Performance: the GPU toggle with the five GPU-08 states and Retry | `features/edit-settings` (M3) | Default off |
 
@@ -932,8 +936,8 @@ Each task is one pull-request-sized commit series on `milestone/m5`. Size in wor
 | T10 | Bucket-queue variant and decision (ADR) | T9 | 1.5 |
 | **Review stop A** | Owner reviews the 2 km and 20 km numbers, the open-list ADR and the slope tables (Langmuir constants checked) | T10 | |
 | T11 | `tk_route_measure`, time range, `inputsHash`, route cache, cost fields | T9 | 2.5 |
-| T12 | Exposure job and `tk_exposure_accumulate`; exposure seconds; least-exposure variant | T11, M2 | 3 |
-| T13 | Route tool (`R`), route panel, observers, obstacle roles, "copy to avenue" (mouse and touch) | T5, T11, T12 | 5 |
+| T12 | Exposure job and `tk_exposure_accumulate`; exposure seconds; least-exposure variant; exposure of a drawn line (scope 15) | T11, M2 | 3.5 |
+| T13 | Route tool (`R`), route panel, observers, obstacle roles, "copy to avenue", "Seen from…" on a drawn line (mouse and touch) | T5, T11, T12 | 5.5 |
 | T14 | Benchmarks and gates; three-level schedule decision (ADR) | T13 | 2 |
 | T15 | Threshold calibration for section 10.3; parity fuzz additions; Miri job | T8, T12 | 1.5 |
 | T16 | Idle precompute | T12 | 1 |
@@ -941,7 +945,7 @@ Each task is one pull-request-sized commit series on `milestone/m5`. Size in wor
 | T18 | Greek, accessibility pass, docs, AGENTS, ADRs, demo script | all | 2 |
 | **Review stop B** | End-of-milestone review: gates, demo, the out-of-date and GPU behaviours | T18 | |
 
-Total about 48 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the second implementation of each kernel. T17 starts only after T14 shows the CPU path passing its gates (shared decision 3.8).
+Total about 49 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the second implementation of each kernel. T17 starts only after T14 shows the CPU path passing its gates (shared decision 3.8).
 
 ---
 
@@ -993,5 +997,6 @@ Total about 48 days [E], L plus the GPU path (GPU-09: 5 to 8 days) and the secon
 - [ ] GPU self-test passes on the CI software adapter; device-loss and sentinel tests pass; GPU state "Unavailable" handled.
 - [ ] End-to-end flows of section 10.6 pass by mouse and by touch, in English and Greek, with axe-core.
 - [ ] READMEs, AGENTS updates, `docs/assumptions/mobility.md` and the ADRs merged.
+- [ ] A drawn line over F-ridge shows the same seen and hidden cells as single sight lines along it (scope 15).
 
 **Demo script** (`docs/demos/m5.md`). Open the sample pack and the fictional platoon scenario. Choose "foot", conditions dry, day, no load; switch on the mobility, cover and concealment layers. Plan a route of three waypoints across the sample area; read each leg's time range and the function named beside it. Drag the middle waypoint and read the new time. Draw an obstacle across the route; see the route go out of date, recompute, and pass around it. Place three observers on the ridge, combine them, plan the least-exposed variant and compare it with the fastest: travel time and exposed seconds side by side. Open the performance overlay and read the last route's expansions and time. Finally, run `pnpm tools route verify` on the saved scenario and show the matching hashes.

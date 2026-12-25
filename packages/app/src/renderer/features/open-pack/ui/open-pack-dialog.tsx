@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   PackCard,
+  sizeInUnits,
   usePackState,
   type PackRelation,
   type PackState,
 } from '@/entities/terrain-pack/index.ts';
 import type { IpcError, UnpackProgress } from '@/shared/api/index.ts';
-import { foldText } from '@/shared/lib/index.ts';
+import { foldText, formatMeasure } from '@/shared/lib/index.ts';
 import {
   Button,
   Callout,
@@ -44,6 +45,8 @@ function useRefusal(code: IpcError['code'], hasPack: boolean): string {
       return t('pack.sizeMismatch');
     case 'pack.not-pmtiles':
       return t('pack.notPmtiles');
+    // Said by the dialog itself, with the name of the pack.
+    case 'pack.not-deleted':
     case 'zip.damaged':
       return t('zip.damaged');
     case 'zip.unsafe':
@@ -179,6 +182,22 @@ function Messages({ state, pack }: Pick<OpenPackDialogProps, 'state' | 'pack'>) 
           </p>
         </div>
       )}
+      {(note?.kind === 'deleted' || note?.kind === 'forgotten') && (
+        <div ref={reveal}>
+          <p role="status" className={styles['muted']}>
+            {note.kind === 'deleted'
+              ? t('note.deleted', { name: note.name })
+              : t('note.forgotten', { name: note.name })}
+          </p>
+        </div>
+      )}
+      {note?.kind === 'delete-failed' && (
+        <div ref={reveal}>
+          <Callout tone="danger" role="alert" title={t('note.deleteFailed', { name: note.name })}>
+            {t('note.deleteFailedWhy')}
+          </Callout>
+        </div>
+      )}
       {note?.kind === 'folder-failed' && (
         <div ref={reveal}>
           <Callout tone="danger" role="alert">
@@ -265,11 +284,23 @@ function Library(props: OpenPackDialogProps) {
                   pack={row}
                   relation={relationOf(row, pack)}
                   action={
-                    <OpenButton
-                      {...props}
-                      row={row}
-                      label={t('actions.openNamed', { name: row.name })}
-                    />
+                    <>
+                      <Button
+                        variant="ghost"
+                        label={t('actions.deleteNamed', { name: row.name })}
+                        isDisabled={pack.status === 'opening'}
+                        onPress={() => {
+                          model.askDelete(row);
+                        }}
+                      >
+                        {t('actions.delete')}
+                      </Button>
+                      <OpenButton
+                        {...props}
+                        row={row}
+                        label={t('actions.openNamed', { name: row.name })}
+                      />
+                    </>
                   }
                 />
               </li>
@@ -331,6 +362,49 @@ function UnpackDialog({
         valueText={t('zip.progress', { done: megabytes(doneBytes), total: megabytes(totalBytes) })}
       />
       <p className={styles['muted']}>{t('zip.once')}</p>
+    </Dialog>
+  );
+}
+
+/** Asks once before a pack is deleted, and says what becomes of its files. */
+function DeleteDialog({ model, state, pack }: OpenPackDialogProps) {
+  const { t, i18n } = useTranslation('open-pack');
+  const { t: tPack } = useTranslation('terrain-pack');
+  const { deletion } = state;
+  if (deletion === null) return null;
+  const { row, isUnderWay } = deletion;
+  const size = sizeInUnits(row.bytes);
+  const amount = tPack('size', {
+    value: formatMeasure(i18n.language, size.value, 1),
+    unit: size.unit,
+  });
+  return (
+    <Dialog
+      isOpen
+      onOpenChange={model.keepPack}
+      title={t('delete.title', { name: row.name })}
+      closeLabel={t('close')}
+      footer={
+        <>
+          <Button isDisabled={isUnderWay} onPress={model.keepPack}>
+            {t('delete.keep')}
+          </Button>
+          <Button
+            variant="danger"
+            isDisabled={isUnderWay}
+            onPress={() => {
+              void model.deletePack();
+            }}
+          >
+            {isUnderWay ? t('delete.underWay') : t('delete.confirm')}
+          </Button>
+        </>
+      }
+    >
+      <p className={styles['say']}>
+        {row.status === 'missing' ? t('delete.gone') : t('delete.toBin', { size: amount })}
+      </p>
+      {relationOf(row, pack) === 'open' && <p className={styles['say']}>{t('delete.open')}</p>}
     </Dialog>
   );
 }
@@ -399,6 +473,7 @@ export function OpenPackDialog(props: OpenPackDialogProps & { readonly onNewPack
         <span className={styles['muted']}>{t('dropFiles')}</span>
       </p>
       <Library model={model} state={state} pack={pack} />
+      <DeleteDialog model={model} state={state} pack={pack} />
     </Dialog>
   );
 }

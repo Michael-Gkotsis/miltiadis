@@ -41,6 +41,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'probe:finish': { rendererPart: aRendererProbePart() },
   'packs:open': { item: 7 },
   'packs:close': { mountId: '0123456789abcdef' },
+  'packs:delete': { item: 7 },
   'packs:addHeights': HEIGHTS,
   'packs:removeHeights': { mountId: '0123456789abcdef', patchId: 'p0001' },
   'packs:list': { sort: 'name', after: { key: 'ridge', item: 3 }, limit: 200 },
@@ -92,6 +93,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   ],
   'packs:removeHeights': [{ mountId: '0123456789abcdef', patchId: '../p0001' }, {}],
   'packs:close': [{ mountId: '0123456789ABCDEF' }, { mountId: '../0123456789abc' }, {}],
+  'packs:delete': [{ item: 0 }, { item: '../x' }, { item: 7, folder: '/x' }, {}],
   'packs:list': [
     { sort: 'name; DROP TABLE item', limit: 1 },
     { sort: 'name', limit: 201 },

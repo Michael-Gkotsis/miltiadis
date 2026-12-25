@@ -26,6 +26,7 @@ const IPC_ERROR_CODES = [
   'pack.file-missing',
   'pack.size-mismatch',
   'pack.not-pmtiles',
+  'pack.not-deleted',
   'zip.damaged',
   'zip.unsafe',
   'zip.no-pack',

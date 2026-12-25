@@ -23,12 +23,18 @@
     "openingNamed": "Opening {name}…",
     "addLibrary": "Add library folder…",
     "openFolder": "Open folder…",
-    "openZip": "Open zip…"
+    "openZip": "Open zip…",
+    "delete": "Delete…",
+    "deleteNamed": "Delete… {name}"
   },
   "note": {
     "lastMissing": "The pack you used last is not in the library, or it has changed. Choose another, or add its folder.",
     "folderAdded": "Added {folder}. Its packs appear here as they are read.",
-    "folderFailed": "The folder was not added."
+    "folderFailed": "The folder was not added.",
+    "deleted": "{name} is in the recycle bin.",
+    "deleteFailed": "{name} was not deleted.",
+    "deleteFailedWhy": "A file of it may be in use, or its drive has no recycle bin. The files are where they were.",
+    "forgotten": "{name} is no longer in the list. Its files were not where they used to be."
   },
   "problem": {
     "parse": "The manifest is not readable.",
@@ -53,5 +59,14 @@
     "place": "Saved in the library of the application",
     "cancel": "Cancel",
     "once": "Every file is checked as it is unpacked. This happens once; next time the pack is in your list."
+  },
+  "delete": {
+    "title": "Delete {name}?",
+    "toBin": "Its files ({size}) move to the recycle bin. You can restore them from there.",
+    "gone": "Its files are not where they were. Only the entry in this list goes.",
+    "open": "The pack is on the map. It is closed first.",
+    "keep": "Keep it",
+    "confirm": "Delete",
+    "underWay": "Deleting…"
   }
 }
