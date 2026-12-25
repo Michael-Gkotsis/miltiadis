@@ -1,6 +1,6 @@
 # Completing the map part in M2: what moved forward, and from where
 
-Written 25 December 2026. Binding on M2 to M6, M12 and M15 to M17. Where it and an earlier plan differ, this page wins. Saving and the division into two parts are in [map-projects.md](map-projects.md).
+Written 25 December 2026. Binding on M2 to M6, M12 and M15 to M18. Where it and an earlier plan differ, this page wins. Saving and the division into two parts are in [map-projects.md](map-projects.md).
 
 **The owner's words, 25 December 2026.** "Anything that fits, that plans, and we left it for later ... to close it as a complete mapping tool ... We can integrate it here, and then adjust the plans of the rest to build on top of that" (12:33 UTC). Card, 12:45 UTC: **everything inside M2**. The close of M2 waits for all of section 1.
 
@@ -56,7 +56,7 @@ From M6 T17, for drawings on paper: label sizes given in pixels become points, a
 - T150 fills the themes `day` and `night` of the tokens (shared decisions 2.10). Every pair of colours meets the contrast rule in each theme. The terrain colours stay apart from each other in each, also for colour-blind readers.
 - T155 comes after the last English text of M2. Every namespace has Greek; a missing key fails the check; the walker finds clipped text in both languages at the smallest window. Terms go into `docs/glossary/el-terms.csv` as provisional until the owner confirms them.
 
-- M15, M16 and M17 bring the Greek of their own texts with the English ones, since the check then covers them.
+- M15 to M18 bring the Greek of their own texts with the English ones, since the check then covers them.
 
 ## 7. The marking
 

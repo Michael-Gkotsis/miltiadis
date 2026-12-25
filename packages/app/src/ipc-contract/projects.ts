@@ -11,7 +11,7 @@
  * SECURITY: the window names a project by its uid, which main checks before it becomes a path. Main shows
  * its own dialogs for files, no request has a path, and an answer has the name of a file without its folder.
  */
-import { ProjectManifestV1 } from '@miltiadis/domain';
+import { ProjectManifestV1, PROJECT_ENTRY_MAX_BYTES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
 import type { IpcError } from './errors.ts';
@@ -29,14 +29,13 @@ const Name = Manifest.name;
 
 const Head = z.strictObject({ name: Name, marking: Manifest.marking, pack: Manifest.pack });
 
-/** UNITS: bytes. The most of one entry. */
-const MAX_ENTRY_BYTES = 64 * 1024 * 1024;
-
 const Entry = z.strictObject({
   path: Facts.shape.path,
   class: Facts.shape.class,
   items: Facts.shape.items,
-  data: z.instanceof(Uint8Array).check(z.refine((data) => data.byteLength <= MAX_ENTRY_BYTES)),
+  data: z
+    .instanceof(Uint8Array)
+    .check(z.refine((data) => data.byteLength <= PROJECT_ENTRY_MAX_BYTES)),
 });
 const Entries = z.array(Entry).check(z.maxLength(256));
 
@@ -93,6 +92,8 @@ const Version = z.strictObject({
 export type ProjectVersionRow = z.infer<typeof Version>;
 
 const Change = z.strictObject({
+  /** The project that the window has open; one that main has not open is not written. */
+  uid: Uid,
   head: Head,
   /** The entries that changed, whole. */
   entries: Entries,

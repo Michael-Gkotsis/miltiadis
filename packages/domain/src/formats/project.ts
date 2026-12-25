@@ -3,8 +3,8 @@
  * (`docs/plans/map-projects.md` section 2).
  *
  * @remarks
- * Owns: `writeProject` and `readProject`, the reading of a state of the store, the byte limits, the digests, which entries this version knows,
- * and the outcome for a file of a later version.
+ * Owns: `writeProject` and `readProject`, the reading of a state of the store, the byte limits, the digests,
+ * which entries this version knows, and the outcome for a file of a later version.
  * Does not own: the shape of the entries (`../schemas/project.ts`), the zip around them and the store of
  * the application (main), or the advisory `meta.json`, which is passed over.
  * Runs in: every runtime. No DOM, no Node imports.
@@ -30,6 +30,7 @@ import {
 } from '../schemas/drawings.ts';
 import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import {
+  PROJECT_ENTRY_MAX_BYTES,
   ProjectManifestV1,
   ProjectMapV1,
   ProjectStateV1,
@@ -46,9 +47,6 @@ export const PROJECT_MANIFEST_MAX_BYTES = 262_144;
 
 /** The largest `map.json` that is read, in bytes. */
 const MAP_MAX_BYTES = 4_194_304;
-
-/** The largest `drawings.json` that is read, in bytes. */
-const DRAWINGS_MAX_BYTES = 67_108_864;
 
 /** The largest `terrain.json` that is read, in bytes. */
 const TERRAIN_MAX_BYTES = 33_554_432;
@@ -129,7 +127,7 @@ export function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry {
 
 /** Reads the bytes of a `drawings.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectDrawings = (bytes: Uint8Array): Result<ProjectDrawings, DataError> =>
-  readEntry(DRAWINGS, 'project-drawings', ProjectDrawingsV1, DRAWINGS_MAX_BYTES, bytes);
+  readEntry(DRAWINGS, 'project-drawings', ProjectDrawingsV1, PROJECT_ENTRY_MAX_BYTES, bytes);
 
 /** `fields` as one drawing of a project; null when they are not one. For drawings from another file. */
 export function savedDrawingOf(fields: unknown): SavedDrawing | null {

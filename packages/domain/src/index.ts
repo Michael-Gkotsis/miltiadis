@@ -64,6 +64,13 @@ export {
 export { LAYER_GROUP_IDS, SettingDefaults, SettingSchemas } from './schemas/settings.ts';
 export type { LayerGroupId, SettingKey, SettingValue } from './schemas/settings.ts';
 export { EpochMs, Sha256Hex } from './schemas/primitives.ts';
+export {
+  heldWhole,
+  placeOfSaved,
+  savedPlace,
+  savedText,
+  savedTurn,
+} from './formats/saved-numbers.ts';
 export { GpuProbe, HardwareProfile } from './schemas/hardware-profile.ts';
 export { BenchResult, BudgetFile, PerfBudget } from './schemas/bench.ts';
 export { BuildManifest } from './schemas/build-manifest.ts';
@@ -86,7 +93,13 @@ export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
 export { TerrainPatchV1 } from './schemas/terrain-patch.ts';
 export type { TerrainPatch } from './schemas/terrain-patch.ts';
 export { parseTerrainPatch, TERRAIN_PATCH_MAX_BYTES } from './formats/terrain-patch.ts';
-export { MapViewV1, ProjectManifestV1, ProjectMapV1, ProjectStateV1 } from './schemas/project.ts';
+export {
+  MapViewV1,
+  PROJECT_ENTRY_MAX_BYTES,
+  ProjectManifestV1,
+  ProjectMapV1,
+  ProjectStateV1,
+} from './schemas/project.ts';
 export type {
   ProjectEntryFacts,
   ProjectManifest,
@@ -96,7 +109,7 @@ export type {
 } from './schemas/project.ts';
 export { ProjectTerrainV1 } from './schemas/kept-terrain.ts';
 export type { ProjectTerrain, SavedKept } from './schemas/kept-terrain.ts';
-export { ProjectDrawingsV1 } from './schemas/drawings.ts';
+export { DRAWN_LENGTH_MAX_MM, ProjectDrawingsV1 } from './schemas/drawings.ts';
 export type { ProjectDrawings, SavedDrawing, SavedDrawingType } from './schemas/drawings.ts';
 export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
 export {

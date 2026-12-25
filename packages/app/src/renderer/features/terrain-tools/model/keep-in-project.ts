@@ -179,9 +179,10 @@ export function keepInProject(
   });
   document.store.subscribe(() => {
     const now = document.get(KEPT_PART);
-    if (now === seen) return;
+    // A question that was noted in between says nothing of what is kept, which may not be written yet.
+    const isOther = now.kept !== seen.kept;
     seen = now;
-    if (!isWriting) fromProject();
+    if (isOther && !isWriting) fromProject();
   });
   tools.store.subscribe((state, before) => {
     if (state.kept !== before.kept || state.places.drag !== before.places.drag) soon();

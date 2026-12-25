@@ -6,13 +6,12 @@
  * Does not own: the form in which a planner types or reads a position (`../geo/`).
  * Runs in: every runtime. No DOM, no Node imports.
  *
- * DETERMINISM: the digits are read one by one, so no value passes through a binary fraction; proved by
+ * DETERMINISM: the digits are read one by one, so no value passes through a binary fraction but one
+ * that is written with an exponent; proved by
  * `exchange.test.ts`.
  */
 import { abs, floor } from '../det-math/exact.ts';
-
-/** UNITS: 10^-8 degree. */
-export const E8 = 100_000_000;
+import { E8 } from '../formats/saved-numbers.ts';
 
 const DECIMAL = /^([+-]?)(\d{1,3})(?:\.(\d*))?$/;
 /** Some programs write very small numbers with an exponent. */

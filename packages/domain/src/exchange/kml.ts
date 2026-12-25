@@ -76,13 +76,18 @@ function placeOf(tuple: string, separator: string): PlaceE8 | null {
   return lonE8 === null || latE8 === null ? null : { latE8, lonE8 };
 }
 
-const placesOf = (text: string): readonly (PlaceE8 | null)[] =>
-  text
-    // Some programs put blanks after the commas.
-    .replace(/\s*,\s*/g, ',')
-    .split(/\s+/)
-    .filter((tuple) => tuple !== '')
-    .map((tuple) => placeOf(tuple, ','));
+/** Some programs put blanks round the commas: a piece that starts or follows with one goes on. */
+function placesOf(text: string): readonly (PlaceE8 | null)[] {
+  const tuples: string[] = [];
+  let isOpen = false;
+  for (const piece of text.split(/\s+/)) {
+    if (piece === '') continue;
+    const before = isOpen || piece.startsWith(',') ? tuples.pop() : undefined;
+    tuples.push((before ?? '') + piece);
+    isOpen = piece.endsWith(',');
+  }
+  return tuples.map((tuple) => placeOf(tuple, ','));
+}
 
 /** What the KML file in `bytes` holds. */
 export function readKml(bytes: Uint8Array): Result<MapFeatures, ExchangeFault> {

@@ -117,7 +117,7 @@ function Preview({ exchange, settings, isOnMap, found }: BringInProps & { found:
             variant="primary"
             isDisabled={chosen.size === 0}
             onPress={() => {
-              exchange.accept(chosen);
+              void exchange.accept(chosen);
             }}
           >
             {t('accept', { count: chosen.size })}

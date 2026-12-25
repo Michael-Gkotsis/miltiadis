@@ -70,6 +70,10 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - The application is a complete map tool by itself. A switch adds what M3 to M14 build, but for the features that the page names as the map part's. The map part never imports the tactical part.
    - All map work is saved from M2 on, in a project. This takes precedence over "Until M3 they end with the session" in item 16 and over the scenario bundle as a file of its own in the M3 plan.
 21. **The map part is completed in M2** (25 December 2026, the owner's message of 12:33 UTC and card of 12:45 UTC). `map-finish.md` says what moved from M3 to M6 into M2 and M15, and is binding on them. The later plans build on it and do none of it again. In item 10 the day theme and the marking field are M2's.
+23. **A gate before M3: the plans, then the performance of everything** (25 December 2026, the owner's messages of 14:30 and 14:42 UTC).
+   - *Order.* M2 with its final check; then M18, M16 and M17; then the later plans brought in line with what was built; then one performance pass over the whole application. M3 starts after it.
+   - *What the pass covers.* Start, map in 2D and 3D, drawing, terrain tools, saving, studio, print, pack building and memory, on the target machine, against the budgets, the standards and what M3 onwards builds on top. A change it makes loses no quality, no accuracy and nothing that is seen on the screen.
+   - *Until then* the budgets hold as they are, and no part gets slower without a reason that is written down. "We do not compromise the performance for no reason."
 
 ## 3. Settled points (binding on every milestone plan)
 

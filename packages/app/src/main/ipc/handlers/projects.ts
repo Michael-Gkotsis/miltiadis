@@ -98,8 +98,13 @@ export function registerProjectHandlers(
       .openFile()
       .then((read) => (read === null ? failed('user.cancelled') : opened(read)), notWritten),
   );
-  register(projectsAutosave, (change) =>
-    projects.save(change).then(() => ok({ savedAtMs: now() }), notWritten),
+  register(projectsAutosave, ({ uid, ...change }) =>
+    projects
+      .save(uid, change)
+      .then(
+        (isSaved) => (isSaved ? ok({ savedAtMs: now() }) : failed('project.missing')),
+        notWritten,
+      ),
   );
   register(projectsSaveFile, (how) => projects.saveFile(how).then(ok, notWritten));
   register(projectsRemove, async ({ uid }) => {

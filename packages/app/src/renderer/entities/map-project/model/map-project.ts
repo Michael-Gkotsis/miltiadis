@@ -12,7 +12,14 @@
  * A project comes to be with the first change that is work. Until then there is none, so that looking at a
  * pack leaves nothing behind.
  */
-import { err, ok, type ProjectEntry, type ProjectHead, type Result } from '@miltiadis/domain';
+import {
+  err,
+  ok,
+  savedText,
+  type ProjectEntry,
+  type ProjectHead,
+  type Result,
+} from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { IpcError, OpenedProject, ProjectFileFacts, Projects } from '@/shared/api/index.ts';
 import {
@@ -97,6 +104,8 @@ export interface MapProject {
 /** A change waits this long for more, so it is on the disk within a second. */
 const SAVE_AFTER_MS = 500;
 const TRY_AGAIN_MS = 5000;
+/** The most letters of a name and of a marking that a project takes. */
+const TITLE_LETTERS = 400;
 
 const NONE: MapProjectState = {
   uid: null,
@@ -149,24 +158,28 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
       const state = states.get(part.path);
       if (state === undefined || (uid !== null && saved.states.get(part.path) === state)) continue;
       const entry = part.write(state);
-      if (entry !== null) entries.push(entry);
-      else if (uid !== null) removed.push(part.path);
+      if (entry !== null) {
+        // What could not be read again must never take the place of what can.
+        if (!part.read(entry.data).ok) return err({ code: 'project.invalid', message: part.path });
+        entries.push(entry);
+      } else if (uid !== null) removed.push(part.path);
     }
     const isWork = uid === null || work !== saved.work;
     const pack = (isWork ? onMap : null) ?? store.getState().pack;
-    const head = { ...document.get(TITLE), pack };
+    const { name, marking } = document.get(TITLE);
+    const head = {
+      name: savedText(name, TITLE_LETTERS),
+      marking: savedText(marking, TITLE_LETTERS),
+      pack,
+    };
     // SAFETY: an entry is written by its part into memory of its own, never into shared memory.
     const sent = entries as (ProjectEntry & { data: Uint8Array<ArrayBuffer> })[];
     store.setState({ save: { kind: 'saving' } });
     const reply =
       uid === null
         ? await projects.create({ head, entries: sent })
-        : await projects.autosave({ head, entries: sent, removed, isWork });
-    if (!reply.ok) {
-      store.setState({ save: { kind: 'failed', code: reply.error.code } });
-      later(TRY_AGAIN_MS);
-      return reply;
-    }
+        : await projects.autosave({ uid, head, entries: sent, removed, isWork });
+    if (!reply.ok) return reply;
     saved = { states, work };
     const { file } = store.getState();
     store.setState({
@@ -185,13 +198,24 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
     window.clearTimeout(timer);
     timer = undefined;
     const reply = await alone(send);
-    return reply.ok && isBehind() ? save() : reply;
+    if (!reply.ok) {
+      later(TRY_AGAIN_MS);
+      store.setState({ save: { kind: 'failed', code: reply.error.code } });
+      return reply;
+    }
+    return isBehind() ? save() : reply;
   }
 
-  /** Runs `work` with no save beside it. */
+  /** Runs `work` with no save beside it. What it throws is a refusal, so that the next save still comes. */
   async function alone(work: () => Promise<Reply<null>>): Promise<Reply<null>> {
     while (underWay !== null) await underWay;
-    underWay = work();
+    underWay = (async () => {
+      try {
+        return await work();
+      } catch (error) {
+        return err({ code: 'project.invalid', message: String(error) });
+      }
+    })();
     const reply = await underWay;
     underWay = null;
     return reply;
@@ -239,10 +263,18 @@ export function createMapProject(projects: Projects, parts: readonly AnyProjectP
   /** Leaves the present project once it is saved, for the one that `ask` gives. */
   const become = (ask: () => Promise<Reply<OpenedProject>>): Promise<Reply<null>> =>
     leave(async () => {
+      const { uid: left } = store.getState();
       const reply = await ask();
       if (!reply.ok) return reply;
       const states = statesOf(reply.value);
       if (!states.ok) return states;
+      if (document.store.getState().work !== saved.work) {
+        // Work that was done meanwhile belongs to the project on the screen, so that one stays.
+        const again = left === null ? ok(null) : await projects.open(left);
+        return again.ok
+          ? err({ code: 'user.cancelled', message: 'work was done meanwhile' })
+          : again;
+      }
       const { uid, head, savedAtMs, file, isOlder, hasReplaced } = reply.value;
       show(states.value, {
         uid,

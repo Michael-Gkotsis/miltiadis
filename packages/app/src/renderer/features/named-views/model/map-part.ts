@@ -9,9 +9,13 @@
  * Runs in: Electron renderer, without the DOM.
  */
 import {
+  heldWhole,
   ok,
   parseProjectMap,
+  placeOfSaved,
   projectMapEntry,
+  savedPlace,
+  savedTurn,
   type ProjectMap,
   type SavedMapView,
 } from '@miltiadis/domain';
@@ -46,24 +50,22 @@ export const MAP_PART: ProjectPart<MapInProject> = {
   settle: (restored, { view, lastViewId }) => ({ ...restored, view, lastViewId }),
 };
 
-const E8 = 100_000_000;
 const MILLI = 1000;
 const TURN = 360 * MILLI;
 
 export function savedView({ center, zoom, bearingDeg, pitchDeg }: CameraPose): SavedMapView {
-  const turned = Math.round(bearingDeg * MILLI) % TURN;
+  const [latE8, lonE8] = savedPlace(center);
   return {
-    latE8: Math.round(center.latDeg * E8),
-    lonE8: Math.round(center.lonDeg * E8),
-    zoomMilli: Math.max(0, Math.round(zoom * MILLI)),
-    bearingMilliDeg: (turned + TURN) % TURN,
-    pitchMilliDeg: Math.round(pitchDeg * MILLI),
+    ...{ latE8, lonE8 },
+    zoomMilli: heldWhole(zoom * MILLI, 0, 30 * MILLI),
+    bearingMilliDeg: savedTurn(bearingDeg),
+    pitchMilliDeg: heldWhole(pitchDeg * MILLI, 0, 90 * MILLI),
     ...{ is3d: false, heightScaleMilli: MILLI, centreHeightMm: null },
   };
 }
 
 export const poseOf = (view: SavedMapView): CameraPose => ({
-  center: { latDeg: view.latE8 / E8, lonDeg: view.lonE8 / E8 },
+  center: placeOfSaved([view.latE8, view.lonE8]),
   zoom: view.zoomMilli / MILLI,
   bearingDeg: view.bearingMilliDeg / MILLI,
   pitchDeg: view.pitchMilliDeg / MILLI,
