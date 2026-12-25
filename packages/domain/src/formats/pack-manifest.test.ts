@@ -560,7 +560,7 @@ The rules of [version 2](terrain-pack-manifest-v2.md) and [version 1](terrain-pa
 - The cell of level 0 may also be 125 mm, and an archive may go to zoom ${String(PACK_ZOOM_MAX)}.
 - \`sourceIx\` of an original names an entry of \`sources\`. Each \`path\` occurs once, also where capital letters are not told apart.
 - Files that belong together, such as those of a shapefile, share a numbered folder under \`originals/\` and keep their names as far as these are plain letters, digits, dots, dashes and underscores.
-- \`difference\` compares, at the middle of every cell of the source inside the pack, the height that the pack gives there with that of the source. Places that a later source lies over, or that touch one, are left out.
+- \`difference\` compares, at the middle of every cell of the source inside the pack, the height that the pack gives there with that of the source. Places that a later source lies over, or that touch one, are left out. Heights with trees and buildings have the worst figures of their files.
 - The originals are under their own SHA-256 values and outside \`contentHash\`: the same map with and without them is the same pack.
 
 ## Fields
