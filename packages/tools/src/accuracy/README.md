@@ -1,0 +1,15 @@
+# Accuracy: the application's figures against other programs
+
+`answers.ts` asks the application about random places of a terrain pack and writes the answers to a file. `check.py` works the same figures out again and prints how far apart the two are. It shares no code with the application and never opens the pack: heights come from the original height files, coordinates, lengths, bearings and areas from PROJ and GeographicLib. The results and what they mean are in [`docs/progress/M2-accuracy.md`](../../../../docs/progress/M2-accuracy.md).
+
+## Running it
+
+```
+pnpm tools accuracy:answers <pack> --out answers.json [--seed 1]
+gdalbuildvrt heights.vrt <the height files that the pack was made from>
+python packages/tools/src/accuracy/check.py answers.json heights.vrt heights.raw
+```
+
+`check.py` needs `gdalinfo` and `gdal_translate` on the path (`bash ci/gdal.sh bin` prints their folder), and Python with `numpy` 2.3.5, `pyproj` 3.8.0 and `geographiclib` 2.1 from PyPI. Install these into an environment of their own; they are no dependency of the repository. The height files are in degrees on WGS 84, as Copernicus publishes them, and the pack lies north of the equator. Greek Grid and ED50 are checked with the transformations for Greece, so the pack lies there.
+
+It is not a part of `pnpm check`, which needs neither a real pack nor a network. Run it after a change to the pack builder, a kernel, the terrain service or the geodesy, and at the end of a milestone. Another `--seed` asks about other places.

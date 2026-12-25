@@ -219,6 +219,7 @@ export interface LosResult {
     readonly from: GridPoint;
     readonly to: GridPoint;
     readonly lengthMm: number;
+    readonly dropMm: number;
     readonly fromA: SightAnswer;
     readonly fromB: SightAnswer | null;
     readonly profile: SightProfile | null;

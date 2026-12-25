@@ -23,6 +23,8 @@ Written 9 and 10 December 2026. One technical plan per milestone, each with the 
 | `M15-map-sheet-import.md` | Map sheet import, built between M2 and M3 (split from M1 on 23 December 2026) | Opus |
 | `M16-neighbouring-packs.md` | Neighbouring packs as one map and joined packs, built between M2 and M3 (Stop B of M2, 25 December 2026) | Opus |
 | `M17-buildings-in-towns.md` | Buildings in the heights of towns, built between M2 and M3 (25 December 2026) | Opus |
+| [Gate before M3](00-shared-decisions.md) (2.23) | After M2, M16, M17 and M18: later plans brought up to date, then one performance pass over the whole application | |
+| `M18-more-source-files.md` | JPEG 2000, laser point clouds and heights from points and contour lines, built right after M2 (25 December 2026) | Opus |
 | `map-projects.md`, `map-finish.md` | Saving of map work and the two parts; what moved from M3 to M6 into M2 and M15 (25 December 2026). Binding | Opus |
 | `test-strategy.md` | Lean test strategy: guard tags, test budget, hot-path depth, run tiers (adopted 10 December 2026; overrides STD-TEST and each heading 10 where they differ) | Opus |
 | `research/R1` to `R5` | Research the plans cite | Fable |
@@ -42,7 +44,8 @@ The plans for M9 to M14 were written in parallel, and several earlier ones were 
 3. **Version numbers claimed twice.** Reconciled 10 Dec 2026: final numbers in build order are in M8 section 3.11 (run spec, manifest and summary v1 M8, v2 M10; `SNP1` v1 M8, v2 M10, v3 M11; command script v1 M8). M12 and M13 add no run-format version.
 4. **Decision record numbers** are provisional everywhere after ADR-0031; assign in merge order.
    **Reconciled 10 Dec 2026:** the rule is in shared decisions section 4 (numbers above ADR-0031, and M3's colliding 0030 and 0031, are working numbers assigned in merge order); M3 and M4 mark theirs as working numbers; nothing renumbered.
-5. **Indexer folder name**: M3 says `main/storage/indexer/`, M1, M2 and M8 say `indexers/`.
+5. **Exact packs (25 December 2026, M2 section 1.9).** Packs have finer cells than the figures of these plans assume, and the finest cell differs from pack to pack. The first task of each plan checks its own figures against an exact pack of 100 km: M5 the land-cover summary of a whole pack and the level at which a search starts (its figures are for 20 km); M6 and M7 the cell that a product states; M8 and M13 the level that `VIS-LEVEL-V1` picks, which can differ between an exact and a smaller pack of one area. Such packs have different content hashes, so a scenario or a run names one of them, and opening it on the other names the answers that changed.
+6. **Indexer folder name**: M3 says `main/storage/indexer/`, M1, M2 and M8 say `indexers/`.
    **Reconciled 10 Dec 2026:** `main/storage/indexers/` everywhere (M2, M3, M4, M6, M11, M14 aligned; M11's doctrine indexer file name matches M6).
 6. **Batch gate on 4 cores.** M13 estimates 0.22 ms per tick against the 0.16 ms that three workers need; the 6-core gate should pass. M8's dense 100 ms tick needs two helper threads. Both are flagged for measurement at M8.
    **Reconciled 10 Dec 2026:** reference machine (Ryzen 7 3700U, 4 cores and 8 threads, Vega 10, Pop!_OS 22.04) recorded in shared decisions 2.9 and 3.5 and M0 3.1 and 5.2; worker counts use physical cores; gates unchanged, measured at M8 on that machine, a miss goes to the owner (M8, M13).

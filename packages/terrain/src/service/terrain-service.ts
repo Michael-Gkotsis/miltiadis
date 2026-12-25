@@ -30,7 +30,15 @@ import {
   type GridBearing,
   type Result,
 } from '@miltiadis/domain';
-import { bam16, cosQ15, divFloor, isqrt53, sinQ15 } from '@miltiadis/domain/det-math';
+import {
+  bam16,
+  bulgeMm,
+  cosQ15,
+  divFloor,
+  dropUm,
+  isqrt53,
+  sinQ15,
+} from '@miltiadis/domain/det-math';
 import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
@@ -67,6 +75,7 @@ import { isRay, LOS_FLAG, MAX_STEPS, stepsOf, type LosPair } from '../kernels/ts
 import { NO_PAGE } from '../kernels/ts/pinned-tiles.ts';
 import { SAMPLE_FLAG } from '../kernels/ts/sample.ts';
 import { MAX_POINTS, MAX_STATIONS } from '../kernels/ts/surface-calls.ts';
+import { NO_HEIGHT } from '../kernels/ts/tile-cursor.ts';
 import { MAX_LOS_PAIRS } from '../kernels/ts/los-calls.ts';
 import { MAX_VIEWS } from '../kernels/ts/exposure.ts';
 import { VIEW_CALL } from '../kernels/ts/viewshed-calls.ts';
@@ -455,16 +464,25 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         yMm: row * cellMm + floor(cellMm / 2),
       });
       const words = hasProfile ? i32At(memory, out + outBytes, 2 * samples) : undefined;
+      const steps = samples - 1;
+      const drop = request.isCurved ? dropUm(dx * dx + dy * dy) : 0;
+      // The kernel lays the curve on the ground, as `Ray` does; here it comes off both again.
+      const levelled = (part: 0 | 1): Int32Array =>
+        Int32Array.from({ length: samples }, (_, step) => {
+          const mm = words?.[2 * step + part] ?? NO_HEIGHT;
+          return mm === NO_HEIGHT ? mm : mm - bulgeMm(drop, step, steps);
+        });
       return ok({
         ...{ level, cellMm, lengthMm, from: centre(from), to: centre(to) },
+        dropMm: floor(drop / 1000),
         fromA: answer(out),
         fromB: request.isBothWays === true ? answer(out + LOS_OUT.BYTES) : null,
         profile:
           words === undefined
             ? null
             : {
-                blockMm: words.filter((_, i) => i % 2 === 0).slice(),
-                lineMm: words.filter((_, i) => i % 2 === 1).slice(),
+                blockMm: levelled(0),
+                lineMm: levelled(1),
               },
       });
     });

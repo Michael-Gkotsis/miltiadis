@@ -185,6 +185,18 @@ test(
     expect(profile?.blockMm).toHaveLength(201);
     expect([profile?.blockMm[80], profile?.lineMm[0]]).toEqual([120_000, 102_000]);
 
+    // The curve of the earth is in the answer, not in the heights: the line hangs, the ground stays.
+    const far = { a: at(20, 300), b: at(980, 300), ...heights, blockMode: 'surface' } as const;
+    const [flat, round] = [
+      await service.lineOfSight({ ...far, isCurved: false, hasProfile: true }),
+      await service.lineOfSight({ ...far, isCurved: true, hasProfile: true }),
+    ];
+    if (!flat.ok || !round.ok) throw new Error('no line');
+    expect(round.value.profile?.blockMm).toEqual(flat.value.profile?.blockMm);
+    expect([flat.value.dropMm, round.value.dropMm]).toEqual([0, 61]);
+    const middle = [flat, round].map(({ value }) => value.profile?.lineMm[480] ?? 0);
+    expect((middle[0] ?? 0) - (middle[1] ?? 0)).toBe(15);
+
     const along = await service.profile({ a: at(420, 300), b: at(620, 300) });
     expect(along.ok && along.value.lengthMm).toBe(200_000);
     const top = along.ok ? along.value.groundMm.reduce((a, b) => ((a ?? 0) > (b ?? 0) ? a : b)) : 0;
