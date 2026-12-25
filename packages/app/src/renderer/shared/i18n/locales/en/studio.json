@@ -1,0 +1,33 @@
+{
+  "picture": {
+    "item": "Map as a picture…",
+    "itemFor": "PNG or SVG, with all that is drawn",
+    "title": "Save a picture of the map",
+    "shows": "The picture shows what the map shows now, and a little more at the sides.",
+    "size": "Size",
+    "hd": "1920 × 1080",
+    "hdFor": "Full HD",
+    "large": "3840 × 2160",
+    "largeFor": "4K, takes longer",
+    "file": "File",
+    "png": "PNG",
+    "pngFor": "Map and drawings",
+    "clear": "PNG, clear",
+    "clearFor": "Drawings only",
+    "svg": "SVG",
+    "svgFor": "Drawings stay editable",
+    "svgTilted": "Only for a map seen from straight above",
+    "name": "Title",
+    "scale": "Scale and north",
+    "sources": "Map sources: always shown, the map licences ask for it.",
+    "marking": "The marking of the project stands at the top.",
+    "save": "Save picture",
+    "cancel": "Cancel",
+    "close": "Close",
+    "drawing": "The picture is being drawn…",
+    "failed": "The picture was not saved. Try the smaller size, and check that you may write to the folder."
+  },
+  "metres": "{value} m",
+  "kilometres": "{value} km",
+  "north": "N"
+}

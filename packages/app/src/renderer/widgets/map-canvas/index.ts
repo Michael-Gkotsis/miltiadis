@@ -3,11 +3,12 @@
  *
  * @remarks
  * Owns: the public API of the `map-canvas` slice: the canvas, the tool rail, what the terrain tools found, the map controls and the
- * scale bar, each placed by the page.
+ * scale bar, each placed by the page; and the grid for a picture of the map.
  * Does not own: the map (`app/map-host` makes it, `shared/map-adapter` wraps it).
  * Runs in: Electron renderer.
  */
 export { MapCanvas } from './ui/map-canvas.tsx';
+export { gridForPicture } from './model/picture-grid.ts';
 export { MapControls } from './ui/map-controls.tsx';
 export type { MapPartProps } from './ui/part-props.ts';
 export { ScaleBar } from './ui/scale-bar.tsx';

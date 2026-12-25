@@ -8,6 +8,7 @@ import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
 import printMap from './locales/en/print-map.json';
 import statusBar from './locales/en/status-bar.json';
+import studio from './locales/en/studio.json';
 import terrainTools from './locales/en/terrain-tools.json';
 import topBar from './locales/en/top-bar.json';
 import type { i18n as I18n } from 'i18next';
@@ -24,6 +25,7 @@ export const EN_WORKSPACE = {
   'new-pack': newPack,
   'print-map': printMap,
   'status-bar': statusBar,
+  studio,
   'terrain-tools': terrainTools,
   'top-bar': topBar,
 } as const;

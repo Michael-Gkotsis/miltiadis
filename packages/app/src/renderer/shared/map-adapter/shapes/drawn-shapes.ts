@@ -12,6 +12,7 @@
  * gives way to another, as on the map.
  */
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
+import { dataAddressOf } from '../../lib/index.ts';
 import type { OverlayData, OverlayPicture } from '../style/overlay.ts';
 import type { Spot } from './offset-line.ts';
 import type { DrawnShape, ShapePicture, ShapeTools, TextFont } from './shape-nodes.ts';
@@ -99,6 +100,11 @@ export function drawnShapes(
   });
 }
 
+/** UNITS: pixels. The size of the map's glyphs; each is a whole number of them wide. */
+const GLYPH_PX = 24;
+/** UNITS: pixels. They have the font's shapes for small text, which are wider than those for large text. */
+const CUT_PX = 14;
+
 /** Two dots to a CSS pixel where a picture is grown, so that it stays sharp. */
 const GROWN_RATIO = 2;
 
@@ -147,15 +153,6 @@ function grownTo(picture: OverlayPicture, width: number, height: number): Offscr
   return canvas;
 }
 
-async function hrefOf(canvas: OffscreenCanvas): Promise<string> {
-  const bytes = new Uint8Array(
-    await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer(),
-  );
-  let text = '';
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return `data:image/png;base64,${btoa(text)}`;
-}
-
 /**
  * The tools with which `write` makes nodes. It is called twice: a picture can only be turned into text
  * between two calls, so the first call says which are needed.
@@ -166,10 +163,13 @@ export async function withPictures<Result>(
   write: (tools: ShapeTools) => Result,
 ): Promise<Result> {
   const context = new OffscreenCanvas(1, 1).getContext('2d');
-  const widthOf = (text: string, { weight, isItalic, sizePx }: TextFont): number => {
+  const widthOf = (text: string, { weight, isItalic }: TextFont): number => {
     if (context === null) return text.length / 2;
-    context.font = `${isItalic ? 'italic ' : ''}${String(weight)} ${String(sizePx)}px Inter`;
-    return context.measureText(text).width / sizePx;
+    context.font = `${isItalic ? 'italic ' : ''}${String(weight)} ${String(CUT_PX)}px Inter`;
+    let width = 0;
+    for (const letter of text)
+      width += Math.round((context.measureText(letter).width / CUT_PX) * GLYPH_PX);
+    return width / GLYPH_PX;
   };
   const made = new Map<string, ShapePicture>();
   const wanted = new Map<string, () => Promise<ShapePicture | null>>();
@@ -189,7 +189,7 @@ export async function withPictures<Result>(
         };
         const canvas =
           size === undefined ? canvasOf(picture) : grownTo(picture, size.width, size.height);
-        return { href: await hrefOf(canvas), width, height };
+        return { href: await dataAddressOf(canvas, { type: 'image/png' }), width, height };
       });
       return made.get(key) ?? null;
     },

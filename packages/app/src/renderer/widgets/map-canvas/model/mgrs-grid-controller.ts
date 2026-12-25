@@ -28,6 +28,10 @@ import type { MapAdapter, OverlayLayerSpec, ViewState } from '@/shared/map-adapt
 import { COLORS, TYPE } from '@/shared/ui/index.ts';
 import { labelFeatures, lineFeatures } from '../lib/grid-features.ts';
 
+/** The ids of its overlays. */
+export const GRID_LINES = 'mgrs-grid-lines';
+export const GRID_LABELS = 'mgrs-grid-labels';
+
 /** The colours of the map are the same in every theme. */
 const { 'map-grid': INK, 'map-halo': HALO } = COLORS.dark;
 
@@ -99,8 +103,8 @@ export function followGrid(
   first: ReferenceSystemId = 'wgs84-mgrs',
 ): GridController {
   let system = first;
-  const lines = map.createGeoJsonOverlay('mgrs-grid-lines', 'mgrs-grid', LINES);
-  const labels = map.createGeoJsonOverlay('mgrs-grid-labels', 'mgrs-grid', LABELS);
+  const lines = map.createGeoJsonOverlay(GRID_LINES, 'mgrs-grid', LINES);
+  const labels = map.createGeoJsonOverlay(GRID_LABELS, 'mgrs-grid', LABELS);
   const grid: MgrsGridBuffers = {
     coords: new Float64Array(0),
     lineStart: new Uint32Array(0),
