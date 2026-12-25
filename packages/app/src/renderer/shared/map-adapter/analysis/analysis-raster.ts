@@ -67,11 +67,22 @@ export interface AnalysisRaster {
   readonly overGround?: Uint8Array;
   /** Left out: what a finer raster draws round `xMm`, `yMm`. */
   readonly hole?: { readonly xMm: number; readonly yMm: number; readonly radiusMm: number };
+  /** The place that it is seen from, from which it spreads out in a video. */
+  readonly eye?: { readonly xMm: number; readonly yMm: number };
   /** Its own look, in place of the one of its kind. */
   readonly style?: AnalysisStyle;
   /** Called once, when the map needs `data` no more: it was replaced or removed. */
   readonly release?: () => void;
 }
+
+/** How much of a raster is there. */
+export interface RasterShown {
+  /** 0 to 1. */
+  readonly opacity: number;
+  /** UNITS: mm. How far it has spread from its eye; null for all of it. */
+  readonly reachMm: number | null;
+}
+export type ShareOf = (rasterId: string) => RasterShown;
 
 /** The analysis rasters of the map. They lie on the ground: under contours, roads and names. */
 export interface AnalysisLayer {
@@ -83,4 +94,6 @@ export interface AnalysisLayer {
   setStyle(kind: RasterKind, style: AnalysisStyle): void;
   /** Multiplies the opacity of every raster of a kind, up to opaque; 1 leaves the looks as they are. */
   setStrength(kind: RasterKind, share: number): void;
+  /** Says how much of each raster is there, by its id, as a video needs; null for all of each. */
+  setShares(shareOf: ShareOf | null): void;
 }

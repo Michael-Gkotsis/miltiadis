@@ -9,7 +9,9 @@
  * Runs in: Electron renderer.
  */
 export { createLayerStore, LAYER_SECTIONS, type LayerStore } from './model/layer-store.ts';
-export { LayerSwitch, type SwitchedGroup } from './ui/layer-switch.tsx';
+export { textsOf, type SwitchedGroup } from './lib/names.ts';
+export { followLayersOfVideo, layersAt, VIDEO_LAYERS } from './model/layers-in-video.ts';
+export { LayerSwitch } from './ui/layer-switch.tsx';
 export { useLayerCommands } from './ui/use-layer-commands.ts';
 export { followStrengths } from './model/follow-strengths.ts';
 export { ObjectsSwitch, useObjectsIn3d } from './ui/objects-switch.tsx';

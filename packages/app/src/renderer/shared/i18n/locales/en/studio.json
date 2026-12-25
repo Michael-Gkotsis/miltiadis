@@ -68,7 +68,9 @@
     "all": "Make from all drawings",
     "viewName": "View",
     "empty": "Nothing is drawn on the map yet. Go back to the map and draw something first.",
-    "wordsNew": "Words"
+    "wordsNew": "Words",
+    "layers": "Layers of the map",
+    "asOnMap": "as on the map"
   },
   "start": {
     "title": "Make a video of the map",
@@ -126,7 +128,12 @@
     "strengthHelp": "What you leave alone stays as it is on the map.",
     "again": "Change it again here",
     "wordsText": "Words",
-    "one": "{at} s, {what}"
+    "one": "{at} s, {what}",
+    "ground": "Ground",
+    "flat": "Flat, 2D",
+    "raised": "3D, heights ×{times}",
+    "tilt": "Tilt",
+    "degrees": "{value}°"
   },
   "change": {
     "paint": "Colour",
@@ -217,7 +224,9 @@
     "asking": "Choose where to save it…",
     "done": "Saved.",
     "failed": "It was not saved. Check that there is room and that you may write to the folder, or try a smaller size.",
-    "slow": "Every frame is drawn anew at full size, so a slow computer takes longer but the video is just as smooth."
+    "slow": "Every frame is drawn anew at full size, so a slow computer takes longer but the video is just as smooth.",
+    "left": "{share} % is done, about {minutes} min left",
+    "soon": "{share} % is done, less than a minute left"
   },
   "keys": {
     "button": "Keys of the studio",

@@ -20,6 +20,13 @@ export interface StepChanges {
   readonly takeView: () => void;
   /** Lets the chosen step of the view end where the map stands now, and shows that moment. */
   readonly replaceView: () => void;
+  /**
+   * Lets the chosen step of the view end on ground raised so many times, or on the flat map with null, and
+   * shows that moment. Raised ground is tilted, else nothing of it is seen.
+   */
+  readonly raiseTo: (times: number | null) => void;
+  /** Lets it end tilted so far. UNITS: degrees from straight down. */
+  readonly tiltTo: (deg: number) => void;
   /** Chooses how the chosen step's thing comes, changes or leaves; adds that at the moment where it has none. */
   readonly turnTo: (kind: SavedStep['kind']) => void;
   /** Lets the chosen step's thing change at the moment that is shown, also where it changes already. */
@@ -46,6 +53,9 @@ export interface StepChangesDeps {
 
 /** How long the view takes to come to a place that was taken. */
 const VIEW_MS = 1500;
+
+/** UNITS: degrees from straight down. How far a view tilts when its ground is raised. */
+const RAISED_TILT_DEG = 55;
 
 /** A change that leaves all as it is. */
 const NO_CHANGE = {
@@ -109,8 +119,32 @@ export function createStepChanges(deps: StepChangesDeps): StepChanges {
     goTo(chosen.startMs + chosen.lengthMs);
   };
 
+  /** Another end for the chosen step of the view. */
+  const endWith = (change: Partial<SavedMapView>, gesture?: string): void => {
+    const [present, chosen] = [video(), step()];
+    if (present === null || chosen?.view == null) return;
+    // The middle stays, and so does its height, which is that of the ground before it is raised.
+    const view = { ...chosen.view, ...change };
+    videos.changeStep(present.id, chosen.id, { view }, gesture);
+    goTo(chosen.startMs + chosen.lengthMs);
+  };
+
   return {
     replaceView,
+    raiseTo(times) {
+      const pitch = step()?.view?.pitchMilliDeg ?? 0;
+      if (times === null) endWith({ is3d: false, pitchMilliDeg: 0 });
+      else {
+        endWith({
+          is3d: true,
+          heightScaleMilli: Math.round(times * 1000),
+          pitchMilliDeg: pitch > 0 ? pitch : RAISED_TILT_DEG * 1000,
+        });
+      }
+    },
+    tiltTo(deg) {
+      endWith({ pitchMilliDeg: Math.round(deg * 1000) }, `studio-tilt-${String(step()?.id)}`);
+    },
     takeView() {
       const [map, present] = [mapNow(), video()];
       if (map === null || present === null) return;

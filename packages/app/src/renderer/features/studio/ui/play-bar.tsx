@@ -1,7 +1,7 @@
 import type { SavedVideo } from '@miltiadis/domain';
 import { useTranslation } from 'react-i18next';
+import { studioKeyText } from '@/shared/lib/index.ts';
 import { Button, IconButton, Select } from '@/shared/ui/index.ts';
-import { studioKeyText } from '../lib/studio-keys.ts';
 import { SPEEDS, type Studio } from '../model/studio.ts';
 import { NARROWER, PLAY, REPEAT, STOP, thingGlyph, TO_END, TO_START, WIDER } from './glyphs.tsx';
 import styles from './play-bar.module.css';

@@ -225,7 +225,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...roadLayers(palette, isPhotoShown(manifest, options.hidden)),
     ...(hasPhoto ? [] : buildingLayers(palette)),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
-    ...(hasBlocks ? blockLayers(palette, blocks.vectorLayers) : []),
+    ...(hasBlocks ? blockLayers(palette, blocks.vectorLayers, relief) : []),
     ...labelLayers(look, font, labelLocale),
   ];
   // The groups of overlays lie over those of the pack.

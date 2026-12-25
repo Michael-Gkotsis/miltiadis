@@ -60,11 +60,15 @@ export interface ReliefControl extends Relief {
   destroy(): void;
 }
 
-/** Makes the part; `redraw` puts the style of now on the map. */
+/**
+ * Makes the part; `redraw` puts the style of now on the map, and `rescale` only raises the raised ground of
+ * the map anew.
+ */
 export function createRelief(
   protocol: Pick<PackProtocol, 'load' | 'tileUrl'>,
   shown: () => BasePack | null,
   redraw: () => void,
+  rescale: (times: number) => void,
 ): ReliefControl {
   const listeners = new Set<() => void>();
   let wanted: number | null = null;
@@ -128,8 +132,10 @@ export function createRelief(
     style: () => ({ relief: get(), ground, hasObjects: isWanted }),
     set(times) {
       if (times === wanted) return;
+      const before = get();
       wanted = times;
-      redraw();
+      if (before !== null && times !== null) rescale(times);
+      else redraw();
       tell();
     },
     setObjects(isShown) {

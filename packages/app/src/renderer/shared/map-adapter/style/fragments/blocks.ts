@@ -10,7 +10,11 @@
  * The blocks belong to no layer group: the switch "Buildings and trees in 3D" is theirs. MapLibre puts each
  * at the height of the ground under its middle and lets its walls reach 10 m into the ground.
  */
-import type { FillExtrusionLayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
+import type {
+  ExpressionSpecification,
+  FillExtrusionLayerSpecification,
+  Map as MapLibreMap,
+} from 'maplibre-gl';
 import type { MapPalette } from '../look.ts';
 
 /** The source of the blocks, named after the key of their archive. */
@@ -53,10 +57,27 @@ export function blockAt(map: MapLibreMap, point: readonly [number, number]): Blo
   };
 }
 
-/** The layers for an archive that has the layers `inTiles`. */
+/** The height of a block where the ground is raised to `times` its height: a house keeps its size beside a hill. */
+const heightAt = (times: number): ExpressionSpecification => ['*', ['get', 'height_m'], times];
+
+/** Raises the blocks of `map` with the ground, whose height changes without a new style; null for flat ground. */
+export function raiseBlocks(map: MapLibreMap, times: number | null): void {
+  for (const { kind } of LOOKS) {
+    const id = idOf(kind);
+    if (map.getLayer(id) === undefined) continue;
+    map.setLayoutProperty(id, 'visibility', times === null ? 'none' : 'visible');
+    if (times === null) continue;
+    // At once: MapLibre would come to it only after a while, and a picture is of this moment.
+    map.setPaintProperty(id, 'fill-extrusion-height-transition', { duration: 0, delay: 0 });
+    map.setPaintProperty(id, 'fill-extrusion-height', heightAt(times));
+  }
+}
+
+/** The layers for an archive that has the layers `inTiles`, on ground that is raised to `times` its height. */
 export function blockLayers(
   palette: MapPalette,
   inTiles: readonly string[],
+  times: number,
 ): FillExtrusionLayerSpecification[] {
   return LOOKS.filter(({ tiles }) => inTiles.includes(tiles)).map(
     ({ kind, tiles, color, opacity }) => ({
@@ -67,7 +88,7 @@ export function blockLayers(
       paint: {
         'fill-extrusion-color': palette[color],
         'fill-extrusion-opacity': opacity,
-        'fill-extrusion-height': ['get', 'height_m'],
+        'fill-extrusion-height': heightAt(times),
       },
     }),
   );

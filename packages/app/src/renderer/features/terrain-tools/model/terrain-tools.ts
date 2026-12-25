@@ -173,6 +173,9 @@ const NOTHING: Omit<ToolsState, 'tool' | 'kept' | 'groups' | 'naming' | 'isPicki
 };
 /** The raster that every part of a single-band view takes, the quick one first. */
 const VIEW = 'view';
+/** Whether a raster is of the view that the tools work on, in one of its bands or as a whole. */
+export const isRasterOfOpenView = (rasterId: string): boolean =>
+  rasterId === VIEW || rasterId.startsWith(`${VIEW}-`);
 type MapParts = Pick<MapAdapter, 'analysis' | 'pointer'>;
 /** The stream of a viewshed, so that a new one ends the one before. */
 const VIEW_STREAM = 2;
@@ -655,7 +658,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     store,
     settings,
     async settled() {
-      await Promise.all([askLine.idle(), askView.idle()]);
+      await Promise.all([askLine.idle(), askView.idle(), keptWork.settled()]);
     },
     choose(tool) {
       if (tool === null) {

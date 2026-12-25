@@ -47,6 +47,8 @@ export interface Videos {
   readonly addStep: (id: number, step: NewStep) => number;
   /** Adds the steps in which `thing` appears, from `atMs` on, and gives the id of the first. */
   readonly addThing: (id: number, thing: SceneThing, atMs: number) => number;
+  /** Lets a layer of the map fade in at `atMs`; gives the id of that step. */
+  readonly addLayer: (id: number, layer: string, atMs: number) => number;
   /**
    * Changes several steps, their order or which there are, as one step of the undo. A drag that starts from
    * the steps at its press gives those as `from`.
@@ -166,6 +168,18 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
       gesture,
     );
   };
+  /** Puts new steps into a video; gives the id of the first. */
+  const addSteps = (id: number, added: readonly NewStep[]): number => {
+    const firstId = document.get(STUDIO_PART).lastId + 1;
+    const steps = added.map((step, i) => ({ ...step, id: firstId + i }));
+    document.change(STUDIO_PART, ({ videos }) => ({
+      lastId: firstId + steps.length - 1,
+      videos: videos.map((video) =>
+        video.id === id ? held({ ...video, steps: [...video.steps, ...steps] }) : video,
+      ),
+    }));
+    return firstId;
+  };
   return {
     add: (video) => put(video, EMPTY_MS, []),
     makeFrom(video, things) {
@@ -193,17 +207,9 @@ export function createVideos(document: Pick<ProjectDocument, 'get' | 'change'>):
       }));
       return stepId;
     },
-    addThing(id, thing, atMs) {
-      const firstId = document.get(STUDIO_PART).lastId + 1;
-      const steps = stepsOf(thing, atMs).map((step, i) => ({ ...step, id: firstId + i }));
-      document.change(STUDIO_PART, ({ videos }) => ({
-        lastId: firstId + steps.length - 1,
-        videos: videos.map((video) =>
-          video.id === id ? held({ ...video, steps: [...video.steps, ...steps] }) : video,
-        ),
-      }));
-      return firstId;
-    },
+    addThing: (id, thing, atMs) => addSteps(id, stepsOf(thing, atMs)),
+    addLayer: (id, layer, atMs) =>
+      addSteps(id, [{ ...STEP, thing: { of: 'layer', layer }, startMs: atMs }]),
     addWords(id, text, atMs) {
       const wordsId = document.get(STUDIO_PART).lastId + 1;
       const stepId = wordsId + 1;

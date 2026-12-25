@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: the choice, the spot with its name and its elevation, and measuring that anew when the heights change.
- * Does not own: the words (`../ui/use-heights.ts`), the heights (`shared/worker-client`) or any calculation:
+ * Does not own: the words (`../lib/heights.ts`), the heights (`shared/worker-client`) or any calculation:
  * what is reckoned rests on differences of heights, so none of it depends on this choice.
  * Runs in: Electron renderer.
  *

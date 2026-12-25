@@ -34,6 +34,12 @@ interface StepProps {
 const MOST_S = 3600;
 const ONCE = 'once';
 const FADE_MS = 500;
+const FLAT = 'flat';
+/** How many times its height the ground can be raised. */
+const HEIGHTS = ['1', '2', '3'];
+/** UNITS: degrees from straight down, as far as the map itself tilts. */
+const MOST_TILT_FLAT = 60;
+const MOST_TILT_RAISED = 80;
 
 const percentOf = (share: number): number => Math.round((share * 100) / WHOLE_SHARE);
 const shareOf = (percent: number): number => Math.round((percent * WHOLE_SHARE) / 100);
@@ -205,12 +211,41 @@ function WordsFields({ studio, video, step }: StepProps) {
 
 function ViewFields({ studio, step }: StepProps) {
   const { t } = useTranslation('studio');
+  const { view } = step;
+  const tilt = Math.round((view?.pitchMilliDeg ?? 0) / 1000);
+  const times = String((view?.heightScaleMilli ?? 1000) / 1000);
+  // A pack without heights stays flat, and a map can stand at heights between the usual ones.
+  const canRaise = view?.is3d === true || studio.mapNow()?.relief.canRaise() === true;
+  const raised = canRaise ? [...new Set([...HEIGHTS, times])].sort() : [];
   return (
     <>
       {step.follows === null && <p className={styles['note']}>{t('step.viewHelp')}</p>}
       <Button icon={thingGlyph('view')} onPress={studio.replaceView}>
         {t('step.here')}
       </Button>
+      {view !== null && (
+        <>
+          <Select
+            label={t('step.ground')}
+            value={view.is3d ? times : FLAT}
+            onChange={(next) => {
+              studio.raiseTo(next === FLAT ? null : Number(next));
+            }}
+            options={[
+              { value: FLAT, label: t('step.flat') },
+              ...raised.map((each) => ({ value: each, label: t('step.raised', { times: each }) })),
+            ]}
+          />
+          <Slider
+            label={t('step.tilt')}
+            value={tilt}
+            min={0}
+            max={view.is3d ? MOST_TILT_RAISED : MOST_TILT_FLAT}
+            valueText={t('step.degrees', { value: String(tilt) })}
+            onChange={studio.tiltTo}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -220,7 +255,7 @@ function ThingFields(props: StepProps) {
   const { studio, video, step } = props;
   const { t } = useTranslation('studio');
   const things = useThings(studio);
-  const { wayName, partName } = useNames(things);
+  const { wayName, partName } = useNames(studio);
   const key = rowKeyOf(step.thing);
   const thing = things.find(({ of, id }) => `${of}/${String(id)}` === key);
   const sort = thing?.sort ?? 'place';
@@ -292,7 +327,7 @@ function ThingFields(props: StepProps) {
 /** The steps of the chosen thing, where it has several. */
 function StepChoice({ studio, video, step }: StepProps) {
   const { t } = useTranslation('studio');
-  const { partName, stepWord } = useNames(useThings(studio));
+  const { partName, stepWord } = useNames(studio);
   const row = rowsOf(video.steps).find(({ key }) => key === rowKeyOf(step.thing));
   const steps = row?.lanes.flat().sort((a, b) => a.startMs - b.startMs) ?? [];
   if (steps.length < 2) return null;
@@ -318,7 +353,7 @@ function StepChoice({ studio, video, step }: StepProps) {
 export function StepCard({ studio }: StepCardProps) {
   const { t } = useTranslation('studio');
   const { video, step } = useVideo(studio);
-  const { thingName } = useNames(useThings(studio));
+  const { thingName } = useNames(studio);
   return (
     <section className={styles['card']} aria-label={t('step.label')}>
       {video === null || step === null ? (

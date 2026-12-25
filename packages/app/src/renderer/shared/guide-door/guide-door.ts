@@ -11,6 +11,8 @@ export const GUIDE_CHAPTERS = [
   'terrain',
   'relief',
   'projects',
+  'studio',
+  'print',
   'pack',
   'pack-files',
   'heights',
@@ -34,11 +36,15 @@ export const GUIDE_LINKS = {
   newPack: { chapter: 'pack', section: 'make' },
   packFiles: { chapter: 'pack-files', section: null },
   refusedFile: { chapter: 'refused', section: null },
+  quality: { chapter: 'pack', section: 'quality' },
   heightsFrom: { chapter: 'heights', section: 'measured-from' },
   betterHeights: { chapter: 'heights', section: 'better' },
   sight: { chapter: 'terrain', section: 'sight' },
   profile: { chapter: 'terrain', section: 'profile' },
   view: { chapter: 'terrain', section: 'view' },
+  studio: { chapter: 'studio', section: null },
+  picture: { chapter: 'studio', section: 'picture' },
+  print: { chapter: 'print', section: null },
 } as const satisfies Readonly<Record<string, GuidePlace>>;
 
 export type GuideLinkId = keyof typeof GUIDE_LINKS;
@@ -61,7 +67,10 @@ export type GuideAction =
   | 'open-pack'
   | 'new-pack'
   | 'better-heights'
-  | 'projects';
+  | 'projects'
+  | 'studio'
+  | 'picture'
+  | 'print';
 
 /** What a slice offers for an action. */
 export interface GuideOffer {
