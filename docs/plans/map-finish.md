@@ -1,6 +1,6 @@
 # Completing the map part in M2: what moved forward, and from where
 
-Written 25 December 2026. Binding on M2 to M6, M12 and M15. Where it and an earlier plan differ, this page wins. Saving and the division into two parts are in [map-projects.md](map-projects.md).
+Written 25 December 2026. Binding on M2 to M6, M12 and M15 to M17. Where it and an earlier plan differ, this page wins. Saving and the division into two parts are in [map-projects.md](map-projects.md).
 
 **The owner's words, 25 December 2026.** "Anything that fits, that plans, and we left it for later ... to close it as a complete mapping tool ... We can integrate it here, and then adjust the plans of the rest to build on top of that" (12:33 UTC). Card, 12:45 UTC: **everything inside M2**. The close of M2 waits for all of section 1.
 
@@ -65,7 +65,7 @@ The design is M4 plan 3.10, 4.8 and 7.5: `domain/exchange/` with its own XML tok
 
 ## 7. The marking
 
-M2 builds the one function that says which marking an output carries, in the map part, for printed pages, exchanged files, pictures and videos. The marking is a field of the project (`manifest.json`), set in the project window of T125. When it is empty the output says nothing in its place, unless the application setting that M3 adds gives a text. M3 adds that setting and the line for placeholder values through the same function (its `resolveBanner`), and builds no second one. The export and import log stays M6's and then takes in the outputs of the map part.
+M2 builds the one function that says which marking an output carries, in the map part, for printed pages, exchanged files, pictures and videos. The marking is a field of the project (`manifest.json`), set in the project window of T125. When it is empty the output says nothing in its place, until M3 adds the application setting with its default text (`banner.default`). M3 adds that setting and the line for placeholder values through the same function (its `resolveBanner`), and builds no second one. The export and import log stays M6's and then takes in the outputs of the map part.
 
 ## 8. Order
 
@@ -74,6 +74,6 @@ T62 and T128, T129 and T150 need nothing from each other. T63 comes before T64. 
 ## 9. Tests
 
 - `hot:los`: a line's seen and hidden parts equal single sight lines along it (moved from M5's exit); counts of observers do not depend on their order, and one more never lowers a count; both kernel sets agree.
-- `hot:formats`: each kind of drawing out and in again in the three formats is the same drawing; foreign files; the hostile set of M4 (X-5 to X-10). The budget `m4.import.parse-ms` comes with the work as `map.import.parse-ms`.
+- `hot:formats`: each kind of drawing out and in again in the three formats is the same drawing; foreign files; the hostile set of M4 (X-5 to X-10). The budget `m4.import.parse-ms` comes with the work and keeps its name, which M14 looks for.
 - `exit`: scale, text and marking read back from the PDF, in English and Greek; no request to the network during a print.
 - **Open, for the owner:** `test-strategy.md` section 7 gives these tests to M3 to M6. They move with the work and the total stays. Proposed: 12 tests and 1 journey from M4, 8 tests from M5, 8 from M6, 4 from M3. That table is changed only after the owner's yes.

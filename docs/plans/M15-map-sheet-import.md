@@ -31,7 +31,7 @@ One branch `milestone/m15`, one pull request, then the owner's review. The task 
 | T09 | `pnpm tools sheet import, info, verify, synth`; minimal PDF writer; GDAL route for GeoPDF and large rasters | T02, T03 |
 | T10 | Fixtures, PDF and image security corpus, end-to-end suites by mouse and by touch, `pnpm bench m1-sheets`, budgets; export guide (English), decision records, READMEs | T06, T07, T08, T09 |
 | T11 | Ready-made map tiles and cut sheets (from M4 T28; owner's card, 25 December 2026): folders of XYZ and TMS tiles, MBTiles read in a utility process with SQLite's settings for untrusted files, PMTiles through `domain/pmtiles`; folders of equal images put together as one; written by the sheet store of T04 (IMPT-50, -51, -76). Hostile MBTiles and PMTiles are refused | T06, T08 |
-| T12 | Map sheets in the project (from M4 T30; the same card): the entry `sheets.json` of class `map` with each sheet's id, content hash, role, opacity, order and visibility; "Embed sheets" puts the sheets into the project file; a missing sheet never blocks opening (IMPT-80 to -82). **Owner's yes** to the format before it is built | T08, T11, M2 T122 |
+| T12 | Map sheets in the project (from M4 T30; the same card): the entry `sheets.json` of class `map` with each sheet's id, content hash, role, opacity, order and visibility; "Embed sheets" puts the sheets into the project file; a missing sheet never blocks opening (IMPT-80 to -82); a printed sheet brings its sources and marking onto the page. **Owner's yes** to the format before it is built | T08, T11, M2 T122 |
 
 ## 13. Risks, open questions and fallbacks
 

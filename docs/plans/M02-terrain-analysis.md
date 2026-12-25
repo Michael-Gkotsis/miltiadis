@@ -1403,7 +1403,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T64 | What is seen while moving along a drawn line (`map-finish.md` section 2): one place by a slider, and the whole line. Picture for the owner first; the answers of T62 to T64 kept in the project | T63, T122 |
 | T128 | Drawings in and out as GeoJSON, KML and GPX (`map-finish.md` section 3): readers, writers and tokenizer in `domain/exchange`, the worker, the channels, the preview | T122, T123 |
 | T129 | Named views in the project (`map-finish.md` section 4) | T125 |
-| T140 | The page of a printed map (`map-finish.md` section 5): paper, frame and scale on the map, grid numbers, scale bar, north, legend, sources, marking; the error of the scale. Picture for the owner first. After T103 of the studio | T122, T125 |
+| T140 | The page of a printed map (`map-finish.md` section 5): paper, frame and scale on the map, grid numbers, scale bar, north, legend, sources; the function for the marking (section 7), if no output of M2 has built it before; the error of the scale. Picture for the owner first. After T103 of the studio | T122, T125 |
 | T141 | The print service (`map-finish.md` section 5; M6 plan 4.10): hidden window and its decision record, the PDF, the printer if it works offline on both systems. After T104 of the studio | T140 |
 | T142 | The print window by mouse, touch and keyboard; scale, text and marking checked in the finished PDF | T141 |
 | T150 | Night map style and day theme (`map-finish.md` section 6). Picture for the owner first | T61 |

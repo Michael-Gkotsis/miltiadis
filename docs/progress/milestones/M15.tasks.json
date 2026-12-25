@@ -133,7 +133,7 @@
     },
     {
       "id": "M15-T12",
-      "title": "Map sheets in the project (from M4 T30; the same card): the entry `sheets.json` of class `map` with each sheet's id, content hash, role, opacity, order and visibility; \"Embed sheets\" puts the sheets into the project file; a missing sheet never blocks opening (IMPT-80 to -82). Owner's yes to the format before it is built",
+      "title": "Map sheets in the project (from M4 T30; the same card): the entry `sheets.json` of class `map` with each sheet's id, content hash, role, opacity, order and visibility; \"Embed sheets\" puts the sheets into the project file; a missing sheet never blocks opening (IMPT-80 to -82); a printed sheet brings its sources and marking onto the page. Owner's yes to the format before it is built",
       "needs": [
         "M15-T08",
         "M15-T11",
