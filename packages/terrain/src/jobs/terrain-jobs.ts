@@ -22,7 +22,7 @@ import {
   LOS_PARAMS,
   VIEWSHED_PARAMS,
 } from '@miltiadis/domain/layout';
-import { payloadOf } from '../cache/page-table.ts';
+import { DERIVED_KIND, payloadOf } from '../cache/page-table.ts';
 import type { TileCache } from '../cache/tile-cache.ts';
 import { STATUS } from '../kernels/abi.generated.ts';
 import type { WorkerKernels } from '../kernels/fallback.ts';
@@ -47,8 +47,8 @@ export const TERRAIN_JOB = {
   rows: 5,
   /** How many cells of a layer have each class. */
   classes: 6,
-  /** Copies of slope tiles, one for each chunk. */
-  slope: 7,
+  /** Copies of tiles with cells of one byte, slopes or land cover, one for each chunk. */
+  copies: 7,
   /** Tiles that are only loaded, so that a later question finds them. */
   tiles: 8,
 } as const;
@@ -69,7 +69,7 @@ export const JOB_AT = {
   /** How many of them there are; for a sight line its samples with both ends. */
   windowCount: 208,
   count: 212,
-  /** Where the slope tiles go, one after another. */
+  /** Where the copies go, one after another. */
   out: 216,
   /** Points or pairs of a request. */
   input: 256,
@@ -187,12 +187,12 @@ export function terrainHandlers(
     return status;
   };
 
-  const slope = async ({ job, chunk }: Chunk): Promise<number> => {
+  const copies = async ({ job, chunk }: Chunk): Promise<number> => {
     const cache = pack();
     const tile = unpackTile(cache.map, listOf(job)[2 * chunk] ?? 0);
-    const pinned = await cache.pin(
-      cache.map.derivedTile(tile.kind, tile.level, tile.col, tile.row),
-    );
+    const { kind, level, col, row } = tile;
+    const isDerived = kind >= DERIVED_KIND.slope;
+    const pinned = await cache.pin(isDerived ? cache.map.derivedTile(kind, level, col, row) : tile);
     if (!pinned.ok) return statusOf(pinned.error);
     const cells = GRID_TILE_CELLS * GRID_TILE_CELLS;
     const to = u8At(memory, wordOf(job, JOB_AT.out) + chunk * cells, cells);
@@ -210,7 +210,7 @@ export function terrainHandlers(
     [TERRAIN_JOB.rays, view('viewshedR2')],
     [TERRAIN_JOB.rows, view('viewshedR3')],
     [TERRAIN_JOB.classes, { run: classes }],
-    [TERRAIN_JOB.slope, { run: slope }],
+    [TERRAIN_JOB.copies, { run: copies }],
     [TERRAIN_JOB.tiles, { run: pin, release }],
   ]);
 }

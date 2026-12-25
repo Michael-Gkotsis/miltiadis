@@ -37,7 +37,7 @@ export function SectionTable({
                 <th scope="row">{metres(distanceMmAt(section, station))}</th>
                 <td>{ground === null ? '—' : metres(ground, 1)}</td>
                 {heights.from !== '' && <td>{ground === null ? '—' : heights.short(ground, 1)}</td>}
-                {line !== undefined && <td>{metres(line, 1)}</td>}
+                {line !== undefined && <td>{heights.full(line, 1)}</td>}
               </tr>
             );
           })}

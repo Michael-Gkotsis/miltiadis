@@ -82,7 +82,7 @@ export function useDrawnHeights(
   );
   useEffect(() => {
     const climbs = whenAtRest(() => {
-      const rises: ReadonlyMap<number, Rise> = risesOf(drawn.store.getState().answers);
+      const rises: ReadonlyMap<number, Rise> = risesOf(drawn.store.getState());
       measure.setRises(rises);
     });
     const stops = [

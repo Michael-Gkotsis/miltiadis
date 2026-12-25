@@ -352,6 +352,7 @@ export interface TerrainService {
     heightsAt(points: readonly GridPoint[], options?: RequestOptions): Promise<Result<HeightSamples, TerrainError>>;
     viewshed(request: ViewshedRequest, onLayer: (layer: ViewshedLayer) => void, options?: RequestOptions): ViewshedRun;
     slopeTiles(tiles: readonly SlopeTileRef[], options?: RequestOptions): Promise<Result<Uint8Array[], TerrainError>>;
+    coverTiles(tiles: readonly SlopeTileRef[], options?: RequestOptions): Promise<Result<Uint8Array[], TerrainError>>;
     cancelStream(stream: number): void;
     setConcurrency(workers: number): void;
     ledger(): readonly LedgerEntry[];

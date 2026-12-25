@@ -16,6 +16,8 @@ Heights are wrong by decimetres to metres. A line that clears a ridge by less th
 - (d) A chance for each cell, from many runs with made-up errors.
 
 ## Decision Outcome
+This record supersedes the factor in [ADR-0025](0025-pa-9-marginal-class-on-sight-lines-and-viewsheds.md); its three classes stay.
+
 Option (c), as assumption `TER-MARGIN-V2`. Option (b) was built first (`TER-MARGIN-V1`). On a real pack of 30 m data (stated error 2.4 m) it left 0 to 5 % of the cells visible and 25 to 69 % uncertain, and the owner doubted the whole picture.
 
 The stated error is that of a height on its own. A gap depends on differences between heights near each other, and those are far better: for Copernicus GLO-30 we took 2 m (90 %) between two points. The rule was measured with simulated errors: 2.27 m that change slowly (some 300 m) and 0.86 m from cell to cell, 40 runs at each of six places, 9,000 targets each within 5 km, by a calculation of its own that shares no code with the kernels:

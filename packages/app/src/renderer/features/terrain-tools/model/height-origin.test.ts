@@ -41,8 +41,12 @@ test(
     await origin.refresh(terrain);
     expect(origin.store.getState().spot).toMatchObject({ elevationMm: 27_000, name: 'Ford' });
     elevationMm = null;
-    await origin.refresh(terrain);
     expect(await origin.pick(at, terrain)).toBeNull();
+    expect(zero()).toBe(27_000);
+    // A pack of another area: sea level again, and the spot can be chosen anew.
+    await origin.refresh(terrain);
+    expect(zero()).toBeNull();
+    origin.choose('spot');
     expect(zero()).toBe(27_000);
 
     origin.type(120_000);

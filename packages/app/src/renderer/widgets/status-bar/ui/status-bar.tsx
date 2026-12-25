@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
+import { AreaReadout } from '@/features/terrain-tools/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { BearingChoice } from './bearing-choice.tsx';
@@ -51,6 +52,7 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api }) => {
         <SystemChoice settings={settings} />
       </div>
       <GroundReadout map={map} terrain={terrain} settings={api.settings} />
+      <AreaReadout map={map} terrain={terrain} />
       <Scale map={map} />
       <BearingChoice settings={settings} />
       <span className={styles['offline']}>

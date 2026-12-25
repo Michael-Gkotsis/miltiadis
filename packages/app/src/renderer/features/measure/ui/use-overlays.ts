@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { measureFeatures, ringFeatures } from '../lib/features.ts';
 import { metresText, riseText, summaryOf, type Wording } from '../lib/readout.ts';
-import type { MeasureSession } from '../model/measure-session.ts';
+import { riseOf, type MeasureSession } from '../model/measure-session.ts';
 import type { Measurement } from '../model/measurement.ts';
 
 /** A label above the figures; any of them may be empty. */
@@ -19,7 +19,7 @@ export function useOverlays(session: MeasureSession, words: Wording): void {
         linesOf(
           measurement.label,
           summaryOf(written, measurement)?.main ?? '',
-          riseText(written, shownRises.get(measurement.id)),
+          riseText(written, riseOf(shownRises, measurement)),
         );
       session.lines.setData(measureFeatures(shown, textOf));
     };

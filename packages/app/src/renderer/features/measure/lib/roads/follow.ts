@@ -19,6 +19,7 @@
  * is known is kept; two legs on each side of a new one are matched again, since they may turn with it.
  */
 import type { Geodetic } from '@miltiadis/domain';
+import { tileUnitsOf } from '@/shared/lib/index.ts';
 import type { BasemapTiles } from '@/shared/map-adapter/index.ts';
 import type { Way } from '../../model/measurement.ts';
 import { isSamePlace } from '../shape.ts';
@@ -57,10 +58,7 @@ function projection(zoom: number) {
   return {
     unitsPerMetre: (latDeg: number): number =>
       world / (EQUATOR_M * Math.cos((latDeg * Math.PI) / 180)),
-    toUnit: ({ latDeg, lonDeg }: Geodetic): Unit => [
-      ((lonDeg + 180) / 360) * world,
-      ((1 - Math.asinh(Math.tan((latDeg * Math.PI) / 180)) / Math.PI) / 2) * world,
-    ],
+    toUnit: (place: Geodetic): Unit => tileUnitsOf(place, zoom),
     toPlace: ([x, y]: Unit): Geodetic => ({
       latDeg: (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / world))) * 180) / Math.PI,
       lonDeg: (x / world) * 360 - 180,

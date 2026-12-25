@@ -583,14 +583,15 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "Commit 8ff848f. Written by claude-opus-5-6.",
         "25 Dec 2026: `node ci/check.mjs --group static` ok; `--group unit`: one test over its 5 s limit by 23 ms on the busy machine (from-files.test.ts), passed alone (6 of 6); measure and terrain journeys passed by mouse and by touch.",
         "Fault found and fixed: by touch a second drag right after a drop became a long press, because the new climb was written on the map under the finger. Climbs now wait until no pointer has been down for a second (`use-drawn-heights.ts`), and while a line is moved only its open card asks for heights. The measure journey by touch then passed 5 of 5 (before: 0 of 4)."
       ],
       "notes": [
         "25 December 2026, 06:55 UTC: the owner accepted the proposal (profile of drawn lines and starting from a drawn point in M2, exposure in M5, nothing for rings). A mockup goes to the owner before it is built.",
         "25 December 2026, 07:33 UTC, owner's card: \"Build it like this\" for the mockup of a drawn line with its heights.",
-        "Looked at on a real pack of 90 km: matches the mockup. The steepest part is the steepest stretch of 100 m, as the card says."
+        "Looked at on a real pack of 90 km: matches the mockup. The steepest part is the steepest stretch of 100 m, as the card says.",
+        "25 December 2026: \"Add a point here\" and the menu of a point took another line that lies in the same place; the chosen drawing counts first now (`under-pointer.ts`, `measure-session.ts`)."
       ]
     },
     {
@@ -602,7 +603,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "Commit e4c63b3. Written by claude-opus-5-6.",
         "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; measure and terrain journeys passed by mouse and by touch (terrain by touch 3 of 3)."
       ],
       "notes": [
@@ -618,7 +619,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "Commit e4c63b3. Written by claude-opus-5-6.",
         "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; measure and terrain journeys passed by mouse and by touch (terrain by touch 3 of 3).",
         "Accuracy (ADR-0064): against a separate calculation at six places of a real pack, under 1 % of the cells called visible or dead ground differ; against USGS lidar heights in two areas, visible right for 94 to 97 %, dead ground for 99.9 %."
       ],
@@ -635,7 +636,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "Commit 09890c5. Written by claude-opus-5-6.",
         "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; all 10 journeys passed by mouse and all 10 by touch.",
         "What was used, the figures and the gaps: `docs/progress/M2-use-test.md`."
       ],
@@ -652,7 +653,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "Commit 31aedae. Written by claude-opus-5-6.",
         "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; all 10 journeys passed by mouse and all 10 by touch (`terrain` holds this task's steps)."
       ]
     },
@@ -665,12 +666,46 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "Built in the commit that carries this line. Written by claude-opus-5-6.",
+        "Commit 31aedae. Written by claude-opus-5-6.",
         "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok; all 10 journeys passed by mouse and all 10 by touch (`terrain` holds this task's steps)."
       ],
       "notes": [
         "The same commit makes \"New pack from files\" tell a finished pack from map files (owner's picture, 25 December 2026, 10:06 UTC): dropped there it opens, chosen there it is named as finished (tests: `from-files.test.ts`, journey `own-packs`)."
       ]
+    },
+    {
+      "id": "M02-T38",
+      "title": "The kind of ground under the pointer (owner, 25 December 2026, 11:13 UTC, by card with a picture): wood, fields, built-up, water or a building, the shape of the land and the nearest named place, in the status bar after the slope; from the map, and from ESA WorldCover 2021 in the `landcover` layer where the map says nothing (ADR-0072)",
+      "needs": [
+        "M02-T37"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commit: the one that adds this line.",
+        "25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok. All 10 journeys passed by mouse. By touch 9 of 10; the tenth (own-packs) found a fault that is older than this task: a drop right after a dialog appeared was refused by Chromium, because only `dragover` was accepted and not `dragenter`. Fixed in `open-pack.tsx`; the journey then passed 25 of 25 by touch (before: about 1 in 10 failed).",
+        "Looked at on a new pack of 100 km: the kind, the shape and the nearest place read right at a town, fields and woods; an answer takes 43 to 133 ms. Three packs built with `packs/make.sh` and the WorldCover layer, each `pack verify` ok."
+      ]
+    },
+    {
+      "id": "M02-T60",
+      "title": "The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line",
+      "needs": [
+        "M02-T38"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T61",
+      "title": "Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery",
+      "needs": [
+        "M02-T60"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
     },
     {
       "id": "M02-StopB",
@@ -762,6 +797,9 @@
         "M02-T35",
         "M02-T36",
         "M02-T37",
+        "M02-T38",
+        "M02-T60",
+        "M02-T61",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

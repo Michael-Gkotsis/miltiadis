@@ -133,7 +133,7 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
         <strong className={styles['answer']} data-tone={words?.tone}>
           {words?.main ?? metres(section.lengthMm)}
         </strong>{' '}
-        {words?.detail ?? summary}
+        {words?.detail ?? `${summary}${counted}`}
       </>
     );
   return (

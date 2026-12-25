@@ -17,7 +17,7 @@ glossary and stays empty until the owner fills it.
 | Dead ground | Places within the range of a viewshed that cannot be seen from its place | |
 | Clearance | The gap between a sight line and what lies under it; the smallest one along the line decides | |
 | Required target height | How high above the ground a target must be to be seen from a place | |
-| Uncertain (marginal) | Seen or hidden by a gap that is within twice the vertical error of the heights, so that the data cannot tell for certain | |
+| Uncertain (marginal) | Seen or hidden by a gap that is within half the vertical error of the heights, so that the data cannot tell for certain | |
 | Vertical error | How far the heights of a source are off, as the root mean square of its errors | |
 | Blocking surface | What stops a sight line: the ground alone, the ground with buildings, or the ground with buildings and trees | |
 | Pyramid | The same heights at several cell sizes, each twice the one before | |

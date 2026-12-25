@@ -41,7 +41,10 @@ export interface HeightOrigin {
   readonly pick: (at: Geodetic, terrain: Service) => Promise<number | null>;
   readonly name: (name: string) => void;
   readonly type: (elevationMm: number) => void;
-  /** Measures the spot in the heights of now; where they have none it keeps its elevation. */
+  /**
+   * Measures the spot in the heights of now. Where they have none, as in a pack of another area, heights
+   * count from sea level again; the spot is kept to be chosen anew.
+   */
   readonly refresh: (terrain: Service) => Promise<void>;
 }
 
@@ -51,13 +54,14 @@ export function zeroMmOf({ choice, spot, typedMm }: HeightOriginState): number |
   return choice === 'spot' ? (spot?.elevationMm ?? null) : null;
 }
 
-async function elevationAt(terrain: Service, at: Geodetic): Promise<number | null> {
+/** Null where the pack has no height; undefined while nothing can be said. */
+async function elevationAt(terrain: Service, at: Geodetic): Promise<number | null | undefined> {
   const state = terrain.store.getState();
   const mm = new Int32Array(2);
-  if (state.status !== 'ready') return null;
+  if (state.status !== 'ready') return undefined;
   if (gridMmFromGeodetic(state.frame, at.latDeg, at.lonDeg, mm) !== GeoStatus.Ok) return null;
   const heights = await terrain.heightsAt([{ xMm: mm[0] ?? 0, yMm: mm[1] ?? 0 }]);
-  return heights.ok ? (heights.value.groundMm[0] ?? null) : null;
+  return heights.ok ? (heights.value.groundMm[0] ?? null) : undefined;
 }
 
 export function createHeightOrigin(): HeightOrigin {
@@ -71,7 +75,7 @@ export function createHeightOrigin(): HeightOrigin {
     async pick(at, terrain) {
       picks += 1;
       const mine = picks;
-      const elevationMm = await elevationAt(terrain, at);
+      const elevationMm = (await elevationAt(terrain, at)) ?? null;
       if (elevationMm !== null && mine === picks) {
         store.setState({ choice: 'spot', spot: { at, elevationMm, name: '' } });
       }
@@ -88,8 +92,12 @@ export function createHeightOrigin(): HeightOrigin {
       const { spot: before } = store.getState();
       if (before === null) return;
       const elevationMm = await elevationAt(terrain, before.at);
-      const { spot } = store.getState();
-      if (elevationMm === null || spot?.at !== before.at) return;
+      const { spot, choice } = store.getState();
+      if (elevationMm === undefined || spot?.at !== before.at) return;
+      if (elevationMm === null) {
+        if (choice === 'spot') store.setState({ choice: 'sea' });
+        return;
+      }
       if (spot.elevationMm !== elevationMm) store.setState({ spot: { ...spot, elevationMm } });
     },
   };

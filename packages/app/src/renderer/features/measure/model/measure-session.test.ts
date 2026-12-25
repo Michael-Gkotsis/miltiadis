@@ -91,6 +91,15 @@ test(
     expect.soft(session2.nextLeg()).toEqual({ id: 1, at: put });
     if (put !== undefined) session2.takeOut({ id: 1, at: put });
     expect.soft(session2.store.getState().committed[0]?.points).toEqual([A, B]);
+    // Of two lines in the same place it goes to the chosen one.
+    session2.send({ type: 'choose', tool: 'distance' });
+    for (const point of [B, A]) session2.send({ type: 'tap', at: point });
+    session2.send({ type: 'finish' });
+    for (const id of [1, 2]) {
+      session2.pick({ id });
+      session2.addPoint(at(24.004, 38.0005));
+      expect.soft(session2.store.getState().picked?.id).toBe(id);
+    }
 
     // Lit up in the list, the second goes, though the first is chosen; then a chosen leg.
     session.hint({ id: 2 });

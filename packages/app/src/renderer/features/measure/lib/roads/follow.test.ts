@@ -1,5 +1,6 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
+import { tileLayer } from '@/shared/lib/vector-tile.testing.ts';
 import { followRoads } from './follow.ts';
 
 /** The tile at zoom 15 with its north-western corner at the crossing of 24.0051 E and 38.0005 N. */
@@ -15,29 +16,11 @@ const placeOf = ([x, y]: Point): Geodetic => ({
   latDeg: (Math.atan(Math.sinh(Math.PI * (1 - (2 * (TILE_Y * 4096 + y)) / WORLD))) * 180) / Math.PI,
 });
 
-const varint = (value: number): number[] =>
-  value < 128 ? [value] : [(value % 128) + 128, ...varint(Math.floor(value / 128))];
-const part = (field: number, bytes: readonly number[]): number[] => [
-  field * 8 + 2,
-  ...varint(bytes.length),
-  ...bytes,
-];
-
-/** A vector tile with `lines` in the layer `name`, written by the text of the specification. */
-function tileOf(name: string, lines: readonly (readonly Point[])[]): number[] {
-  const zigzag = (value: number): number[] => varint(value < 0 ? -2 * value - 1 : 2 * value);
-  const features = lines.map((line) => {
-    const steps = line.map(([x, y], i) => {
-      const [px, py] = line[i - 1] ?? [0, 0];
-      return [...zigzag(x - px), ...zigzag(y - py)];
-    });
-    const [first = [], ...others] = steps;
-    const geometry = [9, ...first, ...varint(others.length * 8 + 2), ...others.flat()];
-    return part(2, [...part(2, [0, 0]), 24, 2, ...part(4, geometry)]);
-  });
-  const named = part(1, [...new TextEncoder().encode(name)]);
-  return part(3, [120, 2, ...named, ...features.flat(), 40, ...varint(4096)]);
-}
+const roadsIn = (name: string, lines: readonly (readonly Point[])[]): number[] =>
+  tileLayer(
+    name,
+    lines.map((line) => ({ type: 2, paths: [line] })),
+  );
 
 /** Two tiles beside each other; a road runs through both, a little over the edge in each. */
 const ROAD: readonly Point[] = [
@@ -63,12 +46,13 @@ const BRIDGE: readonly Point[] = [
 ];
 const tiles = {
   zoom: ZOOM,
+  hasRoads: true,
   read: (x: number, y: number) => {
     const isFirst = x === TILE_X;
     const lines = isFirst ? [ROAD, SIDE, BRIDGE] : [BEYOND];
     const bytes =
       y === TILE_Y && (isFirst || x === TILE_X + 1)
-        ? [...tileOf('water', [SIDE]), ...tileOf('road', lines)]
+        ? [...roadsIn('water', [SIDE]), ...roadsIn('road', lines)]
         : [];
     return Promise.resolve(new Uint8Array(bytes).buffer);
   },
@@ -118,7 +102,8 @@ test(
   async () => {
     const cut = {
       zoom: ZOOM,
-      read: () => Promise.resolve(new Uint8Array(tileOf('road', [ROAD]).slice(0, -9)).buffer),
+      hasRoads: true,
+      read: () => Promise.resolve(new Uint8Array(roadsIn('road', [ROAD]).slice(0, -9)).buffer),
     };
     const ends = [placeOf([1000, 2000]), placeOf([2000, 2000])];
     await expect.soft(followRoads(cut, [ends], { reachM: 30 })).rejects.toMatchObject({

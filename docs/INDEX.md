@@ -92,6 +92,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep finished layers in memory under a key of everything they were made from](decisions/0069-finished-layers-kept-by-content.md): A planner asks for the same viewshed again after looking at something else.
 - [Ship our own small build of GDAL, with GEOS as a file that users can replace](decisions/0070-a-small-gdal-that-ships.md): ADR-0057 puts GDAL into the application so that a planner can make packs from files.
 - [Keep one pack builder for the tools and the application](decisions/0071-one-pack-builder-for-the-tools-and-the-application.md): The steps that make a terrain pack were part of tools.
+- [Say the kind of ground from the map first and from a satellite's land cover where the map is silent](decisions/0072-the-kind-of-ground-under-the-pointer.md): The owner wants to see what the pointer passes over: wood, fields, a town and its name, a building, hills.
 
 ## Decision sources
 
@@ -258,5 +259,5 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Terrain analysis: measurements of M2](performance/terrain-M2.md): The figures behind the decisions of M2.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
 - [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).
-- [Terrain packs from public data](../packs/README.md): One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation and OpenStreetMap features, built, zipped and checked.
+- [Terrain packs from public data](../packs/README.md): One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation, OpenStreetMap features and ESA WorldCover land cover, built, zipped and checked.
 - [Data card: sample-public-01](../packs/sample-public-01.md): The public sample pack: about 10 by 10 km of eastern Evia (Greece) across the 24° E meridian, where UTM zones 34 and 35 meet.

@@ -86,7 +86,7 @@ function groundFile(
  * A row of houses 10 m high, two of three with trees on them, as the builder writes it: every cell on the
  * native level, the highest above it, and the trees on the native level alone.
  */
-function objectsFile(layer: 'surface' | 'canopy'): Uint8Array {
+function objectsFile(layer: 'surface' | 'canopy' | 'landcover'): Uint8Array {
   const levels = layer === 'surface' ? [0, 1] : [0];
   const tiles = levels.flatMap((level) => {
     const side = tilesAtLevel(FRAME.cols, level);
@@ -113,6 +113,7 @@ const FILES: Readonly<Record<string, Uint8Array>> = {
   flat: groundFile(analyticGround.plane),
   surface: objectsFile('surface'),
   canopy: objectsFile('canopy'),
+  cover: objectsFile('landcover'),
   hole: groundFile(analyticGround.hole),
   coarse: groundFile(analyticGround.plane, [1]),
   strip: groundFile(() => 10_000, [0, 1], STRIP),
@@ -320,6 +321,22 @@ test(
       [0, 0],
     ]);
     expect(await service.slopeTiles([{ level: 0, col: 2, row: 0 }])).toMatchObject({
+      error: { code: 'terrain.outside' },
+    });
+    expect(await service.coverTiles([])).toMatchObject({ error: { code: 'terrain.no-grid' } });
+    const both = ['ridge', 'cover'].flatMap((name) => packOf(name).files);
+    expect(await service.openPack({ ...packOf('ridge'), files: both })).toEqual(ok(undefined));
+    // The codes of the test's trees, from cell to cell; a tile of one code is held without its cells.
+    const cover = await service.coverTiles([
+      { level: 0, col: 0, row: 0 },
+      { level: 0, col: 1, row: 1 },
+    ]);
+    const edge = 511 * 512 + 460;
+    expect(cover.ok && cover.value.map((tile) => [tile[460], tile[edge - 1], tile[edge]])).toEqual([
+      [0, 0, 40],
+      [0, 0, 0],
+    ]);
+    expect(await service.coverTiles([{ level: 1, col: 0, row: 0 }])).toMatchObject({
       error: { code: 'terrain.outside' },
     });
     const point = { a: at(5, 5), b: at(5, 5), observerHeightMm: 0, targetHeightMm: 0 };

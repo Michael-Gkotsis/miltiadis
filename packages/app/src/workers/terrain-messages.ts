@@ -79,6 +79,7 @@ export interface TerrainAnswers {
   readonly profile: Result<ProfileResult, TerrainError>;
   readonly heights: Result<HeightSamples, TerrainError>;
   readonly slope: Result<Uint8Array<ArrayBuffer>[], TerrainError>;
+  readonly cover: Result<Uint8Array<ArrayBuffer>[], TerrainError>;
   /** The number of the run, for `next-layer`. */
   readonly viewshed: number;
   /** The next layer, or null after the last. */
@@ -111,7 +112,7 @@ export type TerrainQuestion =
       readonly options: RequestOptions;
     }
   | {
-      readonly kind: 'slope';
+      readonly kind: 'slope' | 'cover';
       readonly tiles: readonly SlopeTileRef[];
       readonly options: RequestOptions;
     }

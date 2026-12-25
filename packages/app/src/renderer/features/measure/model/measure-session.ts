@@ -54,6 +54,19 @@ import {
 export interface Rise {
   readonly upM: number;
   readonly downM: number;
+  /** The drawing as it was when this was worked out (`DrawnDistance.key`). */
+  readonly of: object;
+}
+
+/** The parts of a drawing that say where it runs. */
+const COURSE = ['points', 'branches', 'shape', 'bends', 'ways'] as const;
+
+/** The climb of a drawing, unless it runs elsewhere since that was worked out. */
+export function riseOf(rises: ReadonlyMap<number, Rise>, now: Measurement): Rise | undefined {
+  const rise = rises.get(now.id);
+  // SAFETY: only compared, by identity; an object of another kind has none of these and is no match.
+  const then = rise?.of as Partial<Measurement> | undefined;
+  return COURSE.every((part) => then?.[part] === now[part]) ? rise : undefined;
 }
 
 /** A drawing, or one leg or point of it. */
@@ -419,12 +432,16 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
 
   const roads = createRoadFollower(map, store);
 
-  const under = (at: Geodetic): Target | null => {
+  /** The shown one first, then the newest, so that of two in the same place it is the one that is meant. */
+  const seenFirst = (): readonly Measurement[] => {
     const { committed, shownId } = store.getState();
-    // The shown one first, so that of two in the same place it is the one that is meant.
-    const ordered = committed.filter(isSeen).sort((a, b) => {
+    return committed.filter(isSeen).sort((a, b) => {
       return Number(b.id === shownId) - Number(a.id === shownId) || b.id - a.id;
     });
+  };
+
+  const under = (at: Geodetic): Target | null => {
+    const ordered = seenFirst();
     return (
       pointUnder(map.camera, ordered, at) ?? pickOf(drawingUnder(map.camera, ordered, at)) ?? null
     );
@@ -465,9 +482,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       if (to !== undefined) send({ type: 'tap', at: join(to) }, false);
     },
     addPoint(at) {
-      const { committed, draft } = store.getState();
-      if (draft.points.length > 0 || under(at)?.at !== undefined) return false;
-      const seen = committed.filter((each) => each.kind === 'distance' && isSeen(each));
+      if (store.getState().draft.points.length > 0 || under(at)?.at !== undefined) return false;
+      const seen = seenFirst().filter(({ kind }) => kind === 'distance');
       const leg = legUnder(map.camera, seen, at);
       if (leg === undefined) return false;
       change(leg.id, (it) => split(it, leg.index, leg.share));
@@ -538,8 +554,8 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       store.setState({ isBending: isOn, bent: null });
     },
     bendAt(at) {
-      const { committed, isBending, shownId } = store.getState();
-      const seen = committed.filter((each) => each.kind === 'distance' && isSeen(each));
+      const { isBending, shownId } = store.getState();
+      const seen = seenFirst().filter(({ kind }) => kind === 'distance');
       const shown = seen.filter(({ id }) => id === shownId);
       const handle = bendUnder(map.camera, shown, at);
       return handle ?? (isBending ? legUnder(map.camera, seen, at) : undefined) ?? null;
@@ -609,14 +625,14 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
         const path = pathsOf(found).findIndex((points) =>
           points.some((each) => isSamePlace(each, point)),
         );
-        return { id: found.id, path };
+        return path < 0 ? null : { id: found.id, path };
       }
       const leg = legUnder(map.camera, [found], at);
       if (leg === undefined) return null;
       const path = pathsOf(found).findIndex((points) =>
         points.some((b, i) => b === leg.b && points[i - 1] === leg.a),
       );
-      return { id: found.id, path };
+      return path < 0 ? null : { id: found.id, path };
     },
     setRises(rises) {
       store.setState({ rises });

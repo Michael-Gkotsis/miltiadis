@@ -76,7 +76,7 @@ test(
     const steepM = ((steepest?.from ?? 0) * section.lengthMm) / 1000 / (places.length - 1);
     expect(steepM).toBeGreaterThan(995);
     // 40 m up over the slope and 20 m down again; the branch adds nothing.
-    const rise = risesOf(drawn.store.getState().answers).get(1);
+    const rise = risesOf(drawn.store.getState()).get(1);
     expect([rise?.upM, rise?.downM].map((m) => Math.round(m ?? -1))).toEqual([40, 20]);
 
     // The same line again is not asked about again; one that leaves the pack has no climb to say.
@@ -87,7 +87,14 @@ test(
     const { answers } = drawn.store.getState();
     expect(asked.length - questions).toBe(1);
     expect(answers.get(2)).toMatchObject([{ hasGaps: true }]);
-    expect([...risesOf(answers).keys()]).toEqual([1]);
+    expect([...risesOf(drawn.store.getState()).keys()]).toEqual([1]);
+
+    // Moved: until the heights of the new way are there, the climb is that of the old one and says so.
+    const moved = line(1, own.slice(1));
+    drawn.set([moved], false);
+    expect(risesOf(drawn.store.getState()).get(1)?.of).toBe(both.key);
+    await settle();
+    expect(risesOf(drawn.store.getState()).get(1)?.of).toBe(moved.key);
 
     // Without its line the card is gone.
     drawn.set([], false);
