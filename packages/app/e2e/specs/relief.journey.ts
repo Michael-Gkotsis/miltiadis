@@ -18,6 +18,9 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   // Without graphics acceleration a picture of raised ground takes long, so no movement is played.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const map = await openPack(shell);
+  // On a machine without graphics the notice of it would lie over the cards.
+  const notice = page.getByRole('button', { name: 'Dismiss' });
+  if ((await notice.count()) > 0) await press(notice);
   const card = (name: string) => page.getByRole('region', { name, exact: true });
   const button = (name: string | RegExp) => page.getByRole('button', { name });
   const picture = () => drawn(() => map.screenshot());
@@ -68,9 +71,12 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
     await pressAt(a);
     await pressAt(b);
     await page.keyboard.press('Enter');
-    const drawings = page.getByRole('list', { name: 'Measurements' });
+    const drawings = page
+      .getByRole('group', { name: 'Everything drawn and kept on the map' })
+      .getByRole('listitem');
     await expect(drawings).toContainText(/≈ \d+ m up, ≈ \d+ m down/);
-    await press(drawings.getByRole('button', { name: 'Remove Distance 1' }));
+    await press(drawings.getByRole('button', { name: 'More for Distance 1' }));
+    await press(page.getByRole('menuitem', { name: 'Remove' }));
   });
 
   await test.step('the key lays the map flat, as it was', async () => {

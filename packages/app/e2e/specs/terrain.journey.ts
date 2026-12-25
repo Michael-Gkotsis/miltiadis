@@ -15,7 +15,7 @@ import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, panEast, pointOf, showPanel } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 
 /** Longer than the time after which Chromium takes a press for a long one. */
@@ -34,6 +34,9 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   const shell = await launch();
   const { page, press, pressAt } = shell;
   const map = await openPack(shell);
+  // On a machine without graphics the notice of it would lie over the cards.
+  const notice = page.getByRole('button', { name: 'Dismiss' });
+  if ((await notice.count()) > 0) await press(notice);
   const tool = (name: string) => page.getByRole('button', { name: new RegExp(`^${name} \\(`) });
   const card = (name: string) => page.getByRole('region', { name, exact: true });
   const place = (name: string) => page.getByRole('button', { name, exact: true });
@@ -61,8 +64,6 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await drawn(() => map.screenshot());
   });
 
-  // In this low window the cards stand beside the controls: the places move out from under them.
-  await panEast(map, 130);
   const [alpha, gamma] = await Promise.all([
     pointOf(map, LANDMARKS.alpha),
     pointOf(map, LANDMARKS.gamma),
