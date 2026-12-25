@@ -6,8 +6,8 @@ The map region of a workspace and what stands on it (M1 plan 8).
 `MapCanvas({ map, settings })`: the region that holds the one canvas; it carries the view as `data-lon-e7`,
 `data-lat-e7` and `data-zoom-milli`, and keeps the grid of the coordinate reference system on the map
 (`model/`, a chunk of its own). `ToolRail`, `MapControls` (zoom, whole map, north, 3D with its
-heights 1 to 3 times, `ui/use-relief.ts`, tilt, and the
-help with every shortcut) and `ScaleBar`, each given
+heights 1 to 3 times, `ui/use-relief.ts`, tilt, and the list of every shortcut, where a planner
+changes keys, `ui/own-key.tsx`) and `ScaleBar`, each given
 `MapPartProps` and placed by `pages/plan`. `ToolRail` is the measure tools
 (`features/measure`) and the menu of a place (right click, long press, context-menu key): first the
 heights of the drawn line there, then what
@@ -16,7 +16,8 @@ label, remove), then "Copy
 MGRS" (in the words of the chosen system, disabled with the reason where it has no reference),
 "Measure from here", "Range rings here" and "Centre here". What was copied is said in a short notice
 at the top of the map. `use-drawn-heights.ts` hands the drawn distances to `features/terrain-tools` and
-their climb and descent back to `features/measure`, since the two may not import each other. Texts: namespace `map-canvas`.
+their climb and descent back to `features/measure`, since the two may not import each other. A tool's
+key that is held only borrows the tool, in either set (`model/borrow-tool.ts`, ADR-0087). Texts: namespace `map-canvas`.
 
 ## Must not import
 `pages`, `app`, another widget; MapLibre (`shared/map-adapter` is its door).

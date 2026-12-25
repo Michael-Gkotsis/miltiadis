@@ -17,7 +17,7 @@ with mils, area, range rings and text; what was drawn is changed on the map and 
   list with the editor of the chosen drawing, and the field of a label on the map.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
-(two fingers, the middle button, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T` choose a
+(two fingers, the middle button, `Space` with a drag, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T` choose a
 tool; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,
 `E` starts a leg at the point nearest to the pointer, or at the chosen one, `I` puts a point on the
 line under the pointer, and `Delete` removes

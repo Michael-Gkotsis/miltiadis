@@ -21,7 +21,7 @@ pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag 
 again, and `focus` gives the canvas the keyboard. `app/map-host` makes it; load it with a dynamic import,
 so that MapLibre stays a chunk of its own.
 
-On the canvas: drag, a drag of the middle button (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
+On the canvas: drag, a drag of the middle button or with `Space` held (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
 two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
 down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
 

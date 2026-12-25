@@ -104,7 +104,7 @@ function followGestures(
 }
 
 /**
- * The keys: `L`, `P` and `S` take a tool up; `Enter` puts a place at the centre of the map; `Esc` lets go
+ * The keys: `W`, `P` and `S` take a tool up; `Enter` puts a place at the centre of the map; `Esc` lets go
  * of an end that was picked up, then of what the tool has made, then of the tool. A place that is asked for is
  * given and called off by the same two.
  */

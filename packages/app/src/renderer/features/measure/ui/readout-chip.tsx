@@ -19,6 +19,7 @@ import type { Geodetic } from '@miltiadis/domain';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
+import { useKeyOf } from '@/shared/lib/index.ts';
 import type { LiveOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, VisuallyHidden } from '@/shared/ui/index.ts';
 import { coursePaths, isShaped, legCourse } from '../lib/course.ts';
@@ -186,6 +187,7 @@ interface ChipProps {
 
 export function ReadoutChip({ map, session, settings, words }: ChipProps) {
   const { t } = useTranslation('measure');
+  const keyOf = useKeyOf();
   const subject = useSyncExternalStore(session.store.subscribe, () =>
     subjectOf(session.store.getState()),
   );
@@ -274,7 +276,8 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
       {t('chip.byNumbers')}
     </Button>
   );
-  const key = (name: string) => <kbd className={styles['key']}>{name}</kbd>;
+  const key = (name: string | undefined) =>
+    name !== undefined && <kbd className={styles['key']}>{name}</kbd>;
   return (
     <>
       <div ref={chip} className={styles['chip']} role="group" aria-label={t('chip.label')} hidden>
@@ -308,7 +311,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                   session.setBending(false);
                 }}
               >
-                {t('chip.done')} {key(t('keys.escape'))}
+                {t('chip.done')} {key(keyOf('cancel'))}
               </Button>
             )}
             {subjectKind === 'bending' ? null : subjectKind.startsWith('drawing') ? (
@@ -317,7 +320,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                   session.send({ type: 'cancel' });
                 }}
               >
-                {t('chip.cancel')} {key(t('keys.escape'))}
+                {t('chip.cancel')} {key(keyOf('cancel'))}
               </Button>
             ) : (
               <>
@@ -328,13 +331,13 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                         session.extend();
                       }}
                     >
-                      {t('chip.addLeg')} {key(t('keys.addLeg'))}
+                      {t('chip.addLeg')} {key(keyOf('addLeg'))}
                     </Button>
                     {byNumbers}
                   </>
                 )}
                 <Button variant="ghost" onPress={session.dismiss}>
-                  {t('chip.close')} {key(t('keys.escape'))}
+                  {t('chip.close')} {key(keyOf('cancel'))}
                 </Button>
               </>
             )}
@@ -345,7 +348,7 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
                   session.send({ type: 'finish' });
                 }}
               >
-                {t('chip.done')} {key(t('keys.enter'))}
+                {t('chip.done')} {key(keyOf('finish'))}
               </Button>
             )}
           </span>

@@ -20,7 +20,7 @@
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { panByMiddleButton } from './middle-pan.ts';
+import { panByHeldButton } from './held-pan.ts';
 import { watchGestures, type Gesture, type PointerKind } from '../lib/index.ts';
 
 /** A gesture of the recognizer with its place in client pixels and on the ground. */
@@ -37,7 +37,7 @@ export type MapGesture =
       readonly from: Geodetic;
     };
 
-/** `draw`: a one-pointer drag is the caller's; two fingers and the middle button still pan. */
+/** `draw`: a one-pointer drag is the caller's; two fingers, the middle button and `Space` still pan. */
 export type PointerMode = 'navigate' | 'draw';
 
 export interface MapPointer {
@@ -107,6 +107,8 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
 
   const listening = new AbortController();
   const { signal } = listening;
+  // First of all listeners: what it takes, nothing else hears of.
+  panByHeldButton(map, signal);
   const hover = (event: PointerEvent): void => {
     if (event.pointerType !== 'touch') {
       stand({ kind: 'screen', x: event.clientX, y: event.clientY });
@@ -146,7 +148,7 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
   // MapLibre pans by the left button and by one finger. While drawing, it is not told of either, and
   // still hears of two fingers, the right button and the wheel; `Ctrl` + drag turns it only while
   // nothing is drawn or moved, since `Ctrl` then holds a leg to fixed angles. The middle button pans in
-  // both modes (`middle-pan.ts`).
+  // both modes (`held-pan.ts`).
   const keepFromMap = (event: MouseEvent | TouchEvent): void => {
     const [touch] = 'touches' in event ? event.touches : [event];
     const isOthers = 'touches' in event ? event.touches.length !== 1 : event.button !== 0;
@@ -176,7 +178,6 @@ export function createPointer(map: MapLibreMap): MapPointer & { destroy(): void 
     },
     { capture: true, passive: false, signal },
   );
-  panByMiddleButton(map, signal);
   map.on('move', changed);
 
   return {
