@@ -81,7 +81,7 @@
   },
   "data": {
     "heights": "Heights: {title}{more, plural, =0 {} one { and # more} other { and # more}}.",
-    "error": "Error up to {metres} m.",
+    "error": "Typical error {metres} m; single places can be further off.",
     "errorNotStated": "Not every source states its error.",
     "bare": "Buildings and trees are missing or blurred in them: in towns and woods less is seen than shown.",
     "surface": "Ground, buildings and trees block.",

@@ -20,9 +20,10 @@ The design page holds the drawing of many packs, overlaps, zones, joining and th
 
 - **Memory.** The limits of M02-T30 hold for all packs together. Task T01 measures them with 1, 3 and 8 packs before anything else is built. If memory grows with the number of packs, the design goes back to the owner.
 - **A join says what it did.** The manifest of a joined pack names its parts. Heights of parts in one zone with the same cells on the same lines are copied bit for bit; others are resampled, and the stated error of the pack grows with it. Two parts that measure from different references of the sea are put together as "New pack from files" does, and the description says so.
+- **Exact packs (M2, section 1.9).** Parts that keep their original files are joined from those files, so nothing is turned twice, and the joined pack states its own measured difference. Parts without them are joined from their grids. A split area is exact or smaller as a whole, and finer cells make its packs smaller. A file that several packs need is kept once for the area, beside them.
 - **Splitting** is the section "How a large area is split" of the design page. A cut may cost no height and no detail: along a cut inside one zone, heights are those of one pack built over both sides.
 - **A calculation at the edge of the working pack** is marked as cut off, and offers a joined pack or the other pack.
-- **Owner's yes when built**: each new request between the window and the core, manifest version 3 for the overview, the raised mount limit, and mockups of the outlines, of switching, of joining and of a split area before their screens are built.
+- **Owner's yes when built**: each new request between the window and the core, manifest version 4 for the overview, the raised mount limit, and mockups of the outlines, of switching, of joining and of a split area before their screens are built.
 
 ## 12. Work breakdown
 
@@ -36,9 +37,9 @@ One branch `milestone/m16`, one pull request, then the owner's review. T13 to T1
 | T04 | Tiles that a frame edge crosses: pixels by pack, features cut at the edge; the order of packs that overlap | T03 |
 | T05 | The working pack: outlines, switching by mouse and by touch, a drawing that lies over several packs, coordinates by the zone under the pointer | T02, T03 |
 | T06 | Calculations at the edge of the working pack: marked as cut off, with the way on | T05 |
-| T07 | The overview pack: manifest version 3, its format page, `packs/make.sh`, refused for calculations | T02 |
+| T07 | The overview pack: manifest version 4, its format page, `packs/make.sh`, refused for calculations | T02 |
 | T08 | The overview on the map, under and between the packs | T04, T07 |
-| T09 | Joining heights: copy bit for bit in one grid, resample otherwise, added heights taken in; the stated error | M2 T26 |
+| T09 | Joining heights: from the kept original files where the parts have them; else copy bit for bit in one grid, resample otherwise, added heights taken in; the stated error | M2 T26, M2 T188 |
 | T10 | Joining roads, names, contours and pictures by the rule of T04 | T04, T09 |
 | T11 | "Join packs" in the window: packs as files of the area screen, blank ground shown before building | T02, T09, T10 |
 | T12 | Journeys, budgets with 8 packs, decision records, READMEs, demo script | T05, T06, T08, T11 |
