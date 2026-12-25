@@ -118,6 +118,7 @@ const bundleDir = join(mainDir, '..', 'renderer');
 const kernelsFile = join(bundleDir, 'kernels.wasm');
 /** The geoid with which the pack builder turns heights above the ellipsoid into heights above the sea. */
 const geoidFile = join(mainDir, 'egm96-15.tif');
+const decodersFile = join(mainDir, 'decoders.wasm');
 /** The entry of the probe utility process, a file of its own in the build. */
 const utilityEntry = join(mainDir, 'utility-entry.js');
 /** The entry of the pack builder process. */
@@ -349,6 +350,7 @@ function startPackMakers(
     gdal: () => (gdal ??= gdalFolder()),
     kernelsFile,
     geoidFile,
+    decodersFile,
     packsFolder,
     folderOf: (rootId: number) => catalogue('library.path', { rootId }),
     addPack: async (folder: string) => {

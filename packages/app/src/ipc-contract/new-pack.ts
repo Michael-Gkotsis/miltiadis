@@ -94,6 +94,8 @@ const NewPackFile = z.discriminatedUnion('kind', [
       'unknown-features',
       'empty',
       'finished-pack',
+      /** Its pixels come in one piece that is too large to unpack. */
+      'one-piece',
     ]),
     /** What its shapes may be, for the person to say; empty where that does not help. */
     mayBe: z.array(Shapes),

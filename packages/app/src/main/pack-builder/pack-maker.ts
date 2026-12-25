@@ -55,6 +55,8 @@ export interface PackMakerDeps {
   readonly kernelsFile: string;
   /** The geoid EGM96, for heights that count from the ellipsoid. */
   readonly geoidFile: string;
+  /** The module that decodes JPEG 2000. */
+  readonly decodersFile: string;
   /** The application's own library folder. */
   readonly packsFolder: string;
   /** The folder in it for what is read of the files. */
@@ -365,6 +367,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           outDir,
           kernelsFile: deps.kernelsFile,
           geoidFile: deps.geoidFile,
+          decodersFile: deps.decodersFile,
           wishes: {
             name,
             box: area,

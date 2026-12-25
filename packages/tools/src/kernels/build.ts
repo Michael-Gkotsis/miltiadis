@@ -15,12 +15,12 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { FIXED_BYTES, LAYOUT_HASH, REGIONS, SIZES } from '@miltiadis/domain/layout';
 import { readAbi, type KernelAbi } from './abi.ts';
 import { checkModule } from './check-module.ts';
 import { generateAbi } from './gen-abi.ts';
+import { machinePathsIn } from './machine-paths.ts';
 
 /** Where the module goes, relative to the repository root. */
 export const OUTPUT_DIR = 'packages/terrain/dist/kernels';
@@ -67,21 +67,6 @@ function compareInstance(facts: InstanceFacts, abi: KernelAbi): string[] {
     problems.push(`__heap_base is 0x${facts.heapBase.toString(16)}, above the linker region's end`);
   }
   return problems;
-}
-
-/** Paths of this machine that must not appear in the module (WASM-40 item 7). */
-function machinePaths(root: string): string[] {
-  const forms = [root, root.replaceAll('\\', '/'), homedir(), homedir().replaceAll('\\', '/')];
-  return [...new Set(forms)].filter((p) => p.length > 3);
-}
-
-/** Whether `needle` occurs in `haystack`. */
-function containsBytes(haystack: Uint8Array, needle: Uint8Array): boolean {
-  outer: for (let i = 0; i + needle.length <= haystack.length; i++) {
-    for (let j = 0; j < needle.length; j++) if (haystack[i + j] !== needle[j]) continue outer;
-    return true;
-  }
-  return false;
 }
 
 function run(
@@ -152,9 +137,7 @@ export function runKernelsBuild(
     for (const p of problems) output.push(`check-module: instance: ${p}`);
     return fail('kernels:build: the module does not match abi.json or the memory layout');
   }
-  const leaked = machinePaths(root).filter((p) =>
-    containsBytes(bytes, new TextEncoder().encode(p)),
-  );
+  const leaked = machinePathsIn(bytes, root);
   if (leaked.length > 0)
     return fail(`kernels:build: the module holds a machine path (${leaked.join(', ')})`);
 

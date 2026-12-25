@@ -59,6 +59,7 @@ export type BuilderRequest = Common &
         readonly outDir: string;
         readonly kernelsFile: string;
         readonly geoidFile: string;
+        readonly decodersFile: string;
       }
     | {
         readonly kind: 'patch';

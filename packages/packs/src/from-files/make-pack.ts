@@ -32,6 +32,7 @@ import {
   type InspectedFile,
   type PictureFile,
 } from './inspect.ts';
+import { unpackPictures } from './packed-pictures.ts';
 import { filesOfSet } from './planner-files.ts';
 
 /** What is said about one source: its title, its licence and the notice that the licence asks for. */
@@ -224,11 +225,10 @@ async function configOf(
   );
   if (!features.ok) return features;
   const pictures = of('picture');
-  const picture = await plainPictures(
-    coarsestFirst(pictures.map(({ file }) => file satisfies PictureFile)),
-    runner,
-    workDir,
-  );
+  const sheets = coarsestFirst(pictures.map(({ file }) => file satisfies PictureFile));
+  const unpacked = await unpackPictures(sheets, box, context);
+  if (!unpacked.ok) return unpacked;
+  const picture = await plainPictures(sheets, runner, workDir);
   if (!picture.ok) return picture;
   const under = picture.value.slice(0, -1);
   const onTop = picture.value.at(-1);

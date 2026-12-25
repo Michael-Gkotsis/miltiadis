@@ -15,6 +15,7 @@ declare namespace WebAssembly {
   const Module: {
     new (bytes: Uint8Array): Module;
     imports(module: Module): { module: string; name: string; kind: string }[];
+    exports(module: Module): { name: string; kind: string }[];
   };
   class Memory {
     constructor(descriptor: { initial: number; maximum?: number; shared?: boolean });

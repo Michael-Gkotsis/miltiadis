@@ -26,6 +26,8 @@ function useReason(reason: Unusable['reason']): string {
       return t('reason.empty');
     case 'finished-pack':
       return t('reason.finishedPack');
+    case 'one-piece':
+      return t('reason.onePiece');
   }
 }
 

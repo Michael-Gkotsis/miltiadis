@@ -51,6 +51,7 @@
     "unknownFeatures": "It holds shapes, but nothing says what they are. Choose it here.",
     "empty": "There is nothing in this file.",
     "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel.",
+    "onePiece": "This picture is stored in one piece that is too large to unpack. Save it as GeoTIFF, or in tiles, and add it again.",
     "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {

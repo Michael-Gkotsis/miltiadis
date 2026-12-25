@@ -10,6 +10,7 @@
 *.ico binary
 *.tif binary
 *.tiff binary
+*.jp2 binary
 *.woff2 binary
 *.wasm binary
 *.db binary

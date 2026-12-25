@@ -49,6 +49,8 @@ const EXACT_HEIGHTS = { packBytes: 1.1, workBytes: 9, seconds: 1.8e-6 } as const
 const EXACT_PICTURE = { packBytes: 4.2, workBytes: 3, seconds: 4e-6 } as const;
 /** For each byte of a file of map features inside the area. */
 const FEATURES = { packBytes: 0.5, workBytes: 3, seconds: 0.2e-6 } as const;
+/** The same for each pixel of a picture that is unpacked first: its file of plain pixels is made whole. */
+const UNPACKED = { packBytes: 0, workBytes: 6, seconds: 0.5e-6 } as const;
 const START_SECONDS = 4;
 
 /** The part of `own` that lies in `area`, from 0 to 1. */
@@ -108,6 +110,10 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
     pictures.reduce((sum, picture) => sum + picture.squareMm, 0),
   );
   const pixels = pictured / Math.min(...pictures.map(({ file }) => file.cellMm)) ** 2;
+  const unpacked = pictures.reduce(
+    (sum, { file: { isPacked, size } }) => sum + (isPacked === true ? size[0] * size[1] : 0),
+    0,
+  );
   const featureBytes = shares.reduce(
     (sum, { file, share }) =>
       file.kind === 'features' ? sum + statSync(file.path).size * share : sum,
@@ -122,6 +128,7 @@ export function estimatePack(files: readonly InspectedFile[], area: Box): PackEs
       [GROUND, widthM * heightM],
       [isExact ? EXACT_HEIGHTS : HEIGHTS, squareMm / Math.max(least, cellMm) ** 2],
       [isExact ? EXACT_PICTURE : PICTURE, pixels],
+      [UNPACKED, unpacked],
       [FEATURES, featureBytes],
     ] as const;
     const sum = (key: keyof typeof GROUND): number =>

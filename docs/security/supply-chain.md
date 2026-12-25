@@ -91,11 +91,12 @@ Every crate, direct and transitive, comes from `vendor/cargo/` (the committed ou
 `.cargo/config.toml` replaces crates.io with that folder and every cargo command runs with
 `--locked --offline`. Shipped kernel crates have no third-party dependency at all
 (`crates/kernels-check/tests/workspace.rs` asserts it); third-party crates are dev-dependencies of
-`kernels-check` only. A crate change is an owner decision. Before the commit that adds or updates one:
+`kernels-check`, and dependencies of the decoders (`decoders/`, a workspace with its own lockfile), which ship in
+`decoders.wasm` (ADR-0095). A crate change is an owner decision. Before the commit that adds or updates one:
 
 1. Pin exactly. In `[workspace.dependencies]` of `Cargo.toml` write `version = "=x.y.z"` and turn default
    features off unless one is needed; each crate's `Cargo.toml` takes it with `workspace = true`. Run
-   `cargo update -p <name> --precise <version>` (network on), then `cargo vendor --locked vendor/cargo`.
+   `cargo update -p <name> --precise <version>` (network on), then `cargo vendor --locked --sync decoders/Cargo.toml vendor/cargo`.
 2. Release age. For every crate that is new or changed in `Cargo.lock`, read `created_at` of the locked
    version from `https://crates.io/api/v1/crates/<name>/<version>` (send a generic `User-Agent`). It must
    be at least 7 days old on the day of the task, as for npm. Check that no newer release of the same

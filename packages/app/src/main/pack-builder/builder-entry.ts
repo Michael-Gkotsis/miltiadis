@@ -9,8 +9,9 @@
  * Runs in: an Electron utility process, one for each request. The build gives it an entry of its own,
  * `out/main/pack-builder-entry.js`.
  *
- * SECURITY: a damaged or hostile file is read by a program that this process starts, never in this
- * process, and that program has no network and ends when it takes too long.
+ * SECURITY: a damaged or hostile file is read by a program that this process starts, which has no network and
+ * ends when it takes too long. The exception are JPEG 2000 pictures: this process finds their tiles, with checked
+ * reads, and a WebAssembly module with a memory of its own decodes them (`packages/packs/src/decoders.ts`).
  */
 import { mkdirSync } from 'node:fs';
 import { errorFacts, UserError } from '@miltiadis/domain';
@@ -101,8 +102,9 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       return { kind: 'preview', size, picture: drawn.value };
     }
     case 'build': {
-      const { wishes, outDir, kernelsFile, geoidFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const { wishes, outDir, kernelsFile, geoidFile, decodersFile } = request;
+      const files = { kernelsFile, geoidFile, decodersFile };
+      const context = { runner, workDir, outDir, ...files, signal: stop.signal, onStep };
       const built = await makePack(wishes, context);
       return built.ok ? { kind: 'build' } : refused(built.error);
     }

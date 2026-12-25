@@ -418,6 +418,14 @@
       "url": "https://www.ncei.noaa.gov/sites/default/files/2024-12/WMM2025COF.zip",
       "licence": "public domain (work of the US Government)",
       "tier": "local"
+    },
+    {
+      "path": "packages/packs/fixtures/slope-90x150.jp2",
+      "bytes": 5402,
+      "sha256": "43468d468c0ba5d2c661b96693d6c678fd5b8e6f057e66d743781ca04e9f6d1c",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
     }
   ]
 }

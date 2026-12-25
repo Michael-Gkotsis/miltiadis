@@ -107,6 +107,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
+- [Decode JPEG 2000 and LAZ in a WebAssembly module of their own, tile by tile](decisions/0095-decoders-in-a-webassembly-module-of-their-own.md): Satellite pictures and many national photos are JPEG 2000, and laser points are LAZ.
 
 ## Decision sources
 
@@ -282,6 +283,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Other documents
 
 - [The GDAL that ships in the application](../ci/gdal-app/README.md): build.sh builds it from source, on Linux, for Linux and for Windows x64 (M02-T27; ADR-0057).
+- [decoders](../decoders/README.md): JPEG 2000 tiles and LAZ laser points, decoded in a WebAssembly module with a memory of its own (ADR-0095).
 - [Assumptions of the terrain analysis](assumptions/terrain.md): What the application takes for granted when it says that a place is seen, hidden or steep.
 - [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
 - [M1 demo: an offline map that you can measure on](demos/M1-demo.md): For the owner.

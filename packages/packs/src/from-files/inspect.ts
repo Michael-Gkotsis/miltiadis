@@ -25,6 +25,7 @@ import {
   type ShapeAnswer,
 } from './feature-rules.ts';
 import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
+import { framePacked, isPackedPicture } from './packed-pictures.ts';
 import { filesOfSet, type FileAnswer, type PlannerFile } from './planner-files.ts';
 import type { HeightLayer } from '../from-shapes/vertices.ts';
 import { heightLayerOf, inspectShapes, type HeightShapes } from './height-shapes.ts';
@@ -54,7 +55,9 @@ export type UnusableReason =
   /** It holds no feature and no cell. */
   | 'empty'
   /** It is a finished pack already. */
-  | 'finished-pack';
+  | 'finished-pack'
+  /** Its pixels come in one piece that is too large to unpack. */
+  | 'one-piece';
 
 /** What is known of a published elevation model. */
 export interface KnownSource {
@@ -100,6 +103,8 @@ export interface PictureFile extends PlannerFile {
   readonly crs: string;
   readonly cellMm: number;
   readonly box: Box;
+  /** The corners in degrees: of the first pixel, and on from there against the clock. */
+  readonly corners: readonly (readonly [number, number])[];
   /** Pixels across and down. */
   readonly size: readonly [number, number];
   /** Its rows and columns run along the axes of its own coordinate system. */
@@ -310,7 +315,9 @@ async function inspectRaster(
   runner: GdalRunner,
   workDir: string,
 ): Promise<HeightsFile | PictureFile | UnusableFile | null> {
-  const raster = await described(runner, 'gdalinfo', ['-approx_stats', file.path], Raster);
+  // The range of the values is for heights; pixels that are still packed have none.
+  const wanted = file.isPacked === true ? [file.path] : ['-approx_stats', file.path];
+  const raster = await described(runner, 'gdalinfo', wanted, Raster);
   const [band] = raster?.bands ?? [];
   if (raster === null || band === undefined) return null;
   const wkt = raster.coordinateSystem?.wkt ?? '';
@@ -352,14 +359,15 @@ async function inspectRaster(
     : Math.min(across, up);
   const cellMm = Math.max(1, Math.round(cellM * 1000));
   const common = { ...file, ...set, crs: crsName(wkt), cellMm, box };
-  const picture = { ...common, size: raster.size, isStraight: xr === 0 && yc === 0 };
+  const corners = ring?.slice(0, 4) ?? [];
+  const picture = { ...common, corners, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
   const isEightBits = band.type === 'Byte' || band.type === 'UInt8';
   const count = raster.bands.length;
   if (band.colorInterpretation === 'Palette') {
     return { ...picture, kind: 'picture', changes: [{ how: 'colour-table' }] };
   }
-  if (count > 1 || isEightBits) {
+  if (count > 1 || isEightBits || file.isPacked === true) {
     const changes: PictureChange[] = [];
     const { colours, transparency } = pictureBands(raster.bands);
     const wanted = [...colours, ...(transparency === null ? [] : [transparency])];
@@ -604,6 +612,11 @@ export async function inspectFile(
   const asked = answer.crs !== null && !isSystem(answer.crs) ? { ...answer, crs: null } : answer;
   const isSaid = asked.crs !== null || asked.shapes !== null;
   const own = isSaid ? { ...file, said: asked } : file;
+  if (isPackedPicture(file.path)) {
+    const framed = await framePacked(own, asked, runner, workDir);
+    if (typeof framed === 'string') return unusableFor(own, framed);
+    return (await inspectRaster(framed, asked, runner, workDir)) ?? unusableFor(own, 'unreadable');
+  }
   return (
     (await inspectRaster(own, asked, runner, workDir)) ??
     inspectFeatures(own, asked, runner, workDir)

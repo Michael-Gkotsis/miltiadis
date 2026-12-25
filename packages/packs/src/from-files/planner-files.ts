@@ -32,6 +32,8 @@ export interface PlannerFile {
   readonly shownName: string;
   /** The planner's own file, where `path` is a copy that was made of it. */
   readonly ownPath?: string;
+  /** The pixels of the picture at `path` are still packed in `ownPath` (`packed-pictures.ts`). */
+  readonly isPacked?: true;
   /** What the planner said of it. */
   readonly said?: FileAnswer;
   /** Files that GDAL reads with it although they do not carry its name. */
@@ -50,7 +52,7 @@ const MAX_DEPTH = 4;
 
 /** Files that belong to the file of the same name beside them. */
 const COMPANION =
-  /\.(?:prj|dbf|shx|cpg|qix|sbn|sbx|qmd|qml|sld|tfw|tifw|jgw|jpw|pgw|wld|aux|xml|ovr|hdr|id|map|dat|ind|mid|clr|stx|rrd|txt|pdf|html?|md|csvt|lyr|gfs|xsd|sgrd|mgrd)$/i;
+  /\.(?:prj|dbf|shx|cpg|qix|sbn|sbx|qmd|qml|sld|tfw|tifw|jgw|jpw|j2w|pgw|wld|aux|xml|ovr|hdr|id|map|dat|ind|mid|clr|stx|rrd|txt|pdf|html?|md|csvt|lyr|gfs|xsd|sgrd|mgrd)$/i;
 
 /** The name that the planner knows a file by: that of the folder for a grid of Esri. */
 const shownNameOf = (path: string): string => basename(/\.adf$/i.test(path) ? dirname(path) : path);
