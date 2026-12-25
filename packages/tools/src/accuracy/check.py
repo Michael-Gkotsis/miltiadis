@@ -18,27 +18,41 @@ SLOPE_EDGES = [35, 70, 105, 141, 176, 231, 287, 364, 445, 532, 625, 727, 839, 10
 
 
 class Heights:
-    """The original height file, read between its cells by straight lines."""
+    """An original height file, read between its cells by straight lines; NaN where it has no height."""
 
     def __init__(self, path, work):
         info = json.loads(subprocess.check_output(["gdalinfo", "-json", path]))
+        crs = CRS.from_wkt(info["coordinateSystem"]["wkt"])
+        # A file in metres, such as a drone survey, is read at its own places and not turned into degrees.
+        self.project = Proj(crs) if crs.is_projected else lambda lon, lat: (np.asarray(lon), np.asarray(lat))
+        nothing = info["bands"][0].get("noDataValue")
         self.west, self.dx, _, self.north, _, self.dy = info["geoTransform"]
         size = info["size"]
         subprocess.check_call(["gdal_translate", "-q", "-of", "ENVI", "-ot", "Float32", path, work])
         self.cells = np.memmap(work, "<f4", "r", shape=(size[1], size[0]))
+        if nothing is not None:
+            self.cells = np.where(self.cells == nothing, np.nan, self.cells)
 
     def at(self, lat, lon):
-        x = (np.asarray(lon) - self.west) / self.dx - 0.5
-        y = (np.asarray(lat) - self.north) / self.dy - 0.5
+        east, north = self.project(np.asarray(lon), np.asarray(lat))
+        x = (np.asarray(east) - self.west) / self.dx - 0.5
+        y = (np.asarray(north) - self.north) / self.dy - 0.5
         i, j = np.floor(y).astype(int), np.floor(x).astype(int)
+        rows, cols = self.cells.shape
+        is_off = (i < 0) | (j < 0) | (i > rows - 2) | (j > cols - 2)
+        i, j = np.where(is_off, 0, i), np.where(is_off, 0, j)
         fy, fx = y - i, x - j
         c = self.cells
         top = c[i, j] * (1 - fx) + c[i, j + 1] * fx
-        return (top * (1 - fy) + (c[i + 1, j] * (1 - fx) + c[i + 1, j + 1] * fx) * fy).astype(float)
+        found = (top * (1 - fy) + (c[i + 1, j] * (1 - fx) + c[i + 1, j + 1] * fx) * fy).astype(float)
+        return np.where(is_off, np.nan, found)
 
 
 def said(name, off, unit, digits=2):
     off = np.abs(np.asarray(off, float))
+    off = off[np.isfinite(off)]
+    if len(off) == 0:
+        return
     rms = np.sqrt((off**2).mean())
     p95, most = np.percentile(off, 95), off.max()
     print(f"{name:<44}{len(off):>7}  {rms:>9.{digits}f}  {p95:>9.{digits}f}  {most:>9.{digits}f} {unit}")
@@ -53,6 +67,8 @@ def geometry(d, zone):
         ("ED50 coordinates", "ed50", 23000 + zone, "EPSG:1133"),
         ("Greek Grid coordinates", "greek", 2100, "EPSG:1272"),
     ):
+        if points[0][key] is None:
+            continue
         if shift is None:
             x, y = Proj(CRS.from_epsg(epsg))(lon, lat)
         else:
@@ -83,14 +99,16 @@ def geometry(d, zone):
     said("Their outlines", round_, "mm")
 
 
-def sight_gaps(ground, a, b, eye, target, cell):
-    """The least gap between each line and the ground, in metres; the cells at both ends do not count."""
+def sight_gaps(ground, cover, a, b, eye, target, cell):
+    """The least gap between each line and what stands on the way, in metres. Both ends stand on the
+    `ground`, `cover` is the ground with what is on it, and the cells at both ends do not count. NaN where
+    a height on the way is missing."""
     long = np.hypot(b[0] - a[0], b[1] - a[1])
     count = int(np.ceil(long.max() / (cell / 2)))
     part = (np.arange(1, count) / count)[:, None]
     e = ground(a[0], a[1])
     far = ground(b[0], b[1])
-    h = ground(a[0] + part * (b[0] - a[0]), a[1] + part * (b[1] - a[1]))
+    h = cover(a[0] + part * (b[0] - a[0]), a[1] + part * (b[1] - a[1]))
     bulge = BENT * part * (1 - part) * long**2 / (2 * EARTH_M)
     line = (e + eye) + part * (far + target - e - eye)
     gap = line - h - bulge
@@ -98,15 +116,21 @@ def sight_gaps(ground, a, b, eye, target, cell):
     return np.where(ends, np.inf, gap).min(0)
 
 
-def main(answers, dem, work):
+def main(answers, dem, work, surface=None):
     d = json.load(open(answers))
     frame, cell = d["frame"], d["cellMm"] / 1000
     grid = Proj(CRS.from_epsg(32600 + frame["utmZone"]))
     heights = Heights(dem, work)
+    covered = heights if surface is None else Heights(surface, work + ".surface")
 
-    def ground(x, y):
-        lon, lat = grid(np.asarray(x) + frame["originEastingM"], np.asarray(y) + frame["originNorthingM"], inverse=True)
-        return heights.at(lat, lon)
+    def reader(of):
+        def at(x, y):
+            lon, lat = grid(np.asarray(x) + frame["originEastingM"], np.asarray(y) + frame["originNorthingM"], inverse=True)
+            return of.at(lat, lon)
+
+        return at
+
+    ground, cover = reader(heights), reader(covered)
 
     metres = lambda places: np.array([[p["xMm"], p["yMm"]] for p in places]).T / 1000
     print(f"{'':<44}{'checks':>7}  {'typical':>9}  {'95 % in':>9}  {'worst':>9}")
@@ -125,7 +149,7 @@ def main(answers, dem, work):
         known = np.isfinite(mine)
         off.extend((mine - ref)[known])
         rise = lambda h: np.clip(np.diff(h), 0, None).sum()
-        if known.all() and rise(ref) > 20:
+        if known.all() and np.isfinite(ref).all() and rise(ref) > 20:
             up.append((rise(mine) / rise(ref) - 1) * 100)
         (alon, blon), (alat, blat) = grid(
             [ax + frame["originEastingM"], bx + frame["originEastingM"]],
@@ -151,7 +175,7 @@ def main(answers, dem, work):
     eye, target, margin = d["observerHeightMm"] / 1000, d["targetHeightMm"] / 1000, d["errorMm"] / 2000
     sights = [s for s in d["sights"] if s["class"] != "unknown" and s["lengthMm"] > 3000 * cell]
     a, b = metres([s["from"] for s in sights]), metres([s["to"] for s in sights])
-    ref = np.concatenate([sight_gaps(ground, a[:, i:i + 200], b[:, i:i + 200], eye, target, cell) for i in range(0, len(sights), 200)])
+    ref = np.concatenate([sight_gaps(ground, cover, a[:, i:i + 200], b[:, i:i + 200], eye, target, cell) for i in range(0, len(sights), 200)])
     names = np.array([s["class"] for s in sights])
     shown, line, look = [], [], []
     for s in (s for s in d["sights"] if s["shown"] is not None and s["lengthMm"] > 0):
@@ -160,8 +184,9 @@ def main(answers, dem, work):
         if block.min() < -1e6:
             continue
         part, long = np.linspace(0, 1, len(block)), s["lengthMm"] / 1000
-        shown.extend(block - ground(ax + part * (bx - ax), ay + part * (by - ay)))
-        e, t = block[0] + eye, block[-1] + target
+        shown.extend(block - cover(ax + part * (bx - ax), ay + part * (by - ay)))
+        # Both ends stand on the ground, also where something is drawn over it.
+        e, t = ray[0], ray[-1]
         # A straight line in space, with the bent light of the air, over a sphere.
         line.extend(ray - (e + part * (t - e) - BENT * part * (1 - part) * long**2 / (2 * EARTH_M)))
         look.append(s["dropMm"] / 1000 - BENT * long**2 / (2 * EARTH_M))
@@ -173,18 +198,23 @@ def main(answers, dem, work):
 
     seen, hidden, gaps = [], [], []
     for v in d["views"]:
-        cells = [c for c in v["cells"] if np.hypot(c["xMm"] - v["observer"]["xMm"], c["yMm"] - v["observer"]["yMm"]) < 4_990_000]
+        reach = 0.998 * v["radiusMm"]
+        cells = [c for c in v["cells"] if np.hypot(c["xMm"] - v["observer"]["xMm"], c["yMm"] - v["observer"]["yMm"]) < reach]
         b = metres(cells)
         far = np.array([np.int16(c["word"] & 0xFFFF) if c["word"] & 0xFFFF < 0x8000 else (c["word"] & 0xFFFF) - 65536 for c in cells])
         eye_at = (np.floor(metres([v["observer"]]) / cell) + 0.5) * cell
         ok = (np.hypot(*(b - eye_at)) > 3 * cell) & (np.abs(far) < 32766)
-        gaps.append(sight_gaps(ground, np.repeat(eye_at, ok.sum(), 1), b[:, ok], eye, target, cell))
+        if not ok.any():
+            continue  # The place that is seen from has no height.
+        gaps.append(sight_gaps(ground, cover, np.repeat(eye_at, ok.sum(), 1), b[:, ok], eye, target, cell))
         seen.append(far[ok] / 100 <= target)
         hidden.append(far[ok] / 100 > target)
     agree("Cells of viewsheds", np.concatenate(seen), np.concatenate(hidden), np.concatenate(gaps), margin)
 
 
 def agree(name, seen, hidden, gap, margin=0.0):
+    known = np.isfinite(gap)
+    seen, hidden, gap = seen[known], hidden[known], gap[known]
     print(f"{name}: said seen {seen.sum()}, of them really {np.mean(gap[seen] >= 0):.2%}; "
           f"said hidden {hidden.sum()}, of them really {np.mean(gap[hidden] < 0):.2%}")
     wrong = (seen & (gap < 0)) | (hidden & (gap >= 0))
