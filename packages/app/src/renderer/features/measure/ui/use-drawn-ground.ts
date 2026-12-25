@@ -10,8 +10,8 @@ export interface DrawnGround {
   readonly id: number;
   /** It runs from place to place: `useDistances` hands it out too. */
   readonly isLine: boolean;
-  /** The closed line round what it covers, or null; the same object while it covers the same. */
-  readonly edge: readonly Geodetic[] | null;
+  /** The closed lines round what it covers, one for each way of it; the same object while it covers the same. */
+  readonly edges: readonly (readonly Geodetic[])[];
   /** The place that stands for it: where it is, where it starts, or its middle. */
   readonly from: { readonly at: Geodetic; readonly is: 'place' | 'start' | 'middle' };
 }
@@ -19,18 +19,18 @@ export interface DrawnGround {
 export function useDrawnGround(drawing: Measurement): DrawnGround | null {
   const { id, kind, points, branches, extent, shape, bends, ways } = drawing;
   // Another label or colour leaves it where it was, so nothing is worked out again for that.
-  const edge = useMemo(
-    () => edgesOf({ kind, points, branches, extent, shape, bends, ways })[0] ?? null,
+  const edges = useMemo(
+    () => edgesOf({ kind, points, branches, extent, shape, bends, ways }),
     [kind, points, branches, extent, shape, bends, ways],
   );
   const [first] = points;
   if (first === undefined) return null;
   const isLine = isPath(kind);
   const isRound = extent !== null && !isLine;
-  if (isLine || kind === 'bearing') return { id, isLine, edge, from: { at: first, is: 'start' } };
-  if (edge === null || isRound) {
-    const is = edge === null || extent?.kind === 'sector' ? 'place' : 'middle';
-    return { id, isLine, edge, from: { at: first, is } };
+  if (isLine || kind === 'bearing') return { id, isLine, edges, from: { at: first, is: 'start' } };
+  if (edges.length === 0 || isRound) {
+    const is = edges.length === 0 || extent?.kind === 'sector' ? 'place' : 'middle';
+    return { id, isLine, edges, from: { at: first, is } };
   }
-  return { id, isLine, edge, from: { at: middleOf([drawing]) ?? first, is: 'middle' } };
+  return { id, isLine, edges, from: { at: middleOf([drawing]) ?? first, is: 'middle' } };
 }

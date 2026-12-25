@@ -8,6 +8,8 @@ import {
   connected,
   conversionsOf,
   converted,
+  factorWithin,
+  leastApartOf,
   middleOf,
   partedAt,
   placesAlong,
@@ -81,6 +83,10 @@ test(
     const figure = drawing('rectangle', [at(26)], box);
     expect(turnedBy(figure, at(26), 20).extent).toMatchObject({ turnDeg: 10 });
     expect(areaM2(sizedBy(figure, at(26), 3)) / 360_000).toBeCloseTo(1, 4);
+    // However often it is resized, no size leaves what can be typed.
+    expect(factorWithin([figure], at(26), 100) * 400).toBeCloseTo(40_000, 6);
+    expect(factorWithin([figure], at(26), 10_000) * 400).toBeCloseTo(1_000_000, 6);
+    expect(factorWithin([figure], at(26), 0.001) * 100).toBeCloseTo(1, 6);
   },
 );
 
@@ -124,6 +130,9 @@ test(
   () => {
     const marks = placesAlong(drawing('line', [at(26), at(26.05)]), 1_000);
     expect(marks).toHaveLength(4);
+    // On a long line they stand no closer than leaves 200 of them.
+    const far = drawing('line', [at(26), at(26.5)]);
+    expect(placesAlong(far, leastApartOf(far)).length).toBeGreaterThan(195);
     for (const m of legs([at(26), ...marks])) expect(Math.abs(m - 1_000)).toBeLessThan(5);
     // One point lies 1 m off the line, one 1 km.
     const line = drawing('line', [at(26), at(26.01, 41.000_01), at(26.02, 41.01), at(26.03)]);

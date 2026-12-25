@@ -25,8 +25,9 @@ function grabbed(map: MapAdapter, points: readonly Geodetic[], at: Geodetic): nu
  * so only for a drawing that was chosen: from the points of any other a drag draws.
  */
 function heldPoint({ store, under }: MeasureSession, at: Geodetic): Geodetic | undefined {
-  const { shownId, draft, picked, several } = store.getState();
-  if (several.length > 0) return undefined;
+  const { shownId, draft, picked, several, committed } = store.getState();
+  const isLocked = committed.some((each) => each.id === shownId && each.isLocked);
+  if (several.length > 0 || isLocked) return undefined;
   const isChosen = draft.points.length === 0 && picked !== null;
   if (shownId === null || (draft.tool !== 'select' && !isChosen)) return undefined;
   const found = under(at);
@@ -67,7 +68,9 @@ function selectBy(session: MeasureSession, gesture: MapGesture, held: Held): voi
     if (type !== 'tap') return;
   }
   if (held.carried !== undefined) {
-    if (type.startsWith('drag')) session.carry(held.carried, gesture.at);
+    // Let go of with `Esc`, they stay where they were for the rest of the drag.
+    const isLetGo = type !== 'dragStart' && session.store.getState().carrying === null;
+    if (type.startsWith('drag') && !isLetGo) session.carry(held.carried, gesture.at);
     if (type === 'dragEnd') session.endCarry(true);
     if (type === 'dragEnd' || type === 'tap') held.carried = undefined;
     if (type !== 'tap') return;
@@ -330,6 +333,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
       case 'cancel':
         if (session.store.getState().isPaletteOpen) {
           session.store.setState({ isPaletteOpen: false });
+          map.focus();
         } else if (session.store.getState().isBending) session.setBending(false);
         else if (session.store.getState().carrying !== null) session.endCarry(false);
         else if (session.store.getState().isChoosingSeveral) {

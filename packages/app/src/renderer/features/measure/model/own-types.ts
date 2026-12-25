@@ -46,6 +46,17 @@ export function canBeOf(kind: MeasureKind, type: Pick<OwnType, 'kind'>): boolean
   return (isArea(kind) && isArea(type.kind)) || (isLine(kind) && isLine(type.kind));
 }
 
+/** `measurement` without its type where it cannot be of it any more: what the type means is not said of it. */
+export function fitting(measurement: Measurement, types: readonly OwnType[]): Measurement {
+  const type = types.find(({ id }) => id === measurement.typeId);
+  const isRight = type !== undefined && canBeOf(measurement.kind, type);
+  return isRight || measurement.typeId === null ? measurement : { ...measurement, typeId: null };
+}
+
+/** Whether two states of a type give the same look. */
+export const isSameLook = (one: OwnType, other: OwnType): boolean =>
+  (['look', 'paint', 'labelStyle', 'marker'] as const).every((key) => one[key] === other[key]);
+
 /** What a type made from `measurement` takes from it. */
 export const lookFrom = ({
   kind,

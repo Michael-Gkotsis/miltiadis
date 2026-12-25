@@ -8,39 +8,52 @@
  */
 import type { Drawn } from './drawings-part.ts';
 import type { Desk } from './desk.ts';
-import { ofType, type OwnType } from './own-types.ts';
+import type { Measurement } from './measurement.ts';
+import { canBeOf, fitting, isSameLook, ofType, type OwnType } from './own-types.ts';
 
 export interface TypeKeeping {
-  /** Keeps a type, new or changed; every drawing of it that is not locked gets its look. */
-  readonly keepType: (type: Omit<OwnType, 'id'>, id?: number) => number;
+  /** Keeps a new type, and gives it to the drawing `giveTo` that it was made from. */
+  readonly addType: (type: Omit<OwnType, 'id'>, giveTo: number | null) => void;
+  /** Keeps a changed type: with another look, every drawing of it that is not locked gets that. */
+  readonly changeType: (type: OwnType) => void;
   /** Gives a drawing the type `typeId` and its look, or takes its type away and leaves the look. */
   readonly giveType: (id: number, typeId: number | null) => void;
   /** Forgets a type; its drawings stay as they look. */
   readonly removeType: (id: number) => void;
 }
 
-/** Every drawing of `type` that is not locked, in the look of it. */
-const inLookOf = (type: OwnType, { committed }: Drawn): Drawn['committed'] =>
-  committed.map((each) => (each.typeId === type.id && !each.isLocked ? ofType(each, type) : each));
+const given = (each: Measurement, type: OwnType): Measurement =>
+  each.isLocked || !canBeOf(each.kind, type) ? each : ofType(each, type);
 
 export function createTypeKeeping({ store, drawings, change, together }: Desk): TypeKeeping {
   return {
-    keepType(type, old) {
-      const id = old ?? drawings.newTypeId();
-      const kept: OwnType = { ...type, id };
+    addType(type, giveTo) {
+      const kept: OwnType = { ...type, id: drawings.newTypeId() };
       drawings.apply({
-        recipe: (before) => ({
-          committed: inLookOf(kept, before),
-          ownTypes: before.ownTypes.some((each) => each.id === id)
-            ? before.ownTypes.map((each) => (each.id === id ? kept : each))
-            : [...before.ownTypes, kept],
+        recipe: ({ committed, ownTypes }) => ({
+          committed: committed.map((each) => (each.id === giveTo ? given(each, kept) : each)),
+          ownTypes: [...ownTypes, kept],
         }),
       });
-      return id;
+    },
+    changeType(type) {
+      drawings.apply({
+        recipe({ committed, ownTypes: before }) {
+          const ownTypes = before.map((each) => (each.id === type.id ? type : each));
+          const old = before.find(({ id }) => id === type.id);
+          // Looks that were tuned one by one stay when only the words of the type change.
+          const isNewLook = old === undefined || !isSameLook(old, type);
+          const next = (each: Measurement): Measurement =>
+            each.typeId !== type.id
+              ? each
+              : fitting(isNewLook ? given(each, type) : each, ownTypes);
+          return { committed: committed.map(next), ownTypes };
+        },
+      });
     },
     giveType(id, typeId) {
       const type = store.getState().ownTypes.find((each) => each.id === typeId);
-      change(id, (each) => (type === undefined ? { ...each, typeId: null } : ofType(each, type)));
+      change(id, (each) => (type === undefined ? { ...each, typeId: null } : given(each, type)));
     },
     removeType(id) {
       const forget = ({ committed, ownTypes }: Drawn): Drawn => ({

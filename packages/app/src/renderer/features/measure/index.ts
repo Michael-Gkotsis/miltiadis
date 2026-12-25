@@ -1,9 +1,9 @@
 /**
- * Measuring on the map: distance, bearing, area and range rings (M1 plan 2.5, 8).
+ * Measuring and drawing on the map (M1 plan 2.5, 8; ADR-0074).
  *
  * @remarks
- * Owns: the public API of the `measure` slice: the tool rail, the list of measurements and the
- * session that both work on, and the items that measuring adds to the menu of the map.
+ * Owns: the public API of the `measure` slice: the tools, the list of drawings and the session that both
+ * work on, the card "What it means", and the items that drawings add to the menu of the map.
  * Does not own: where they stand (`widgets/`) or the map (`shared/map-adapter`).
  * Runs in: Electron renderer.
  */

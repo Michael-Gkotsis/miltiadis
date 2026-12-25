@@ -83,17 +83,21 @@ async function slopesIn(
   );
 }
 
-/** The heights and slopes in `edge`, a closed line, and the kinds of ground that `teller` knows there. */
+/**
+ * The heights and slopes in `edges`, closed lines, and the kinds of ground that `teller` knows there.
+ * Once `isWanted` says no, nobody waits for the answer, and nothing more is asked for.
+ */
 export async function areaFiguresOf(
   terrain: Service,
   teller: Pick<GroundTeller, 'kindsAt'>,
-  edge: readonly Geodetic[],
+  edges: readonly (readonly Geodetic[])[],
+  isWanted: () => boolean = () => true,
 ): Promise<AreaFigures | Problem> {
   const state = terrain.store.getState();
   if (state.status !== 'ready') return 'failed';
   const { frame, manifest } = state;
   const grid = manifest.analysisGrid;
-  const area = cellsWithin(frame, edge, {
+  const area = cellsWithin(frame, edges, {
     cellMm: grid?.frame.cellMm ?? 1000,
     levelCount: grid?.frame.levelCount ?? 1,
     nativeLevel: grid?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0,
@@ -108,7 +112,7 @@ export async function areaFiguresOf(
   let [lowestMm, highestMm, sumMm, known] = [Infinity, -Infinity, 0, 0];
   for (let i = 0; i < middles.length; i += PLACES) {
     const answer = await terrain.heightsAt(middles.slice(i, i + PLACES));
-    if (!answer.ok) return 'failed';
+    if (!answer.ok || !isWanted()) return 'failed';
     for (const mm of answer.value.groundMm) {
       if (mm === null) continue;
       lowestMm = Math.min(lowestMm, mm);

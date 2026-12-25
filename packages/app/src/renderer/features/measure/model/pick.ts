@@ -28,7 +28,7 @@ export interface Pick {
   readonly startNear: (at: Geodetic) => PointOf | undefined;
   /** Whether the drawing exists and its layer is on. */
   readonly isShownOnMap: (id: number) => boolean;
-  /** The rings that are chosen, while they can be seen. */
+  /** The rings that are chosen, while they can be seen and changed. */
   readonly chosenRings: () => Measurement | undefined;
 }
 
@@ -36,7 +36,7 @@ export interface Pick {
 export interface Picking extends Pick {
   /** The drawings that can be seen, in the order they are drawn in. */
   readonly seen: () => Drawings;
-  /** The shown one first, then the newest, so that of two in the same place it is the one that is meant. */
+  /** The shown one first, then from the top down, so that of two in the same place it is the one that is meant. */
   readonly seenFirst: () => Drawings;
 }
 
@@ -69,12 +69,11 @@ export function createPicking({ map, store, find }: Desk): Picking {
     const state = store.getState();
     return extendable({ ...state, committed: state.committed.filter(isSeen) });
   };
-  /** The shown one first, then the newest, so that of two in the same place it is the one that is meant. */
   const seenFirst = (): Drawings => {
     const { shownId } = store.getState();
-    return seen().toSorted((a, b) => {
-      return Number(b.id === shownId) - Number(a.id === shownId) || b.id - a.id;
-    });
+    return seen()
+      .toReversed()
+      .toSorted((a, b) => Number(b.id === shownId) - Number(a.id === shownId));
   };
 
   const under = (at: Geodetic): Target | null => {
@@ -131,7 +130,7 @@ export function createPicking({ map, store, find }: Desk): Picking {
     chosenRings() {
       const { committed, picked } = store.getState();
       return committed.find((each) => {
-        return each.kind === 'rings' && each.id === picked?.id && isSeen(each);
+        return each.kind === 'rings' && each.id === picked?.id && isSeen(each) && !each.isLocked;
       });
     },
   };

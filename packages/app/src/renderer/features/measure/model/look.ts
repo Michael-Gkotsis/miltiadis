@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the choices and the look that a new drawing of each kind has.
- * Does not own: how a look is painted (`../lib/look-paint.ts`, `../lib/marks.ts`) or its colour, which is the
+ * Does not own: how a look is painted (`../lib/drawn-look.ts`, `../lib/marks.ts`) or its colour, which is the
  * `paint` of the drawing.
  * Runs in: Electron renderer, without the DOM.
  */

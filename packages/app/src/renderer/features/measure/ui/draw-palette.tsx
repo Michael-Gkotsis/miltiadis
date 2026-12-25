@@ -6,7 +6,7 @@
  * Does not own: the names of the tools (`draw-tools.ts`), what a tool does (`../model`) or the measuring tools (`measure-tools.tsx`).
  * Runs in: Electron renderer.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'react-aria-components/Button';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -56,14 +56,23 @@ export function DrawButton({ session }: Pick<DrawPaletteProps, 'session'>) {
 }
 
 /** The card with the tools, beside the rail until one is chosen: the map is then free again. */
-export function DrawPalette({ map, session }: DrawPaletteProps) {
+export function DrawPalette(props: DrawPaletteProps) {
+  const { subscribe, getState } = props.session.store;
+  const isOpen = useSyncExternalStore(subscribe, () => getState().isPaletteOpen);
+  return isOpen ? <OpenPalette {...props} /> : null;
+}
+
+function OpenPalette({ map, session }: DrawPaletteProps) {
   const { t } = useTranslation('drawing');
   const tools = useDrawTools();
   const { subscribe, getState } = session.store;
-  const isOpen = useSyncExternalStore(subscribe, () => getState().isPaletteOpen);
+  const card = useRef<HTMLElement>(null);
+  // Who works by keys goes on in the card.
+  useEffect(() => {
+    card.current?.querySelector('button')?.focus();
+  }, []);
   const chosen = useSyncExternalStore(subscribe, () => getState().draft.tool);
   const ownTypes = useSyncExternalStore(subscribe, () => getState().ownTypes);
-  if (!isOpen) return null;
   const groups: readonly { readonly title: string; readonly kinds: readonly DrawKind[] }[] = [
     { title: t('palette.lines'), kinds: ['line', 'freehand', 'arrow', 'corridor'] },
     {
@@ -73,7 +82,7 @@ export function DrawPalette({ map, session }: DrawPaletteProps) {
     { title: t('palette.places'), kinds: ['marker', 'text', 'note'] },
   ];
   return (
-    <section className={styles['palette']} aria-label={t('palette.label')}>
+    <section ref={card} className={styles['palette']} aria-label={t('palette.label')}>
       {groups.map(({ title, kinds }) => (
         <div key={title} role="group" aria-label={title}>
           <h3 className={styles['title']}>{title}</h3>

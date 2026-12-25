@@ -170,6 +170,8 @@ export interface Drawn {
   readonly share?: number;
   /** How much of all of it is there, 0 to 1. */
   readonly opacity?: number;
+  /** How many drawings lie under it. */
+  readonly height?: number;
 }
 
 /** The places that are marked: along a road, where a point mostly lies beside the line, its ends. */
@@ -248,9 +250,9 @@ function lineLabel(
  */
 export function drawingFeatures(measurement: Measurement, drawn: Drawn): readonly OverlayFeature[] {
   const { id, kind, points, label, look, extent } = measurement;
-  const { text, metresPerPx, palette, from = 0, share = 1, opacity = 1 } = drawn;
-  // A name of the planner's own goes before a mere length, and the newer drawing before the older.
-  const rank = (label === '' ? UNNAMED : 0) - id;
+  const { text, metresPerPx, palette, from = 0, share = 1, opacity = 1, height = 0 } = drawn;
+  // A name of the planner's own goes before a mere length, and what lies higher before what is under it.
+  const rank = (label === '' ? UNNAMED : 0) - height;
   const place = points.at(-1);
   if (place === undefined) return [];
   const seen = lookOf(measurement, palette);
@@ -297,12 +299,12 @@ export function drawingFeatures(measurement: Measurement, drawn: Drawn): readonl
 export function measureFeatures(
   committed: readonly Measurement[],
   textOf: (measurement: Measurement) => string,
-  scene: Omit<Drawn, 'text'>,
+  scene: Omit<Drawn, 'text' | 'height'>,
 ): OverlayData {
   return collection(
     committed
       .filter(({ kind }) => kind !== 'rings')
-      .flatMap((each) => drawingFeatures(each, { ...scene, text: textOf(each) })),
+      .flatMap((each, height) => drawingFeatures(each, { ...scene, text: textOf(each), height })),
   );
 }
 

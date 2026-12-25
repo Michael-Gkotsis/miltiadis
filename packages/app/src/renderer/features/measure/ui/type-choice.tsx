@@ -39,7 +39,7 @@ export function TypeChoice({
       <span className={styles['pairs']}>
         <Button
           onPress={() => {
-            setState({ typeInHand: typeId ?? 'new' });
+            setState({ typeInHand: typeId ?? 'of-chosen' });
           }}
         >
           {typeId === null ? t('types.from') : t('types.edit')}

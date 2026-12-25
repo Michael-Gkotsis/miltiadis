@@ -14,6 +14,7 @@ import {
   REFERENCE_SYSTEMS,
   referenceGridLeg,
   type Geodetic,
+  type PolygonMeasures,
   type ReferenceSystemId,
 } from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
@@ -127,6 +128,33 @@ function notes(words: Wording, gridM: number | null, shownM: number, bearing: Be
   ];
 }
 
+const measures = new WeakMap<readonly Geodetic[], PolygonMeasures | null>();
+
+/** The measures of what a closed line goes round; worked out once for each, since a smooth one is long. */
+function measuredOf(edge: readonly Geodetic[]): PolygonMeasures | null {
+  let found = measures.get(edge);
+  if (found === undefined) {
+    const area = polygonArea(edge.slice(0, -1));
+    found = area.ok ? area.value : null;
+    measures.set(edge, found);
+  }
+  return found;
+}
+
+function areaReadout(
+  words: Wording,
+  { areaM2, perimeterM, selfIntersecting }: PolygonMeasures,
+): Readout {
+  const { t } = words;
+  return {
+    main: areaText(words, areaM2),
+    detail: parts([
+      t('perimeter', { distance: metresText(words, perimeterM) }),
+      selfIntersecting ? t('crossing') : null,
+    ]),
+  };
+}
+
 /** The readout of the points of a measurement, a finished one or one still being drawn. */
 export function readoutOf(
   words: Wording,
@@ -139,15 +167,7 @@ export function readoutOf(
   const { geodesicM, gridM } = distanceOf([points], system);
   if (isEdge(kind) && points.length >= 3) {
     const area = polygonArea(points);
-    if (!area.ok) return null;
-    const { areaM2, perimeterM, selfIntersecting } = area.value;
-    return {
-      main: areaText(words, areaM2),
-      detail: parts([
-        t('perimeter', { distance: metresText(words, perimeterM) }),
-        selfIntersecting ? t('crossing') : null,
-      ]),
-    };
+    return area.ok ? areaReadout(words, area.value) : null;
   }
   const bearing = bearingOf(a, b, words);
   const length = metresText(words, geodesicM);
@@ -235,11 +255,28 @@ export function shapedReadoutOf(
 
 const wholeDegrees = (deg: number): string => String(Math.round(deg) % 360).padStart(3, '0');
 
-/** How much ground the edges cover, or `null` where that cannot be said. */
-function coveredText(words: Wording, measurement: Measurement): string | null {
+/** The square metres that a drawing covers, or `null` where that cannot be said. */
+function coveredM2(measurement: Measurement): number | null {
+  const { kind, extent } = measurement;
+  // The edge of what is round is drawn with corners, which leave a little of its ground out.
+  if (extent?.kind === 'box' && kind !== 'rectangle') {
+    return (Math.PI * extent.lengthM * extent.widthM) / 4;
+  }
+  if (extent?.kind === 'sector') {
+    const { nearM, farM } = extent;
+    return (openingOf(extent) / 360) * Math.PI * (farM ** 2 - nearM ** 2);
+  }
   const [edge = []] = edgesOf(measurement);
-  const area = polygonArea(edge.slice(0, -1));
-  return area.ok ? words.t('figures.area', { area: areaText(words, area.value.areaM2) }) : null;
+  const area = measuredOf(edge);
+  // Where it lies over itself the ground would count twice, or not at all.
+  return area === null || area.selfIntersecting ? null : area.areaM2;
+}
+
+function coveredText(words: Wording, measurement: Measurement): string | null {
+  const squareMetres = coveredM2(measurement);
+  return squareMetres === null
+    ? null
+    : words.t('figures.area', { area: areaText(words, squareMetres) });
 }
 
 /** The size of a circle, a rectangle, an ellipse or a sector, as it was typed or drawn. */
@@ -303,8 +340,10 @@ export function summaryOf(
     return sizedReadoutOf(words, measurement);
   if (extent?.kind === 'strip' && leg === null) return stripReadoutOf(words, measurement, extent);
   if (isEdge(kind)) {
-    // Closed again by the reader of its corners.
-    return readoutOf(words, kind, edgesOf(measurement)[0]?.slice(0, -1) ?? measurement.points);
+    const [edge] = edgesOf(measurement);
+    if (edge === undefined || edge.length < 4) return readoutOf(words, kind, measurement.points);
+    const area = measuredOf(edge);
+    return area === null ? null : areaReadout(words, area);
   }
   return lineReadoutOf(words, measurement, leg);
 }

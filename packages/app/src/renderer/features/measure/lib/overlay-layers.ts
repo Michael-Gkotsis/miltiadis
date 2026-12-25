@@ -170,6 +170,8 @@ export const MEASURE_LAYERS: readonly OverlayLayerSpec[] = [
   // Written again and again along a long line, and turned with it.
   label('measure-along-label', 'along-label', 'center', {
     'symbol-placement': 'line',
+    // On a tilted map it stands towards the reader; flat on the ground it is squashed.
+    'text-pitch-alignment': 'viewport',
     'symbol-spacing': 320,
     'text-offset': [0, -1],
   }),
