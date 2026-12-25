@@ -11,8 +11,9 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
-import { DataError, err, UserError, type Result } from '@miltiadis/domain';
+import { DataError, err, PACK_ATTRIBUTION_MAX, UserError, type Result } from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
+import { latin } from '../latin.ts';
 import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
 import { frame } from '../steps/frame.ts';
@@ -30,6 +31,7 @@ import {
   type InspectedFile,
   type PictureFile,
 } from './inspect.ts';
+import { filesOfSet } from './planner-files.ts';
 
 /** What is said about one source: its title, its licence and the notice that the licence asks for. */
 export interface SourceText {
@@ -42,6 +44,8 @@ export interface SourceText {
 export interface PackFile {
   readonly file: InspectedFile;
   readonly source: SourceText;
+  /** Heights with trees and buildings, beside others of the bare ground; the ground when left out. */
+  readonly isSurface?: boolean;
 }
 
 /** What the planner decides about a pack. */
@@ -54,6 +58,8 @@ export interface PackWishes {
   readonly verticalErrorBasis: 'le90-converted' | 'declared-by-user';
   /** How much of the files the pack keeps; smaller when left out. */
   readonly quality?: PackQuality;
+  /** Whether the pack holds a copy of the files; not when left out. */
+  readonly isKeepingFiles?: boolean;
   /** The date of the build, `YYYY-MM-DD`. */
   readonly builtOn: string;
   readonly files: readonly PackFile[];
@@ -91,27 +97,15 @@ export function sourceTextOf(file: InspectedFile): SourceText {
   return { title: file.shownName, licence: 'Not stated', attribution: '' };
 }
 
-/** Greek letters in Latin ones, for identifiers. */
-const LATIN: Readonly<Record<string, string>> = Object.fromEntries(
-  [
-    ...'α:a β:v γ:g δ:d ε:e ζ:z η:i θ:th ι:i κ:k λ:l μ:m ν:n ξ:x ο:o π:p ρ:r σ:s ς:s τ:t υ:y φ:f χ:ch ψ:ps ω:o'.split(
-      ' ',
-    ),
-  ].map((pair) => pair.split(':') as [string, string]),
-);
-
 /** The identifier of a pack with this name. */
 export function idOf(name: string): string {
-  const latin = name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+  const id = latin(name)
     .toLowerCase()
-    .replace(/\p{Script=Greek}/gu, (letter) => LATIN[letter] ?? '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 48)
     .replace(/-$/, '');
-  if (latin.length >= 3) return latin;
+  if (id.length >= 3) return id;
   return `pack-${createHash('sha256').update(name).digest('hex').slice(0, 12)}`;
 }
 
@@ -149,7 +143,10 @@ async function configOf(
     );
   const textOf = (file: InspectedFile): SourceText =>
     files.find((entry) => entry.file === file)?.source ?? sourceTextOf(file);
-  const heights = coarsestFirst(of('heights').map(({ file }) => file satisfies HeightsFile));
+  const ofHeights = (isSurface: boolean) =>
+    of('heights').filter((entry) => (entry.isSurface ?? false) === isSurface);
+  const heights = coarsestFirst(ofHeights(false).map(({ file }) => file satisfies HeightsFile));
+  const surfaces = coarsestFirst(ofHeights(true).map(({ file }) => file satisfies HeightsFile));
   const finest = heights.at(-1);
   if (finest === undefined) {
     return err(
@@ -167,7 +164,7 @@ async function configOf(
   const verticalDatum = packDatum(heights, wishes.verticalDatum) ?? wishes.verticalDatum;
   const isToSea = (file: HeightsFile): boolean =>
     (file.verticalDatum ?? wishes.verticalDatum) === ELLIPSOID;
-  const others = heights.filter(
+  const others = [...heights, ...surfaces].filter(
     (file) =>
       isToSea(file) || (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
@@ -182,6 +179,14 @@ async function configOf(
       acquiredOn: null,
     });
   }
+
+  const surfacePaths: string[] = [];
+  for (const [i, file] of surfaces.entries()) {
+    const path = await heightsInMetres(file, `surface-${String(i)}`, isToSea(file), context);
+    if (!path.ok) return path;
+    surfacePaths.push(path.value);
+  }
+  const surfaceOnTop = surfacePaths.at(-1);
 
   const featureFiles = of('features');
   const features = await gatherFeatures(
@@ -212,7 +217,7 @@ async function configOf(
     ),
     attribution: together(
       entries.map(({ source }) => source.attribution),
-      300,
+      PACK_ATTRIBUTION_MAX,
     ),
   });
 
@@ -222,6 +227,19 @@ async function configOf(
   if (!framed.ok) return framed;
   const leastMm = leastGridCellMm(framed.value.frame);
 
+  const setOf = (of: string, file: InspectedFile) => {
+    const { shownName, isList = false, said = { crs: null, shapes: null } } = file;
+    const isSilent = file.kind === 'heights' && file.verticalDatum === null;
+    const answers = { ...said, verticalDatum: isSilent ? wishes.verticalDatum : null };
+    const isSaid = Object.values(answers).some((answer) => answer !== null);
+    return {
+      of,
+      name: shownName,
+      files: filesOfSet(file),
+      isLeftOut: isList,
+      ...(isSaid ? { said: answers } : {}),
+    };
+  };
   const config = {
     kind: 'pack-build-config',
     schemaVersion: 1,
@@ -258,11 +276,29 @@ async function configOf(
         : wishes.verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
       ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
+      ...(surfaceOnTop === undefined
+        ? {}
+        : {
+            dsm: {
+              ...joined(ofHeights(true), ''),
+              path: surfaceOnTop,
+              ...(surfacePaths.length > 1 ? { under: surfacePaths.slice(0, -1) } : {}),
+            },
+          }),
     },
     licence: together(
       files.map(({ source }) => source.licence),
       200,
     ),
+    originals: {
+      isKept: wishes.isKeepingFiles ?? false,
+      sets: [
+        ...heights.map((file, i) => setOf(`elevation-${String(i + 1)}`, file)),
+        ...featureFiles.map(({ file }) => setOf('vector', file)),
+        ...pictures.map(({ file }) => setOf('imagery', file)),
+        ...surfaces.map((file) => setOf('dsm', file)),
+      ],
+    },
   };
   return parsePackBuildConfig(JSON.stringify(config), workDir);
 }

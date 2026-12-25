@@ -12,6 +12,7 @@
  * INVARIANT: a feature that no rule knows is left out; nothing is drawn as something that its file does not
  * say. The planner is told which layers were not recognised.
  */
+import { PACK_SHAPES } from '@miltiadis/domain';
 
 /** The layers of a pack that a planner's files fill, in the order in which they are written. */
 export const FEATURE_KINDS = [
@@ -25,6 +26,24 @@ export const FEATURE_KINDS = [
 
 /** A layer of a pack that a planner's files fill. */
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
+
+/** What a planner may say that a file with shapes holds, when the file does not say it. */
+export type ShapeAnswer = (typeof PACK_SHAPES)[number];
+
+const ANSWERED: Readonly<Record<ShapeAnswer, readonly [FeatureKind, string]>> = {
+  road: ['road', 'minor'],
+  path: ['road', 'path'],
+  water: ['water', 'lake'],
+  waterway: ['waterway', 'stream'],
+  building: ['building', 'building'],
+  wood: ['landcover', 'wood'],
+  place: ['place', 'village'],
+  peak: ['place', 'peak'],
+};
+
+/** The answers that fit a layer with this geometry. */
+export const answersFor = (geometry: string): ShapeAnswer[] =>
+  PACK_SHAPES.filter((answer) => shapesOf(geometry).includes(SHAPE_OF[ANSWERED[answer][0]]));
 
 /** What is known of a layer before its features are read. */
 export interface LayerFacts {
@@ -242,8 +261,11 @@ const corine = (field: string): string => {
   return `CASE ${rows.map(([like, made]) => `WHEN ${code} LIKE '${like}' THEN '${made}'`).join(' ')} END`;
 };
 
-/** How the features of a layer are taken into a pack; empty when nothing says what the layer holds. */
-export function selectionsOf(layer: LayerFacts): Selection[] {
+/**
+ * How the features of a layer are taken into a pack; empty when nothing says what the layer holds. An `answer`
+ * of the planner counts before everything that the file says.
+ */
+export function selectionsOf(layer: LayerFacts, answer: ShapeAnswer | null = null): Selection[] {
   const shapes = shapesOf(layer.geometry);
   const { fields } = layer;
   const made: Selection[] = [];
@@ -263,6 +285,11 @@ export function selectionsOf(layer: LayerFacts): Selection[] {
       where: `${isShape} AND ${where} AND (${classSql}) IS NOT NULL`,
     });
   };
+  if (answer !== null) {
+    const [kind, always] = ANSWERED[answer];
+    add(kind, `'${always}'`);
+    return made;
+  }
   const tag = (name: string): string | undefined => {
     const field = fieldOf(fields, [name]);
     return field === undefined ? undefined : value(field);

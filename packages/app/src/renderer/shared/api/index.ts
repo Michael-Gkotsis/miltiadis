@@ -27,7 +27,6 @@ import type { Bridge } from '../../../preload/bridge.ts';
 import { createIpcClipboard, type Clipboard } from './clipboard.ts';
 import { createIpcExport, type FileExport } from './export.ts';
 import { createIpcLibrary, type Library } from './library.ts';
-import { createIpcNewPack, type NewPack } from './new-pack.ts';
 import { createIpcPacks, type Packs } from './packs.ts';
 import { receive } from './receive.ts';
 import { createIpcSettings } from './settings.ts';
@@ -45,10 +44,13 @@ export { BUILD_STEPS } from '../../../ipc-contract/new-pack.ts';
 export type {
   BuildFailureCode,
   BuildStep,
+  Compared,
   FilesPurpose,
   NewPackFile,
+  PackQuality,
+  Shapes,
 } from '../../../ipc-contract/new-pack.ts';
-export type { NewPack } from './new-pack.ts';
+export { createIpcNewPack, type NewPack } from './new-pack.ts';
 export { createIpcDrawings, type DrawingFiles } from './drawings.ts';
 export { createIpcProjects, type Projects } from './projects.ts';
 export type {
@@ -72,7 +74,6 @@ declare global {
 export interface Api {
   readonly settings: Settings;
   readonly packs: Packs;
-  readonly newPack: NewPack;
   readonly library: Library;
   readonly clipboard: Clipboard;
   readonly export: FileExport;
@@ -109,7 +110,6 @@ export function createApi(bridge: Bridge = window.bridge): Api {
   return {
     settings: createIpcSettings(bridge),
     packs: createIpcPacks(bridge),
-    newPack: createIpcNewPack(bridge),
     library: createIpcLibrary(bridge),
     clipboard: createIpcClipboard(bridge),
     export: createIpcExport(bridge),

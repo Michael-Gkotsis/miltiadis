@@ -78,8 +78,11 @@ function findPack(
   return folders.length === 1 ? ok(folder) : err('zip.several-packs');
 }
 
-/** A name that every system takes for a folder, from the name and the content of the pack. */
-export function folderNameOf({ name, contentHash }: PackManifest): string {
+/**
+ * A name that every system takes for a folder, from the name and the content of the pack. The content hash
+ * leaves the kept files out, so the name tells the same pack with and without them apart.
+ */
+export function folderNameOf({ name, contentHash, originals }: PackManifest): string {
   const plain = name
     .normalize('NFC')
     .replace(/[^\p{L}\p{N}]+/gu, '-')
@@ -87,7 +90,8 @@ export function folderNameOf({ name, contentHash }: PackManifest): string {
     .slice(0, 60)
     // Half of a character that takes two units is no name.
     .toWellFormed();
-  return `${plain}-${contentHash.slice(0, 16)}.tpack`;
+  const kept = originals.length > 0 ? '-files' : '';
+  return `${plain}-${contentHash.slice(0, 16)}${kept}.tpack`;
 }
 
 const isFull = (error: unknown): boolean =>
@@ -131,13 +135,15 @@ export async function readZippedPack(
 
   /** What is written: the path in the pack, its entry and the digest that the manifest states. */
   const wanted: { path: string; entry: ZipEntry; sha256: string | null }[] = [];
-  for (const { path, bytes, fileSha256 } of listedFiles(manifest)) {
+  const paths = new Set<string>();
+  const originals = manifest.originals.map((file) => ({ ...file, fileSha256: file.sha256 }));
+  for (const { path, bytes, fileSha256 } of [...listedFiles(manifest), ...originals]) {
     const entry = entries.get(path);
     if (entry === undefined) return err('pack.file-missing');
     if (entry.bytes !== bytes) return err('pack.size-mismatch');
-    if (!wanted.some((other) => other.path === path)) {
-      wanted.push({ path, entry, sha256: fileSha256 });
-    }
+    if (paths.has(path)) continue;
+    paths.add(path);
+    wanted.push({ path, entry, sha256: fileSha256 });
   }
   const extras = [...entries]
     .filter(([path, { bytes }]) => EXTRAS.test(path) && bytes <= MAX_EXTRA_BYTES)

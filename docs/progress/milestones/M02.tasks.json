@@ -1480,8 +1480,10 @@
         "M02-T180"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "2026-12-25: manifest version 3 written and read; versions 1 and 2 still open (frozen files). Kept originals, measured difference, cells of 125 mm, zoom 24, notices of 2,000 characters. `pack verify` and the zip door of the application check the kept files. `pnpm check --group static` ok; tests of domain, packs, app main and tools pass. 1 m laser heights turned onto 1 m cells: 0.059 m (RMS) off, onto 0.5 m cells 0.017 m, read as the application reads them."
+      ]
     },
     {
       "id": "M02-T182",
@@ -1520,13 +1522,15 @@
     },
     {
       "id": "M02-T185",
-      "title": "The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard",
+      "title": "The window, after a picture for the owner: exact or smaller with the size of each, keeping the originals, what a file is, its coordinate system; by mouse, touch and keyboard. A `.prj` beside a picture or grid with a world file is read, a system that no file names is chosen with a warning, and a CSV with columns of longitude and latitude gives named places (owner, 25 December 2026, 18:54 UTC)",
       "needs": [
         "M02-T181"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: d60f2c1d: position.ts, answers in the window, exact or smaller, original files; packs and app tests pass; the window was driven with files that need an answer, built exact (every pixel the same) and smaller; a real drone survey went through it at the first try (2 min 18 s, 450 MB with the files)"
+      ]
     },
     {
       "id": "M02-T186",
@@ -1535,8 +1539,10 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: ADR-0089: archive `surface`, map in 3D raised to it, stated error for both; checked on a drone survey and on laser heights of a town: houses and trees stand up, a sight line behind a house is blocked by it. Open: land cover as a raster from the window"
+      ]
     },
     {
       "id": "M02-T187",
@@ -1547,8 +1553,10 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: 960d36cb: `said` in the manifest, from-pack.ts, `newPack:addKept`, button beside the open pack; driven in the application from a built exact pack to an open smaller one"
+      ]
     },
     {
       "id": "M02-T188",
@@ -1559,8 +1567,10 @@
         "M02-T187"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: survey built through the window and by the builder; 4.19 million tile pixels compared with the drone's picture by a script outside the repository: 762 differ (ties between two pixels), none of 2.86 million source pixels missing; heights 10 mm RMS, 11 mm for 95 of 100, 2.02 m at most beside sheer edges. Open: owner's own try, sample pack, guide"
+      ]
     },
     {
       "id": "M02-T190",

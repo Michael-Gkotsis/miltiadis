@@ -5,21 +5,21 @@
  * @remarks
  * Owns: `GridFrame`, how many cells, tiles and levels it has, the number of a tile, and the frame hash.
  * Does not own: the rectangle on the ground (`pack-frame.ts`), the files that hold the tiles (the grid
- * store in `@miltiadis/terrain`) or the schema that stores the frame (`../schemas/pack-manifest-v2.ts`).
+ * store in `@miltiadis/terrain`) or the schema that stores the frame (`../schemas/pack-manifest-v3.ts`).
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * UNITS: column 0 and row 0 are the south-west cell; columns grow east and rows grow north. A cell of
  * level L is `cellMm` times 2 to the power L on each side, and its height applies at its centre.
  *
  * INVARIANT: the origin of a `PackFrame` is a multiple of 512 m, so it lies on a whole cell of every size
- * of the ladder, 0.25 m to 64 m.
+ * of the ladder, 0.125 m to 64 m.
  *
  * DETERMINISM: whole numbers only. Test: `grid-frame.test.ts`.
  */
 import { toHex } from '../bytes/hex.ts';
 import { ceil } from '../det-math/exact.ts';
 import { sha256 } from '../hash/sha256.ts';
-import type { GRID_CELL_LADDER_MM } from '../schemas/pack-manifest-v2.ts';
+import type { GRID_CELL_LADDER_MM } from '../schemas/pack-manifest-v3.ts';
 import type { PackFrame } from './pack-frame.ts';
 
 /** Cells on each side of a tile, at every level. */

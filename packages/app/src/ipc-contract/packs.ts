@@ -14,9 +14,10 @@
  * its pack. One request has one, `packs:openDropped`: the preload asks Electron where the dropped file
  * lies and sends that, so the page neither chooses the path nor sees it.
  */
-import { PackManifestV1, PackManifestV2, Sha256Hex, TerrainPatchV1 } from '@miltiadis/domain';
+import { PackManifestV1, PackManifestV3, Sha256Hex, TerrainPatchV1 } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { defineChannel } from './define-channel.ts';
+import { MountId } from './mount-id.ts';
 import { CHANNEL_NAMES, EVENT_NAMES } from './names.ts';
 import { BuildFailureCode, FileId, MAX_FILES, SourceText } from './new-pack.ts';
 
@@ -28,9 +29,6 @@ const ItemId = z.number().check(z.int(), z.positive());
 
 /** A catalogue item id. */
 export type ItemId = z.infer<typeof ItemId>;
-
-/** The segment of a pack's address: the first 16 hexadecimal digits of its content hash. */
-const MountId = z.string().check(z.regex(/^[0-9a-f]{16}$/));
 
 const Extent = z.strictObject({ minLonE7: Int, minLatE7: Int, maxLonE7: Int, maxLatE7: Int });
 
@@ -102,7 +100,7 @@ export const packsRecent = defineChannel({
 const Patches = z.array(TerrainPatchV1).check(z.maxLength(64));
 
 /** A mounted pack. */
-const mounted = { mountId: MountId, manifest: PackManifestV2, patches: Patches };
+const mounted = { mountId: MountId, manifest: PackManifestV3, patches: Patches };
 
 /** `packs:open`. A refused pack is a reply with one of the `pack.*` codes. */
 export const packsOpen = defineChannel({

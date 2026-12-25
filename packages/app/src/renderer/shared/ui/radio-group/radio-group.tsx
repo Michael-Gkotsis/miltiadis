@@ -12,6 +12,8 @@ export interface RadioOption<T extends string> {
   readonly label: string;
   /** A line under the label: what the choice is for. */
   readonly description?: string;
+  /** A short fact at the end of the row, such as what the choice costs. */
+  readonly aside?: string;
   /** What the choice looks like, before its label; the label says it in words. */
   readonly picture?: ReactNode;
   /** The label is only read aloud, beside a picture that says it. */
@@ -28,6 +30,8 @@ export interface RadioGroupProps<T extends string> {
   readonly options: readonly RadioOption<T>[];
   /** Side by side as one bar, for two or three short choices; `label` is then only read aloud. */
   readonly isBar?: boolean;
+  /** In a frame, the chosen row filled: for choices that cost something. */
+  readonly isFramed?: boolean;
 }
 
 /** One row: named by its label alone, with the description read after it. */
@@ -35,18 +39,24 @@ function Choice<T extends string>({
   value,
   label,
   description,
+  aside,
   picture,
   isLabelHidden = false,
   isDisabled = false,
 }: RadioOption<T>) {
   const labelId = useId();
   const descriptionId = useId();
+  const asideId = useId();
+  const described = [
+    ...(description === undefined ? [] : [descriptionId]),
+    ...(aside === undefined ? [] : [asideId]),
+  ].join(' ');
   return (
     <RadioField
       value={value}
       isDisabled={isDisabled}
       {...(isLabelHidden ? { 'aria-label': label } : { 'aria-labelledby': labelId })}
-      {...(description === undefined ? {} : { 'aria-describedby': descriptionId })}
+      {...(described === '' ? {} : { 'aria-describedby': described })}
     >
       <RadioButton className={styles['row'] ?? ''}>
         <span className={styles['dot']} aria-hidden="true" />
@@ -63,6 +73,11 @@ function Choice<T extends string>({
             </span>
           )}
         </span>
+        {aside !== undefined && (
+          <span id={asideId} className={styles['aside']}>
+            {aside}
+          </span>
+        )}
       </RadioButton>
     </RadioField>
   );
@@ -75,7 +90,9 @@ export function RadioGroup<T extends string>({
   onChange,
   options,
   isBar = false,
+  isFramed = false,
 }: RadioGroupProps<T>) {
+  const choices = options.map((option) => <Choice key={option.value} {...option} />);
   return (
     <AriaRadioGroup
       value={value}
@@ -87,9 +104,7 @@ export function RadioGroup<T extends string>({
       {...(isBar ? { 'aria-label': label } : {})}
     >
       {!isBar && <Label className={styles['label'] ?? ''}>{label}</Label>}
-      {options.map((option) => (
-        <Choice key={option.value} {...option} />
-      ))}
+      {isFramed ? <div className={styles['frame']}>{choices}</div> : choices}
     </AriaRadioGroup>
   );
 }

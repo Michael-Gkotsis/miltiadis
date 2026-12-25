@@ -10,12 +10,15 @@
  * so it is set to 255, "unknown"; Node writes no time and no name. The compressed stream is the same
  * for the same input on one Node build. Test: `writer.contract.test.ts`.
  */
-import { deflateSync, gzipSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { deflate, gzipSync, type InputType, type ZlibOptions } from 'node:zlib';
 import type { DeflatePort } from '@miltiadis/domain';
 
 /** Byte 9 of a gzip member (RFC 1952): the system it was made on. */
 const GZIP_OS_AT = 9;
 const GZIP_OS_UNKNOWN = 255;
+
+const deflateAside = promisify<InputType, ZlibOptions, Uint8Array>(deflate);
 
 /** gzip and zlib streams from Node's `zlib`, at the highest level. */
 export const zlibDeflate: DeflatePort = {
@@ -24,5 +27,6 @@ export const zlibDeflate: DeflatePort = {
     out[GZIP_OS_AT] = GZIP_OS_UNKNOWN;
     return Promise.resolve(out);
   },
-  zlib: (bytes) => Promise.resolve(deflateSync(bytes, { level: 9 })),
+  // Off the main thread: the tiles of a large pack are compressed several at a time.
+  zlib: (bytes) => deflateAside(bytes, { level: 9 }),
 };

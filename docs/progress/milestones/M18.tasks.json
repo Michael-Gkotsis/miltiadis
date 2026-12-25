@@ -68,12 +68,23 @@
       "evidence": []
     },
     {
+      "id": "M18-T08",
+      "title": "DXF drawings: the planner says which layer of the drawing is roads, water or buildings and in which coordinate system it was drawn; after a mockup for the owner (asked for on 25 December 2026)",
+      "needs": [
+        "M02-T185"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M18-T07",
       "title": "The window after a mockup for the owner; journey, limits of size and time, READMEs, the texts of the guide in English and Greek, demo script",
       "needs": [
         "M18-T03",
         "M18-T04",
-        "M18-T06"
+        "M18-T06",
+        "M18-T08"
       ],
       "kind": "task",
       "status": "todo",
@@ -89,6 +100,7 @@
         "M18-T04",
         "M18-T05",
         "M18-T06",
+        "M18-T08",
         "M18-T07"
       ],
       "kind": "owner-review",

@@ -35,6 +35,13 @@
     display: block;
   }
 
+  .aside {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-left: auto;
+    padding: var(--space-6) 0;
+  }
+
   .description {
     display: block;
     color: var(--muted);
@@ -66,6 +73,33 @@
   .row[data-focus-visible] .dot {
     outline: var(--size-focus-ring) solid var(--accent);
     outline-offset: var(--size-focus-offset);
+  }
+
+  .frame {
+    overflow: hidden;
+    border: var(--size-border) solid var(--line-control);
+    border-radius: var(--radius-8);
+  }
+
+  .frame .row {
+    align-items: flex-start;
+    padding: var(--space-8) var(--space-12);
+  }
+
+  .frame > * + * {
+    border-top: var(--size-border) solid var(--line-control);
+  }
+
+  .frame .row[data-selected] {
+    background: var(--accent-soft);
+  }
+
+  .frame .aside {
+    padding: 0;
+  }
+
+  .frame .dot {
+    margin-top: var(--space-4);
   }
 
   .bar {

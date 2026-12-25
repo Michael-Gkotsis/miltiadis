@@ -11,7 +11,7 @@
  */
 import { addProtocol, removeProtocol, type GetResourceResponse } from 'maplibre-gl';
 import type { PackProtocol } from '../pmtiles/protocol.ts';
-import type { BasePack, StyleGround } from '../style/build-style.ts';
+import { raisedFrom, type BasePack, type StyleGround } from '../style/build-style.ts';
 import {
   createGroundTiles,
   deepestZoom,
@@ -63,7 +63,7 @@ export function createRelief(
   /** Names the source of each set of better heights, so that no tile of an earlier one is taken for it. */
   let count = 0;
 
-  const archive = () => shown()?.manifest.layers.find(({ key }) => key === 'elevation');
+  const archive = () => raisedFrom(shown()?.manifest.layers ?? []);
   const get = (): number | null => (archive() === undefined ? null : wanted);
   const forgetHeights = (): void => {
     ground = null;

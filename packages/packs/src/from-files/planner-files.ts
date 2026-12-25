@@ -3,7 +3,7 @@
  * belongs to another one is left to it.
  *
  * @remarks
- * Owns: `listPlannerFiles`, the endings of companion files and the limits.
+ * Owns: `listPlannerFiles`, `filesOfSet`, the endings of companion files and the limits.
  * Does not own: what a file holds (`inspect.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
@@ -14,13 +14,30 @@
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import * as z from 'zod/mini';
+import { isInDataset, mainFileOf, stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import type { ShapeAnswer } from './feature-rules.ts';
 import { hasRoom } from './make-pack.ts';
+
+/** What the planner says of a file that does not say it itself. */
+export interface FileAnswer {
+  /** The coordinate system, such as `EPSG:2100`. */
+  readonly crs: string | null;
+  readonly shapes: ShapeAnswer | null;
+}
 
 /** A file to look at. `shownName` is what the planner knows it by. */
 export interface PlannerFile {
   readonly path: string;
   readonly shownName: string;
+  /** The planner's own file, where `path` is a copy that was made of it. */
+  readonly ownPath?: string;
+  /** What the planner said of it. */
+  readonly said?: FileAnswer;
+  /** Files that GDAL reads with it although they do not carry its name. */
+  readonly parts?: readonly string[];
+  /** It holds nothing itself and names other files, as a virtual raster does. */
+  readonly isList?: true;
   /** A folder or zip that is a finished pack already; it is not looked into. */
   readonly isPack?: true;
 }
@@ -35,14 +52,8 @@ const MAX_DEPTH = 4;
 const COMPANION =
   /\.(?:prj|dbf|shx|cpg|qix|sbn|sbx|qmd|qml|sld|tfw|tifw|jgw|jpw|pgw|wld|aux|xml|ovr|hdr|id|map|dat|ind|mid|clr|stx|rrd|txt|pdf|html?|md|csvt|lyr|gfs|xsd|sgrd|mgrd)$/i;
 
-/** Splits off the ending that says what a file is; `.osm.pbf` is one ending. */
-export const stemOf = (path: string): string =>
-  basename(path)
-    .replace(/\.(?:osm\.pbf|gdb\.zip|shp\.zip)$/i, '')
-    .replace(/\.[^.]+$/, '');
-
-/** A folder that is one data set to GDAL. */
-const isDataset = (path: string): boolean => /\.gdb$/i.test(path);
+/** The name that the planner knows a file by: that of the folder for a grid of Esri. */
+const shownNameOf = (path: string): string => basename(/\.adf$/i.test(path) ? dirname(path) : path);
 
 /** Whether these names, with forward slashes, are those of a finished pack: a manifest beside map tiles. */
 function isPackOf(names: readonly string[]): boolean {
@@ -60,8 +71,10 @@ function isPackOf(names: readonly string[]): boolean {
 /** The files below `path`, companions left out. */
 function below(path: string, depth: number, found: string[]): void {
   if (found.length > MAX_FILES) return;
-  if (!statSync(path).isDirectory() || isDataset(path)) {
-    found.push(path);
+  const isFolder = statSync(path).isDirectory();
+  const main = isFolder ? mainFileOf(path) : path;
+  if (main !== null) {
+    found.push(main);
     return;
   }
   if (depth === 0) return;
@@ -71,9 +84,39 @@ function below(path: string, depth: number, found: string[]): void {
   }
 }
 
+/** The files in the folder at `path`. */
+const filesIn = (path: string): string[] =>
+  readdirSync(path)
+    .sort()
+    .map((name) => join(path, name))
+    .filter((file) => statSync(file).isFile());
+
+/**
+ * Every file that belongs to `file`, the main one first: those inside a folder that is one data set, those of
+ * its name beside it, and those that GDAL named.
+ */
+export function filesOfSet({ path: read, ownPath, parts = [] }: PlannerFile): string[] {
+  const path = ownPath ?? read;
+  const inside = statSync(path).isDirectory()
+    ? filesIn(path)
+    : [path, ...(isInDataset(path) ? filesIn(dirname(path)) : [])];
+  const own = basename(path);
+  const beside = readdirSync(dirname(path))
+    .filter(
+      (name) =>
+        name !== own &&
+        COMPANION.test(name) &&
+        (name.startsWith(`${own}.`) || stemOf(name) === stemOf(path)),
+    )
+    .sort()
+    .map((name) => join(dirname(path), name))
+    .filter((file) => statSync(file).isFile());
+  return [...new Set([...inside, ...beside, ...parts])];
+}
+
 /** Whether `path` only belongs to another file: a file with its name that is no companion lies beside it. */
 function isCompanion(path: string): boolean {
-  if (!COMPANION.test(path) || isDataset(path)) return false;
+  if (!COMPANION.test(path)) return false;
   const stem = stemOf(path);
   const own = basename(path);
   return readdirSync(dirname(path)).some(
@@ -132,7 +175,9 @@ export async function listPlannerFiles(
   workDir: string,
 ): Promise<PlannerFile[]> {
   const files: PlannerFile[] = [];
-  for (const chosen of paths.map((path) => resolve(path))) {
+  for (const named of paths.map((path) => resolve(path))) {
+    // Any file of a grid of Esri stands for the whole grid.
+    const chosen = /\.adf$/i.test(named) ? (mainFileOf(dirname(named)) ?? named) : named;
     if (!existsSync(chosen)) {
       files.push({ path: chosen, shownName: basename(chosen) });
       continue;
@@ -146,7 +191,7 @@ export async function listPlannerFiles(
     below(chosen, MAX_DEPTH, found);
     for (const path of found) {
       if (!/\.(?:zip|kmz)$/i.test(path) || /\.gdb\.zip$/i.test(path)) {
-        files.push({ path, shownName: basename(path) });
+        files.push({ path, shownName: shownNameOf(path) });
         continue;
       }
       // GDAL wants forward slashes on every system.
@@ -165,7 +210,7 @@ export async function listPlannerFiles(
       if (isCopied) below(folder, MAX_DEPTH, inside);
       if (inside.length === 0) files.push({ path, shownName: basename(path) });
       for (const file of inside) {
-        files.push({ path: file, shownName: `${basename(path)} › ${basename(file)}` });
+        files.push({ path: file, shownName: `${basename(path)} › ${shownNameOf(file)}` });
       }
     }
   }

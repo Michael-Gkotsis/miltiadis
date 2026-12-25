@@ -28,7 +28,10 @@ export function heightSources(
 ): HeightSource[] {
   const heights = manifest.analysisGrid?.layers.find(({ key }) => key === 'elevation');
   const own = manifest.sources;
-  const of = ({ title, verticalErrorMm }: (typeof own)[number]): HeightSource => ({
+  const of = ({
+    title,
+    verticalErrorMm,
+  }: Pick<(typeof own)[number], 'title' | 'verticalErrorMm'>): HeightSource => ({
     title,
     errorMm: verticalErrorMm,
   });

@@ -13,7 +13,7 @@
  * files, so it does not depend on where the files lie. Test: `../pipeline.test.ts`.
  */
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import {
   DataError,
@@ -28,6 +28,7 @@ import { sortedJson } from '../pmtiles/writer.ts';
 import { gridRasters, type PackBuildConfig } from '../config.ts';
 import type { HeightCells, Lattice, PicturePixels } from '../quality.ts';
 import { utmEpsg } from './frame.ts';
+import { hashFile } from './originals.ts';
 import {
   MIN_GDAL,
   MIN_GDAL_IMAGERY,
@@ -52,6 +53,8 @@ export interface Validated {
   readonly finestCellMm: number;
   /** The cells of each elevation input, in order. */
   readonly heights: readonly HeightCells[];
+  /** The cells of the heights with trees and buildings; none in a pack without them. */
+  readonly surfaces: readonly HeightCells[];
   /** The pixels of each picture, the one on top first; none without imagery. */
   readonly pictures: readonly PicturePixels[];
   /** The bands of the imagery without transparency. */
@@ -175,13 +178,6 @@ function turnOf(corners: readonly (readonly [number, number])[]): number {
   return Math.max(...turns);
 }
 
-/** SHA-256 of the bytes of a file, in hexadecimal. */
-async function hashFile(path: string): Promise<string> {
-  const hash = createHash('sha256');
-  for await (const block of createReadStream(path)) hash.update(block as Buffer);
-  return hash.digest('hex');
-}
-
 /** The files of one vector input: a shapefile keeps its attributes and its CRS in files beside it. */
 function vectorFiles(path: string): string[] {
   if (extname(path).toLowerCase() !== '.shp') return [path];
@@ -260,8 +256,8 @@ export async function validate(
   const pictures: PicturePixels[] = [];
   const pixelsOf = ({ cellM, turnDeg }: CheckedRaster) => ({ cellMm: inMm(cellM), turnDeg });
   let imageryColours = 0;
-  /** The files of each picture that lies under the first. */
-  const underFiles: string[][] = [];
+  /** What GDAL reads for each file that lies under another of its source. */
+  const lower = new Map<string, string[]>();
   if (config.imagery !== null) {
     const raster = await checkRaster(runner, config.imagery.path);
     if (!raster.ok) return raster;
@@ -273,7 +269,7 @@ export async function validate(
         return invalid(path, 'the pictures of a pack have the same number of colours');
       }
       pictures.push(pixelsOf(under.value));
-      underFiles.push(under.value.files);
+      lower.set(path, under.value.files);
     }
     files.push(raster.value.files);
     imageryColours = raster.value.colours;
@@ -281,12 +277,20 @@ export async function validate(
 
   const extra = gridRasters(config).map(({ input }) => input);
   const extraCells: number[] = [];
-  for (const { path } of extra) {
-    const raster = await checkRaster(runner, path);
-    if (!raster.ok) return raster;
-    if (raster.value.bands !== 1) return invalid(path, 'a raster of the grid has one band');
-    files.push(raster.value.files);
-    extraCells.push(raster.value.cellM);
+  const surfaces: HeightCells[] = [];
+  for (const { path, under = [] } of extra) {
+    const layered: CheckedRaster[] = [];
+    for (const one of [path, ...under]) {
+      const raster = await checkRaster(runner, one);
+      if (!raster.ok) return raster;
+      if (raster.value.bands !== 1) return invalid(one, 'a raster of the grid has one band');
+      layered.push(raster.value);
+      if (one === path) files.push(raster.value.files);
+      else lower.set(one, raster.value.files);
+    }
+    extraCells.push(Math.min(...layered.map(({ cellM }) => cellM)));
+    if (path !== config.grid?.dsm?.path) continue;
+    for (const { cellM, lattice } of layered) surfaces.push({ cellMm: inMm(cellM), lattice });
   }
 
   const hashesOf = async (groups: readonly (readonly string[])[]): Promise<string[][]> => {
@@ -297,7 +301,8 @@ export async function validate(
     return hashes;
   };
   const hashes = await hashesOf(files);
-  const underHashes = await hashesOf(underFiles);
+  const lowerHashes = await hashesOf([...lower.values()]);
+  const byLowerPath = new Map([...lower.keys()].map((path, index) => [path, lowerHashes[index]]));
   const imagery = config.imagery ? [config.imagery] : [];
   const inputs = [...config.elevation, config.vector, ...imagery, ...extra];
   const byPath = new Map(inputs.map((input, index) => [input.path, hashes[index]]));
@@ -306,7 +311,11 @@ export async function validate(
       sortedJson({
         config: JSON.parse(
           JSON.stringify(config, (key, value: unknown) => {
-            if (key === 'under') return underHashes;
+            if (key === 'under' && Array.isArray(value)) {
+              return value.map((path: string) => byLowerPath.get(path));
+            }
+            // Where the inputs came from does not change what is made of them.
+            if (key === 'originals') return undefined;
             return key === 'path' && typeof value === 'string' ? byPath.get(value) : value;
           }),
         ) as unknown,
@@ -320,6 +329,7 @@ export async function validate(
     versions: versions.value,
     finestCellMm: inMm(Math.min(...cells)),
     heights: cells.map((cellM, i) => ({ cellMm: inMm(cellM), lattice: lattices[i] ?? null })),
+    surfaces,
     cellsMm: [
       ...cells.map(inMm),
       null,

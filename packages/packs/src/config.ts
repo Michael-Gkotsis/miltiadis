@@ -19,8 +19,11 @@ import {
   err,
   GRID_CELL_LADDER_MM,
   ok,
+  PACK_ATTRIBUTION_MAX,
+  PACK_ORIGINALS_MAX,
   PackManifestV1,
   PackManifestV2,
+  PackManifestV3,
   type Result,
 } from '@miltiadis/domain';
 import * as z from 'zod/mini';
@@ -44,14 +47,18 @@ const source = {
   path,
   title: text(200, 'Title of the source.'),
   licence: text(120, 'Licence of the source.'),
-  attribution: text(300, 'Notice that the licence asks to show.'),
+  attribution: text(PACK_ATTRIBUTION_MAX, 'Notice that the licence asks to show.'),
 };
 
 const number = (least: number, most: number) => z.number().check(z.gte(least), z.lte(most));
 
 const positiveInt = z.number().check(z.int(), z.positive());
 
-const raster = z.nullable(z.strictObject(source));
+const under = z
+  .optional(z.array(path))
+  .check(z.describe('More files of the same kind, which lie under it, the lowest first.'));
+
+const raster = z.nullable(z.strictObject({ ...source, under }));
 
 /** The classes of a land cover raster, as the manifest lists them. */
 const { surfaceClasses } = PackManifestV2.shape.analysisGrid.def.innerType.shape;
@@ -60,7 +67,7 @@ const { surfaceClasses } = PackManifestV2.shape.analysisGrid.def.innerType.shape
 const Grid = z.strictObject({
   verticalErrorMm: positiveInt.check(
     z.describe(
-      'Vertical error of the elevation as a root-mean-square error; the largest of several.',
+      'Vertical error of the elevation, and of `dsm`, as a root-mean-square error; the largest of several.',
     ),
   ),
   verticalErrorBasis: z.enum(['rmse', 'le90-converted', 'declared-by-user']),
@@ -73,6 +80,30 @@ const Grid = z.strictObject({
   canopy: z._default(raster, null).check(z.describe('Heights of trees above ground, in metres.')),
   landcover: z._default(raster, null).check(z.describe('Whole codes from 0 to 254.')),
   classes: z._default(surfaceClasses, []).check(z.describe('The meaning of each code.')),
+});
+
+/** The files behind the inputs, which may be converted copies of them. */
+const Originals = z.strictObject({
+  isKept: z.boolean().check(z.describe('Whether the pack holds a copy of each.')),
+  sets: z.array(
+    z.strictObject({
+      of: z
+        .string()
+        .check(z.describe('The source they belong to: elevation-1, vector, imagery, dsm, …')),
+      name: z
+        .optional(z.string())
+        .check(z.describe('Name of the first file as shown; that of the file when left out.')),
+      said: z
+        .optional(PackManifestV3.shape.originals.def.element.shape.said)
+        .check(z.describe('What the planner said of the files; it goes into the manifest.')),
+      files: z
+        .array(path)
+        .check(z.minLength(1), z.describe('Files that belong together, the main one first.')),
+      isLeftOut: z
+        .optional(z.boolean())
+        .check(z.describe('The pack holds no copy of these, whatever `isKept` says.')),
+    }),
+  ),
 });
 
 /** The configuration of one build, version 1. */
@@ -142,6 +173,11 @@ export const PackBuildConfig = z.strictObject({
     ._default(z.nullable(Grid), null)
     .check(z.describe('The analysis grid; null makes a pack that only shows a map.')),
   licence: PackManifestV1.shape.licence,
+  originals: z
+    .optional(Originals)
+    .check(
+      z.describe('The files that the inputs were made of; left out, the inputs stand for them.'),
+    ),
 });
 
 /** A parsed build configuration; its paths are absolute. */
@@ -150,12 +186,23 @@ export type PackBuildConfig = z.infer<typeof PackBuildConfig>;
 /** The configuration of an analysis grid. */
 export type GridConfig = z.infer<typeof Grid>;
 
+/** A raster of the grid beside the elevation. */
+type GridRaster = NonNullable<GridConfig['dsm']>;
+
 /** The rasters of the grid beside the elevation, in the order of the manifest's sources. */
 export const gridRasters = (config: PackBuildConfig) =>
   (['dsm', 'canopy', 'landcover'] as const).flatMap((key) => {
     const input = config.grid?.[key] ?? null;
     return input === null ? [] : [{ key, input }];
   });
+
+/** The `id` of each source of the manifest, in its order. */
+export const sourceIds = (config: PackBuildConfig): string[] => [
+  ...config.elevation.map((_, i) => `elevation-${String(i + 1)}`),
+  'vector',
+  ...(config.imagery === null ? [] : ['imagery']),
+  ...gridRasters(config).map(({ key }) => key),
+];
 
 /** At most this many layers from the source: the manifest names 16, one of them the boundary. */
 const MAX_SOURCE_LAYERS = 15;
@@ -204,13 +251,25 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
   const extra = gridRasters(config).map(({ input }) => input);
   const paths = [...elevation, vector, ...(imagery === null ? [] : [imagery]), ...extra];
   const notices = new Set(paths.map((input) => input.attribution));
-  if ([...notices].join('; ').length > 400) {
+  if ([...notices].join('; ').length > PACK_ATTRIBUTION_MAX) {
     return invalid(
       'attribution',
-      'the notices of all sources together take at most 400 characters',
+      `the notices of all sources together take at most ${String(PACK_ATTRIBUTION_MAX)} characters`,
     );
   }
-  const files = [...paths.map((input) => input.path), ...(imagery?.under ?? [])];
+  const sets = config.originals?.sets ?? [];
+  const ids = new Set(sourceIds(config));
+  const unknown = sets.find(({ of }) => !ids.has(of));
+  if (unknown !== undefined) return invalid('originals.sets', `no source ${unknown.of}`);
+  const originals = sets.flatMap((set) => set.files);
+  if (originals.length > PACK_ORIGINALS_MAX) {
+    return invalid('originals.sets', `at most ${String(PACK_ORIGINALS_MAX)} files`);
+  }
+  const lower = [
+    ...(imagery?.under ?? []),
+    ...gridRasters(config).flatMap(({ input }) => input.under ?? []),
+  ];
+  const files = [...paths.map((input) => input.path), ...lower, ...originals];
   const virtual = files.find((file) => /^[\\/]+vsi/i.test(file));
   return virtual === undefined ? undefined : invalid('path', 'a /vsi path is not a file');
 }
@@ -245,8 +304,11 @@ export function parsePackBuildConfig(
     ...input,
     path: resolve(folder, input.path),
   });
-  const absoluteOrNull = <T extends { readonly path: string }>(input: T | null): T | null =>
-    input === null ? null : absolute(input);
+  const absoluteOrNull = (input: GridRaster | null): GridRaster | null =>
+    input && {
+      ...absolute(input),
+      ...(input.under && { under: input.under.map((file) => resolve(folder, file)) }),
+    };
   const { grid } = config;
   return ok({
     ...config,
@@ -258,6 +320,15 @@ export function parsePackBuildConfig(
         under: config.imagery.under.map((file) => resolve(folder, file)),
       }),
     },
+    ...(config.originals && {
+      originals: {
+        ...config.originals,
+        sets: config.originals.sets.map((set) => ({
+          ...set,
+          files: set.files.map((file) => resolve(folder, file)),
+        })),
+      },
+    }),
     grid: grid && {
       ...grid,
       dsm: absoluteOrNull(grid.dsm),

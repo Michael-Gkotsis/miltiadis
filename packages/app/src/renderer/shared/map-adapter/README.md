@@ -34,6 +34,8 @@ down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
 lays it flat (ADR-0073). The same style is drawn, with a source of the ground and a sky of the colour of the
 workspace. What differs:
 
+- **Which heights.** The archive `surface` (ground with trees and buildings) when the pack has it, else `elevation`
+  (`raisedFrom` in `style/build-style.ts`; ADR-0089). Added heights lie over either. The hillshade is always that of `elevation`.
 - **On the ground.** MapLibre paints lines, fills and the rasters of the analysis into textures, one for each
   tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
   points) after what lies flat, once for the pack with the grid and once for the
