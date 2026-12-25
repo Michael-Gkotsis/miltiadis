@@ -24,6 +24,9 @@ import type { GdalOutput, GdalRunner } from '../gdal/runner.ts';
 /** The value of a cell that no input covers (M1 plan 3.5). */
 export const NO_DATA = -9999;
 
+/** Tells `gdalwarp` to work out the place of every cell; it guesses within an eighth of a cell else. */
+export const EXACT_PLACES: readonly string[] = ['-et', '0'];
+
 /** The cells that a warp fills. */
 export interface RawCells {
   /** The coordinate system, such as `EPSG:32635`. */
@@ -34,6 +37,8 @@ export interface RawCells {
   readonly rows: number;
   /** GDAL's name of the way to take a value between the cells of an input. */
   readonly resampling: string;
+  /** Works out the place of every cell instead of every few: slower, and nothing is shifted. */
+  readonly isExact?: boolean;
 }
 
 /** Warps `inputs`, of which a later one lies on top, into a raw raster at `path`. */
@@ -41,11 +46,12 @@ export function warpRaw(
   runner: GdalRunner,
   inputs: readonly string[],
   path: string,
-  { crs, box, cols, rows, resampling }: RawCells,
+  { crs, box, cols, rows, resampling, isExact = false }: RawCells,
 ): Promise<Result<GdalOutput, UserError>> {
   return runner.run('gdalwarp', [
     ...['-q', '-overwrite', '-t_srs', crs, '-te', ...box.map(String)],
     ...['-ts', String(cols), String(rows), '-r', resampling, '-ot', 'Float32'],
+    ...(isExact ? EXACT_PLACES : []),
     ...['-dstnodata', String(NO_DATA), '-of', 'ENVI', ...inputs, path],
   ]);
 }
