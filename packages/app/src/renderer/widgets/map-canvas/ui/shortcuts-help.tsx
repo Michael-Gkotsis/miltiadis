@@ -172,6 +172,7 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
           label={t('shortcuts.button')}
           shortcut={keyOf('help')}
           icon={HELP}
+          preventFocusOnPress
           onPress={() => {
             setIsOpen(true);
           }}

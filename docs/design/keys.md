@@ -159,7 +159,7 @@ While a bar is dragged, `Alt` keeps it from snapping and `Shift` moves every lat
 
 ## Keys held with the mouse
 
-A tool's key that is held only borrows the tool: once something was drawn, letting go ends it and brings the earlier tool back. A short press keeps the tool, and so does letting go when only the first point is down.
+A tool's key that is held only borrows the tool: once something was drawn, letting go ends it and brings the earlier tool back. A short press keeps the tool, and so does letting go when only the first point is down or a place has just been picked up. A terrain tool that comes back closes the readout of what was drawn; the drawing stays.
 
 | Held | While drawing or moving a point | With Select |
 |---|---|---|

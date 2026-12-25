@@ -106,7 +106,7 @@
     "listening": "Press a key",
     "taken": "{key} is taken by {name}. Press another, or swap.",
     "fixed": "{key} always belongs to {name}. Press another.",
-    "refused": "Press a letter, alone or with Shift, Ctrl, Ctrl + Shift or Alt.",
+    "refused": "This cannot be chosen: it is no letter, or it is kept free. Try another.",
     "swap": "Swap",
     "back": "Back to {key}",
     "allBack": "Put all keys back",

@@ -148,6 +148,8 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await expectAccessible(page);
     await press(help.getByRole('button', { name: 'Swap' }));
     await expect(own('Distance: F.')).toBeVisible();
+    // The button that was pressed is gone: the keyboard goes on in the same row.
+    await expect(own('Whole map: D.')).toBeFocused();
     await press(help.getByRole('button', { name: 'Close' }));
     await expect(help).toBeHidden();
     await expect(page.getByRole('button', { name: 'Whole map (D)' })).toBeVisible();
@@ -177,6 +179,10 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await soon(async () => (await view(map)).lonE7).toBeLessThan(first.lonE7);
 
     await page.keyboard.press('KeyA');
+    // A press on a button beside the map leaves `Space` to the map.
+    await page.getByRole('button', { name: 'Shortcuts (F1)' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Shortcuts' })).toBeHidden();
     const { lonE7 } = await view(map);
     await page.keyboard.down('Space');
     await shell.drag(at(-150, 150), at(-50, 150));

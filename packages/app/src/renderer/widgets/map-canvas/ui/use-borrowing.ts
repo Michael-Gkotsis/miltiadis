@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { canFinish, type MeasureSession } from '@/features/measure/index.ts';
+import type { MeasureSession } from '@/features/measure/index.ts';
 import type { TerrainTools } from '@/features/terrain-tools/index.ts';
 import { isToolShortcut, shortcutOf } from '@/shared/lib/index.ts';
 import { createBorrowing } from '../model/borrow-tool.ts';
+import { hasOnlyBegun } from '../model/only-begun.ts';
 
 type MeasureTool = ReturnType<MeasureSession['store']['getState']>['draft']['tool'];
 type TerrainTool = NonNullable<Parameters<TerrainTools['choose']>[0]>;
@@ -18,6 +19,7 @@ export function useBorrowing(measure: MeasureSession, tools: TerrainTools): void
     const giveBack = (to: Hand): void => {
       if (measure.store.getState().draft.points.length > 0) measure.send({ type: 'finish' });
       if (isTerrainTool(to)) {
+        // It closes the readout of the drawing, as always when a terrain tool is taken up.
         tools.choose(to);
         return;
       }
@@ -31,9 +33,7 @@ export function useBorrowing(measure: MeasureSession, tools: TerrainTools): void
       giveBack,
       hasOnlyBegun() {
         const { tool, places } = tools.store.getState();
-        if (tool !== null) return tool !== 'view' && places.line?.b === null;
-        const { draft } = measure.store.getState();
-        return draft.points.length > 0 && !canFinish(draft);
+        return hasOnlyBegun(tool, places, measure.store.getState().draft);
       },
       isBusy: () => isPressed || measure.store.getState().typingId !== null,
     });
