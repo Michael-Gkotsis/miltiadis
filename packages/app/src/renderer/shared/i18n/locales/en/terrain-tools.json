@@ -195,71 +195,10 @@
     "clear": "Clear"
   },
   "origin": {
-    "label": "Heights count from",
-    "sea": "Sea level",
-    "seaHint": "The default",
-    "spot": "A spot on the map",
-    "unnamed": "the chosen spot",
-    "spotHint": "Right-click a place on the map, or press it long, and choose “Count heights from here”.",
-    "typed": "A height I type",
-    "typedField": "Height that reads as 0, m",
-    "elevation": "Elevation {metres} m",
-    "name": "Name of the spot",
-    "same": "This changes only how heights read. Sight lines, viewsheds, slopes and climb stay the same.",
-    "both": "{height} (elevation {elevation})",
-    "from": "From {from}",
     "countedFrom": "Counted from {from}.",
+    "from": "From {from}",
     "picked": "Heights count from here now, elevation {metres} m. Name the spot in the status bar, at the height.",
     "noHeight": "The pack has no height here."
-  },
-  "ground": {
-    "unknown": "Kind of ground not known",
-    "noHeight": "height not known",
-    "away": "{km} km {wind} of {name}",
-    "kinds": {
-      "building": "Building",
-      "sea": "Sea",
-      "lake": "Lake",
-      "river": "River",
-      "water": "Water",
-      "built": "Built-up",
-      "wood": "Wood",
-      "scrub": "Scrub",
-      "field": "Fields",
-      "open": "Open ground",
-      "grass": "Grassland",
-      "rock": "Rock",
-      "sand": "Sand",
-      "bare": "Bare ground",
-      "wetland": "Wetland",
-      "mangrove": "Mangroves",
-      "moss": "Moss and lichen",
-      "snow": "Snow or ice"
-    },
-    "shapes": {
-      "flat": "flat",
-      "hilly": "hilly",
-      "mountains": "mountains"
-    },
-    "winds": {
-      "n": "N",
-      "ne": "NE",
-      "e": "E",
-      "se": "SE",
-      "s": "S",
-      "sw": "SW",
-      "w": "W",
-      "nw": "NW"
-    }
-  },
-  "places": {
-    "found": "Places found",
-    "city": "City",
-    "town": "Town",
-    "village": "Village",
-    "hamlet": "Hamlet",
-    "peak": "Summit",
-    "where": "{kind} · {km} km {wind}"
   },
   "scale": {
     "button": "True scale",
@@ -391,5 +330,9 @@
     "close": "Close what is seen of the line",
     "brief": "{seen} of {length} seen",
     "chart": "Heights along the line: {seen} seen, {uncertain} uncertain, {hidden} not seen"
+  },
+  "air": {
+    "hit": "Blocked at {height}\n{distance} from {place}",
+    "mast": "Seen from {height} above the ground"
   }
 }

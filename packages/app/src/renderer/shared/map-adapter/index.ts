@@ -7,7 +7,7 @@
  * canvas and its input handlers (drag pans, wheel and pinch zoom, arrow keys pan, `+` and `-` zoom;
  * right drag, two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag while no tool
  * draws, two
- * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees); the style of
+ * fingers dragged up or down and `Shift` with an up or down arrow tilt, to 60 degrees, to 80 in 3D); the style of
  * the mounted terrain pack, the overlays on it, the point paths over it (`points/`), which layer
  * groups are shown and telling when the files of the pack stop answering.
  * Does not own: how many maps exist or when one is made (`app/map-host`), which pack is mounted
@@ -49,7 +49,13 @@ import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
-import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
+import {
+  boundsOf,
+  buildStyle,
+  isUpright,
+  type BasePack,
+  type MapLook,
+} from './style/build-style.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { groupOf } from './style/group.ts';
 import type { InColors, MapPalette } from './style/look.ts';
@@ -59,6 +65,8 @@ import {
   type OverlayLayerSpec,
   type OverlayPictures,
 } from './style/overlay.ts';
+import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
+import { createRelief, type Relief } from './relief/relief.ts';
 import { viewOf, type ViewState } from './view.ts';
 
 export type { CameraPose, MapCamera } from './camera.ts';
@@ -92,6 +100,9 @@ export type {
   OverlayPictures,
 } from './style/overlay.ts';
 export { metresPerPixelAt } from './view.ts';
+export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
+export type { GroundHeights } from './relief/ground-tiles.ts';
+export type { Relief } from './relief/relief.ts';
 export type { ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */
@@ -134,6 +145,12 @@ export interface MapAdapter {
   readonly live: LiveOverlay;
   /** What the terrain service worked out, on the ground. */
   readonly analysis: AnalysisLayer;
+  /** Lines that stand in the air; drawn in 3D only. */
+  readonly air: AirLayer;
+  /** Whether the ground is raised to its heights, and from which. */
+  readonly relief: Relief;
+  /** The box of the pack on the map in degrees: west, south, east, north; null for none. */
+  frameBox(): readonly [number, number, number, number] | null;
   /** Gives the canvas the keyboard. */
   focus(): void;
   /** Where the map stands in the window, in CSS pixels. */
@@ -202,6 +219,10 @@ const OVER_ANALYSIS: ReadonlySet<LayerGroupId | undefined> = new Set(
   LAYER_GROUP_IDS.slice(LAYER_GROUP_IDS.indexOf('contours')),
 );
 
+/** The most that the map tilts, in degrees. Low over raised ground, ridges stand against the sky. */
+const FLAT_MAX_PITCH = 60;
+const RAISED_MAX_PITCH = 80;
+
 /** The start view. An empty map has no place of its own; at this zoom it pans freely both ways. */
 const START_ZOOM = 10;
 
@@ -239,6 +260,7 @@ export function createMapAdapter({
     buildStyle(shown, {
       ...{ look, hidden, imageryOpacity },
       ...{ tileUrl: protocol.tileUrl, overlays: overlays.all },
+      ...relief.style(),
     });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
@@ -277,15 +299,21 @@ export function createMapAdapter({
   };
   let isStyleLoaded = false;
   // A style that is still loading cannot be compared with, so it is replaced.
-  const overlays = createOverlays(
-    (id) => map.getSource(id),
-    palette,
+  const restyle = (diff = isStyleLoaded): void => {
+    map.setMaxPitch(relief.get() === null ? FLAT_MAX_PITCH : RAISED_MAX_PITCH);
+    map.setStyle(style(), { diff });
+    points.restore();
+    analysis.restore();
+    air.restore();
+  };
+  const relief = createRelief(
+    protocol,
+    () => shown,
     () => {
-      map.setStyle(style(), { diff: isStyleLoaded });
-      points.restore();
-      analysis.restore();
+      restyle();
     },
   );
+  const overlays = createOverlays((id) => map.getSource(id), palette, restyle);
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
   const map = new MapLibreMap({
@@ -294,12 +322,14 @@ export function createMapAdapter({
     center: [0, 0],
     zoom: START_ZOOM,
     attributionControl: false, // no control on the canvas
+    maxPitch: FLAT_MAX_PITCH,
     maxTileCacheSize: MOST_KEPT_TILES,
     fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   const pointer = createPointer(map);
-  const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
+  const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
+  const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
   const points = createPointPaths(map, palette, () => isStyleLoaded);
 
@@ -309,6 +339,19 @@ export function createMapAdapter({
     () => map.getLayersOrder().find((id) => OVER_ANALYSIS.has(groupOf(map.getLayer(id) ?? {}))),
     () => isStyleLoaded,
     palette,
+  );
+
+  const air = createAirLayer(
+    map,
+    palette,
+    () => (hidden.has('analysis') ? null : relief.get()),
+    // Under the places of the tools and their names, over all that lies on the ground.
+    () =>
+      map.getLayersOrder().find((id) => {
+        const layer = map.getLayer(id);
+        return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
+      }),
+    () => isStyleLoaded,
   );
 
   let hasLoaded = false;
@@ -339,6 +382,7 @@ export function createMapAdapter({
     }
     points.restore();
     analysis.restore();
+    air.restore();
   });
   // A new style has none of the pictures of the one before, and asks again.
   map.setMissingStyleImageResolver((id) => {
@@ -359,6 +403,7 @@ export function createMapAdapter({
     isStyleLoaded = false;
     points.lost();
     analysis.lost();
+    air.lost();
   });
   void map.once('load', () => {
     hasLoaded = true;
@@ -380,6 +425,9 @@ export function createMapAdapter({
     pointer,
     live,
     analysis,
+    air,
+    relief,
+    frameBox,
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });
@@ -426,6 +474,7 @@ export function createMapAdapter({
       const isElsewhere = pack !== null && pack.mountId !== shown?.mountId;
       shown = pack;
       if (isOpening) {
+        relief.forgetHeights();
         const files = pack?.manifest.layers.map((layer) => layer.path) ?? [];
         if (pack === null) protocol.clear();
         else protocol.show(pack.mountId, files);
@@ -435,9 +484,8 @@ export function createMapAdapter({
       }
       // A new opening loads every source again; another language only changes the names.
       if (isOpening) isStyleLoaded = false;
-      map.setStyle(style(), { diff: !isOpening });
-      points.restore();
-      analysis.restore();
+      restyle(!isOpening);
+      if (isOpening) relief.tell();
       if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
         void map.once('idle', () => {
@@ -458,6 +506,7 @@ export function createMapAdapter({
       for (const id of map.getLayersOrder()) {
         if (groupOf(map.getLayer(id) ?? {}) === group) show(id, visible);
       }
+      if (group === 'analysis') air.restore();
     },
     palette,
     setLook(next) {
@@ -465,7 +514,7 @@ export function createMapAdapter({
       look = next;
       // Whole, not by its differences: the pictures of the overlays are made again only for a new style.
       isStyleLoaded = false;
-      map.setStyle(style(), { diff: false });
+      restyle(false);
       for (const listener of lookListeners) listener();
     },
     onLook(listener) {
@@ -498,6 +547,7 @@ export function createMapAdapter({
       map.remove();
       host.remove();
       removeProtocol('pmtiles');
+      relief.destroy();
     },
   };
 }

@@ -20,6 +20,7 @@ import { followLook } from './app/follow-look.ts';
 import { onShortcut, refuseContextMenu } from './app/input-rules.ts';
 import { loadMap } from './app/map-host/load-map.ts';
 import { createMapHost } from './app/map-host/host-store.ts';
+import { showHeights } from './app/map-host/show-heights.ts';
 import { showPack } from './app/map-host/show-pack.ts';
 import { loadProject } from './app/workspace-slots.tsx';
 import { openTerrain, terrainSettings } from './app/open-terrain.ts';
@@ -78,6 +79,7 @@ const host = createMapHost({
   loadMap: async () => {
     const map = await loadMap(api.perf, look, stats, gpu.ensureWhenIdle);
     showPack(map, packs, i18n, report);
+    showHeights(map, terrain);
     return map;
   },
   reportFailure: (error) => {

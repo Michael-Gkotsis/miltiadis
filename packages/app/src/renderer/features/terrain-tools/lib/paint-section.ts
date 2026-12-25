@@ -8,9 +8,9 @@
  * Does not own: the colours of the look, which it is given, where things stand (`section-layout.ts`) or the canvas and its size (`../ui/section-chart.tsx`).
  * Runs in: Electron renderer.
  */
+import type { GroundKind } from '@/entities/ground/index.ts';
 import type { Colors, ColorToken } from '@/shared/ui/index.ts';
 import { gradeClassOf, type GradeClass } from './grade.ts';
-import type { GroundKind } from './ground-kinds.ts';
 import { groundFill, type GroundRun } from './ground-runs.ts';
 import { SLOPE_CLASSES, VIEW_SWATCHES } from './looks.ts';
 import type { Steepest } from './path.ts';

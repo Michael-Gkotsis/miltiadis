@@ -52,6 +52,26 @@ export interface StyleOptions {
   readonly imageryOpacity?: number;
   /** What is drawn over a pack. */
   readonly overlays?: Iterable<StyleOverlay>;
+  /** How many times its height the ground is raised; null for a flat map. */
+  readonly relief?: number | null;
+  /** Where the raised ground comes from when better heights lie over those of the pack. */
+  readonly ground?: StyleGround | null;
+}
+
+/** The source of a ground that is not the pack's own; a new name brings new tiles. */
+export interface StyleGround {
+  readonly id: string;
+  readonly tileUrl: string;
+  readonly maxZoom: number;
+}
+
+/** Whether a layer stands upright on raised ground instead of being painted onto it. */
+export const isUpright = ({ type }: { readonly type: string }): boolean =>
+  type === 'symbol' || type === 'circle';
+
+/** `layers` with those that are painted onto raised ground first, then what stands upright on it. */
+function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[] {
+  return [...layers.filter((layer) => !isUpright(layer)), ...layers.filter(isUpright)];
 }
 
 /** The box of the pack in degrees: west, south, east, north. */
@@ -132,6 +152,17 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   const sources: Record<string, SourceSpecification> = { frame: frameSource(manifest) };
   for (const [key, layer] of archives) sources[key] = sourceOf(layer, pack, options);
   const elevation = archives.get('elevation');
+  const { relief = null, ground = null } = options;
+  const isRaised = relief !== null && elevation !== undefined;
+  // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
+  const terrain = ground?.id ?? 'terrain';
+  if (isRaised) {
+    const own = sourceOf(elevation, pack, options);
+    sources[terrain] =
+      ground === null || own.type !== 'raster-dem'
+        ? own
+        : { ...own, tiles: [ground.tileUrl], maxzoom: ground.maxZoom };
+  }
   const font = [...MAP_FONT];
   const overlays = [...(options.overlays ?? [])].sort(
     (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
@@ -152,8 +183,28 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...buildingLayers(palette),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
     ...labelLayers(look, font, labelLocale),
-    // The groups of overlays lie over those of the pack.
-    ...overlays.flatMap((overlay) => overlay.layers),
   ];
-  return { version: 8, sources, layers: hide(layers, options.hidden) };
+  // The groups of overlays lie over those of the pack.
+  const drawn = overlays.flatMap((overlay) => overlay.layers);
+  // For speed: MapLibre paints each run of layers between two upright ones into textures of its own, one for each
+  // tile of the ground, and draws the ground once for each run. So there are two runs in place of some eight:
+  // the pack, and what is drawn on it, whose every change then leaves the textures of the pack alone.
+  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of) : of);
+  return {
+    version: 8,
+    sources,
+    layers: hide([...order(layers), ...order(drawn)], options.hidden),
+    ...(isRaised
+      ? {
+          terrain: { source: terrain, exaggeration: relief },
+          sky: {
+            // The same as the ground outside the pack, so that nothing looks like land where there is none.
+            'sky-color': palette['map-outside'],
+            'horizon-color': palette['map-outside'],
+            'fog-color': palette['map-outside'],
+            'fog-ground-blend': 1,
+          },
+        }
+      : {}),
+  };
 }

@@ -13,7 +13,7 @@ or changes places here first, never by itself.
 | --- | --- | --- | --- | --- |
 | 1 | Seven small improvements | T61 | none | `milestone/m2` |
 | 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T145, T150, T155 | none | its own |
-| 3 | 3D map | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
+| 3 | 3D map. *In, 25 December.* How smoothly it zooms in is measured next (the owner, 16:30 UTC) | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
 | 4 | The standard set of lines, shapes and drawings | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
 | 5 | Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
 | 6 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
@@ -28,7 +28,8 @@ or changes places here first, never by itself.
 | 15 | The left side: icon strip, side panel, groups ([left-panel.md](../plans/left-panel.md)). It starts when parts 4 and 5 are in, and comes in before parts 10, 11 and the second half of 12, which name where things stand | T190 to T199 | 0090 | `claude/project-thread-tnputv` |
 | 16 | Close: the accuracy of every figure once more with all parts in (T65), the plans M3 to M18 adjusted to what M2 became, full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 
-A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
+A test version for the owner follows every part that comes in, with a name and a short list of what is new
+(the owner, 25 December 2026, 16:30 UTC). Parts that come in close together share one.
 
 ## Before a pull request
 

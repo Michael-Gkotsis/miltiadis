@@ -17,7 +17,7 @@ The scale is that of a CSS pixel of 1/96 inch, as of the end of the last movemen
 Height and slope belong to the same place as the reference. They come from the terrain workers: one
 question is under way at a time, and the next one asks for the newest place. The slope is the class of
 the cell, such as 4–6°, out of a tile that stays until the pointer leaves it. A press on the height says
-what heights count from (`OriginChoice` of `features/terrain-tools`); from another origin than sea level the
+what heights count from (`OriginChoice` of `entities/height-origin`); from another origin than sea level the
 elevation stands beside the height.
 
 ## Public interface

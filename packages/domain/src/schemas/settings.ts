@@ -83,6 +83,9 @@ export const SettingSchemas = {
   'map.rings.radiiM': z
     .array(z.number().check(z.int(), z.gte(1), z.lte(100_000)))
     .check(z.maxLength(8), z.describe('Radii of the range rings that are put on the map, metres.')),
+  'map.relief.times': z
+    .union([z.literal(1), z.literal(2), z.literal(3)])
+    .check(z.describe('How many times their height the hills of the 3D map are shown.')),
   'map.strengths': z
     .strictObject({ slopes: Strength, viewshed: Strength, imagery: Strength })
     .check(z.describe('How strongly slopes, viewsheds and imagery are drawn, in percent.')),
@@ -141,6 +144,7 @@ export const SettingDefaults = {
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',
   'map.rings.radiiM': [300, 600],
+  'map.relief.times': 1,
   'map.strengths': { slopes: 60, viewshed: 60, imagery: 100 },
   'terrain.kernelSet': 'auto',
   'terrain.memoryClass': 'auto',

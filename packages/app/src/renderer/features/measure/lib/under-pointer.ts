@@ -31,7 +31,23 @@ function nearestOn([x, y]: Pixel, [ax, ay]: Pixel, [bx, by]: Pixel): readonly [n
   return [Math.hypot(x - ax - t * dx, y - ay - t * dy), t];
 }
 
-const fromLine = (p: Pixel, a: Pixel, b: Pixel): number => nearestOn(p, a, b)[0];
+/** As `nearestOn`, for the line from `a` to `b` as it lies on the ground. */
+function nearestOnGround(
+  camera: MapCamera,
+  p: Pixel,
+  a: Geodetic,
+  b: Geodetic,
+): readonly [number, number] {
+  const path = camera.projectPath([a, b]);
+  let nearest: readonly [number, number] = [Infinity, 0];
+  for (const [k, to] of path.entries()) {
+    const from = path[k - 1];
+    if (from == null || to === null) continue;
+    const [away, part] = nearestOn(p, from, to);
+    if (away < nearest[0]) nearest = [away, (k - 1 + part) / (path.length - 1)];
+  }
+  return nearest;
+}
 
 interface Nearest {
   readonly found: { readonly id: number } | undefined;
@@ -101,9 +117,9 @@ export function legUnder(
   let least = GRAB_PX;
   for (const measurement of measurements) {
     for (const [i, leg] of legsOf(measurement).entries()) {
-      const course = (legCourse(measurement, i) ?? []).map((place) => pixelOf(camera, place));
+      const course = legCourse(measurement, i) ?? [];
       for (const [k, to] of course.entries()) {
-        const [away, part] = nearestOn(pixel, course[k - 1] ?? to, to);
+        const [away, part] = nearestOnGround(camera, pixel, course[k - 1] ?? to, to);
         if (!isNearer(away, measurement.id, { found, least })) continue;
         least = away;
         const share = Math.max(0, k - 1 + part) / Math.max(1, course.length - 1);
@@ -125,10 +141,9 @@ export function drawingUnder(
   let least = LINE_PX;
   for (const measurement of measurements) {
     for (const outline of outlinesOf(measurement)) {
-      let from: Pixel | undefined;
-      for (const place of outline) {
-        const to = pixelOf(camera, place);
-        const away = fromLine(pixel, from ?? to, to);
+      let from: Geodetic | undefined;
+      for (const to of outline) {
+        const [away] = nearestOnGround(camera, pixel, from ?? to, to);
         from = to;
         if (!isNearer(away, measurement.id, { found, least })) continue;
         least = away;

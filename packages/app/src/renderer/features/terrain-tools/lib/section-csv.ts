@@ -9,8 +9,8 @@
  * The figures are those of the calculation, one row for each station, and not the rounded ones on screen.
  */
 import type { Geodetic, ReferenceSystemId } from '@miltiadis/domain';
+import type { GroundKind } from '@/entities/ground/index.ts';
 import { positionText } from '@/shared/lib/index.ts';
-import type { GroundKind } from './ground-kinds.ts';
 import { groundAt, type GroundRun } from './ground-runs.ts';
 import { distanceMmAt, type Section } from './section.ts';
 

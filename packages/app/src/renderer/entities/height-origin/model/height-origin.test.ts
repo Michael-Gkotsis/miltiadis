@@ -2,9 +2,8 @@ import { packFrameOf } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import type { TerrainClient, TerrainState } from '@/shared/worker-client/index.ts';
-import { placeOf } from '../lib/places.ts';
+import { placeOf } from '@/shared/lib/index.ts';
 import { relativeMetres } from '../lib/relative-height.ts';
-import { createFolds } from './folds.ts';
 import { createHeightOrigin, zeroMmOf } from './height-origin.ts';
 
 const frame = packFrameOf({
@@ -53,24 +52,5 @@ test(
     expect(zero()).toBe(120_000);
     origin.choose('sea');
     expect(zero()).toBeNull();
-  },
-);
-
-test(
-  'on a small screen the card that opens folds the others; on a large one each folds by itself',
-  { tags: ['hot:view'] },
-  () => {
-    let isSmall = true;
-    const folds = createFolds(() => isSmall);
-    const folded = (): string[] => [...folds.store.getState().folded].sort();
-    folds.open('section');
-    folds.open('view');
-    expect(folded()).toStrictEqual(['overview', 'path', 'section', 'seenFrom']);
-    folds.fold('view');
-    folds.open('section');
-    expect(folded()).toStrictEqual(['overview', 'path', 'seenFrom', 'view']);
-    isSmall = false;
-    folds.open('view');
-    expect(folded()).toStrictEqual(['overview', 'path', 'seenFrom']);
   },
 );
