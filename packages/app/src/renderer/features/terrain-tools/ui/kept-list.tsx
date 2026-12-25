@@ -21,11 +21,11 @@ import type { TerrainToolsProps } from './terrain-toolbar.tsx';
 import styles from './terrain-tools.module.css';
 import { useNames } from './use-names.ts';
 
-/** The colour that it has on the map. */
+/** The colour that it has on the map, in the shade that stands off a panel. */
 function colorOf({ kind, line }: Kept): string {
   if (kind === 'view') return cssColor('map-viewshed');
-  if (line?.sight == null) return cssColor('map-drawing');
-  return cssColor(isSeen(line) ? 'map-seen' : 'map-blocked');
+  if (line?.sight == null) return cssColor('accent');
+  return cssColor(isSeen(line) ? 'success' : 'map-blocked');
 }
 
 /** What a kept one says, in one line. */

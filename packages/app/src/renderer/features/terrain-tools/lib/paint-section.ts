@@ -100,9 +100,9 @@ export function paintSection(
   const zero = heights.zeroMm ?? 0;
   for (let mm = zero + Math.ceil((low - zero) / step) * step; mm <= high; mm += step) {
     const isOrigin = heights.zeroMm !== null && mm === zero;
-    context.fillStyle = isOrigin ? color['map-drawing'] : color.muted;
+    context.fillStyle = isOrigin ? color.accent : color.muted;
     context.fillText(heights.short(mm), MARGIN.left - 6, y(mm));
-    context.fillStyle = isOrigin ? color['map-drawing'] : color.line;
+    context.fillStyle = isOrigin ? color.accent : color.line;
     context.fillRect(MARGIN.left, Math.round(y(mm)), width, 1);
   }
   if (!isPath(along)) {
@@ -138,7 +138,7 @@ export function paintSection(
     const [from, to] = part.map(layout.x);
     if (from !== undefined && to !== undefined) {
       context.globalAlpha = 0.2;
-      context.fillStyle = color['map-drawing'];
+      context.fillStyle = color.accent;
       context.fillRect(from, MARGIN.top, to - from, foot - MARGIN.top);
       context.globalAlpha = 1;
       for (const edge of [from, to]) context.fillRect(edge - 1, MARGIN.top, 2, foot - MARGIN.top);
@@ -157,7 +157,7 @@ export function paintSection(
     context.beginPath();
     context.moveTo(x(0), y(lineMm[0] ?? low));
     context.lineTo(x(last), y(lineMm.at(-1) ?? low));
-    context.strokeStyle = color['map-drawing'];
+    context.strokeStyle = color.accent;
     context.lineWidth = 2;
     context.stroke();
   }
@@ -193,7 +193,7 @@ export function paintSection(
     ] as const) {
       const ground = groundMm[i] ?? null;
       const top = y(lineMm?.[i] ?? ground ?? low);
-      context.fillStyle = color['map-drawing'];
+      context.fillStyle = color.accent;
       if (ground !== null) context.fillRect(x(i) - 1, top, 2, y(ground) - top);
       context.beginPath();
       context.arc(x(i), top, 5, 0, 2 * Math.PI);
@@ -298,6 +298,10 @@ function paintGrades(
     if (name !== undefined) {
       context.beginPath();
       for (let i = from; i <= to; i += 1) context.lineTo(...at(i));
+      // Edged as a drawing on the map is: a light colour would be lost on the panel of the look for the day.
+      context.strokeStyle = color['map-edge'];
+      context.lineWidth = GRADE_WIDTHS[id] + 2;
+      context.stroke();
       context.strokeStyle = color[name];
       context.lineWidth = GRADE_WIDTHS[id];
       context.stroke();
@@ -323,7 +327,8 @@ function paintStrip(
     context.fillRect(left, top, Math.max(1, width - 1), STRIP.height);
     const name = word(kind);
     if (context.measureText(name).width > width - 6) continue;
-    context.fillStyle = color['map-ink'];
+    // Snow is the one kind that stays light in every look.
+    context.fillStyle = color[kind === 'snow' ? 'map-edge' : 'map-ink'];
     context.fillText(name, left + width / 2, top + STRIP.height / 2 + 0.5);
   }
 }
@@ -355,7 +360,7 @@ function paintStops(
       context.setLineDash([]);
       context.beginPath();
       context.arc(x, y(mm), 4, 0, 2 * Math.PI);
-      context.fillStyle = color['map-drawing'];
+      context.fillStyle = color.accent;
       context.fill();
       context.strokeStyle = color['map-edge'];
       context.stroke();

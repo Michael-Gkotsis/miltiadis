@@ -162,7 +162,10 @@ export interface MapAdapter {
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
   /** The colours that the map is drawn in now. */
   palette(): MapPalette;
-  /** Draws everything on the map in another look; the view, the data and the choices stay. */
+  /**
+   * Draws the map and its overlays in another look; the view, the data and the choices stay. A point path
+   * keeps the colours it was added with.
+   */
   setLook(look: MapLook): void;
   /** Calls `listener` after each change of the look; returns the stop. */
   onLook(listener: () => void): () => void;

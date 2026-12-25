@@ -41,6 +41,9 @@ test(
       expect.soft(tooLow(WORDS, PANELS, 4.5)).toEqual([]);
       expect.soft(tooLow(['on-accent'], ['accent'], 4.5)).toEqual([]);
       expect.soft(tooLow(['line-control'], ['surface', 'control'], 3)).toEqual([]);
+      // The graph of heights: its line on the panel and on the ground, and the name of a snow field.
+      expect.soft(tooLow(['accent', 'map-blocked'], ['surface', 'control'], 3)).toEqual([]);
+      expect.soft(tooLow(['map-edge'], ['map-drawing-white'], 4.5)).toEqual([]);
       expect.soft(tooLow(['map-ink', 'map-grid', 'map-label'], ['map-halo'], 4.5)).toEqual([]);
       expect.soft(tooLow(['map-ink'], ['map-note'], 4.5)).toEqual([]);
       // A line is seen by its own colour or by its edge.

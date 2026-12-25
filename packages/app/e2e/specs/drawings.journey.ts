@@ -8,7 +8,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 
 test('drawings: every kind of line, area and marker, with its look and its size @journey @touch', async ({
   launch,
@@ -171,6 +171,27 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.press('Delete');
     await expect(list.getByRole('list', { name: 'Crossing' })).toBeVisible();
     await look('group');
+  });
+
+  await test.step('the map and the drawings on it follow the look, and come back as they were', async () => {
+    const spot = ({ x, y }: { x: number; y: number }) =>
+      drawn(() => page.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } }));
+    const [ground, marker] = [at(-0.15, 0.1), at(-0.3, 0.1)];
+    const choose = async (name: string): Promise<void> => {
+      await press(page.getByRole('button', { name: 'Display' }));
+      await press(page.getByText(name, { exact: true }));
+      await expect(page.getByRole('radio', { name })).toBeChecked();
+      await page.keyboard.press('Escape');
+    };
+    const before = [await spot(ground), await spot(marker)] as const;
+    await choose('Night');
+    await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(false);
+    await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(false);
+    await expectAccessible(page);
+    await look('night');
+    await choose('Dark');
+    await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(true);
+    await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(true);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

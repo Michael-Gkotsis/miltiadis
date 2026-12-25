@@ -58,6 +58,7 @@ export function SectionView({ view, words, heights, settings, label }: SectionVi
           {words.legend.map(({ id, color, width, text }) => (
             <li key={id}>
               <svg className={styles['swatch']} viewBox="0 0 16 12" aria-hidden="true">
+                <path d="M0 6h16" stroke={cssColor('map-edge')} strokeWidth={width + 2} />
                 <path d="M0 6h16" stroke={cssColor(color)} strokeWidth={width} />
               </svg>
               {text}
