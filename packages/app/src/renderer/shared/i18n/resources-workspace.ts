@@ -1,4 +1,5 @@
 import drawing from './locales/en/drawing.json';
+import mapCanvas from './locales/en/map-canvas.json';
 import measure from './locales/en/measure.json';
 import addHeights from './locales/en/add-heights.json';
 import newPack from './locales/en/new-pack.json';
@@ -9,6 +10,7 @@ import type { i18n as I18n } from 'i18next';
 /** The English messages that only the parts round the map show. */
 export const EN_WORKSPACE = {
   drawing,
+  'map-canvas': mapCanvas,
   measure,
   'add-heights': addHeights,
   'new-pack': newPack,
