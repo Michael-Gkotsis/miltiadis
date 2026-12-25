@@ -13,7 +13,9 @@ import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { placeNames } from '../lib/names.ts';
+import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
+import { AlongControls, useLineName } from './along-controls.tsx';
 import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
@@ -68,6 +70,10 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const state = useSyncExternalStore(tools.store.subscribe, tools.store.getState);
   const { tool, places, view, viewProblem, openView, naming } = state;
+  const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
+  const { open } = useSyncExternalStore(overview.store.subscribe, overview.store.getState);
+  const along = open?.kind === 'along' && !open.isWhole ? open : null;
+  const lineName = useLineName(terrain, along?.line ?? null);
   const kept = state.kept.find(({ id }) => id === openView);
   const words = useNames();
   const { radiusM, showDeadGround, blockMode } = useSyncExternalStore(
@@ -121,26 +127,24 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
                   t('view.workers', { count: view.workers }),
                   view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
                 ].join(' · ');
+  const title = along === null ? t('view.title') : t('along.title', { name: lineName });
   const unfinished = view?.isStopped === true || view?.tookMs === null ? ` · ${status}` : '';
   return (
-    <section
-      className={styles['card']}
-      data-folded={fold.isFolded || undefined}
-      aria-label={t('view.title')}
-    >
+    <section className={styles['card']} data-folded={fold.isFolded || undefined} aria-label={title}>
       <CardHeader
-        title={t('view.title')}
+        title={title}
         fold={fold}
         brief={
           all === 0 ? status : `${t('view.brief', { seen: share(counts?.seen ?? 0) })}${unfinished}`
         }
         closeLabel={kept === undefined ? t('view.close') : t('kept.close')}
         onClose={() => {
-          tools.clearView();
+          if (along === null) tools.clearView();
+          else overview.close();
           if (isInUse) tools.choose(null);
         }}
       >
-        {kept === undefined && view !== null && (
+        {kept === undefined && view !== null && along === null && (
           <Button
             variant="primary"
             onPress={() => {
@@ -150,10 +154,13 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
             {t('kept.keep')}
           </Button>
         )}
-        {kept !== undefined && <KeptMenu kept={kept} tools={tools} isInCard />}
+        {kept !== undefined && (
+          <KeptMenu kept={kept} tools={tools} isInCard onSeveral={overview.openAll} />
+        )}
       </CardHeader>
       {fold.isFolded ? null : (
         <>
+          {along !== null && <AlongControls terrain={terrain} overview={overview} open={along} />}
           {kept !== undefined && (
             <KeptNames
               key={`${String(kept.id)} ${String(naming)}`}
@@ -211,6 +218,17 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               tools.settings.change({ showDeadGround: isOn });
             }}
           />
+          {view !== null && along === null && (
+            <Button
+              variant="ghost"
+              onPress={() => {
+                tools.keep('view');
+                overview.openAll();
+              }}
+            >
+              {t('view.several')}
+            </Button>
+          )}
         </>
       )}
     </section>

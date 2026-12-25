@@ -191,6 +191,25 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await pressAt(gamma);
     await expect(sight).toContainText(/is (seen|hidden) from A/);
     await press(sight.getByRole('button', { name: 'Clear the line' }));
+
+    // What a place sees of the line, then what is seen from the line itself.
+    await menuAt(middle, 'Seen from…');
+    const of = page.getByRole('region', { name: /^Distance 1, seen from/ });
+    await expect(of).toContainText('Click the place on the map');
+    await pressAt(alpha);
+    await expect(of).toContainText(/Seen: \d+ m\s*Uncertain: \d+ m\s*Not seen: \d+ m/);
+    await expectAccessible(page);
+    await press(of.getByRole('button', { name: 'Close what is seen of the line' }));
+    await menuAt(middle, 'Seen along this line');
+    const along = card('Seen along Distance 1');
+    await expect(along).toContainText(/0 m of \d+ m/);
+    await along.getByRole('slider', { name: 'Place on the line' }).press('End');
+    await expect(along).toContainText(/(\d+ m) of \1/);
+    await press(along.getByText('The whole line'));
+    await expect(along).toContainText(/Worked out at \d+ places/);
+    await expect(along).toContainText(/From half of the line or more\s*[\d.]+ %/);
+    await expectAccessible(page);
+    await press(along.getByRole('button', { name: 'Close what is seen along the line' }));
     await press(drawings.getByRole('button', { name: 'Remove Distance 1' }));
     await expect(drawings).toHaveCount(0);
   });

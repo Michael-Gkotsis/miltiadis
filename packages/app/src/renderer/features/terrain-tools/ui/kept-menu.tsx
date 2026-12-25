@@ -11,10 +11,12 @@ interface KeptMenuProps {
   readonly tools: TerrainTools;
   /** In its own card, where it is open already. */
   readonly isInCard?: boolean;
+  /** Shows what this view and the other kept ones see together; left out for a line. */
+  readonly onSeveral?: () => void;
 }
 
 /** What can be done with a kept line or view: open, rename, hide, delete. */
-export function KeptMenu({ kept, tools, isInCard = false }: KeptMenuProps) {
+export function KeptMenu({ kept, tools, isInCard = false, onSeveral }: KeptMenuProps) {
   const { t } = useTranslation('terrain-tools');
   const words = useNames();
   const box = useRef<HTMLSpanElement>(null);
@@ -39,6 +41,9 @@ export function KeptMenu({ kept, tools, isInCard = false }: KeptMenuProps) {
             },
           },
         ]),
+    ...(onSeveral === undefined
+      ? []
+      : [{ id: 'several', label: t('several.menu'), onAction: onSeveral }]),
     {
       id: 'hide',
       label: isHidden ? t('kept.show') : t('kept.hide'),

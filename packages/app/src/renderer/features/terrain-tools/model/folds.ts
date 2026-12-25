@@ -8,8 +8,8 @@
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
-export type CardName = 'path' | 'section' | 'view';
-const ALL: readonly CardName[] = ['path', 'section', 'view'];
+const ALL = ['path', 'section', 'view', 'overview', 'seenFrom'] as const;
+export type CardName = (typeof ALL)[number];
 
 export interface Folds {
   readonly store: StoreApi<{ readonly folded: ReadonlySet<CardName> }>;
@@ -26,7 +26,7 @@ export function createFolds(isSmall: () => boolean): Folds {
   return {
     store,
     open(card) {
-      const others = isSmall() ? ALL : [...store.getState().folded];
+      const others = isSmall() ? [...ALL] : [...store.getState().folded];
       store.setState({ folded: new Set(others.filter((each) => each !== card)) });
     },
     fold(card) {

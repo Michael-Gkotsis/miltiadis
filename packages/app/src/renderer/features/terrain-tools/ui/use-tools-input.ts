@@ -58,10 +58,21 @@ function followWithoutTool(map: MapAdapter, tools: TerrainTools): () => void {
 }
 
 /** Feeds the tools from the gestures of the map. */
-function followGestures(map: MapAdapter, { store, send, follow }: TerrainTools): () => void {
+function followGestures(
+  map: MapAdapter,
+  { store, send, follow, putPicked }: TerrainTools,
+): () => void {
   const stops = [
     map.pointer.onGesture((gesture) => {
-      if (store.getState().tool === null) return;
+      const { tool, isPicking, kept } = store.getState();
+      if (isPicking && gesture.type === 'tap') {
+        const { at, pointer } = gesture;
+        const reach = pointer === 'touch' ? GRAB_PX.touch : GRAB_PX.mouse;
+        const views = kept.filter(({ kind }) => kind === 'view');
+        const under = keptUnder(map, views, at, reach);
+        putPicked({ at: under?.a ?? at, kept: under });
+      }
+      if (tool === null) return;
       const { type } = gesture;
       if (type === 'cancel') send({ type: 'abort' });
       else if (type === 'dragMove' || type === 'dragEnd') send({ type, at: gesture.at });
@@ -87,7 +98,8 @@ function followGestures(map: MapAdapter, { store, send, follow }: TerrainTools):
 
 /**
  * The keys: `L`, `P` and `S` take a tool up; `Enter` puts a place at the centre of the map; `Esc` lets go
- * of an end that was picked up, then of what the tool has made, then of the tool.
+ * of an end that was picked up, then of what the tool has made, then of the tool. A place that is asked for is
+ * given and called off by the same two.
  */
 function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
   const cancel = (): void => {
@@ -99,19 +111,23 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
   };
   const onKey = (event: KeyboardEvent): void => {
     const shortcut = shortcutOf(event);
-    const isInUse = tools.store.getState().tool !== null;
+    const { tool, isPicking } = tools.store.getState();
+    const isInUse = tool !== null || isPicking;
     if (shortcut === 'sight' || shortcut === 'profile' || shortcut === 'view') {
       event.preventDefault();
       tools.choose(shortcut);
       map.focus();
     } else if (shortcut === 'cancel') {
-      if (isInUse) cancel();
+      if (isPicking) tools.putPicked(null);
+      else if (isInUse) cancel();
     } else if (shortcut === 'finish' && isInUse) {
       const { target } = event;
       // `Enter` on a button is the button's.
       if (target !== document.body && !(target instanceof HTMLCanvasElement)) return;
       event.preventDefault();
-      tools.send({ type: 'tap', at: centreOf(map) });
+      const at = centreOf(map);
+      if (isPicking) tools.putPicked({ at, kept: null });
+      else tools.send({ type: 'tap', at });
     }
   };
   window.addEventListener('keydown', onKey);
@@ -121,7 +137,8 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
 }
 
 export function useToolsInput(map: MapAdapter, tools: TerrainTools): void {
-  useEffect(() => followGestures(map, tools), [map, tools]);
+  // First, while the pointer is still taken: a tap that answers `pick` gives it back, and opens nothing.
   useEffect(() => followWithoutTool(map, tools), [map, tools]);
+  useEffect(() => followGestures(map, tools), [map, tools]);
   useEffect(() => followKeys(map, tools), [map, tools]);
 }

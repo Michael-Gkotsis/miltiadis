@@ -3,7 +3,7 @@
  * (M2 plan 8).
  *
  * @remarks
- * Owns: the tool in use, its places, asking the terrain service whenever they or the settings change,
+ * Owns: the tool in use, its places, a place that another part of the feature asks for, asking the terrain service whenever they or the settings change,
  * what can be seen as a raster on the map, and the list of what was kept with which of it is open.
  * Does not own: what an event does to the places (`tool-points.ts`), the settings
  * (`analysis-settings.ts`), what is kept and closed (`kept.ts`), the questions (`answers.ts`), the service (`shared/worker-client`) or anything on screen (`../ui`).
@@ -80,8 +80,17 @@ export interface ToolsState {
   /** The kept line, and the kept view, that the tools work on. */
   readonly openLine: number | null;
   readonly openView: number | null;
+  /** The next tap is a place for whoever called `pick`. */
+  readonly isPicking: boolean;
   /** Counts the times that names were asked for, so that their first field takes the focus; 0 for not. */
   readonly naming: number;
+}
+
+/** A place that was asked for by `pick`. */
+export interface Picked {
+  readonly at: Geodetic;
+  /** The kept view that was tapped, if it was one. */
+  readonly kept: Kept | null;
 }
 
 export interface TerrainTools {
@@ -103,6 +112,19 @@ export interface TerrainTools {
   readonly letGo: () => void;
   /** Works a tool from a place, as the menu of the map does. */
   readonly from: (tool: TerrainTool, at: Geodetic) => void;
+  /** Asks for a place on the map, with every tool put down; `null` when it was called off. */
+  readonly pick: (then: (picked: Picked | null) => void) => void;
+  /** Answers `pick`; null calls it off. */
+  readonly putPicked: (picked: Picked | null) => void;
+  /** Keeps a view from `at` with the heights of now, without opening its card; its id. */
+  readonly addView: (at: Geodetic) => number;
+  /**
+   * Puts the place of the eye at `at`. `ask`: `quick` for the coarse answer of a place that moves on, null where
+   * the change that is under way asks by itself.
+   */
+  readonly moveView: (at: Geodetic, ask: 'quick' | 'full' | null) => void;
+  /** Takes the closed views off the map, but for their places, or brings them back. */
+  readonly setAside: (isAside: boolean) => void;
   /** Takes the line away; a kept one stays on the map, closed. */
   readonly clearLine: () => void;
   readonly clearView: () => void;
@@ -121,7 +143,7 @@ export interface TerrainTools {
   readonly viewProgress: () => Promise<number | null>;
 }
 
-const NOTHING: Omit<ToolsState, 'tool' | 'kept' | 'naming'> = {
+const NOTHING: Omit<ToolsState, 'tool' | 'kept' | 'naming' | 'isPicking'> = {
   ...{ places: NO_PLACES, loose: null },
   ...{ line: null, lineProblem: null, view: null, viewProblem: null },
   ...{ openLine: null, openView: null },
@@ -139,7 +161,7 @@ const tools = new WeakMap<MapParts, TerrainTools>();
 
 function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools {
   const store = createStore<ToolsState>()(() => ({
-    ...{ tool: null, kept: [], naming: 0 },
+    ...{ tool: null, kept: [], naming: 0, isPicking: false },
     ...NOTHING,
   }));
   const settings = createAnalysisSettings(stored);
@@ -351,7 +373,19 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     keptWork.drop(id);
   };
 
+  let onPicked: ((picked: Picked | null) => void) | null = null;
+  const putPicked = (picked: Picked | null): void => {
+    const then = onPicked;
+    if (then === null) return;
+    onPicked = null;
+    if (store.getState().tool === null) map.pointer.setMode('navigate');
+    store.setState({ isPicking: false });
+    then(picked);
+  };
+
   let lastId = 0;
+  const numberFor = (its: TerrainTool): number =>
+    1 + Math.max(0, ...store.getState().kept.map((each) => (each.kind === its ? each.number : 0)));
   const keep = (what: 'line' | 'view'): void => {
     const { places, line, view, openLine, openView, kept, naming } = store.getState();
     const { observerMm, targetMm, radiusM } = settings.store.getState();
@@ -363,7 +397,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     lastId += 1;
     const added: Kept = {
       ...{ id: lastId, kind: its, label: '', names: { a: '', b: '' }, a, b },
-      number: 1 + Math.max(0, ...kept.map((each) => (each.kind === its ? each.number : 0))),
+      number: numberFor(its),
       ...{ observerMm, targetMm, radiusM, isHidden: false, problem: null },
       line: what === 'line' ? line : null,
       counts: what === 'view' ? (view?.counts ?? null) : null,
@@ -459,6 +493,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
   };
 
   const take = (tool: TerrainTool): void => {
+    putPicked(null);
     const isOther = tool !== 'view' && tool !== kind;
     if (tool !== 'view') kind = tool;
     const { places } = store.getState();
@@ -493,6 +528,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       // The memory that the rasters lie in is given to the next pack.
       clearRasters();
       for (const { id } of store.getState().kept) keptWork.drop(id);
+      putPicked(null);
       if (store.getState().tool !== null) map.pointer.setMode('navigate');
       store.setState({ tool: null, ...NOTHING });
     }
@@ -515,12 +551,18 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     settings,
     choose(tool) {
       if (tool === null) {
+        putPicked(null);
         if (store.getState().tool === null) return;
         map.pointer.setMode('navigate');
         store.setState({ tool: null, loose: null });
       } else if (terrain.store.getState().status === 'ready') take(tool);
     },
     leave() {
+      // The pointer is the other tool's already.
+      const then = onPicked;
+      onPicked = null;
+      if (then !== null) store.setState({ isPicking: false });
+      then?.(null);
       store.setState({ tool: null, loose: null });
     },
     send,
@@ -564,6 +606,37 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       const { places } = store.getState();
       if (tool !== 'view') store.setState({ places: { ...places, line: null, held: null } });
       send({ type: 'tap', at });
+    },
+    pick(then) {
+      if (terrain.store.getState().status !== 'ready') return;
+      putPicked(null);
+      onPicked = then;
+      store.setState({ tool: null, loose: null, isPicking: true });
+      map.pointer.setMode('draw');
+    },
+    putPicked,
+    addView(at) {
+      const { observerMm, targetMm, radiusM } = settings.store.getState();
+      lastId += 1;
+      const id = lastId;
+      const added: Kept = {
+        ...{ id, kind: 'view', number: numberFor('view'), label: '', names: { a: '', b: '' } },
+        ...{ a: at, b: null, observerMm, targetMm, radiusM },
+        ...{ isHidden: false, problem: null, line: null, counts: null },
+      };
+      store.setState(({ kept }) => ({ kept: [...kept, added] }));
+      keptWork.refresh([id]);
+      return id;
+    },
+    moveView(at, ask) {
+      if (store.getState().openView !== null) closeView();
+      const { places } = store.getState();
+      store.setState({ places: { ...places, observer: at } });
+      if (ask !== null) askViewAnew(ask);
+    },
+    setAside(isAside) {
+      keptWork.setAside(isAside);
+      if (!isAside) refreshAll();
     },
     clearLine,
     clearView,
