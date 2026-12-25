@@ -10,8 +10,7 @@
  */
 export { bearingOf, decimalYearOf, directionOf, type Bearing, type North } from './bearing.ts';
 export { gridPointOf, placeOf, type GridPlace } from './grid-place.ts';
-export { foldText } from '../../../common/text-fold.ts';
-export { textFit } from './text-fit.ts';
+export { foldText, textFit } from '../../../common/text-fold.ts';
 export { formatCount, formatMeasure, isLong } from './format-number.ts';
 export { roundedRise } from './rise.ts';
 export { measureTargets } from './measure-targets.ts';

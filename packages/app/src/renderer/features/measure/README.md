@@ -38,6 +38,10 @@ every line lies over every area, and every label over both, since each is a laye
 
 ## How it is used
 
+`ui/use-drawing-commands.ts` offers what the keys and the search box do with drawings (`docs/design/keys.md`);
+`ui/use-input.ts` keeps only the keys of what is being drawn, which come first. `model/clipboard.ts` holds what
+was cut or copied, inside the application and across projects.
+
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
 (two fingers, the middle button, `Space` with a drag, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T`, `Q` (freehand) and `M` (marker) choose a
 tool, and `X` opens the card with the drawing tools; `Enter` or a double click finishes, `Backspace` or `Ctrl`+`Z` takes the last point, `Esc` cancels,

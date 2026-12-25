@@ -202,7 +202,6 @@
     "title": "Find a command, a place or a position",
     "placeholder": "Command, place or position",
     "commands": "Commands",
-    "recent": "Used last",
     "position": "Position",
     "goTo": "Go to {position}",
     "none": "Nothing fits. Try another word, a place name or a map reference.",

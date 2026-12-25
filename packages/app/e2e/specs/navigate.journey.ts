@@ -159,6 +159,32 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await press(help.getByRole('button', { name: 'Close' }));
   });
 
+  await test.step('the search box does a command and goes to a place, and a key says what it did', async () => {
+    const box = page.getByRole('dialog', { name: 'Find a command, a place or a position' });
+    // Typed without a pause: a letter that came before the box would choose a tool.
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('dist');
+    await expect(box.getByRole('button', { name: 'Distance' })).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press('Enter');
+    await expect(box).toBeHidden();
+    const distance = page.getByRole('button', { name: 'Distance (D)' });
+    await expect(distance).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('KeyV');
+
+    const before = await view(map);
+    await page.keyboard.press('Control+f');
+    await page.keyboard.type('hypothetical');
+    await expect(box.getByRole('button', { name: 'Hypothetical Peak' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await soon(async () => (await view(map)).latE7).toBeGreaterThan(before.latE7);
+
+    for (const state of ['off', 'on']) {
+      await page.keyboard.press('Shift+C');
+      await expect(page.locator('[data-said]')).toHaveText(`Contours: ${state}`);
+    }
+  });
+
   await test.step('a held key borrows a tool, and Space with a drag moves the map with a tool in hand', async () => {
     if (input === 'touch') return;
     const tool = (name: string) => page.getByRole('button', { name, exact: true });
