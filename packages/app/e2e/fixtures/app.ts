@@ -167,6 +167,16 @@ const reported = (page: Page): Promise<string[]> =>
     return reports.map((report) => JSON.stringify(report.body));
   });
 
+/**
+ * Waits until the pack that this start opened again is drawn whole: a reload would abort a read of
+ * its tiles, which the application then rightly reports as an error.
+ */
+async function packDrawn(page: Page): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => performance.getEntriesByName('pack-open', 'measure').length))
+    .toBeGreaterThan(0);
+}
+
 async function start(
   folder: string,
   options: Required<LaunchOptions> & {
@@ -230,6 +240,7 @@ async function start(
   // Before the overlay is looked for: a modal dialog hides what is behind it.
   if (!options.reopensPack) await closePackDialog(page);
   await overlayDone(page);
+  if (options.reopensPack) await packDrawn(page);
   await page.reload();
   await settled(page);
   if (!options.reopensPack) await closePackDialog(page);
