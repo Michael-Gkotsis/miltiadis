@@ -118,7 +118,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [features/guide](../packages/app/src/renderer/features/guide/README.md): The guide inside the application: how it is used, and how map packs are made (ADR-0086).
 - [The chapters of the guide](../packages/app/src/renderer/features/guide/chapters/README.md): One Markdown file for each chapter, in a folder for each language.
 - [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md)
-- [Draw and measure](../packages/app/src/renderer/features/guide/chapters/en/draw.md): One tool is in your hand at a time.
+- [Measure on the map](../packages/app/src/renderer/features/guide/chapters/en/draw.md): These tools say how far, how large and in which direction.
+- [Lines, areas and markers](../packages/app/src/renderer/features/guide/chapters/en/drawings.md): The measuring tools say how far and how large.
 - [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): Miltiadis does not read the photographs themselves.
 - [The first ten minutes](../packages/app/src/renderer/features/guide/chapters/en/first-steps.md): Open a map, measure a way, and ask the ground a question.
 - [Heights](../packages/app/src/renderer/features/guide/chapters/en/heights.md): Every answer of the terrain tools rests on the heights.
@@ -126,7 +127,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Move, layers, positions](../packages/app/src/renderer/features/guide/chapters/en/move.md): The keys work once you have pressed on the map.
 - [Files and formats](../packages/app/src/renderer/features/guide/chapters/en/pack-files.md): Give the application the files as they are.
 - [What a pack is, and what it needs](../packages/app/src/renderer/features/guide/chapters/en/pack.md): A map pack is one folder with everything about one area: heights, contours, roads, water, buildings, names and, if you have one, a picture of the ground.
-- [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds the lines of sight, profiles and viewsheds that you keep on the map, with their names.
+- [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds your work on a map.
 - [If a file is refused](../packages/app/src/renderer/features/guide/chapters/en/refused.md): The list says why a file cannot be used.
 - [Everything on the screen](../packages/app/src/renderer/features/guide/chapters/en/screen.md): {{figure:screen}}
 - [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
@@ -142,7 +143,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [widgets/layers-panel](../packages/app/src/renderer/widgets/layers-panel/README.md): The 272 px panel at the left of the Map workspace (M1 plan 8): "Base terrain" switches, "Imagery" when the pack has it, "Overlays" (the switches of the measurements and range...
 - [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
 - [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press opens go-to), the name of its coordinate reference system beside it (a press...
-- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, and the "Export" menu for...
+- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, the guide, and the...
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
@@ -161,6 +162,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Kernels](../packages/terrain/src/kernels/README.md): The calculations that run millions of times: in Rust as one WebAssembly module, and once more in TypeScript.
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
+- [Accuracy: the application's figures against other programs](../packages/tools/src/accuracy/README.md): answers.ts asks the application about random places of a terrain pack and writes the answers to a file.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine (docs/runbooks/reference-machine.md).
 - [How the det-math vector files are made](../packages/tools/src/geo-data/gen-det-math-vectors.md): The files packages/domain/fixtures/det-math/<function>.vec hold inputs and correctly rounded outputs of the float functions of @miltiadis/domain/det-math (M1 plan 3.9, 4.1,...
 - [How the geodesy reference files are made](../packages/tools/src/geo-data/gen-geo-reference.md): The files packages/domain/fixtures/geo/<name>-reference.v1.csv hold coordinates, MGRS references, geodesics and polygon areas from other programs, against which the geo modules...
@@ -187,7 +189,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Neighbouring packs as one map: technical plan](plans/M16-neighbouring-packs.md): When.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
+- [More kinds of source files for packs: technical plan](plans/M18-more-source-files.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
+- [The left side of the map: icon strip, side panel and groups](plans/left-panel.md): Written 25 December 2026.
 - [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
 - [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.
 - [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
@@ -215,6 +219,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Progress
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
+- [How exact the figures of M2 are](progress/M2-accuracy.md): The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results.
 - [M2: which branch comes in when](progress/M2-branches.md): Since 25 December 2026 several sessions build parts of M2 at the same time, each on its own branch (the owner's cards of that day).
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
 - [M2 report: terrain analysis](progress/M2-report.md): For the close of M2.

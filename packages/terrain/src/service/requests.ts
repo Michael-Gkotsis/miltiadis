@@ -61,11 +61,14 @@ export interface SightAnswer {
   readonly marginMm: number | null;
 }
 
-/** Heights along a sight line at equal steps, both ends included, in millimetres. */
+/**
+ * Heights along a sight line at equal steps, both ends included, in millimetres above the same level as those
+ * of a `ProfileResult`.
+ */
 export interface SightProfile {
-  /** Top of what can block, with the curve of the earth when it counts. */
+  /** Top of what can block. */
   readonly blockMm: Int32Array;
-  /** Height of the line. */
+  /** Height of the line. Where the curve of the earth counts it hangs between its ends: the earth rises to it. */
   readonly lineMm: Int32Array;
 }
 
@@ -78,6 +81,8 @@ export interface LosResult {
   readonly from: GridPoint;
   readonly to: GridPoint;
   readonly lengthMm: number;
+  /** How much lower the far end looks than on a flat earth; 0 when its curve does not count. */
+  readonly dropMm: number;
   readonly fromA: SightAnswer;
   readonly fromB: SightAnswer | null;
   readonly profile: SightProfile | null;

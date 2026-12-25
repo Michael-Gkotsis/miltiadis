@@ -234,7 +234,9 @@ test(
     await settle();
     tools.keep('line');
     tools.rename(1, { label: 'Way down', names: { a: 'Crest', b: 'Ford' } });
-    expect.soft([state().openLine, find(1)?.line?.section.lengthMm]).toEqual([1, 500_000]);
+    expect.soft(state().openLine).toBe(1);
+    // 400 m on the grid are 0.16 m more on the ground: here the grid is the smaller one by 0.04 %.
+    expect.soft(find(1)?.line?.section.lengthMm).toBeCloseTo(400_160, -1);
 
     // An end that moves is the kept line's too; one that is taken back is as before.
     const { line } = state().places;
