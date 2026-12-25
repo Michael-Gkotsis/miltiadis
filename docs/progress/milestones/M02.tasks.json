@@ -503,8 +503,14 @@
         "M02-T06"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "`shared/map-adapter/tile-memory.ts`, `pmtiles/read-ahead.ts`, `pmtiles/tile-shelf.ts`: at most 64 tiles out of view for each source, the coarse ones last to go, the bytes of the margin read ahead, everything given back 20 s after the window is hidden (`tile-memory.test.ts`, `protocol.test.ts`).",
+        "Before and after on a pack of 92 by 87 km: `docs/performance/terrain-M2.md`. Tiles three times sooner on a slow pan, no blank ground, frames as before, about 40 MB more memory.",
+        "The result of an analysis cannot depend on the view: a question to the terrain service holds places, heights and settings, no view (`workers/terrain-messages.ts`).",
+        "Open: the figures of the reference machine, and the owner's word on the memory.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-StopB",

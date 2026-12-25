@@ -59,3 +59,24 @@ The two methods err equally often in both directions, so neither favours "seen".
 The limit of the plan is 0.1 % shown but hidden, and every band is below it. As intended, a coarse band hides far more often than it shows too much.
 
 T-synth-20k has made-up hills, woods and buildings. Real terrain is compared when the first real pack with heights is built.
+
+## Detail follows the screen (M02-T30)
+
+Measured on 25 December 2026 in the packaged application on the build machine: 4 cores and **no graphics processor**, so MapLibre draws in software at about 10 frames a second, and a read waits for the frames between its steps. The figures compare the two states with each other; those of the reference machine are open. Pack: 92 by 87 km, zoom 14, all layers, window 1,440 by 900. Each figure is the range of the runs (before: 5, after: 2, with the values that ship).
+
+| Path | Figure | Before | After |
+|---|---|---|---|
+| Pan at 400 px/s, 10 s | Basemap tile from request to ready, median | 767 to 883 ms | 237 to 240 ms |
+| | Frames in which a tile of the view was missing | 63 or 64 of 84 to 96 | 26 of 112 |
+| Pan at 1,500 px/s, 8 s | Basemap tile, median | 756 to 843 ms | 531 to 623 ms |
+| | Frames with a tile missing | 72 to 77 of 77 to 83 | 72 and 77 of 78 and 83 |
+| The same way back | Frames with blank ground | 15 to 19 | 0 |
+| Zoom 12 to 16 and back, 10 s | Contour tile, median | 710 to 920 ms | 652 to 802 ms |
+| All four | Median between two frames | 82 to 124 ms | 81 to 114 ms |
+| After the four | Memory of the window's process, after garbage collection | 402 and 405 MB | 442 and 447 MB |
+
+- Two thirds of the wait for a tile was reading it, so its bytes are read before the map asks (at most 8 MiB, on the side of a movement, or all round and one zoom level up and down at rest). MapLibre still prepares it when it comes into view.
+- The ground was blank where the coarse tiles that fill in had been given up first. Eight of them for each source are now given up last.
+- **Memory is about 40 MB higher in this window.** Of that, 10 MB are the bytes that wait; the rest is what the process keeps for itself after the reads. In exchange the tiles out of view no longer grow with the window: 64 for each source, where MapLibre kept up to 120 at 2,560 by 1,440 and 270 at 3,840 by 2,160. In a run at 2,560 by 1,440 that was too short to reach the old limit, memory was 67 MB higher.
+- 20 s after the window is hidden, the tiles out of view and the bytes are given back.
+- Tried and left: keeping the bytes of every tile that was read (32 MiB; memory rose by about 100 MB before garbage collection), and 48 tiles for each source (memory was no lower, and the way back loaded twice as many tiles).

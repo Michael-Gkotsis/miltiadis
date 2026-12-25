@@ -110,6 +110,15 @@ test(
     expect.soft(reads).toHaveLength(5);
     expect.soft(protocol.counters[RangeCounter.Requests]).toBe(5);
 
+    // Read ahead, a tile costs its range before the map asks for it and none after, once.
+    protocol.ahead(['pmtiles://0a/basemap.pmtiles/1/0/0']);
+    await vi.waitFor(() => {
+      expect(reads).toHaveLength(6);
+    });
+    const ahead = await load('basemap.pmtiles', 1);
+    expect.soft(new Uint8Array(ahead.data ?? new ArrayBuffer(0))).toEqual(tile);
+    expect.soft(reads).toHaveLength(6);
+
     // A tile the archive does not hold: an empty vector tile, no picture.
     expect.soft((await load('basemap.pmtiles', 2)).data?.byteLength).toBe(0);
     expect.soft((await load('elevation.pmtiles', 2, 'image')).data).toBeNull();
@@ -164,6 +173,14 @@ test(
     open(403);
     await load();
     expect.soft(told).toHaveLength(2);
+
+    // A tile that failed when it was read ahead is told of when the map asks for it.
+    open(403);
+    protocol.ahead(['pmtiles://0a/basemap.pmtiles/1/0/0']);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect.soft(told).toHaveLength(2);
+    await load();
+    expect.soft(told.splice(2)).toHaveLength(1);
 
     // A tile that a zoom left behind.
     open(403);

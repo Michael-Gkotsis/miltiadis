@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: one `pmtiles` reader for each archive of the mounted pack, the tile URLs of a mount, the
- * answer to each tile request and telling of the first read that fails at each opening.
+ * answer to each tile request, reading tiles ahead, and telling of the first read that fails at each opening.
  * Does not own: registering with MapLibre (`../index.ts`), the reads (`app-range-source.ts`) or which
  * pack is mounted (main).
  * Runs in: Electron renderer, main thread: MapLibre's worker sends its tile requests here.
@@ -16,11 +16,13 @@
  * A failed read is told only of the opening that is shown: a request that was aborted says nothing,
  * and nor does a read of a pack that has since been replaced, whose mount may be closing.
  * A reader reads the first 16 KiB of its archive once, for header and root directory, and every
- * later tile costs one range for its bytes (and one for a leaf directory it has not seen).
+ * later tile costs one range for its bytes (and one for a leaf directory it has not seen), or none when
+ * it was read ahead (`tile-shelf.ts`).
  */
 import { DataError } from '@miltiadis/domain';
 import { PMTiles, SharedPromiseCache } from 'pmtiles';
 import { AppRangeSource } from './app-range-source.ts';
+import { createTileShelf, type TileBytes } from './tile-shelf.ts';
 
 /** What MapLibre asks a protocol: the URL and the kind of resource it wants. */
 export interface TileRequest {
@@ -42,9 +44,21 @@ export interface PackProtocol {
   readonly tileUrl: (mountId: string, file: string) => string;
   /** The loader that MapLibre calls for a `pmtiles://` URL. */
   readonly load: (request: TileRequest, abort: AbortController) => Promise<TileResponse>;
+  /**
+   * Reads these tiles before they are asked for, the first first, and keeps their bytes. Those of an
+   * earlier call that no read has begun for are left out.
+   */
+  readonly ahead: (urls: readonly string[]) => void;
+  /** Gives up the bytes that are kept. */
+  readonly forget: () => void;
   /** Requests and bytes read since the start, at the slots of `RangeCounter`. */
   readonly counters: Uint32Array;
 }
+
+/** The most bytes that are kept of tiles read ahead: some hundred vector tiles. */
+const SHELF_BYTES = 8 * 1024 * 1024;
+/** Tiles that are read ahead at the same time. */
+const AHEAD_AT_ONCE = 4;
 
 const TILE_URL = /^pmtiles:\/\/([0-9a-z-]+\/[0-9a-z.-]+)\/(\d+)\/(\d+)\/(\d+)$/;
 
@@ -56,10 +70,48 @@ export function createPackProtocol(onReadFailure: (error: unknown) => void): Pac
   const counters = new Uint32Array(2);
   let readers = new Map<string, PMTiles>();
   let hasFailed = false;
+  const shelf = createTileShelf(SHELF_BYTES);
+  let waiting: string[] = [];
+  let underWay = 0;
+
+  /** The bytes of one tile from its archive. */
+  async function read(url: string, signal?: AbortSignal): Promise<TileBytes> {
+    const [, key = '', z, x, y] = TILE_URL.exec(url) ?? [];
+    const reader = readers.get(key);
+    if (reader === undefined) throw new DataError('pack.tile-unknown');
+    const tile = await reader.getZxy(Number(z), Number(x), Number(y), signal);
+    return tile?.data ?? null;
+  }
+
+  function readNext(): void {
+    while (underWay < AHEAD_AT_ONCE) {
+      const url = waiting.shift();
+      if (url === undefined) return;
+      underWay += 1;
+      // A read that fails is told of when the map itself asks for the tile.
+      void shelf
+        .put(url, () => read(url))
+        .finally(() => {
+          underWay -= 1;
+          readNext();
+        });
+    }
+  }
+
+  function forget(): void {
+    waiting = [];
+    shelf.clear();
+  }
 
   return {
     counters,
+    forget,
+    ahead(urls) {
+      waiting = [...urls];
+      readNext();
+    },
     show(mountId, files) {
+      forget();
       hasFailed = false;
       readers = new Map(
         files.map((file) => {
@@ -70,31 +122,31 @@ export function createPackProtocol(onReadFailure: (error: unknown) => void): Pac
       );
     },
     clear() {
+      forget();
       readers = new Map();
     },
     tileUrl: (mountId, file) => `pmtiles://${mountId}/${file}/{z}/{x}/{y}`,
-    async load(request, abort) {
-      const [, key = '', z, x, y] = TILE_URL.exec(request.url) ?? [];
+    async load({ url, type }, { signal }) {
       const opening = readers;
-      const reader = opening.get(key);
-      if (reader === undefined) throw new DataError('pack.tile-unknown');
-      let tile: Awaited<ReturnType<PMTiles['getZxy']>>;
+      const [, key = ''] = TILE_URL.exec(url) ?? [];
+      if (!opening.has(key)) throw new DataError('pack.tile-unknown');
+      let tile: TileBytes;
       try {
-        tile = await reader.getZxy(Number(z), Number(x), Number(y), abort.signal);
+        const kept = await shelf.take(url);
+        tile = kept === undefined ? await read(url, signal) : kept;
       } catch (error) {
         // A read that requests share can be aborted by another of them, so the name counts too.
-        const isAborted =
-          abort.signal.aborted || (error instanceof Error && error.name === 'AbortError');
+        const isAborted = signal.aborted || (error instanceof Error && error.name === 'AbortError');
         if (opening === readers && !isAborted && !hasFailed) {
           hasFailed = true;
           onReadFailure(error);
         }
         throw error;
       }
-      if (tile !== undefined) return { data: tile.data };
+      if (tile !== null) return { data: tile };
       // An archive holds only tiles with something in them: a vector tile is then empty, and a
       // picture is none.
-      return { data: request.type === 'image' ? null : new ArrayBuffer(0) };
+      return { data: type === 'image' ? null : new ArrayBuffer(0) };
     },
   };
 }

@@ -25,6 +25,14 @@ On the canvas: drag, a drag of the middle button (also while drawing) and arrows
 two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
 down and `Shift` with an up or down arrow tilt, to 60 degrees.
 
+## Detail follows the screen
+MapLibre draws and loads what is on the screen. `tile-memory.ts` adds the rest (shared decisions 2.17): at
+most 64 tiles out of view for each source, whatever the size of the window; the coarse ones are given up
+last, so that they fill in for a tile that is still loading; the bytes of the tiles just outside the view,
+or where it moves to, are read before the map asks for them (`pmtiles/read-ahead.ts`, at most 8 MiB in
+`pmtiles/tile-shelf.ts`); 20 s after the window is hidden, all of this is given back. Calculations never read
+the map: the terrain service has the heights of the pack.
+
 ## Layer groups
 A layer belongs to the group that `inGroup` (`style/group.ts`) writes on it. The groups and their
 order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:

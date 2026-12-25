@@ -21,6 +21,7 @@
  */
 import {
   addProtocol,
+  MercatorCoordinate,
   Map as MapLibreMap,
   removeProtocol,
   setWorkerCount,
@@ -47,6 +48,7 @@ import type { PointPath, PointPathOptions } from './points/point-path.ts';
 import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { createPackProtocol } from './pmtiles/protocol.ts';
+import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
 import { boundsOf, buildStyle, type BasePack, type MapLook } from './style/build-style.ts';
 import { groupOf } from './style/group.ts';
 import { createOverlays, type GeoJsonOverlay, type OverlayLayerSpec } from './style/overlay.ts';
@@ -220,6 +222,21 @@ export function createMapAdapter({
       },
     };
   };
+  /** The archives of `pack` and the ground that it covers, for reading ahead. */
+  const sourcesOf = (pack: BasePack | null): Parameters<TileMemory['show']> => {
+    if (pack === null) return [[], { west: 0, north: 0, east: 0, south: 0 }];
+    const { manifest, mountId } = pack;
+    const [west, south, east, north] = boundsOf(manifest);
+    const corner = MercatorCoordinate.fromLngLat([west, north]);
+    const opposite = MercatorCoordinate.fromLngLat([east, south]);
+    const sources = manifest.layers.map((layer) => {
+      const url = protocol.tileUrl(mountId, layer.path);
+      const tileUrl = (z: number, x: number, y: number): string =>
+        url.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
+      return { layer, tileUrl };
+    });
+    return [sources, { west: corner.x, north: corner.y, east: opposite.x, south: opposite.y }];
+  };
   let isStyleLoaded = false;
   // A style that is still loading cannot be compared with, so it is replaced.
   const overlays = createOverlays(
@@ -238,8 +255,10 @@ export function createMapAdapter({
     center: [0, 0],
     zoom: START_ZOOM,
     attributionControl: false, // no control on the canvas
+    maxTileCacheSize: MOST_KEPT_TILES,
     fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
+  const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
   const pointer = createPointer(map);
   const camera = createCamera(map, () => (shown === null ? null : boundsOf(shown.manifest)));
   const live = createLiveOverlay(map, camera);
@@ -354,6 +373,7 @@ export function createMapAdapter({
         if (pack === null) protocol.clear();
         else protocol.show(pack.mountId, files);
         tiles = pack === null ? null : tilesOf(pack);
+        memory.show(...sourcesOf(pack));
         for (const listener of packListeners) listener();
       }
       // A new opening loads every source again; another language only changes the names.
@@ -395,6 +415,7 @@ export function createMapAdapter({
       frameListeners.clear();
       moveEndListeners.clear();
       readFailureListeners.clear();
+      memory.destroy();
       pointer.destroy();
       live.destroy();
       map.remove();

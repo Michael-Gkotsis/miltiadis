@@ -86,6 +86,8 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 3.3: `patches/index.json` with the order | Two files that must agree after a crash | The number of the folder is the order; a patch without a readable `patch.json` is none (T22) |
 | Section 3.10: a row for each patch | A pack on a disk that cannot be written has its patches in the application's folder, which the thread that reads packs does not know | Rows for the patches in the pack folder; the others are served and used, and have no row (T22) |
 | T26 comes after T22 to T25 in the plan's order | T22 uses the reading of files and GDAL of T26, and the owner waits for the second test version | T28 and T26 first, then T22 |
+| Section 1.6: none of the figures of T30 may get worse | Reading ahead needs a place for the bytes | Tiles come sooner, no ground is blank, frames are as before; memory is about 40 MB higher in a window of 1,440 by 900 (`docs/performance/terrain-M2.md`). For the owner to accept at the close (T30) |
+| Section 1.6: a screen of tiles kept is MapLibre's own matter | It has no public call to choose what is kept or to give it back | `tile-memory.ts` alone uses `TileManager._outOfViewCache`, which the types declare (T30) |
 | Mockup of "New pack from files": three steps without a vertical error | The manifest of a pack states one, and no tool can guess it from the file | A field in step 2, filled in with the publisher's figure or a usual one for the cell size (T26) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
