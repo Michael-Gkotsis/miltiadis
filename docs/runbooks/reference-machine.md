@@ -91,7 +91,7 @@ pnpm bench:gate --ref
 
 `bench:gate --ref` prints a table (id, value, budget, baseline, verdict) and takes seconds. **Keep that table**: it goes into the pull request. On the first run the baseline column is empty, and the `ci-ratio` rows (`hash.*`, `geo.*` timings) say `not evaluated (no base)`: that is correct here.
 
-To look at the M1 cases alone, which does not count as a run: `pnpm bench m1 --pack ~/miltiadis-packs/sample-public-01.tpack` (about 25 minutes, estimate).
+To look at the M1 cases alone, which does not count as a run: `pnpm bench m1 --pack ~/miltiadis-packs/sample-public-01.tpack` (about 25 minutes, estimate). `pnpm bench m2` does the same for M2 (about 6 minutes, estimate; the first run also makes a grid of made-up terrain, 120 MB under `node_modules/.cache/`).
 
 The frame figures count every frame of a scripted movement (M0's pan, M1's pan and zoom, R-1000), a frame over 100 ms too; the result names how many were over 100 ms (`gapsOver100Ms`). The rows `map.r1000.*` are recorded and have no limit: copy them into the empty table of [R-1000 at M1](../performance/r1000-M1.md) in the same pull request.
 

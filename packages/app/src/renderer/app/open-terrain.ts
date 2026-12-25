@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: telling the client which pack to open, at once and at each change of it or of the heights that were
- * added to it, and reading its two settings.
+ * added to it, reading its two settings, and handing the service to the performance scenarios when they ask
+ * for it (M2 plan 5.6).
  * Does not own: opening a pack (`features/open-pack`), the store (`entities/terrain-pack`) or the
  * workers (`shared/worker-client`).
  * Runs in: Electron renderer.
@@ -27,11 +28,15 @@ export const terrainSettings = async (
 };
 
 /** Follows `packs` for as long as the application runs. */
-export function openTerrain(terrain: Pick<TerrainClient, 'openPack'>, { store }: PackStore): void {
+export function openTerrain(terrain: TerrainClient, { store }: PackStore): void {
   const open = ({ pack, patches }: PackState): void => {
     void terrain.openPack(pack === null ? null : { ...pack, patches });
   };
   open(store.getState());
+  // As the map is handed over (`map-host/load-map.ts`), to a chunk that the application never loads.
+  window.addEventListener('miltiadis:terrain-request', ({ detail }) => {
+    detail(terrain);
+  });
   store.subscribe((now, before) => {
     if (now.pack !== before.pack || now.patches !== before.patches) open(now);
   });

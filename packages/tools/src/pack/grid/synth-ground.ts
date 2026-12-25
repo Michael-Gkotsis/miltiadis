@@ -17,7 +17,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { GRID_TILE_CELLS, gridFrameOf, packFrameOf } from '@miltiadis/domain';
+import { GRID_TILE_CELLS, gridFrameOf, packFrameOf, type GridFrame } from '@miltiadis/domain';
 import { heightTile, NO_ABOVE_GROUND, NO_HEIGHT_CM } from '@miltiadis/terrain';
 import {
   builtGridKernels,
@@ -144,6 +144,18 @@ const surface =
     return { cells: Uint8Array.from(both), base, shift };
   };
 
+/** The frame of a synthetic grid of `cells` by `cells` cells of 1 m. */
+export const synthFrame = (cells: number): GridFrame =>
+  gridFrameOf(
+    packFrameOf({
+      frame: {
+        ...{ utmZone: 34, hemisphere: 'N', originEastingM: 512_000, originNorthingM: 4_096_000 },
+        ...{ widthM: cells, heightM: cells },
+      },
+    }),
+    1000,
+  );
+
 /** Writes `elevation.tgs`, `surface.tgs` and `canopy.tgs` of `cells` by `cells` cells into `outDir`. */
 export async function synthGrid(
   seed: number,
@@ -151,13 +163,7 @@ export async function synthGrid(
   outDir: string,
 ): Promise<GridLayerFile[]> {
   mkdirSync(outDir, { recursive: true });
-  const at = {
-    utmZone: 34,
-    hemisphere: 'N',
-    originEastingM: 512_000,
-    originNorthingM: 4_096_000,
-  } as const;
-  const frame = gridFrameOf(packFrameOf({ frame: { ...at, widthM: cells, heightM: cells } }), 1000);
+  const frame = synthFrame(cells);
   const kernels = await builtGridKernels();
   const files: GridLayerFile[] = [];
   for (const [key, make] of [

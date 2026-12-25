@@ -12,7 +12,7 @@ import { err, ok } from '@miltiadis/domain';
 import type { ByteSource } from '@miltiadis/terrain';
 
 /** Reads the files in `folder`, each opened once and kept open. */
-export function folderBytes(folder: string): ByteSource {
+export function folderBytes(folder: string): ByteSource & { close(): Promise<void> } {
   const files = new Map<string, Promise<FileHandle>>();
   return {
     async read(file, offset, dst) {
@@ -27,6 +27,11 @@ export function folderBytes(folder: string): ByteSource {
       } catch {
         return err({ code: 'terrain.read' });
       }
+    },
+    /** Closes the files; nothing may be read afterwards. */
+    async close() {
+      for (const handle of files.values()) await (await handle).close();
+      files.clear();
     },
   };
 }

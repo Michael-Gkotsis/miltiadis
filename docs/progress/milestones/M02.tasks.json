@@ -406,8 +406,14 @@
         "M02-T21"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Budgets and counters of plan 5.1 and 5.5: `cases/service.bench.ts`, `cases/m2-app.bench.ts`, `m2.bench.ts`; 11 new rows in `budgets.json`, all from the approved plan.",
+        "Counters on fixture-tiny: 2 tiles decoded at opening, 0 kernel calls and 0 tiles for a repeated viewshed, equal counters and answers with 1, 2 and 3 workers.",
+        "Figures of the build machine and the five faults that the measuring found: `docs/performance/terrain-M2.md`.",
+        "Open: the run on the reference machine (`pnpm bench --ref`), which decides on the tuning of section 5.3.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T24",

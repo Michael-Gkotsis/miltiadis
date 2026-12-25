@@ -89,6 +89,11 @@ Started 24 December 2026 on `milestone/m2` at 31c0a20. Section 13.3 of `docs/pla
 | Section 1.6: none of the figures of T30 may get worse | Reading ahead needs a place for the bytes | Tiles come sooner, no ground is blank, frames are as before; memory is about 40 MB higher in a window of 1,440 by 900 (`docs/performance/terrain-M2.md`). For the owner to accept at the close (T30) |
 | Section 1.6: a screen of tiles kept is MapLibre's own matter | It has no public call to choose what is kept or to give it back | `tile-memory.ts` alone uses `TileManager._outOfViewCache`, which the types declare (T30) |
 | Mockup of "New pack from files": three steps without a vertical error | The manifest of a pack states one, and no tool can guess it from the file | A field in step 2, filled in with the publisher's figure or a usual one for the cell size (T26) |
+| Section 5.6: the viewshed cases run in the renderer through Playwright | No pack of the repository has cells of 1 m over 4 km, and the application runs the same service | They run on the service with its worker threads in Node on a made-up grid of 10 by 10 km; the application has the profile and the frame times (T23) |
+| Section 2.5: the coarse tier is always resident, from level 3 | On a pack of 100 by 100 km it would take most of the pool | Loaded when the pack is opened, from the level of the previews on and at most an eighth of the pool; it can be given up like any tile (T23) |
+| Section 4.10: `structures` leaves trees out | Trees are stored on the native level only (section 3.1) | On a coarser level every object blocks, so a preview and the far bands may hide more, never less (T23) |
+| Section 5.6: overlay rows for the cache hit rate and the queue depth | Hits are not counted, which would cost an atomic for each pin | Tiles loaded, jobs waiting, time and nanoseconds a sample of the last viewshed (T23) |
+| Section 5.6: a job that fails when a TypeScript kernel is de-optimised | It is the fallback, and what V8 does changes with each version | Checked by hand; the result is in `docs/performance/terrain-M2.md` (T23) |
 
 ## Tasks after 24 December 2026 (ADR-0057)
 

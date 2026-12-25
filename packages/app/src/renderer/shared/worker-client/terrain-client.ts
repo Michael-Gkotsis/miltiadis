@@ -112,6 +112,8 @@ export interface TerrainClient {
   cancelStream(stream: number): void;
   /** Who holds how much of the shared memory; null while no worker runs. */
   usage(): Promise<TerrainAnswers['usage'] | null>;
+  /** What the workers have done; null while none runs. */
+  work(): Promise<TerrainAnswers['work'] | null>;
 }
 
 /** What the client is given. */
@@ -265,5 +267,6 @@ export function createTerrainClient({
       void ask({ kind: 'cancel-stream', stream }, null);
     },
     usage: () => ask({ kind: 'usage' }, null),
+    work: () => ask({ kind: 'work' }, null),
   };
 }

@@ -80,3 +80,31 @@ Measured on 25 December 2026 in the packaged application on the build machine: 4
 - **Memory is about 40 MB higher in this window.** Of that, 10 MB are the bytes that wait; the rest is what the process keeps for itself after the reads. In exchange the tiles out of view no longer grow with the window: 64 for each source, where MapLibre kept up to 120 at 2,560 by 1,440 and 270 at 3,840 by 2,160. In a run at 2,560 by 1,440 that was too short to reach the old limit, memory was 67 MB higher.
 - 20 s after the window is hidden, the tiles out of view and the bytes are given back.
 - Tried and left: keeping the bytes of every tile that was read (32 MiB; memory rose by about 100 MB before garbage collection), and 48 tiles for each source (memory was no lower, and the way back loaded twice as many tiles).
+
+## The budgets of section 5.1 (M02-T23)
+
+Measured on 25 December 2026 on the build machine (4 cores, no graphics processor). The budgets are judged on the reference machine, which has not run them yet: `pnpm bench m2`, or all of them with `pnpm bench --ref`. The service is measured with its worker threads in Node on made-up terrain of 10 by 10 km with cells of 1 m, buildings and trees; the first run makes it (about a minute) and keeps it under `node_modules/.cache/`.
+
+| Budget | Limit | One worker (what the application starts on 4 threads) | Two workers (8 threads, as the reference machine has) | TypeScript kernels, one worker |
+|---|---|---|---|---|
+| `terrain.viewshed.r2-800m` | p95 100 ms | median 122 ms, p95 194 ms | 63 ms | 175 ms |
+| `terrain.viewshed.r2-2km` | p95 400 ms | median 834 ms, p95 1,280 ms | **416 ms** | 1,067 ms |
+| `terrain.viewshed.first-preview` | p95 100 ms | median 10 ms, p95 10 ms | not taken | 18 ms |
+| `terrain.viewshed.r2-5km-bands` | none (the performance plan says 3 s) | 2.3 s | 1.1 s | 2.8 s |
+| `terrain.pack.coarse-tier` | none | 60 to 75 ms | not taken | not taken |
+
+The figures for two workers are single runs after two that warm up. **`terrain.viewshed.r2-2km` is at its limit here with two workers**, so the reference machine may miss it. The tuning of plan section 5.3 then starts with this one; a third worker is the first thing to try.
+
+`terrain.profile.drag` (p95 16.7 ms) is 140 ms in the median here, of which 105 to 120 ms are the map's frame, drawn in software. From the question to the drawn chart it takes 3 to 9 ms. Only a machine with a graphics processor can say whether the budget is met.
+
+`app.frame.viewshed-running` (p95 16.7 ms) is 135 ms here (five launches: 118 to 171 ms, 1,769 frames, 76 to 88 viewsheds finished in each launch). The map's drawing in software and the terrain worker share four cores, and other work ran beside a part of it, so the figure says only that the map goes on while every worker works.
+
+The TypeScript kernels of the window and the viewshed were run 40 times with `--trace-deopt`: nothing was de-optimised after the first 20.
+
+**What the measuring found**, all fixed, the first three with a test:
+
+- In a pack with buildings or trees no viewshed was worked out: the quick answer and the far bands asked for coarse levels of layers that have none. On a coarse level the highest object of a cell now blocks, and trees count as objects also where the mode leaves them out.
+- The coarse heights of the quick answer were loaded with the first question and not when the pack is opened.
+- The same question asked again counted its cells again. It now costs no kernel call.
+- With the smallest memory class a radius of 5 km at 1 m ran out of memory between two bands.
+- The chart of the height profile was drawn twice for each movement.

@@ -119,6 +119,11 @@ export class Scheduler {
     this.#board.cancelStream(stream);
   }
 
+  /** Jobs without a slot. */
+  get waiting(): number {
+    return this.#waiting.length;
+  }
+
   /** How many workers take chunks from now on; a worker that is above it stops after its chunk. */
   setConcurrency(workers: number): void {
     this.#board.setWorkers(workers);

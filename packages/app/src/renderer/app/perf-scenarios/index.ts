@@ -1,5 +1,5 @@
 /**
- * The performance scenarios of M1 (plan 5.5): a chunk of its own that a bench run loads into the
+ * The performance scenarios (M1 plan 5.5, M2 plan 5.6): a chunk of its own that a bench run loads into the
  * running application, `assets/perf-scenarios.js`, and that nothing of the application imports.
  *
  * @remarks
@@ -17,11 +17,27 @@
  * page preloads beside the entry.
  */
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import type { PerfScenarios } from './api.ts';
+import { keepBusy } from './busy-terrain.ts';
+import { startChartLatency } from './chart-latency.ts';
 import { startDragLatency } from './drag-latency.ts';
 import { nextPackOpen } from './pack-open.ts';
 import { playPanZoom } from './play-pan-zoom.ts';
 import { countPathB, playR1000 } from './r1000.ts';
+
+/** The one terrain service, which `app/open-terrain.ts` answers the event with. */
+function theTerrain(): TerrainClient {
+  const found: TerrainClient[] = [];
+  window.dispatchEvent(
+    new CustomEvent('miltiadis:terrain-request', {
+      detail: (terrain: TerrainClient) => found.push(terrain),
+    }),
+  );
+  const [terrain] = found;
+  if (terrain === undefined) throw new Error('perf: the application has no terrain service');
+  return terrain;
+}
 
 /** How often `untilQuiet` looks. */
 const LOOK_MS = 100;
@@ -62,6 +78,8 @@ function scenarios(map: MapAdapter): PerfScenarios {
   let opening: Promise<number> | null = null;
   let stopLatency: (() => readonly number[]) | null = null;
   let release: (() => void) | null = null;
+  let rest: (() => Promise<number>) | null = null;
+  let stopChart: (() => readonly number[]) | null = null;
   return {
     frameCount: () => map.frameCount(),
     untilQuiet: (quietMs, limitMs) => untilQuiet(map, quietMs, limitMs),
@@ -81,6 +99,14 @@ function scenarios(map: MapAdapter): PerfScenarios {
       opening = nextPackOpen();
     },
     packOpenMs: () => opening ?? Promise.reject(new Error('perf: nothing watches for a pack')),
+    keepTerrainBusy(frame) {
+      rest = keepBusy(theTerrain(), frame);
+    },
+    restTerrain: () => rest?.() ?? Promise.resolve(0),
+    startChartLatency(region) {
+      stopChart = startChartLatency(region);
+    },
+    stopChartLatency: () => stopChart?.() ?? [],
     startDragLatency() {
       stopLatency = startDragLatency();
     },

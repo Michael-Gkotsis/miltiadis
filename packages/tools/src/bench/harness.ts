@@ -10,8 +10,8 @@
  *
  * `pnpm bench [filter]` runs, without a filter, every case that needs no reference machine (counters,
  * hash and geodesy rates); a filter runs the cases that have a budget id starting with it, and `m1`
- * the timed cases of M1 in the application. `--pack <folder>` names the terrain pack that those cases
- * open instead of the fixture pack. `--ref` runs all, on the reference machine only. `--ratio <checkout>` also runs the `ci-ratio` cases in 10 pairs, each
+ * or `m2` the cases that this milestone added for the reference machine. `--pack <folder>` names the
+ * terrain pack that the application opens in them instead of the fixture pack. `--ref` runs all, on the reference machine only. `--ratio <checkout>` also runs the `ci-ratio` cases in 10 pairs, each
  * half by that checkout's own code (`--half <file>` is that half), and writes the base's runs beside
  * the result file.
  *
@@ -249,12 +249,16 @@ function choose(budgets: readonly PerfBudget[], request: Arguments): readonly An
   if (request.half !== undefined) return only(['ci-ratio']);
   const { filter } = request;
   if (filter === undefined) return only(['counter', 'ci-ratio']);
-  // The timed cases of M1 in the application.
-  const m1 = new Set(
-    budgets.filter((b) => b.since === 'M1' && b.gate === 'ref-machine').map((b) => b.id),
+  // The cases that a milestone added for the reference machine.
+  const ofMilestone = new Set(
+    budgets
+      .filter((b) => b.since.toLowerCase() === filter && b.gate === 'ref-machine')
+      .map((b) => b.id),
   );
   const chosen = cases.filter((each) =>
-    each.budgetIds.some((id) => (filter === 'm1' ? m1.has(id) : id.startsWith(filter))),
+    each.budgetIds.some((id) =>
+      /^m\d+$/.test(filter) ? ofMilestone.has(id) : id.startsWith(filter),
+    ),
   );
   if (chosen.length === 0)
     throw new Error(`bench: no case has a budget id starting with ${filter}`);

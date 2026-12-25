@@ -21,10 +21,12 @@ import { launchCase } from './cases/launch.bench.ts';
 import { geoCases } from './cases/geo.bench.ts';
 import { cacheCases } from './cases/cache.bench.ts';
 import { appCounterCase, dragCase, packOpenCase, panZoomCase } from './cases/m1-app.bench.ts';
+import { profileDragCase, viewshedRunningCase } from './cases/m2-app.bench.ts';
 import { framesCase, ipcCase } from './cases/pages.bench.ts';
 import { probeCase } from './cases/probe.bench.ts';
 import { r1000Case } from './cases/r1000.bench.ts';
 import { losCases } from './cases/los.bench.ts';
+import { serviceCounterCases, serviceTimedCase } from './cases/service.bench.ts';
 import { slopeCases } from './cases/slope.bench.ts';
 import { terrainCounterCases } from './cases/terrain-counters.bench.ts';
 import { tileCases } from './cases/tile.bench.ts';
@@ -105,6 +107,7 @@ export function allCases(): readonly AnyCase[] {
     kernelBytesCase,
     ...counterCases,
     ...terrainCounterCases,
+    ...serviceCounterCases,
     appCounterCase,
     ...hashCases,
     ...geoCases,
@@ -113,6 +116,7 @@ export function allCases(): readonly AnyCase[] {
     ...viewshedCases,
     ...slopeCases,
     ...cacheCases,
+    serviceTimedCase,
     attachCase,
     launchCase,
     ipcCase,
@@ -120,6 +124,8 @@ export function allCases(): readonly AnyCase[] {
     panZoomCase,
     packOpenCase,
     dragCase,
+    profileDragCase,
+    viewshedRunningCase,
     r1000Case,
     probeCase,
   ];

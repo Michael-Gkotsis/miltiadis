@@ -6,4 +6,8 @@ interface WindowEventMap {
   'miltiadis:map-request': CustomEvent<
     (map: import('./shared/map-adapter/index.ts').MapAdapter) => void
   >;
+  /** The same for the terrain service, answered by `app/open-terrain.ts`. */
+  'miltiadis:terrain-request': CustomEvent<
+    (terrain: import('./shared/worker-client/index.ts').TerrainClient) => void
+  >;
 }

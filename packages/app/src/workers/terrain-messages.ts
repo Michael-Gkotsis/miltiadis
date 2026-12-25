@@ -58,6 +58,16 @@ export interface TerrainEngine {
 /** A finished layer as the window gets it: `id` is what `release` takes. */
 export type LayerMessage = Omit<ViewshedLayer, 'release'> & { readonly id: number };
 
+/** What the workers have done, for the performance overlay. */
+export interface TerrainWork {
+  /** Tiles of heights read and unpacked since the workers started. */
+  readonly tilesLoaded: number;
+  /** Jobs that wait for a free place. */
+  readonly waiting: number;
+  /** The last viewshed that was worked out, not one kept from before; null before the first. */
+  readonly lastView: { readonly ms: number; readonly nsPerSample: number } | null;
+}
+
 /** The answers of the service, by the kind of the question. */
 export interface TerrainAnswers {
   /** `marginsMm`: by source rank, the gap within which a sight line is uncertain. */
@@ -81,6 +91,7 @@ export interface TerrainAnswers {
     readonly usedBytes: number;
     readonly limitBytes: number;
   }[];
+  readonly work: TerrainWork;
 }
 
 /** What the window asks the service once it runs. */
@@ -113,7 +124,8 @@ export type TerrainQuestion =
   | { readonly kind: 'progress'; readonly run: number }
   | { readonly kind: 'release'; readonly layer: number }
   | { readonly kind: 'cancel-stream'; readonly stream: number }
-  | { readonly kind: 'usage' };
+  | { readonly kind: 'usage' }
+  | { readonly kind: 'work' };
 
 /** Any request to a terrain worker. */
 export type TerrainMessage = TerrainStart | TerrainQuestion;

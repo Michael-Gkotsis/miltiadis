@@ -147,6 +147,9 @@ test(
     expect(layers.at(-1)?.counts.seen).toBeGreaterThan(0);
     for (const layer of layers) layer.release();
     const usage = await client.usage();
+    const work = await client.work();
+    expect(work?.tilesLoaded).toBeGreaterThan(0);
+    expect(work?.lastView?.nsPerSample).toBeGreaterThan(0);
     expect(usage?.find(({ id }) => id === 'terrain.tiles')?.usedBytes).toBeGreaterThan(0);
 
     // A pack whose files do not answer, then the first one again.

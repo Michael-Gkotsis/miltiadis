@@ -2,7 +2,7 @@
  * The terrain service on Node worker threads, for the headless commands, the benchmarks and the tests.
  *
  * @remarks
- * Owns: `openTerrain`: the memory, the threads, and the service with a pack folder open.
+ * Owns: `openTerrain` and `descriptorIn`: the memory, the threads, and the service with a pack folder open.
  * Does not own: the service (`@miltiadis/terrain`); what a thread does (`pool-thread.ts`).
  * Runs in: Node 24 and 26 only.
  */
@@ -12,6 +12,7 @@ import { ok, type Result } from '@miltiadis/domain';
 import {
   createTerrainService,
   packDescriptorOf,
+  type PackDescriptor,
   type TerrainError,
   type TerrainPool,
   type TerrainService,
@@ -67,19 +68,40 @@ async function threadPool(
   };
 }
 
-/** The service with the pack in `folder` open. */
-export async function openTerrain(folder: string, options: OpenOptions): Promise<TerrainService> {
+/** The description of the pack in `folder`, from its manifest. */
+export function descriptorIn(folder: string): PackDescriptor {
   const manifest = readManifestOf(folder);
   if (typeof manifest === 'string') throw new Error(manifest);
   const pack = packDescriptorOf(manifest);
   if (pack === undefined) throw new Error('the pack has no analysis grid');
+  return pack;
+}
+
+/** The service with the pack in `folder` open; `pack` describes grid files that have no manifest. */
+export async function openTerrain(
+  folder: string,
+  options: OpenOptions,
+  pack: PackDescriptor = descriptorIn(folder),
+): Promise<TerrainService> {
   const memory = createTerrainMemory(options.sizes ?? MEMORY_CLASSES.small);
   if (!memory.ok) throw new Error(memory.error.code);
   const pool = await threadPool(memory.value, folder, options);
   const bytes = folderBytes(folder);
   const service = createTerrainService({ memory: memory.value, pool, bytes });
   const opened = await service.openPack(pack);
-  if (opened.ok) return service;
-  await service.dispose();
+  const dispose = async (): Promise<void> => {
+    await service.dispose();
+    await bytes.close();
+  };
+  if (opened.ok) {
+    return {
+      ...service,
+      get map() {
+        return service.map;
+      },
+      dispose,
+    };
+  }
+  await dispose();
   throw new Error(opened.error.code);
 }

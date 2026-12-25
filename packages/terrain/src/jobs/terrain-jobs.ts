@@ -49,6 +49,8 @@ export const TERRAIN_JOB = {
   classes: 6,
   /** Copies of slope tiles, one for each chunk. */
   slope: 7,
+  /** Tiles that are only loaded, so that a later question finds them. */
+  tiles: 8,
 } as const;
 
 /** Byte offsets in the parameters of a job. */
@@ -209,5 +211,6 @@ export function terrainHandlers(
     [TERRAIN_JOB.rows, view('viewshedR3')],
     [TERRAIN_JOB.classes, { run: classes }],
     [TERRAIN_JOB.slope, { run: slope }],
+    [TERRAIN_JOB.tiles, { run: pin, release }],
   ]);
 }

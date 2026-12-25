@@ -282,6 +282,7 @@ export declare class Scheduler {
     constructor(board: JobBoard);
     submit(spec: JobSpec): JobHandle;
     cancelStream(stream: number): void;
+    get waiting(): number;
     setConcurrency(workers: number): void;
     cancelAll(): Promise<void>;
     close(): Promise<void>;
@@ -354,6 +355,8 @@ export interface TerrainService {
     cancelStream(stream: number): void;
     setConcurrency(workers: number): void;
     ledger(): readonly LedgerEntry[];
+    counters(): Readonly<Record<keyof typeof COUNTERS, number>>;
+    waiting(): number;
     dispose(): Promise<void>;
 }
 export interface TerrainWorker {

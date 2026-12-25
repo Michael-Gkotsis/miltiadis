@@ -14,7 +14,7 @@ import { divCeil } from '@miltiadis/domain/det-math';
 /** Cells on a radius that one run covers. */
 export const BAND_CELLS = 2048;
 /** How much coarser a preview is. */
-const PREVIEW_LEVELS = 3;
+export const PREVIEW_LEVELS = 3;
 /**
  * Cells by which a band reaches under the finer one. The observer and the seam each lie up to 0.71 cell
  * from the centres of the coarser cells that hold them, so without it the seam would have gaps.

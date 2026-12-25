@@ -14,9 +14,6 @@
  * `MILTIADIS_BENCH_PACK` names, else the fixture pack; the counters are those of the fixture pack,
  * in the build of `pnpm build`.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 // The declaration of `window.perfScenarios` comes with the contract.
 import type {
@@ -24,87 +21,33 @@ import type {
   R1000Request,
   R1000Run,
 } from '../../../src/renderer/app/perf-scenarios/api.ts';
-import type { Bridge } from '../../../src/preload/bridge.ts';
-import { expect, test, type Shell } from '../../fixtures/app.ts';
-import { handOver } from '../../fixtures/bench.ts';
+import { expect, test } from '../../fixtures/app.ts';
+import {
+  choose,
+  FIXTURE,
+  forgetPack,
+  handOver,
+  loadScenarios,
+  openPack,
+  PACK,
+  packOf,
+  resize,
+  SIZE,
+  sizeOf,
+  timedOpen,
+  untilQuiet,
+} from '../../fixtures/bench.ts';
 import { createTouch, type Point } from '../../fixtures/touch.ts';
 
-const FIXTURE = fileURLToPath(new URL('../../fixtures/packs/fixture-tiny.tpack', import.meta.url));
-const PACK = process.env['MILTIADIS_BENCH_PACK'] ?? FIXTURE;
 const LAUNCHES = 5;
 /** R-1000 runs twelve times a launch, so it takes fewer launches. */
 const R1000_LAUNCHES = 3;
 /** A run of R-1000 with the view still; a run on the scripted path lasts as long as the path. */
 const STILL_MS = 10_000;
-/** The content of the window in every run that is timed, so that every machine draws the same. */
-const SIZE = { width: 1440, height: 900 };
 /** Measuring drags of one launch, by each input. */
 const DRAGS = 4;
 /** Movements of one drag, one each 16 ms. */
 const PACE = { steps: 60, stepMs: 16 };
-
-/** What a bench needs of a pack's manifest. */
-function packOf(folder: string) {
-  const { name, extentE7, frame } = JSON.parse(
-    readFileSync(join(folder, 'manifest.json'), 'utf8'),
-  ) as {
-    name: string;
-    extentE7: Record<'minLatE7' | 'maxLatE7' | 'minLonE7' | 'maxLonE7', number>;
-    frame: R1000Request['frame'];
-  };
-  const { minLatE7, maxLatE7, minLonE7, maxLonE7 } = extentE7;
-  return {
-    name,
-    frame,
-    latDeg: (minLatE7 + maxLatE7) / 2e7,
-    lonDeg: (minLonE7 + maxLonE7) / 2e7,
-  };
-}
-
-/** Answers main's folder dialog with `folder`. */
-async function choose(shell: Shell, folder: string): Promise<void> {
-  await shell.app.evaluate(({ dialog }, chosen) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [chosen] });
-  }, folder);
-}
-
-/** Loads the scenarios beside the application, as nothing of it does. */
-async function loadScenarios(page: Page): Promise<void> {
-  await page.addScriptTag({ url: 'app://bundle/assets/perf-scenarios.js', type: 'module' });
-  await page.waitForFunction(() => window.perfScenarios !== undefined);
-}
-
-/** Presses what opens a pack and answers the milliseconds to its first complete frame. */
-async function timedOpen(shell: Shell, button: string): Promise<number> {
-  const { page } = shell;
-  await page.evaluate(() => window.perfScenarios?.watchPackOpen());
-  await shell.press(page.getByRole('button', { name: button, exact: true }));
-  const ms = await page.evaluate(() => window.perfScenarios?.packOpenMs());
-  await expect(page.getByRole('dialog')).toBeHidden();
-  if (ms === undefined) throw new Error('bench: the page lost its scenarios');
-  return ms;
-}
-
-const untilQuiet = (page: Page, quietMs: number): Promise<boolean | undefined> =>
-  page.evaluate((quiet) => window.perfScenarios?.untilQuiet(quiet, 60_000), quietMs);
-
-/** Opens the pack of `folder` from its folder and waits until it is drawn and the map rests. */
-async function openPack(shell: Shell, folder: string): Promise<void> {
-  await loadScenarios(shell.page);
-  await choose(shell, folder);
-  await shell.press(shell.page.getByRole('button', { name: 'Open terrain pack…' }));
-  await timedOpen(shell, 'Open folder…');
-  await untilQuiet(shell.page, 1000);
-}
-
-async function resize(shell: Shell): Promise<void> {
-  await shell.app.evaluate(({ BrowserWindow }, { width, height }) => {
-    BrowserWindow.getAllWindows()[0]?.setContentSize(width, height);
-  }, SIZE);
-}
-
-const sizeOf = (page: Page) =>
-  page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
 
 test('bench counters: header reads, frames at rest, and the instanced path @exit:M01-X01', async ({
   launch,
@@ -160,14 +103,6 @@ test('bench pan-zoom: the frame times of the scripted camera path @exit:M01-X06'
   }
   handOver({ paths, size });
 });
-
-/** So that the next launch with this profile starts with no pack on its map. */
-async function forgetPack(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    // SAFETY: the preload puts the bridge on every page of the application.
-    (window as unknown as { bridge: Bridge }).bridge.settings.set('library.lastPack', null),
-  );
-}
 
 test('bench pack-open: from the request to the first complete frame @exit:M01-X06', async ({
   launch,

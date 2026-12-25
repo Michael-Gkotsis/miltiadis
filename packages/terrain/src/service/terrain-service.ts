@@ -34,6 +34,7 @@ import { bam16, cosQ15, divFloor, isqrt53, sinQ15 } from '@miltiadis/domain/det-
 import {
   CLASSIFY_PARAMS,
   CLASSIFY_RESULT,
+  COUNTERS,
   LOS_OUT,
   LOS_PAIR,
   LOS_PARAMS,
@@ -41,6 +42,7 @@ import {
   SAMPLE_PARAMS,
   SIZES,
   VIEWSHED_PARAMS,
+  WORKER_CONTEXT,
 } from '@miltiadis/domain/layout';
 import { cellBytesOf, DERIVED_KIND, PageMap, sharedTables } from '../cache/page-table.ts';
 import type { TileAddress } from '../cache/page-table.ts';
@@ -56,7 +58,7 @@ import {
   TERRAIN_JOB,
   TILES_PER_CHUNK,
 } from '../jobs/terrain-jobs.ts';
-import { previewBands, viewBands, type ViewBand } from '../jobs/view-bands.ts';
+import { PREVIEW_LEVELS, previewBands, viewBands, type ViewBand } from '../jobs/view-bands.ts';
 import { CLEARANCE_CLASS, classOfSight } from '../kernels/ts/classify.ts';
 import { isRay, LOS_FLAG, stepsOf, type LosPair } from '../kernels/ts/los.ts';
 import { NO_PAGE } from '../kernels/ts/pinned-tiles.ts';
@@ -67,7 +69,7 @@ import type { WasmMemory } from '../kernels/wasm-types.ts';
 import { layerKey } from '../layer-cache/key.ts';
 import { HEAP_OWNER, LayerCache } from '../layer-cache/memory-tier.ts';
 import { createMemoryLedger, type LedgerEntry } from '../memory/ledger.ts';
-import { i32At, u32At, u8At, writeRecord } from '../memory/views.ts';
+import { contextOffset, i32At, u32At, u8At, writeRecord } from '../memory/views.ts';
 import { createWorkHeap, type HeapLease } from '../memory/work-heap.ts';
 import type { ByteSource, TerrainError } from '../ports/byte-source.ts';
 import type { TerrainPool } from '../ports/terrain-pool.ts';
@@ -112,7 +114,10 @@ export interface TerrainService {
     points: readonly GridPoint[],
     options?: RequestOptions,
   ): Promise<Result<HeightSamples, TerrainError>>;
-  /** Hands each part to `onLayer` as it is finished: the preview first, then the bands from near to far. */
+  /**
+   * Hands each part to `onLayer` as it is finished: the preview first, then the bands from near to far;
+   * never before the call has returned, also when everything is kept from before.
+   */
   viewshed(
     request: ViewshedRequest,
     onLayer: (layer: ViewshedLayer) => void,
@@ -129,6 +134,10 @@ export interface TerrainService {
   setConcurrency(workers: number): void;
   /** Who holds how much memory. */
   ledger(): readonly LedgerEntry[];
+  /** What the kernels of all workers have counted since they were attached, their self-tests included. */
+  counters(): Readonly<Record<keyof typeof COUNTERS, number>>;
+  /** Jobs that wait for a free slot. */
+  waiting(): number;
   /** Cancels everything and ends the workers. */
   dispose(): Promise<void>;
 }
@@ -154,6 +163,9 @@ const MAX_EYE_MM = 1_000_000;
 /** Rows of a window that one chunk copies. */
 const WINDOW_ROWS = 64;
 const MAX_LAST_CHUNKS = 128;
+const COUNTER_SLOTS = (WORKER_CONTEXT.reserved - WORKER_CONTEXT.counters) / 4;
+/** The share of the pool that the tiles of the previews may take when a pack is opened. */
+const COARSE_SHARE = 8;
 const TEXELS_PER_CHUNK = 1 << 18;
 /** Points that fit behind the other parameters of a job. */
 const POINTS_PER_JOB = 990;
@@ -191,6 +203,8 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
   }));
   /** The newest viewshed of each stream: an older one posts nothing more. */
   const newest = new Map<number, object>();
+  /** What was counted in a layer, by the target and the margins that it was counted for. */
+  const counted = new WeakMap<HeapLease, Map<string, ClassCounts>>();
   let open: Pack | undefined;
   scheduler.setConcurrency(pool.workers);
 
@@ -221,21 +235,32 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       .filter((patch) => places.some((place) => holds(patch, place)))
       .reduce((finest, { level }) => min(finest, level), map.nativeLevel(ELEVATION));
   };
-  /** The planes that a mode reads, and the pages of the record for them. */
+  /**
+   * The planes that a mode reads, and the pages of the record for them.
+   *
+   * Above its native level a pack has the highest objects of each cell and no trees by themselves
+   * (M2 plan 3.1). There every object blocks in each mode with objects: a coarse cell may
+   * hide what a fine one shows, never the other way round.
+   */
   const planesOf = (pack: Pack, mode: BlockMode, level: number, plane: number) => {
+    const above = level > pack.map.nativeLevel(SURFACE) ? PLANE.max : PLANE.value;
     const page = (kind: number, of: number): number => pack.map.tile(kind, of, level, 0, 0).page;
     const hasSurface = mode !== 'bare' && hasLayer(pack, SURFACE);
-    const hasCanopy = hasSurface && mode === 'structures' && hasLayer(pack, CANOPY);
+    const hasCanopy =
+      hasSurface &&
+      mode === 'structures' &&
+      hasLayer(pack, CANOPY) &&
+      level <= pack.map.nativeLevel(CANOPY);
     const planes: LayerPlane[] = [[ELEVATION, plane]];
     if (plane !== PLANE.value) planes.push([ELEVATION, PLANE.value]);
-    if (hasSurface) planes.push([SURFACE, plane]);
-    if (hasCanopy) planes.push([CANOPY, plane]);
+    if (hasSurface) planes.push([SURFACE, above]);
+    if (hasCanopy) planes.push([CANOPY, PLANE.value]);
     return {
       planes,
       pages: {
         groundPage: page(ELEVATION, plane),
-        surfacePage: hasSurface ? page(SURFACE, plane) : NO_PAGE,
-        canopyPage: hasCanopy ? page(CANOPY, plane) : NO_PAGE,
+        surfacePage: hasSurface ? page(SURFACE, above) : NO_PAGE,
+        canopyPage: hasCanopy ? page(CANOPY, PLANE.value) : NO_PAGE,
       },
       meanPage: page(ELEVATION, PLANE.value),
     };
@@ -558,13 +583,14 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     follow: (job: JobHandle) => void,
   ): Promise<Result<HeapLease, TerrainError>> => {
     const { fields, tiles, cells, isExact, isHighest } = plan;
-    const texels = layers.allocate(4 * cells, HEAP_OWNER.layer);
-    if (texels === undefined) return err({ code: 'terrain.heap-full' });
     const list = listBytes(tiles);
     const under = (isHighest ? 4 : 1) * cells;
-    const made = await withLease(
+    // The larger part comes first: the layer, which stays, would else lie where only both together fit.
+    return withLease(
       list + 4 * cells + under + tiles.length,
-      async ({ offset }): Promise<Result<void, TerrainError>> => {
+      async ({ offset }): Promise<Result<HeapLease, TerrainError>> => {
+        const texels = layers.allocate(4 * cells, HEAP_OWNER.layer);
+        if (texels === undefined) return err({ code: 'terrain.heap-full' });
         const blk = offset + list;
         const obj = blk + 4 * cells;
         writeList(offset, tiles);
@@ -587,12 +613,12 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
           },
         });
         follow(job);
-        return ended(job);
+        const made = await ended(job);
+        if (made.ok) return ok(texels);
+        layers.free(texels);
+        return made;
       },
     );
-    if (made.ok) return ok(texels);
-    layers.free(texels);
-    return made;
   };
 
   const viewshed: TerrainService['viewshed'] = (request, onLayer, options = {}) => {
@@ -634,9 +660,16 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         }
       }
       const { offset } = lease;
+      const known = counted.get(lease) ?? new Map<string, ClassCounts>();
+      counted.set(lease, known);
+      const countedFor = [request.targetHeightMm, ...pack.margins].join();
+      const kept = known.get(countedFor);
       const counts = isOver()
         ? CANCELLED
-        : await countClasses(pack, offset, cells, request.targetHeightMm, options);
+        : kept !== undefined
+          ? ok(kept)
+          : await countClasses(pack, offset, cells, request.targetHeightMm, options);
+      if (counts.ok) known.set(countedFor, counts.value);
       if (!counts.ok || isOver() || open !== pack) {
         layers.release(key);
         return counts.ok ? CANCELLED : counts;
@@ -656,6 +689,8 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     };
 
     const all = async (): Promise<Result<void, TerrainError>> => {
+      await Promise.resolve();
+      if (isOver()) return CANCELLED;
       const pack = open;
       if (pack === undefined) return err({ code: 'terrain.no-grid' });
       if (!isInside(pack, request.observer)) return err({ code: 'terrain.outside' });
@@ -697,6 +732,38 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         job?.cancel();
       },
     };
+  };
+
+  /**
+   * Loads the tiles that previews read, the coarsest levels first and as many whole levels as may stay.
+   * One that cannot be read is left to the question that needs it, which then says so.
+   */
+  const loadCoarse = async (pack: Pack): Promise<void> => {
+    const last = pack.map.frame.levelCount - 1;
+    const first = min(pack.map.nativeLevel(ELEVATION) + PREVIEW_LEVELS, last);
+    const tiles: TileAddress[] = [];
+    for (let level = last; level >= first; level -= 1) {
+      const { cols, rows } = levelOf(pack, level);
+      const { planes } = planesOf(pack, 'surface', level, PLANE.max);
+      const more = tilesOf(pack.map, level, planes, tilesOfBox({ col: 0, row: 0, cols, rows }));
+      if ((tileBytes(tiles) + tileBytes(more)) * COARSE_SHARE > poolBytes) break;
+      tiles.push(...more);
+    }
+    if (tiles.length === 0) return;
+    await withLease(listBytes(tiles), ({ offset }) => {
+      writeList(offset, tiles);
+      const job = submit(
+        {},
+        {
+          kind: TERRAIN_JOB.tiles,
+          chunks: [pinChunks(tiles)],
+          writeParams(at) {
+            setWords(at, { list: offset, tiles: tiles.length });
+          },
+        },
+      );
+      return ended(job);
+    });
   };
 
   const slopeTiles: TerrainService['slopeTiles'] = async (tiles, options = {}) => {
@@ -750,6 +817,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         map: new PageMap(pack.frame, grid.value.nativeLevels),
         margins: marginsOf(pack.errorsMm),
       };
+      await loadCoarse(open);
       return ok(undefined);
     },
     ...{ lineOfSight, profile, heightsAt, viewshed, slopeTiles },
@@ -761,6 +829,18 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       scheduler.setConcurrency(min(workers, pool.workers));
     },
     ledger: () => ledger.report(),
+    counters() {
+      const blocks = Array.from({ length: SIZES.workerCapacity }, (_, worker) =>
+        u32At(memory, contextOffset(worker) + WORKER_CONTEXT.counters, COUNTER_SLOTS),
+      );
+      const sums = Object.entries(COUNTERS).map(([name, slot]) => [
+        name,
+        blocks.reduce((sum, counters) => sum + (counters[slot] ?? 0), 0),
+      ]);
+      // SAFETY: the names are those of `COUNTERS`.
+      return Object.fromEntries(sums) as Record<keyof typeof COUNTERS, number>;
+    },
+    waiting: () => scheduler.waiting,
     async dispose() {
       open = undefined;
       await scheduler.close();

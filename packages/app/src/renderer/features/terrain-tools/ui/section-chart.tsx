@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { MARGIN, paintSection } from '../lib/paint-section.ts';
@@ -22,10 +22,12 @@ export function SectionChart({ section, label, cursor, onCursor }: SectionChartP
   const ref = useRef<HTMLCanvasElement>(null);
   const locale = i18n.language;
 
-  useEffect(() => {
-    const canvas = ref.current;
-    if (canvas === null) return;
-    const paint = (): void => {
+  const paint = useRef<(() => void) | null>(null);
+  // Before the frame is shown, so that the chart follows a dragged line without a frame in between.
+  useLayoutEffect(() => {
+    paint.current = () => {
+      const canvas = ref.current;
+      if (canvas === null) return;
       const ratio = window.devicePixelRatio;
       const width = canvas.clientWidth;
       canvas.width = Math.round(width * ratio);
@@ -37,13 +39,16 @@ export function SectionChart({ section, label, cursor, onCursor }: SectionChartP
         metres: (metres) => t('metres', { value: formatMeasure(locale, metres) }),
       });
     };
-    const watching = new ResizeObserver(paint);
-    watching.observe(canvas);
-    paint();
+    paint.current();
+  }, [section, cursor, t, locale]);
+  useEffect(() => {
+    if (ref.current === null) return;
+    const watching = new ResizeObserver(() => paint.current?.());
+    watching.observe(ref.current);
     return () => {
       watching.disconnect();
     };
-  }, [section, cursor, t, locale]);
+  }, []);
 
   const read = (event: React.PointerEvent<HTMLCanvasElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();

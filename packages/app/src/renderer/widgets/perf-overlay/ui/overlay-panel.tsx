@@ -54,6 +54,8 @@ function TerrainRows({ terrain }: Pick<PerfOverlayProps, 'terrain'>) {
   const { t, i18n } = useTranslation('perf-overlay');
   const state = useSyncExternalStore(terrain.store.subscribe, terrain.store.getState);
   const memory = useRef<HTMLSpanElement>(null);
+  const tiles = useRef<HTMLSpanElement>(null);
+  const view = useRef<HTMLSpanElement>(null);
   const isReady = state.status === 'ready';
   const locale = i18n.language;
   useEffect(() => {
@@ -62,15 +64,28 @@ function TerrainRows({ terrain }: Pick<PerfOverlayProps, 'terrain'>) {
     const update = async (): Promise<void> => {
       if (isAsking) return;
       isAsking = true;
-      const usage = await terrain.usage();
+      const [usage, work] = await Promise.all([terrain.usage(), terrain.work()]);
       isAsking = false;
-      if (usage === null || memory.current === null) return;
+      if (usage === null || work === null) return;
+      if (memory.current === null || tiles.current === null || view.current === null) return;
       const sum = (key: 'usedBytes' | 'limitBytes'): string =>
         formatCount(locale, Math.round(usage.reduce((all, entry) => all + entry[key], 0) / MB));
       memory.current.textContent = t('terrainMemoryValue', {
         used: sum('usedBytes'),
         limit: sum('limitBytes'),
       });
+      tiles.current.textContent = t('terrainTilesValue', {
+        tiles: formatCount(locale, work.tilesLoaded),
+        waiting: formatCount(locale, work.waiting),
+      });
+      const { lastView } = work;
+      view.current.textContent =
+        lastView === null
+          ? t('terrainViewNone')
+          : t('terrainViewValue', {
+              ms: formatCount(locale, Math.round(lastView.ms)),
+              ns: formatMeasure(locale, lastView.nsPerSample, 1),
+            });
     };
     void update();
     return everyFrameAt(MEMORY_MS, () => void update());
@@ -82,7 +97,13 @@ function TerrainRows({ terrain }: Pick<PerfOverlayProps, 'terrain'>) {
           ? t('terrainValue', { workers: state.engine.workers, kernels: state.kernels })
           : t('terrainOff')}
       </Row>
-      {isReady && <Row name={t('terrainMemory')} valueRef={memory} />}
+      {isReady && (
+        <>
+          <Row name={t('terrainMemory')} valueRef={memory} />
+          <Row name={t('terrainTiles')} valueRef={tiles} />
+          <Row name={t('terrainView')} valueRef={view} />
+        </>
+      )}
     </>
   );
 }

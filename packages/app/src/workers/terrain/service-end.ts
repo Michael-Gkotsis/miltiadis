@@ -37,6 +37,7 @@ import type {
   TerrainEngine,
   TerrainQuestion,
   TerrainStart,
+  TerrainWork,
 } from '../terrain-messages.ts';
 import { packBytes } from './pack-bytes.ts';
 
@@ -133,6 +134,7 @@ export async function startService(
   const runs = new Map<number, Fetched>();
   const held = new Map<number, () => void>();
   let lastId = 0;
+  let lastView: TerrainWork['lastView'] = null;
   const nextId = (): number => (lastId += 1);
   const drop = (id: number, fetched: Fetched): void => {
     runs.delete(id);
@@ -145,6 +147,8 @@ export async function startService(
   }: Extract<TerrainQuestion, { readonly kind: 'viewshed' }>): number => {
     const ready: ViewshedLayer[] = [];
     const id = nextId();
+    const startedAt = performance.now();
+    const before = service.counters().r2Samples;
     const run = service.viewshed(
       request,
       (layer) => {
@@ -156,6 +160,9 @@ export async function startService(
     const fetched: Fetched = { run, ready, wake: undefined, end: undefined };
     runs.set(id, fetched);
     void run.done.then((end) => {
+      const samples = service.counters().r2Samples - before;
+      const ms = performance.now() - startedAt;
+      if (end.ok && samples > 0) lastView = { ms, nsPerSample: (ms * 1e6) / samples };
       fetched.end = end;
       fetched.wake?.();
     });
@@ -221,6 +228,12 @@ export async function startService(
       case 'cancel-stream':
         service.cancelStream(question.stream);
         return null;
+      case 'work':
+        return {
+          tilesLoaded: service.counters().tilesDecoded,
+          waiting: service.waiting(),
+          lastView,
+        };
       case 'usage':
         return service.ledger().map(({ id, usedBytes, limitBytes }) => ({
           id,

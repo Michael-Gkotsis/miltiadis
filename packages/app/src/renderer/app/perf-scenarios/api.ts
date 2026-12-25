@@ -73,6 +73,13 @@ export interface PerfScenarios {
   readonly watchPackOpen: () => void;
   /** From the request of that pack to its first complete frame, as the application measured it. */
   readonly packOpenMs: () => Promise<number>;
+  /** Has every terrain worker work out viewsheds, one after the other, until `restTerrain`. */
+  readonly keepTerrainBusy: (frame: PackManifest['frame']) => void;
+  /** Ends that; answers how many viewsheds were finished. */
+  readonly restTerrain: () => Promise<number>;
+  /** Times every movement of the pointer until the chart in `region` is drawn after it. */
+  readonly startChartLatency: (region: string) => void;
+  readonly stopChartLatency: () => readonly number[];
   /** Times every movement of a held pointer until `stopDragLatency`. */
   readonly startDragLatency: () => void;
   /** For each of those movements, the time until the frame that follows it was drawn. */

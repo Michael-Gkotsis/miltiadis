@@ -31,6 +31,22 @@ const FRAME: GridFrame = gridFrameOf(
   1000,
 );
 
+/** The bytes of a finished file: its head, then the payloads. */
+function wholeFile(
+  writer: ReturnType<typeof createGridWriter>,
+  payloads: readonly Uint8Array[],
+): Uint8Array {
+  const { head, fileBytes } = writer.finish();
+  const bytes = new Uint8Array(fileBytes);
+  bytes.set(head);
+  let at = head.length;
+  for (const payload of payloads) {
+    bytes.set(payload, at);
+    at += payload.length;
+  }
+  return bytes;
+}
+
 /** A grid file of the ground, whose coarse level takes every second cell. */
 function groundFile(ground: GroundCm, levels: readonly number[] = [0, 1]): Uint8Array {
   const tiles = levels.flatMap((level) => {
@@ -49,19 +65,40 @@ function groundFile(ground: GroundCm, levels: readonly number[] = [0, 1]): Uint8
     const facts = { key: tileKey(0, level, tile), base: 0, shift: 0, sourceIx: 0, flags };
     return writer.add({ ...facts, cells }, null);
   });
-  const { head, fileBytes } = writer.finish();
-  const bytes = new Uint8Array(fileBytes);
-  bytes.set(head);
-  let at = head.length;
-  for (const payload of payloads) {
-    bytes.set(payload, at);
-    at += payload.length;
-  }
-  return bytes;
+  return wholeFile(writer, payloads);
+}
+
+/**
+ * A row of houses 10 m high, two of three with trees on them, as the builder writes it: every cell on the
+ * native level, the highest above it, and the trees on the native level alone.
+ */
+function objectsFile(layer: 'surface' | 'canopy'): Uint8Array {
+  const levels = layer === 'surface' ? [0, 1] : [0];
+  const tiles = levels.flatMap((level) => {
+    const side = tilesAtLevel(FRAME.cols, level);
+    return Array.from({ length: side * side }, (_, tile) => ({ level, tile, side }));
+  });
+  const planes = layer === 'surface' ? (['value', 'max'] as const) : (['value'] as const);
+  const spec = { layer, frame: FRAME, planes, tileCount: tiles.length };
+  const writer = createGridWriter(spec, createSha256());
+  const payloads = tiles.map(({ level, tile, side }) => {
+    const cells = Uint8Array.from({ length: COLS * COLS }, (_, i) => {
+      const col = ((i % COLS) + COLS * (tile % side)) << level;
+      const row = ((i >> 9) + COLS * ((tile / side) | 0)) << level;
+      const isObject = col >= 460 && col < 464 && (layer === 'surface' || row >= 500);
+      return isObject ? 40 : 0;
+    });
+    const facts = { key: tileKey(level === 0 ? 0 : 1, level, tile), base: 0, shift: 0 };
+    return writer.add({ ...facts, sourceIx: 0, flags: 0, cells }, null);
+  });
+  return wholeFile(writer, payloads);
 }
 
 const FILES: Readonly<Record<string, Uint8Array>> = {
   ridge: groundFile(analyticGround.ridge),
+  flat: groundFile(analyticGround.plane),
+  surface: objectsFile('surface'),
+  canopy: objectsFile('canopy'),
   hole: groundFile(analyticGround.hole),
   coarse: groundFile(analyticGround.plane, [1]),
   // A wall 10 m high in the middle of a strip with better heights.
@@ -180,6 +217,16 @@ test(
     expect(counts?.seen).toBeGreaterThan(60_000);
     expect(counts?.hidden).toBeGreaterThan(20_000);
     expect(counts?.unknown).toBe(0);
+
+    // The very same question costs nothing, and its answer still comes after the call.
+    const first = calls();
+    const repeated: ViewshedLayer[] = [];
+    const run = service.viewshed(VIEW, (layer) => repeated.push(layer));
+    expect(repeated).toHaveLength(0);
+    expect(await run.done).toEqual(ok(undefined));
+    expect(repeated[1]?.counts).toEqual(counts);
+    expect(calls() - first).toBe(0);
+    for (const layer of repeated) layer.release();
 
     const before = calls();
     const again = await ask({ ...VIEW, targetHeightMm: 60_000 });
@@ -304,5 +351,35 @@ test(
     ]);
     const points = await service.heightsAt([at(500, 9), at(700, 9)]);
     expect(points).toMatchObject({ value: { level: 0, groundMm: [110_000, 100_000] } });
+  },
+);
+
+test(
+  'houses and trees hide what lies behind them, on the coarse levels too, which have no trees of their own',
+  { tags: ['hot:view'] },
+  async () => {
+    const { service } = await serviceOf('flat');
+    const files = ['flat', 'surface', 'canopy'].flatMap((name) => packOf(name).files);
+    expect(await service.openPack({ ...packOf('flat'), files })).toEqual(ok(undefined));
+    const hidden = async (blockMode: ViewshedRequest['blockMode']): Promise<number[]> => {
+      const found: number[] = [];
+      const run = service.viewshed({ ...VIEW, blockMode }, ({ counts, release }) => {
+        found.push(counts.hidden);
+        release();
+      });
+      expect(await run.done).toEqual(ok(undefined));
+      return found;
+    };
+    const [[quickBare = -1, bare = -1], [quickAll = 0, all = 0], [quickSome = 0, some = 0]] = [
+      await hidden('bare'),
+      await hidden('surface'),
+      await hidden('structures'),
+    ];
+    expect([quickBare, bare]).toEqual([0, 0]);
+    expect(all).toBeGreaterThan(some);
+    expect(some).toBeGreaterThan(0);
+    // The quick answer knows no trees and lets them hide too, never less.
+    expect(quickAll).toBeGreaterThan(0);
+    expect(quickSome).toBe(quickAll);
   },
 );
