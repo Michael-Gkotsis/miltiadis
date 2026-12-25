@@ -1,7 +1,7 @@
 import { type ReactNode, type Ref, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { readGraphicsFacts } from '@/shared/graphics/index.ts';
+import { filtersAlongGround, readGraphicsFacts } from '@/shared/graphics/index.ts';
 import { everyFrameAt, FRAME_BUDGET_MS, onPackOpened } from '@/shared/perf/index.ts';
 import { formatCount, formatMeasure } from '@/shared/lib/index.ts';
 import { CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
@@ -114,6 +114,7 @@ export function OverlayPanel({ setting, stats, kernels, gpu, terrain }: PerfOver
   const { result: webgpu } = useSyncExternalStore(gpu.store.subscribe, gpu.store.getState);
   // Asked once while the panel is up: each question makes two WebGL contexts.
   const [graphics] = useState(readGraphicsFacts);
+  const [hasGroundFilter] = useState(filtersAlongGround);
   const [packOpenMs, setPackOpenMs] = useState<number | null>(null);
   const percentiles = useRef<HTMLSpanElement>(null);
   const over = useRef<HTMLSpanElement>(null);
@@ -211,6 +212,9 @@ export function OverlayPanel({ setting, stats, kernels, gpu, terrain }: PerfOver
           tone={GRAPHICS_TONE[graphics.class]}
         >
           {t('graphicsValue', { graphicsClass: graphics.class })}
+        </Row>
+        <Row name={t('groundFilter')} tone={hasGroundFilter ? 'good' : 'quiet'}>
+          {t('groundFilterValue', { works: String(hasGroundFilter) })}
         </Row>
         <Row
           name={t('webgpu')}
