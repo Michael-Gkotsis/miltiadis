@@ -59,7 +59,7 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
       await canvas.press('Shift+ArrowRight');
       await expect(needle).toHaveAttribute('transform', /^rotate\(-?[1-9]/);
       await canvas.press('Shift+ArrowUp');
-      await expect(page.getByRole('button', { name: /^Tilt [1-9]\d*°$/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Tilt [1-9]\d*° / })).toBeVisible();
     });
   }
 

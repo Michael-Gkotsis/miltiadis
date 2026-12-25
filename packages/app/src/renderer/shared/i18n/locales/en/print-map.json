@@ -45,8 +45,7 @@
   },
   "menu": {
     "item": "Print or PDF…",
-    "for": "A4 or A3, true to scale",
-    "key": "Ctrl+P"
+    "for": "A4 or A3, true to scale"
   },
   "window": {
     "title": "Print",

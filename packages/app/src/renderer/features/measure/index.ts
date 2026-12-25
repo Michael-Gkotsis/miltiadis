@@ -13,6 +13,7 @@ export { measureSessionOf, type MeasureSession } from './model/measure-session.t
 export { type Rise } from './model/measure-state.ts';
 export type { DrawnGround } from './ui/use-drawn-ground.ts';
 export { drawingsAt, followDrawings } from './model/follow-drawings.ts';
+export { canFinish } from './model/tool-machine.ts';
 export { MeasureList, type MeasureListProps } from './ui/measure-list.tsx';
 export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';

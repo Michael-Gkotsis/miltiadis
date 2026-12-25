@@ -94,7 +94,9 @@ export function createDrawingExchange({
   const read = async (): Promise<ExchangeWindow | null> => {
     const reply = await files.openFile();
     const refused = (file: string, why: ExchangeRefusal): ExchangeWindow => ({
-      ...{ kind: 'refused', file, why },
+      kind: 'refused',
+      file,
+      why,
     });
     if (!reply.ok) return refused('', 'not-read');
     const opened = reply.value;

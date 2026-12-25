@@ -6,6 +6,7 @@ archives from `app://bundle/~pack/`. The application makes no network request: t
 glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 
 ## Public interface
+
 `createMapAdapter({ workerUrl, look })` gives a `MapAdapter` (`index.ts`): `mount`, `onFirstFrame`,
 `onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause, except
 between `holdMotion` and its release, where a scripted camera or animation never pauses and every
@@ -21,11 +22,12 @@ pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag 
 again, and `focus` gives the canvas the keyboard. `app/map-host` makes it; load it with a dynamic import,
 so that MapLibre stays a chunk of its own.
 
-On the canvas: drag, a drag of the middle button (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
+On the canvas: drag, a drag of the middle button or with `Space` held (also while drawing) and arrows pan; wheel, pinch, double click, `+` and `-` zoom; right drag,
 two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
 down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
 
 ## 3D
+
 `relief` (`relief/relief.ts`) is the state of it: `set(times)` raises the ground of a pack with an elevation archive to its heights, 1 to 3 times; `null`
 lays it flat (ADR-0073). The same style is drawn, with a source of the ground and a sky of the colour of the
 workspace. What differs:
@@ -43,6 +45,7 @@ workspace. What differs:
   camera.
 
 ## Detail follows the screen
+
 MapLibre draws and loads what is on the screen. `tile-memory.ts` adds the rest (shared decisions 2.17): at
 most 64 tiles out of view for each source, whatever the size of the window; the coarse ones are given up
 last, so that they fill in for a tile that is still loading; the bytes of the tiles just outside the view,
@@ -51,34 +54,37 @@ or where it moves to, are read before the map asks for them (`pmtiles/read-ahead
 the map: the terrain service has the heights of the pack.
 
 ## Layer groups
+
 A layer belongs to the group that `inGroup` (`style/group.ts`) writes on it. The groups and their
 order, from the bottom, are `LAYER_GROUP_IDS` of `@miltiadis/domain`:
 
-| Group | Layers | Archive |
-|---|---|---|
-| `imagery` | the picture, when the pack has one | `imagery` |
-| `landcover` | land cover by `class` | `basemap` |
-| `water` | water areas, streams, intermittent streams | `basemap` |
-| `hillshade` | hillshade, sun from 315° | `elevation` |
-| `contours` | `contour_5`, `contour_25`, `contour_100` and the heights of the last two | `contours` |
-| `roads` | tracks and paths, casing, bridges, carriageway | `basemap` |
-| `buildings` | buildings | `basemap` |
-| `labels` | road names and places, `name_el` in Greek | `basemap` |
-| `mgrs-grid` | the grid lines and their values (`widgets/map-canvas`) | GeoJSON |
-| `measure`, `range-rings` | the overlays of `features/measure` | GeoJSON |
-| `analysis` | the line and the places of `features/terrain-tools` | GeoJSON |
+| Group                    | Layers                                                                   | Archive     |
+| ------------------------ | ------------------------------------------------------------------------ | ----------- |
+| `imagery`                | the picture, when the pack has one                                       | `imagery`   |
+| `landcover`              | land cover by `class`                                                    | `basemap`   |
+| `water`                  | water areas, streams, intermittent streams                               | `basemap`   |
+| `hillshade`              | hillshade, sun from 315°                                                 | `elevation` |
+| `contours`               | `contour_5`, `contour_25`, `contour_100` and the heights of the last two | `contours`  |
+| `roads`                  | tracks and paths, casing, bridges, carriageway                           | `basemap`   |
+| `buildings`              | buildings                                                                | `basemap`   |
+| `labels`                 | road names and places, `name_el` in Greek                                | `basemap`   |
+| `mgrs-grid`              | the grid lines and their values (`widgets/map-canvas`)                   | GeoJSON     |
+| `measure`, `range-rings` | the overlays of `features/measure`                                       | GeoJSON     |
+| `analysis`               | the line and the places of `features/terrain-tools`                      | GeoJSON     |
 
 `background` and the cover of the ground outside the pack's frame belong to no group. The cover lies
 under the labels: the elevation is 0 m outside the frame, and the cover hides the slope that
 hillshade would draw along its edge.
 
 ## Adding an overlay
+
 `createGeoJsonOverlay` makes one: a GeoJSON source and layers of one group, which lie at the place
 that the group has in `LAYER_GROUP_IDS` (above `labels` for the groups of overlays) and which
 `setGroupVisible` shows and hides. The adapter keeps the data and puts it into every new style, since
 `setStyle` drops what was only added to the map. Text is drawn in the one font of the map. Colours and type sizes come from the design tokens.
 
 ## Rasters of the terrain analysis
+
 `analysis` (`analysis/`) draws what the terrain service worked out: `upsert(raster)` puts one on the map
 or replaces the one of its `id`, `remove(id)` takes it away, `setStyle(kind, style)` says how each class
 looks. All lie in one custom layer under the contours. A raster is a view of shared memory: it is held
@@ -103,6 +109,7 @@ shapes look as on the map, and a label that gave way is left out there too. Only
 repeated along a line may stand elsewhere on the line than on the map.
 
 ## Point paths
+
 `addPointPath(kind, { origin, capacity })` draws moving points over everything, by `geojson` (path A:
 one source and symbol layer, one `updateData` diff at a time) or `instanced` (path B: one custom
 layer, one instanced draw call), behind one `PointPath` (`points/point-path.ts`); the choice between
@@ -112,4 +119,5 @@ which `instanceWriter(frame, rect)` writes from grid millimetres of a pack's fra
 points through `setStyle` and a lost WebGL context (`points/point-paths.ts`).
 
 ## Must not import
+
 `entities`, `features`, `widgets`, `pages`, `app`, React.
