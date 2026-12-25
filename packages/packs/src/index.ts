@@ -13,6 +13,28 @@ export { parsePackBuildConfig, type PackBuildConfig } from './config.ts';
 export { datacard } from './datacard.ts';
 export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';
 export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
+export type { FeatureKind } from './from-files/feature-rules.ts';
+export {
+  ELLIPSOID,
+  inspectFile,
+  type Box,
+  type FeaturesFile,
+  type HeightsFile,
+  type InspectedFile,
+  type PictureFile,
+  type UnusableFile,
+} from './from-files/inspect.ts';
+export {
+  hasRoom,
+  makePack,
+  packDatum,
+  sourceTextOf,
+  type PackFile,
+  type PackWishes,
+  type SourceText,
+} from './from-files/make-pack.ts';
+export { listPlannerFiles, MAX_FILES, type PlannerFile } from './from-files/planner-files.ts';
+export { previewHeights, type Preview } from './from-files/preview.ts';
 export { GridFile } from './grid/grid-file.ts';
 export { builtGridKernels, dumpGrid } from './grid/read-layer.ts';
 export { writeGridLayer, type GridLayerFile, type NativeTile } from './grid/write-layer.ts';

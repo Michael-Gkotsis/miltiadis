@@ -1,0 +1,281 @@
+/**
+ * A pack from a planner's own files: the build configuration made of what the files hold and of the few
+ * things that the planner says, and the build.
+ *
+ * @remarks
+ * Owns: `makePack`, `packDatum`, `sourceTextOf`, the identifier of a pack from its name and the distance of the contours.
+ * Does not own: what a file holds (`inspect.ts`), the steps of the build (`../pipeline.ts`) or how the
+ * result reaches the library (the application).
+ * Runs in: Node 24 and 26, and an Electron utility process.
+ */
+import { createHash } from 'node:crypto';
+import { mkdirSync, rmSync, statfsSync } from 'node:fs';
+import { join } from 'node:path';
+import { DataError, err, UserError, type Result } from '@miltiadis/domain';
+import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
+import type { GdalRunner } from '../gdal/runner.ts';
+import { forLargeAreas } from '../large-areas.ts';
+import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
+import type { PackError } from '../steps/validate.ts';
+import { gatherFeatures } from './gather-features.ts';
+import { coarsestFirst, heightsInMetres, onePicture } from './gather-rasters.ts';
+import {
+  ELLIPSOID,
+  type Box,
+  type FeaturesFile,
+  type HeightsFile,
+  type InspectedFile,
+  type PictureFile,
+} from './inspect.ts';
+
+/** What is said about one source: its title, its licence and the notice that the licence asks for. */
+export interface SourceText {
+  readonly title: string;
+  readonly licence: string;
+  readonly attribution: string;
+}
+
+/** A file of the pack and what is said about it. */
+export interface PackFile {
+  readonly file: InspectedFile;
+  readonly source: SourceText;
+}
+
+/** What the planner decides about a pack. */
+export interface PackWishes {
+  readonly name: string;
+  readonly box: Box;
+  /** From where the heights of the files are measured that do not say so themselves. */
+  readonly verticalDatum: string;
+  readonly verticalErrorMm: number;
+  readonly verticalErrorBasis: 'le90-converted' | 'declared-by-user';
+  /** The date of the build, `YYYY-MM-DD`. */
+  readonly builtOn: string;
+  readonly files: readonly PackFile[];
+}
+
+/**
+ * The vertical reference of a pack: that of its finest heights, or the planner's answer when they state
+ * none. `null` for heights above the ellipsoid beside heights above the sea, which lie tens of metres apart.
+ *
+ * Heights above the sea are taken together although their zeros differ by up to about a metre
+ * (EGM2008, EGM96, a national tide gauge): the coarser file only fills the ground around the finer one, and
+ * its own error is larger. The description of the pack names every file that has another reference.
+ */
+export function packDatum(files: readonly InspectedFile[], answer: string): string | null {
+  const heights = coarsestFirst(files.filter((file) => file.kind === 'heights'));
+  const datums = heights.map(({ verticalDatum }) => verticalDatum ?? answer);
+  const own = datums.at(-1);
+  if (own === undefined) return null;
+  return datums.every((datum) => (datum === ELLIPSOID) === (own === ELLIPSOID)) ? own : null;
+}
+
+/** The first text for the sources of `file`; the planner can change it. */
+export function sourceTextOf(file: InspectedFile): SourceText {
+  if (file.kind === 'heights' && file.known !== null) {
+    const { title, licence, attribution } = file.known;
+    return { title, licence, attribution };
+  }
+  if (file.kind === 'features' && file.isOpenStreetMap) {
+    return {
+      title: `OpenStreetMap data, ${file.shownName}`,
+      licence: 'ODbL-1.0',
+      attribution: '© OpenStreetMap contributors',
+    };
+  }
+  return { title: file.shownName, licence: 'Not stated', attribution: '' };
+}
+
+/** Greek letters in Latin ones, for identifiers. */
+const LATIN: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    ...'α:a β:v γ:g δ:d ε:e ζ:z η:i θ:th ι:i κ:k λ:l μ:m ν:n ξ:x ο:o π:p ρ:r σ:s ς:s τ:t υ:y φ:f χ:ch ψ:ps ω:o'.split(
+      ' ',
+    ),
+  ].map((pair) => pair.split(':') as [string, string]),
+);
+
+/** The identifier of a pack with this name. */
+export function idOf(name: string): string {
+  const latin = name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\p{Script=Greek}/gu, (letter) => LATIN[letter] ?? '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 48)
+    .replace(/-$/, '');
+  if (latin.length >= 3) return latin;
+  return `pack-${createHash('sha256').update(name).digest('hex').slice(0, 12)}`;
+}
+
+/** The contours for heights with cells of `cellMm`: fine data carries lines that lie closer. */
+function contoursFor(cellMm: number): PackBuildConfig['contours'] {
+  if (cellMm <= 6000) return { intervalM: 5, indexEvery: 5, fromCellM: 10 };
+  if (cellMm <= 15_000) return { intervalM: 10, indexEvery: 5, fromCellM: 15 };
+  return { intervalM: 20, indexEvery: 5, fromCellM: 30 };
+}
+
+/** Texts one after another, each once, cut to what the manifest takes. */
+const together = (texts: readonly string[], most: number): string =>
+  [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
+
+/** Kept free of the disk that takes the pack, in bytes. */
+const SPARE_BYTES = 512 * 1024 * 1024;
+
+/** Whether `folder` has room for `bytes` and something to spare. */
+export function hasRoom(folder: string, bytes: number): boolean {
+  const { bavail, bsize } = statfsSync(folder);
+  return bavail * bsize >= bytes + SPARE_BYTES;
+}
+
+/** The configuration of `wishes`; the inputs that have to be changed first are written into `workDir`. */
+async function configOf(
+  wishes: PackWishes,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<Result<PackBuildConfig, PackError>> {
+  const { files, box, name } = wishes;
+  const of = <K extends InspectedFile['kind']>(kind: K) =>
+    files.filter(
+      (entry): entry is PackFile & { file: Extract<InspectedFile, { kind: K }> } =>
+        entry.file.kind === kind,
+    );
+  const textOf = (file: InspectedFile): SourceText =>
+    files.find((entry) => entry.file === file)?.source ?? sourceTextOf(file);
+  const heights = coarsestFirst(of('heights').map(({ file }) => file satisfies HeightsFile));
+  const finest = heights.at(-1);
+  if (finest === undefined) {
+    return err(
+      new DataError('pack.input-invalid', { field: 'elevation' }, { message: 'no heights' }),
+    );
+  }
+
+  const [west, south, east, north] = box;
+  const meets = ({ box: own }: HeightsFile): boolean =>
+    own[0] < east && own[2] > west && own[1] < north && own[3] > south;
+  if (!heights.some(meets)) {
+    const message = 'no file has heights in the area';
+    return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
+  }
+  const verticalDatum = packDatum(heights, wishes.verticalDatum);
+  if (verticalDatum === null) {
+    const message = 'heights above the ellipsoid and heights above the sea do not fit together';
+    return err(new DataError('pack.datums-apart', { field: 'elevation' }, { message }));
+  }
+  const others = heights.filter(
+    (file) => file.verticalDatum !== null && file.verticalDatum !== verticalDatum,
+  );
+  const elevation: PackBuildConfig['elevation'] = [];
+  for (const [i, file] of heights.entries()) {
+    const path = await heightsInMetres(file, `heights-${String(i)}`, runner, workDir);
+    if (!path.ok) return path;
+    elevation.push({
+      ...textOf(file),
+      path: path.value,
+      verticalDatum,
+      acquiredOn: null,
+    });
+  }
+
+  const featureFiles = of('features');
+  const features = await gatherFeatures(
+    featureFiles.map(({ file }) => file satisfies FeaturesFile),
+    box,
+    runner,
+    workDir,
+  );
+  if (!features.ok) return features;
+  const pictures = of('picture');
+  const picture = await onePicture(
+    pictures.map(({ file }) => file satisfies PictureFile),
+    box,
+    runner,
+    workDir,
+  );
+  if (!picture.ok) return picture;
+  const joined = (entries: readonly PackFile[], none: string): SourceText => ({
+    title:
+      together(
+        entries.map(({ source }) => source.title),
+        200,
+      ) || none,
+    licence: together(
+      entries.map(({ source }) => source.licence),
+      120,
+    ),
+    attribution: together(
+      entries.map(({ source }) => source.attribution),
+      300,
+    ),
+  });
+
+  const config = {
+    kind: 'pack-build-config',
+    schemaVersion: 1,
+    id: idOf(name),
+    name,
+    description: others
+      .map(
+        ({ shownName, verticalDatum: own }) =>
+          `Heights of ${shownName} are measured from ${own ?? ''}, not from ${verticalDatum}.`,
+      )
+      .join(' ')
+      .slice(0, 2000),
+    fictional: false,
+    builtOn: wishes.builtOn,
+    extent: { minLon: west, minLat: south, maxLon: east, maxLat: north },
+    utmZone: 'auto',
+    elevation,
+    vector: { ...joined(featureFiles, 'No map features'), ...features.value },
+    imagery:
+      picture.value === null
+        ? null
+        : { ...joined(pictures, ''), path: picture.value, format: 'webp' },
+    contours: contoursFor(finest.cellMm),
+    grid: {
+      verticalErrorMm: wishes.verticalErrorMm,
+      verticalErrorBasis: wishes.verticalErrorBasis,
+    },
+    licence: together(
+      files.map(({ source }) => source.licence),
+      200,
+    ),
+  };
+  return parsePackBuildConfig(JSON.stringify(config), workDir);
+}
+
+/**
+ * Builds the pack of `wishes` into `context.outDir`.
+ *
+ * @returns What was built. After a failure or a cancel nothing is left of the pack; the caller removes
+ *   `context.workDir`.
+ */
+export async function makePack(
+  wishes: PackWishes,
+  context: BuildContext,
+): Promise<Result<PackBuild, PackError>> {
+  const { workDir, outDir, runner } = context;
+  mkdirSync(workDir, { recursive: true });
+  context.onStep?.('gather');
+  let isWhole = false;
+  try {
+    const config = await configOf(wishes, runner, workDir);
+    if (!config.ok) return config;
+    const built = await buildPack(config.value, {
+      ...context,
+      runner: forLargeAreas(runner),
+      workDir: join(workDir, 'steps'),
+    });
+    isWhole = built.ok;
+    return built;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOSPC') {
+      return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
+    }
+    throw error;
+  } finally {
+    if (!isWhole) rmSync(outDir, { recursive: true, force: true });
+  }
+}

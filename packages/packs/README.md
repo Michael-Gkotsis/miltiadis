@@ -6,6 +6,7 @@ Node 24 and 26, and an Electron utility process; never in main or the renderer. 
 
 ## Public interface
 - `@miltiadis/packs`: `src/index.ts`. `buildPack` runs every step, `buildGrid` only those of the analysis grid, `verifyPack` reads a finished pack again, `parsePackBuildConfig` reads a configuration, `forLargeAreas` changes the calls of GDAL for a pack of up to 100 by 100 km.
+- `src/from-files/`: a pack from a planner's own files. `listPlannerFiles` opens folders and zips, `inspectFile` says what a file holds (heights, a picture, features, or why it cannot be used), `previewHeights` draws the heights small, and `makePack` builds. Features are recognised by the rules of `feature-rules.ts`; what no rule knows is left out.
 - `@miltiadis/packs/testing`: what the tests start from.
 - Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `grid` (`steps/grid.ts` and `grid/`), `contours`, `basemap`, `elevation`, `imagery`, `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
 - GDAL 3.11 is needed for imagery and for elevation with holes.

@@ -3,7 +3,7 @@
  * environment and a time limit (M1 plan 4.9, 11).
  *
  * @remarks
- * Owns: `createProcessRunner`, the environment of a GDAL program, the time limit and the error of a
+ * Owns: `createProcessRunner`, the environment of a GDAL program, the time limit, the cancel and the error of a
  * failed call.
  * Does not own: the port (`runner.ts`); which GDAL is used (the caller gives its bin folder, or leaves
  * it to `PATH`).
@@ -72,6 +72,8 @@ export interface ProcessRunnerOptions {
   readonly timeoutMs?: number;
   /** The date of the build in seconds since 1970, for tools that stamp their output. */
   readonly sourceDateEpoch?: number;
+  /** Ends the program that runs, and every later one before it starts. */
+  readonly signal?: AbortSignal;
   /** The environment of this process. */
   readonly env: Readonly<Record<string, string | undefined>>;
 }
@@ -117,18 +119,34 @@ function childEnvironment(options: ProcessRunnerOptions): Record<string, string>
 export function createProcessRunner(options: ProcessRunnerOptions): GdalRunner {
   const env = childEnvironment(options);
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const { binDir, signal } = options;
+  // Never the folder that the application was started from: Windows also looks for libraries there.
+  const cwd = binDir === undefined ? undefined : resolve(binDir);
   const command = (program: GdalProgram): string =>
-    options.binDir === undefined ? program : join(resolve(options.binDir), program);
+    cwd === undefined ? program : join(cwd, program);
   return {
     run: (program, args) =>
       new Promise((done) => {
         execFile(
           command(program),
           [...args],
-          { env, timeout, killSignal: 'SIGKILL', maxBuffer: MAX_OUTPUT_BYTES, windowsHide: true },
+          {
+            env,
+            timeout,
+            killSignal: 'SIGKILL',
+            maxBuffer: MAX_OUTPUT_BYTES,
+            windowsHide: true,
+            ...(cwd === undefined ? {} : { cwd }),
+            ...(signal === undefined ? {} : { signal }),
+          },
           (error, stdout, stderr) => {
             if (error === null) {
               done(ok({ stdout, stderr }));
+              return;
+            }
+            if (signal?.aborted === true) {
+              const message = `${program} was stopped`;
+              done(err(new UserError('pack.cancelled', { message, cause: error })));
               return;
             }
             if (error.code === 'ENOENT') {

@@ -1,0 +1,308 @@
+/**
+ * Packs from a planner's own files, with a real GDAL. Skipped, with a note, where no GDAL is installed.
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { expect, onTestFinished, test } from 'vitest';
+import { createProcessRunner } from '../gdal/process-runner.ts';
+import type { GdalProgram, GdalRunner } from '../gdal/runner.ts';
+import { verifyPack } from '../verify.ts';
+import { gatherFeatures } from './gather-features.ts';
+import { inspectFile, type InspectedFile } from './inspect.ts';
+import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
+import { listPlannerFiles } from './planner-files.ts';
+import { previewHeights } from './preview.ts';
+
+/** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
+function gdalBin(): string | undefined {
+  const named = process.env['MILTIADIS_GDAL_BIN'];
+  if (named !== undefined) return named;
+  const script = resolve(import.meta.dirname, '../../../..', 'ci/gdal.sh');
+  const pinned = spawnSync('bash', [script, 'bin'], { encoding: 'utf8' });
+  return pinned.status === 0 ? pinned.stdout.trim() : undefined;
+}
+
+/** A small place with every kind of feature, tagged as OpenStreetMap does. */
+const OSM = `<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6"><bounds minlat="38.0" minlon="24.0" maxlat="38.01" maxlon="24.01"/>
+<node id="1" lat="38.001" lon="24.001"/><node id="2" lat="38.005" lon="24.005"/>
+<node id="3" lat="38.005" lon="24.006"/><node id="4" lat="38.004" lon="24.006"/>
+<node id="5" lat="38.002" lon="24.002"><tag k="place" v="village"/><tag k="name" v="Χωριό"/><tag k="name:en" v="Village"/></node>
+<node id="6" lat="38.003" lon="24.002"><tag k="natural" v="peak"/><tag k="ele" v="512"/></node>
+<way id="10"><nd ref="1"/><nd ref="2"/><tag k="highway" v="track"/><tag k="bridge" v="yes"/></way>
+<way id="11"><nd ref="1"/><nd ref="3"/><tag k="highway" v="proposed"/></way>
+<way id="12"><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="2"/><tag k="building" v="yes"/></way>
+<way id="13"><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="2"/><tag k="natural" v="water"/><tag k="water" v="lake"/></way>
+</osm>
+`;
+
+interface Bench {
+  readonly folder: string;
+  readonly runner: GdalRunner;
+  /** Runs a program that has to work. */
+  readonly gdal: (program: GdalProgram, ...args: string[]) => Promise<void>;
+  /** What the files below hold, by the name that the planner sees. */
+  readonly inspect: (...paths: string[]) => Promise<Record<string, InspectedFile>>;
+}
+
+function bench(binDir: string): Bench {
+  const folder = mkdtempSync(join(tmpdir(), 'from-files-'));
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+  const work = join(folder, 'work');
+  mkdirSync(work);
+  const runner = createProcessRunner({ binDir, env: process.env });
+  return {
+    folder,
+    runner,
+    async gdal(program, ...args) {
+      const run = await runner.run(program, args);
+      if (!run.ok) throw run.error;
+    },
+    async inspect(...paths) {
+      const files = await listPlannerFiles(paths, runner, work);
+      const found: Record<string, InspectedFile> = {};
+      for (const file of files) found[file.shownName] = await inspectFile(file, runner, work);
+      return found;
+    },
+  };
+}
+
+/** Heights that rise to the east, 30 by 30 cells over 0.012 degrees, in the format of ESRI. */
+function writeHeights(folder: string, name: string, perMetre = 1): string {
+  const rows = Array.from({ length: 30 }, () =>
+    Array.from({ length: 30 }, (_, column) => String((100 + column * 4) * perMetre)).join(' '),
+  );
+  const head = 'ncols 30\nnrows 30\nxllcorner 23.999\nyllcorner 37.999\ncellsize 0.0004\n';
+  const path = join(folder, `${name}.asc`);
+  writeFileSync(path, `${head}${rows.join('\n')}\n`);
+  return path;
+}
+
+test(
+  'heights, pictures, features and zips are told apart, with what the pack needs to know of each',
+  { tags: ['format', 'slow'] },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const { folder, gdal, inspect } = bench(binDir);
+    const chosen = join(folder, 'chosen');
+    mkdirSync(chosen);
+    const plain = writeHeights(folder, 'plain');
+    const tiff = (name: string): string => join(chosen, name);
+    // US survey feet above sea level (NAVD88), as American files have them.
+    await gdal(
+      'gdal',
+      'raster',
+      'convert',
+      '-q',
+      writeHeights(folder, 'feet', 3937 / 1200),
+      tiff('f.tif'),
+    );
+    await gdal('gdal', 'raster', 'edit', '-q', '--crs', 'EPSG:4326+6360', tiff('f.tif'));
+    const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', '-r', 'bilinear'];
+    await gdal('gdalwarp', ...warp, '-ot', 'Float32', plain, tiff('greek_grid.tif'));
+    await gdal('gdalwarp', ...warp, '-ot', 'Byte', plain, tiff('grey.tif'));
+    writeHeights(chosen, 'nowhere');
+    writeFileSync(join(chosen, 'map.osm'), OSM);
+    writeFileSync(join(chosen, 'notes.txt'), 'no map file');
+    writeFileSync(join(chosen, 'broken.tif'), 'not a picture');
+    const inZip = `/vsizip/${join(chosen, 'more.zip')}/dromoi.geojson`;
+    const line = {
+      type: 'LineString',
+      coordinates: [
+        [24, 38],
+        [24.01, 38.01],
+      ],
+    };
+    writeFileSync(
+      join(folder, 'dromoi.geojson'),
+      JSON.stringify({ type: 'Feature', properties: {}, geometry: line }),
+    );
+    await gdal('gdal', 'vsi', 'copy', '-q', join(folder, 'dromoi.geojson'), inZip);
+
+    const found = await inspect(chosen);
+    expect(Object.keys(found).sort()).toEqual([
+      'broken.tif',
+      'f.tif',
+      'greek_grid.tif',
+      'grey.tif',
+      'map.osm',
+      'more.zip › dromoi.geojson',
+      'nowhere.asc',
+    ]);
+    expect(found['f.tif']).toMatchObject({ kind: 'heights', minM: 100, maxM: 216 });
+    expect(found['greek_grid.tif']).toMatchObject({
+      kind: 'heights',
+      crs: 'GGRS87 / Greek Grid',
+      verticalDatum: null,
+      toMetres: 1,
+    });
+    expect(found['grey.tif']).toMatchObject({
+      kind: 'picture',
+      changes: [{ how: 'pick-bands', bands: [1, 1, 1] }],
+    });
+    expect(found['map.osm']).toMatchObject({
+      isOpenStreetMap: true,
+      box: [24, 38, 24.01, 38.01],
+      holds: ['building', 'landcover', 'place', 'road', 'water', 'waterway'],
+    });
+    expect(found['more.zip › dromoi.geojson']).toMatchObject({ kind: 'features', holds: ['road'] });
+    expect(found['nowhere.asc']).toMatchObject({ kind: 'unusable', reason: 'no-position' });
+    expect(found['broken.tif']).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
+  },
+);
+
+test(
+  'features keep their class, names and Greek letters, and an unknown class is left out',
+  { tags: ['format', 'slow'] },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const { folder, runner, gdal, inspect } = bench(binDir);
+    const osm = join(folder, 'map.osm');
+    writeFileSync(osm, OSM);
+    const point = { type: 'Point', coordinates: [24.004, 38.004] };
+    const places = join(folder, 'places.geojson');
+    const properties = { fclass: 'town', name: 'Σουφλί' };
+    writeFileSync(places, JSON.stringify({ type: 'Feature', properties, geometry: point }));
+    // A shapefile of an agency: Windows Greek, and nothing that says so.
+    const shapes = join(folder, 'places.shp');
+    await gdal('ogr2ogr', '-f', 'ESRI Shapefile', '-lco', 'ENCODING=CP1253', shapes, places);
+    rmSync(join(folder, 'places.cpg'), { force: true });
+    const db = join(folder, 'places.dbf');
+    const table = readFileSync(db);
+    table[29] = 0;
+    writeFileSync(db, table);
+
+    const files = Object.values(await inspect(osm, shapes)).filter((f) => f.kind === 'features');
+    const made = await gatherFeatures(files, [24, 38, 24.01, 38.01], runner, folder);
+    if (!made.ok) throw made.error;
+    expect(Object.keys(made.value.layers)).toEqual(['building', 'place', 'road', 'water']);
+    const gathered = new DatabaseSync(made.value.path, { readOnly: true });
+    const rows = (sql: string): unknown[] =>
+      gathered
+        .prepare(sql)
+        .all()
+        .map((row) => ({ ...row }));
+    const [road, place, water] = [
+      rows('SELECT class, bridge, tunnel FROM road'),
+      rows('SELECT class, name, name_en, ele_m FROM place ORDER BY class'),
+      rows('SELECT class FROM water'),
+    ];
+    gathered.close();
+    expect(road).toEqual([{ class: 'track', bridge: 1, tunnel: 0 }]);
+    expect(place).toEqual([
+      { class: 'peak', name: null, name_en: null, ele_m: '512' },
+      { class: 'town', name: 'Σουφλί', name_en: null, ele_m: null },
+      { class: 'village', name: 'Χωριό', name_en: 'Village', ele_m: null },
+    ]);
+    expect(water).toEqual([{ class: 'lake' }]);
+  },
+);
+
+/** The wishes for a small pack of heights in the Greek Grid and OpenStreetMap features. */
+async function smallPack({ folder, gdal, inspect }: Bench) {
+  const heights = join(folder, 'heights.tif');
+  const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', '-ot', 'Float32'];
+  await gdal('gdalwarp', ...warp, writeHeights(folder, 'plain'), heights);
+  writeFileSync(join(folder, 'map.osm'), OSM);
+  const files = Object.values(await inspect(heights, join(folder, 'map.osm')));
+  return {
+    name: 'Βόρειο ύψωμα',
+    box: [24.001, 38.001, 24.007, 38.007] as const,
+    verticalDatum: 'EPSG:5716',
+    verticalErrorMm: 2000,
+    verticalErrorBasis: 'declared-by-user' as const,
+    builtOn: '2026-12-25',
+    files: files.map((file) => ({ file, source: sourceTextOf(file) })),
+  };
+}
+
+test(
+  'a pack is built from files alone, on an area that is shown first',
+  { tags: ['format', 'slow'] },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const own = bench(binDir);
+    const { folder, runner } = own;
+    const wishes = await smallPack(own);
+    const slope = wishes.files.map(({ file }) => file).filter((file) => file.kind === 'heights');
+    const drawn = await previewHeights(slope, [23.99, 38, 24.01, 38.01], 40, runner, folder);
+    if (!drawn.ok) throw drawn.error;
+    const { width, height, rgba } = drawn.value;
+    expect([width, height]).toEqual([40, 25]);
+    // Ground that rises to the east is drawn; west of the file there is nothing.
+    const middle = 12 * width * 4;
+    expect([rgba[middle + 3], rgba[middle + 30 * 4 + 3]]).toEqual([0, 255]);
+
+    const outDir = join(folder, 'made.tpack');
+    const built = await makePack(wishes, { runner, workDir: join(folder, 'work', 'a'), outDir });
+    if (!built.ok) throw built.error;
+    const { manifest } = built.value;
+    expect(manifest).toMatchObject({ id: 'voreio-ypsoma', verticalDatum: 'EPSG:5716' });
+    expect(manifest.analysisGrid?.layers).toHaveLength(1);
+    expect(manifest.sources.map(({ licence }) => licence)).toEqual(['Not stated', 'ODbL-1.0']);
+    expect((await verifyPack(outDir)).problems).toEqual([]);
+  },
+);
+
+test(
+  'nothing is left of a pack that fails or is stopped',
+  { tags: ['format', 'slow'] },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const own = bench(binDir);
+    const wishes = await smallPack(own);
+    const outDir = join(own.folder, 'lost.tpack');
+    const context = { runner: own.runner, workDir: join(own.folder, 'work', 'b'), outDir };
+    const outside = { ...wishes, box: [25, 38, 25.01, 38.01] as const };
+    expect(await makePack(outside, context)).toMatchObject({
+      error: { code: 'pack.input-invalid' },
+    });
+    expect(existsSync(outDir)).toBe(false);
+
+    const stop = new AbortController();
+    const stopped = await makePack(wishes, {
+      ...context,
+      runner: createProcessRunner({ binDir, env: process.env, signal: stop.signal }),
+      onStep: (step) => {
+        if (step === 'contours') stop.abort();
+      },
+    });
+    expect(stopped).toMatchObject({ error: { code: 'pack.cancelled' } });
+    expect(existsSync(outDir)).toBe(false);
+  },
+);
+
+test(
+  'the finest heights give the vertical reference, and heights above the ellipsoid stand alone',
+  { tags: ['format'] },
+  () => {
+    const heights = (cellMm: number, verticalDatum: string | null): InspectedFile => ({
+      kind: 'heights',
+      path: '',
+      shownName: '',
+      crs: '',
+      cellMm,
+      minM: 0,
+      maxM: 0,
+      box: [0, 0, 1, 1],
+      verticalDatum,
+      toMetres: 1,
+      isScaled: false,
+      known: null,
+    });
+    const [fine, coarse] = [heights(1000, null), heights(30_000, 'EPSG:3855')];
+    expect(packDatum([fine, coarse], 'EPSG:5716')).toBe('EPSG:5716');
+    expect(packDatum([coarse], 'EPSG:5716')).toBe('EPSG:3855');
+    expect(packDatum([fine, coarse], 'WGS84-ellipsoid')).toBeNull();
+    expect(idOf('Ω')).toMatch(/^pack-[0-9a-f]{12}$/);
+  },
+);

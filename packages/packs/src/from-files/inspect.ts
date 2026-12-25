@@ -1,0 +1,447 @@
+/**
+ * What one of a planner's files holds: heights, a picture of the ground, map features, or nothing that a
+ * pack can use.
+ *
+ * @remarks
+ * Owns: `inspectFile`, the box of a file on the earth, the vertical reference it states, and what is known
+ * of published elevation models by the names of their files.
+ * Does not own: which files are looked at (`planner-files.ts`), how a layer of features is recognised
+ * (`feature-rules.ts`), or the pack that is made of them (`make-config.ts`).
+ * Runs in: Node 24 and 26, and an Electron utility process.
+ */
+import { closeSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
+import * as z from 'zod/mini';
+import type { GdalRunner } from '../gdal/runner.ts';
+import { FEATURE_KINDS, selectionsOf, type FeatureKind } from './feature-rules.ts';
+import { osmArguments, OSM_LAYERS } from './osm-tags.ts';
+import { stemOf, type PlannerFile } from './planner-files.ts';
+
+/** West, south, east and north, in WGS 84 degrees. */
+export type Box = readonly [number, number, number, number];
+
+/** Why a file is left out. */
+export type UnusableReason =
+  /** GDAL does not know the format, or the file is damaged. */
+  | 'unreadable'
+  /** The file does not say where on the earth it lies. */
+  | 'no-position'
+  /** Nothing says what its features are. */
+  | 'unknown-features'
+  /** It holds no feature and no cell. */
+  | 'empty';
+
+/** What is known of a published elevation model. */
+export interface KnownSource {
+  readonly title: string;
+  readonly licence: string;
+  readonly attribution: string;
+  /** Root-mean-square error of the heights, in millimetres; null when nothing is published. */
+  readonly verticalErrorMm: number | null;
+}
+
+/** A raster of heights. */
+export interface HeightsFile extends PlannerFile {
+  readonly kind: 'heights';
+  /** The name of its coordinate system. */
+  readonly crs: string;
+  readonly cellMm: number;
+  readonly minM: number;
+  readonly maxM: number;
+  readonly box: Box;
+  /** The vertical reference that the file states, such as `EPSG:3855`; null when it states none. */
+  readonly verticalDatum: string | null;
+  /** What a height is multiplied by to give metres; 1 for nearly every file. */
+  readonly toMetres: number;
+  /** Its numbers have a factor or an offset that has to be applied first. */
+  readonly isScaled: boolean;
+  readonly known: KnownSource | null;
+}
+
+/**
+ * A change to a picture: the colours of its table written out, its numbers brought to 8 bits, or the bands
+ * that make a colour picked (`bands`, one number for red, green and blue each).
+ */
+export type PictureChange =
+  | { readonly how: 'colour-table' }
+  | { readonly how: 'eight-bits' }
+  | { readonly how: 'pick-bands'; readonly bands: readonly number[] };
+
+/** A picture of the ground. */
+export interface PictureFile extends PlannerFile {
+  readonly kind: 'picture';
+  readonly crs: string;
+  readonly cellMm: number;
+  readonly box: Box;
+  /** What GDAL has to change, in this order, before tiles can be cut from it. */
+  readonly changes: readonly PictureChange[];
+}
+
+/** Roads, water, buildings or names. */
+export interface FeaturesFile extends PlannerFile {
+  readonly kind: 'features';
+  /** The format as GDAL names it. */
+  readonly format: string;
+  readonly isOpenStreetMap: boolean;
+  readonly holds: readonly FeatureKind[];
+  /** The layers that nothing recognised. */
+  readonly leftOut: readonly string[];
+  readonly box: Box;
+  /** The arguments that GDAL needs to read the file right. */
+  readonly openWith: readonly string[];
+}
+
+/** A file that a pack cannot use, and why. */
+export interface UnusableFile extends PlannerFile {
+  readonly kind: 'unusable';
+  readonly reason: UnusableReason;
+}
+
+/** What a file holds. */
+export type InspectedFile = HeightsFile | PictureFile | FeaturesFile | UnusableFile;
+
+const Point = z.tuple([z.number(), z.number()]);
+const Crs = z.object({ wkt: z.string() });
+const Raster = z.object({
+  driverShortName: z.string(),
+  size: Point,
+  coordinateSystem: z.optional(Crs),
+  geoTransform: z.optional(z.array(z.number())),
+  wgs84Extent: z.optional(z.object({ coordinates: z.array(z.array(Point)) })),
+  bands: z.array(
+    z.object({
+      type: z.string(),
+      colorInterpretation: z.optional(z.string()),
+      unit: z.optional(z.string()),
+      scale: z.optional(z.number()),
+      offset: z.optional(z.number()),
+      min: z.optional(z.number()),
+      max: z.optional(z.number()),
+      minimum: z.optional(z.number()),
+      maximum: z.optional(z.number()),
+    }),
+  ),
+});
+const Vector = z.object({
+  driverShortName: z.string(),
+  layers: z.array(
+    z.object({
+      name: z.string(),
+      featureCount: z.optional(z.number()),
+      fields: z._default(z.array(z.object({ name: z.string() })), []),
+      geometryFields: z._default(
+        z.array(
+          z.object({
+            type: z.string(),
+            extent: z.optional(z.nullable(z.array(z.number()))),
+            coordinateSystem: z.optional(z.nullable(Crs)),
+          }),
+        ),
+        [],
+      ),
+    }),
+  ),
+});
+type VectorLayer = z.infer<typeof Vector>['layers'][number];
+
+const METRES_PER_DEGREE = 111_195;
+const METRES_PER_FOOT = 0.3048;
+/** The United States survey foot. */
+const METRES_PER_SURVEY_FOOT = 1200 / 3937;
+
+/** The name of a coordinate system: the first quoted text of its WKT. */
+const crsName = (wkt: string): string =>
+  // The register renamed the Greek Grid; people know it by its older name.
+  (/\["([^"]*)"/.exec(wkt)?.[1] ?? '').replace('GGRS87 / TM87', 'GGRS87 / Greek Grid');
+
+/** The part of a compound system that says from where heights are measured. */
+const verticalPart = (wkt: string): string => /VERTCRS\[[^]*/.exec(wkt)?.[0] ?? '';
+
+/** The JSON that GDAL says about a file, or null when it cannot read it. */
+async function described<T extends z.ZodMiniType>(
+  runner: GdalRunner,
+  program: 'gdalinfo' | 'ogrinfo',
+  args: readonly string[],
+  schema: T,
+): Promise<z.infer<T> | null> {
+  const run = await runner.run(program, ['-json', ...args]);
+  if (!run.ok) return null;
+  try {
+    const parsed = schema.safeParse(JSON.parse(run.value.stdout));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function boxOf(points: readonly (readonly [number, number])[]): Box | null {
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+  const box: Box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  return box.every(Number.isFinite) ? box : null;
+}
+
+const joined = (boxes: readonly Box[]): Box | null =>
+  boxOf(
+    boxes.flatMap(([west, south, east, north]) => [[west, south] as const, [east, north] as const]),
+  );
+
+/** What the publisher says of an elevation model that is known by the name of its files. */
+function knownSource(file: string, driver: string): (KnownSource & { datum: string }) | null {
+  if (/^Copernicus_DSM/i.test(file)) {
+    return {
+      title: `Copernicus DEM, ${stemOf(file)}`,
+      licence: 'Licence for Copernicus DEM (free and open, with notice)',
+      attribution:
+        'produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved',
+      // 4 m at 90 % (LE90) for the whole earth, over 1.6449.
+      verticalErrorMm: 2432,
+      datum: 'EPSG:3855',
+    };
+  }
+  if (driver === 'SRTMHGT') {
+    return {
+      title: `SRTM, ${stemOf(file)}`,
+      licence: 'Public domain (NASA)',
+      attribution: 'NASA Shuttle Radar Topography Mission',
+      // 16 m at 90 % (LE90), over 1.6449.
+      verticalErrorMm: 9727,
+      datum: 'EPSG:5773',
+    };
+  }
+  return null;
+}
+
+/** The vertical reference of heights above the ellipsoid of WGS 84, tens of metres from sea level. */
+export const ELLIPSOID = 'WGS84-ellipsoid';
+
+/** The drivers whose format fixes from where heights are measured. */
+const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
+  DTED: 'EPSG:5773',
+  SRTMHGT: 'EPSG:5773',
+};
+
+async function inspectRaster(
+  file: PlannerFile,
+  runner: GdalRunner,
+): Promise<HeightsFile | PictureFile | UnusableFile | null> {
+  const raster = await described(runner, 'gdalinfo', ['-approx_stats', file.path], Raster);
+  const [band] = raster?.bands ?? [];
+  if (raster === null || band === undefined) return null;
+  const wkt = raster.coordinateSystem?.wkt ?? '';
+  const ring = raster.wgs84Extent?.coordinates[0];
+  const box = ring === undefined ? null : boxOf(ring);
+  if (wkt === '' || box === null || raster.geoTransform === undefined) {
+    return { ...file, kind: 'unusable', reason: 'no-position' };
+  }
+  const middle = (((box[1] + box[3]) / 2) * Math.PI) / 180;
+  const across = ((box[2] - box[0]) * METRES_PER_DEGREE * Math.cos(middle)) / raster.size[0];
+  const up = ((box[3] - box[1]) * METRES_PER_DEGREE) / raster.size[1];
+  const [, xc = 0, xr = 0, , yc = 0, yr = 0] = raster.geoTransform;
+  const isInMetres =
+    /^(?:COMPOUNDCRS\["[^"]*",\s*)?PROJCRS\[[^]*?\bCS\[Cartesian[^]*?LENGTHUNIT\["metre",1\b/.test(
+      wkt,
+    );
+  const cellM = isInMetres
+    ? Math.min(Math.hypot(xc, yc), Math.hypot(xr, yr))
+    : Math.min(across, up);
+  const cellMm = Math.max(1, Math.round(cellM * 1000));
+  const common = { ...file, crs: crsName(wkt), cellMm, box };
+
+  const isEightBits = band.type === 'Byte' || band.type === 'UInt8';
+  const count = raster.bands.length;
+  if (band.colorInterpretation === 'Palette') {
+    return { ...common, kind: 'picture', changes: [{ how: 'colour-table' }] };
+  }
+  if (count > 1 || isEightBits) {
+    const hasAlpha = count === 4 && raster.bands[3]?.colorInterpretation === 'Alpha';
+    const changes: PictureChange[] = [];
+    if (count < 3) changes.push({ how: 'pick-bands', bands: [1, 1, 1] });
+    else if (count > 3 && !hasAlpha) changes.push({ how: 'pick-bands', bands: [1, 2, 3] });
+    if (!isEightBits) changes.push({ how: 'eight-bits' });
+    return { ...common, kind: 'picture', changes };
+  }
+
+  const vertical = verticalPart(wkt);
+  const unit =
+    `${band.unit ?? ''} ${/LENGTHUNIT\["([^"]*)"/.exec(vertical)?.[1] ?? ''}`.toLowerCase();
+  const perUnit = /survey|us-ft|ftus/.test(unit)
+    ? METRES_PER_SURVEY_FOOT
+    : /\b(?:ft|foot|feet)\b/.test(unit)
+      ? METRES_PER_FOOT
+      : 1;
+  const scale = band.scale ?? 1;
+  const shown = (value: number | undefined): number =>
+    Math.round(((value ?? 0) * scale + (band.offset ?? 0)) * perUnit);
+  const known = knownSource(basename(file.path), raster.driverShortName);
+  // Three axes on the ellipsoid: heights as a satellite receiver gives them.
+  const isEllipsoidal = wkt.includes('ellipsoidal,3]') || /ellipsoid/i.test(crsName(vertical));
+  const code = [...vertical.matchAll(/ID\["EPSG",(\d+)\]/g)].at(-1)?.[1];
+  const stated = code === undefined ? undefined : `EPSG:${code}`;
+  return {
+    ...common,
+    kind: 'heights',
+    minM: shown(band.minimum ?? band.min),
+    maxM: shown(band.maximum ?? band.max),
+    verticalDatum:
+      (isEllipsoidal ? ELLIPSOID : stated) ??
+      known?.datum ??
+      DATUM_OF_FORMAT[raster.driverShortName] ??
+      null,
+    toMetres: perUnit,
+    isScaled: scale !== 1 || (band.offset ?? 0) !== 0,
+    known:
+      known === null
+        ? null
+        : {
+            title: known.title,
+            licence: known.licence,
+            attribution: known.attribution,
+            verticalErrorMm: known.verticalErrorMm,
+          },
+  };
+}
+
+/** The bytes at the start of a table of a shapefile that hold its records. */
+const TABLE_SAMPLE_BYTES = 256 * 1024;
+
+/**
+ * The encoding argument for a shapefile that names none: GDAL then takes Latin 1, which turns Greek names
+ * into other letters. Text that is no UTF-8 is read as Windows Greek, the encoding of the Greek agencies.
+ */
+function encodingArguments(path: string): string[] {
+  if (extname(path).toLowerCase() !== '.shp') return [];
+  const table = join(dirname(path), `${basename(path, extname(path))}.dbf`);
+  const bytes = Buffer.alloc(TABLE_SAMPLE_BYTES);
+  let count: number;
+  try {
+    const file = openSync(table, 'r');
+    try {
+      count = readSync(file, bytes, 0, bytes.length, 0);
+    } finally {
+      closeSync(file);
+    }
+  } catch {
+    return [];
+  }
+  try {
+    readFileSync(table.replace(/\.dbf$/, '.cpg'));
+    return [];
+  } catch {
+    // No `.cpg`: the table may still name its encoding, in byte 29.
+  }
+  if (bytes[29] !== 0) return [];
+  // The end of the sample may cut a character in two.
+  const records = bytes.subarray(bytes.readUInt16LE(8), count);
+  if (records.every((byte) => byte < 0x80)) return [];
+  const isUtf8 = !new TextDecoder().decode(records.subarray(0, -4)).includes('�');
+  return ['-oo', `ENCODING=${isUtf8 ? 'UTF-8' : 'CP1253'}`];
+}
+
+/** The box of a layer in degrees, by GDAL when its system is another one. */
+async function boxOfLayer(
+  layer: VectorLayer,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<Box | null> {
+  const [geometry] = layer.geometryFields;
+  const [west, south, east, north] = geometry?.extent ?? [];
+  const wkt = geometry?.coordinateSystem?.wkt;
+  if (wkt === undefined || north === undefined) return null;
+  const box: Box = [west ?? 0, south ?? 0, east ?? 0, north];
+  if (wkt.startsWith('GEOGCRS["WGS 84"')) return box;
+  const outline = join(workDir, 'outline.geojson');
+  const system = join(workDir, 'outline.wkt');
+  const turned = join(workDir, 'outline-wgs84.geojson');
+  // Points along the edges: an edge is a curve in the other system.
+  const steps = Array.from({ length: 9 }, (_, i) => i / 8);
+  const points = steps.flatMap((t) => {
+    const x = box[0] + (box[2] - box[0]) * t;
+    const y = box[1] + (box[3] - box[1]) * t;
+    return [
+      [x, box[1]],
+      [x, box[3]],
+      [box[0], y],
+      [box[2], y],
+    ];
+  });
+  const shape = { type: 'MultiPoint', coordinates: points };
+  writeFileSync(outline, JSON.stringify({ type: 'Feature', properties: {}, geometry: shape }));
+  writeFileSync(system, wkt);
+  const run = await runner.run('ogr2ogr', [
+    ...['-f', 'GeoJSON', '-overwrite', '-s_srs', system, '-t_srs', 'EPSG:4326'],
+    turned,
+    outline,
+  ]);
+  if (!run.ok) return null;
+  const Turned = z.object({
+    features: z.array(z.object({ geometry: z.object({ coordinates: z.array(Point) }) })),
+  });
+  const read = Turned.safeParse(JSON.parse(readFileSync(turned, 'utf8')));
+  return read.success ? boxOf(read.data.features[0]?.geometry.coordinates ?? []) : null;
+}
+
+async function inspectFeatures(
+  file: PlannerFile,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<FeaturesFile | UnusableFile> {
+  const unusable = (reason: UnusableReason): UnusableFile => ({
+    ...file,
+    kind: 'unusable',
+    reason,
+  });
+  const isOsm = /\.(?:osm|pbf|osm\.bz2)$/i.test(file.path);
+  const openWith = isOsm ? osmArguments(workDir) : encodingArguments(file.path);
+  const vector = await described(runner, 'ogrinfo', [...openWith, file.path], Vector);
+  if (vector === null) return unusable('unreadable');
+  const isOpenStreetMap = vector.driverShortName === 'OSM';
+  const layers = vector.layers.filter(
+    ({ name, featureCount, geometryFields }) =>
+      geometryFields.length > 0 &&
+      featureCount !== 0 &&
+      (!isOpenStreetMap || OSM_LAYERS.some((own) => own === name)),
+  );
+  if (layers.length === 0) return unusable('empty');
+  if (layers.every((layer) => !layer.geometryFields[0]?.coordinateSystem?.wkt)) {
+    return unusable('no-position');
+  }
+  const holds = new Set<FeatureKind>();
+  const leftOut: string[] = [];
+  const boxes: Box[] = [];
+  for (const layer of layers) {
+    const box = await boxOfLayer(layer, runner, workDir);
+    const kinds = selectionsOf({
+      name: layer.name,
+      file: stemOf(file.path),
+      geometry: layer.geometryFields[0]?.type ?? '',
+      fields: layer.fields.map(({ name }) => name),
+    }).map(({ kind }) => kind);
+    if (kinds.length === 0 || box === null) {
+      leftOut.push(layer.name);
+      continue;
+    }
+    boxes.push(box);
+    for (const kind of kinds) holds.add(kind);
+  }
+  const box = joined(boxes);
+  if (box === null) return unusable('unknown-features');
+  return {
+    ...file,
+    kind: 'features',
+    format: vector.driverShortName,
+    isOpenStreetMap,
+    holds: FEATURE_KINDS.filter((kind) => holds.has(kind)),
+    leftOut,
+    box,
+    openWith,
+  };
+}
+
+/** Says what `file` holds. Nothing beside it is written; `workDir` takes small temporary files. */
+export async function inspectFile(
+  file: PlannerFile,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<InspectedFile> {
+  return (await inspectRaster(file, runner)) ?? inspectFeatures(file, runner, workDir);
+}
