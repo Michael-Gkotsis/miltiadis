@@ -49,6 +49,9 @@ const BLOCK = 31;
 const AT_ONCE = 4;
 /** Decoded tiles of the archive that are kept: neighbours are made from the same few. */
 const KEPT = 6;
+/** The first pause before a question without an answer is asked again; each one after it is twice as long. */
+const PAUSE_MS = 250;
+const LONGEST_PAUSE_MS = 8000;
 const DEEPEST_ZOOM = 19;
 /** Corners along a tile of the ground: MapLibre draws a height tile as two by two of 128. */
 const CORNERS = 256;
@@ -127,6 +130,23 @@ export function enlarged(
 }
 
 /** Writes the better heights of one tile over `heights`; false when they cannot be had now. */
+/**
+ * The better heights at `places`, asked for until they are there: a tile that was made without them would
+ * stay as coarse as the archive for as long as it is kept. Null once nobody waits for the tile.
+ */
+export async function heightsInTime(
+  { heightsAt }: Pick<GroundHeights, 'heightsAt'>,
+  places: Float64Array,
+  signal: AbortSignal,
+): Promise<Float64Array | null> {
+  for (let pauseMs = PAUSE_MS; !signal.aborted; pauseMs = Math.min(LONGEST_PAUSE_MS, pauseMs * 2)) {
+    const answer = await heightsAt(places);
+    if (answer !== null) return answer;
+    await new Promise((resolve) => setTimeout(resolve, pauseMs));
+  }
+  return null;
+}
+
 async function improve(
   heights: Float32Array,
   size: number,
@@ -163,7 +183,7 @@ async function improve(
       places[i * 2] = lons[cell % side] ?? 0;
       places[i * 2 + 1] = lats[Math.floor(cell / side)] ?? 0;
     }
-    const answer = await better.heightsAt(places);
+    const answer = await heightsInTime(better, places, signal);
     if (answer === null) return false;
     for (const [i, cell] of cells.entries()) found[cell] = answer[i] ?? Number.NaN;
     return true;

@@ -432,7 +432,7 @@ export function createAnalysisLayer(
     },
     setStrength(kind, share) {
       strengths.set(kind, share);
-      if (entries.size > 0) map.triggerRepaint();
+      if (entries.size > 0) touched();
     },
     setStyle(kind, style) {
       styles.set(kind, style);

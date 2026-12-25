@@ -77,12 +77,15 @@ test(
     expect.soft([first.sent, first.draws(), released]).toEqual([[256], 1, []]);
 
     // On raised ground it is drawn into a tile, which is drawn anew once something of it changed.
-    const revision = layer?.terrainTileRevision ?? 0;
+    const revision = (): number => layer?.terrainTileRevision ?? 0;
+    const before = revision();
     const tile = { tileID: { canonical: { x: 1, y: 2, z: 3 }, wrap: 0 }, width: 512 };
     layer?.renderToTerrainTile?.(first.gl, tile as never);
     expect.soft(first.draws()).toBe(2);
     analysis.setSmooth(false);
-    expect.soft(layer?.terrainTileRevision).toBeGreaterThan(revision);
+    expect.soft(revision()).toBe(before + 1);
+    analysis.setStrength('view', 0.5);
+    expect.soft(revision()).toBe(before + 2);
 
     // 25 MB take two frames of 16 MB, and the small one is drawn for as long.
     analysis.upsert(raster('large', 2500));

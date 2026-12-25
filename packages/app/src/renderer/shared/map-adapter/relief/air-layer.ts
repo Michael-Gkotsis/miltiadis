@@ -250,7 +250,9 @@ export function createAirLayer(
     const metres = EQUATOR_M * latitudeScale(origin.y);
     gl.useProgram(held.program);
     gl.uniformMatrix4fv(at.u_matrix, false, matrix);
-    gl.uniform1f(at.u_up, up / metres);
+    // As the ground of the map: heights are of the scale of the middle of the view, not of the line's place.
+    const { y: middle } = worldFromGeodetic(map.getCenter().lat, 0);
+    gl.uniform1f(at.u_up, up / (EQUATOR_M * latitudeScale(middle)));
     const canvas = map.getCanvas();
     gl.uniform2f(at.u_viewport, canvas.clientWidth, canvas.clientHeight);
     // In steps of twice the length, so that the dashes stand still while the map is zoomed a little.

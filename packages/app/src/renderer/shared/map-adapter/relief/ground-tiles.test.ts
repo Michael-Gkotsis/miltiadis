@@ -1,5 +1,11 @@
-import { expect, test } from 'vitest';
-import { decodeHeights, deepestZoom, encodeHeights, enlarged } from './ground-tiles.ts';
+import { expect, test, vi } from 'vitest';
+import {
+  decodeHeights,
+  deepestZoom,
+  encodeHeights,
+  enlarged,
+  heightsInTime,
+} from './ground-tiles.ts';
 
 test(
   'a tile deeper than the archive has the heights of its part, and finer heights ask for deeper tiles',
@@ -27,5 +33,34 @@ test(
     const zooms = [30, 5, 1, 0.05].map((cellM) => deepestZoom(12, { areas, cellM, heightsAt }));
     // On the equator, 256 corners of zoom 18 lie 0.6 m apart.
     expect(zooms).toEqual([13, 15, 18, 19]);
+  },
+);
+
+test(
+  'better heights that cannot be had now are asked for again, until nobody waits for the tile',
+  { tags: ['hot:tiles'] },
+  async () => {
+    vi.useFakeTimers();
+    try {
+      const heights = Float64Array.of(41);
+      const heightsAt = vi.fn(() =>
+        Promise.resolve(heightsAt.mock.calls.length < 4 ? null : heights),
+      );
+      const waiting = new AbortController();
+      const answer = heightsInTime({ heightsAt }, Float64Array.of(24, 38), waiting.signal);
+      await vi.runAllTimersAsync();
+      expect(await answer).toBe(heights);
+
+      const never = vi.fn(() => Promise.resolve(null));
+      const given = heightsInTime({ heightsAt: never }, Float64Array.of(24, 38), waiting.signal);
+      await vi.advanceTimersByTimeAsync(20_000);
+      const asked = never.mock.calls.length;
+      waiting.abort();
+      await vi.runAllTimersAsync();
+      expect(await given).toBeNull();
+      expect([asked, never.mock.calls.length]).toEqual([7, 7]);
+    } finally {
+      vi.useRealTimers();
+    }
   },
 );
