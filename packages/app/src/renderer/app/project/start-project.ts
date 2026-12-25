@@ -212,14 +212,13 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   };
   const pictures = createPictures({ mapNow, gridFor, creditsNow, saves: api.export });
 
-  /** The things that were listed last: the same until a drawing, what is shown of them or the language changes. */
+  /** The things that were listed last: the same until the drawings that are shown or the language change. */
   let listed: { of: readonly unknown[]; things: readonly StudioThing[] } | null = null;
   const things = (): readonly StudioThing[] => {
-    const state = session?.store.getState();
-    const of = [state?.committed, state?.groups, state?.onlyIds, i18n.language];
+    const now = session?.store.getState();
+    const of = [now?.committed, now?.groups, now?.onlyIds, i18n.language];
     if (listed === null || of.some((each, i) => each !== listed?.of[i])) {
-      const drawn = session === null ? [] : drawnThings(session, i18n);
-      listed = { of, things: drawn };
+      listed = { of, things: session === null ? [] : drawnThings(session, i18n) };
     }
     return listed.things;
   };
