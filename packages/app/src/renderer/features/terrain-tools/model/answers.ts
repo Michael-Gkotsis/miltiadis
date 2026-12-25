@@ -8,10 +8,10 @@
  * (`shared/worker-client`).
  * Runs in: Electron renderer.
  */
-import type { Geodetic, PackFrame } from '@miltiadis/domain';
+import { geodesicInverse, type Geodetic, type PackFrame } from '@miltiadis/domain';
 import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
-import { gridPointOf, placeOf, type GridPlace } from '../lib/places.ts';
+import { gridPointOf, placeOf, type GridPlace } from '@/shared/lib/index.ts';
 import type { Section } from '../lib/section.ts';
 import type { AnalysisSettings } from './analysis-settings.ts';
 
@@ -72,10 +72,14 @@ export async function answerLine(
 ): Promise<LineAnswer | Problem> {
   const [a, b] = [gridPointOf(frame, question.a), gridPointOf(frame, question.b)];
   if (a === null || b === null) return 'outside';
+  // On the ground and between the places themselves, as a measured line: lengths on the grid differ by up to
+  // 0.1 %, and a sight line runs between the middles of cells.
+  const measured = geodesicInverse(question.a, question.b);
+  const lengthMm = measured.ok ? measured.value.distanceM * 1000 : 0;
   if (question.kind === 'profile') {
     const found = await terrain.profile({ a, b });
     if (!found.ok) return problemOf(found.error);
-    const { lengthMm, cellMm, groundMm } = found.value;
+    const { cellMm, groundMm } = found.value;
     const section = { lengthMm, cellMm, groundMm, lineMm: null };
     return {
       kind: 'profile',
@@ -91,14 +95,15 @@ export async function answerLine(
     ...{ a, b, ...heights, blockMode, isCurved, hasProfile: true },
   });
   if (!found.ok) return problemOf(found.error);
-  const { from, to, lengthMm, cellMm, fromA, profile } = found.value;
+  const { from, to, lengthMm: gridMm, cellMm, dropMm, fromA, profile } = found.value;
   const block = fromA.firstBlockDistMm;
-  const part = block === null || lengthMm === 0 ? null : block / lengthMm;
+  const part = block === null || gridMm === 0 ? null : block / gridMm;
   const placeAt = between(frame, from, to);
   const blockedAt = part === null ? null : placeAt(part);
   const groundMm = [...(profile?.blockMm ?? [])].map((mm) => (mm < NO_HEIGHT_MM ? null : mm));
-  const section = { lengthMm, cellMm, groundMm, lineMm: [...(profile?.lineMm ?? [])] };
-  return { kind: 'sight', section, sight: fromA, blockedAt, placeAt };
+  const section = { lengthMm, cellMm, groundMm, lineMm: [...(profile?.lineMm ?? [])], dropMm };
+  const firstBlockDistMm = part === null ? null : part * lengthMm;
+  return { kind: 'sight', section, sight: { ...fromA, firstBlockDistMm }, blockedAt, placeAt };
 }
 
 /** How far a part reaches from `place`; it may be cut at the edge of the grid on some sides. */

@@ -46,7 +46,7 @@ none of it. Before M2 closes, all parts are read once more together.
 | `features/terrain-tools/ui/terrain-toolbar.tsx` and `features/measure/ui/use-overlays.ts` paint what is kept from React effects, so it needs the toolbar on the page | The studio: decision 4 for the drawings, the same for what is kept |
 | `features/terrain-tools/model/kept.ts` hides a view to save memory with the field that a person sets, so it would be saved as hidden | Saving: a flag of its own that is not saved |
 | "Not saved" and "the same in every theme" in headers and READMEs become untrue | Saving; the night map |
-| `features/terrain-tools` holds the kind of ground with the search for places, and the height origin, which use nothing of its store | The close: they become slices of their own, `features/ground-readout` and `features/height-origin` |
+| `features/terrain-tools` held the kind of ground with the search for places, and the height origin, which use nothing of its store. *Mended 25 December: `entities/ground` and `entities/height-origin`, since cards and status bar both read them* | The close |
 | `features/terrain-tools/model/terrain-tools.ts` is a second closure of some 460 lines, and `Kept` mixes what was asked with the answer | Saving: decision 12 |
 | `MeasureKind` is defined in the tool, and the data takes it from there | The drawings: decision 4 |
 | The radius of the earth and the size of the world in pixels are written twice in the map adapter | 3D |

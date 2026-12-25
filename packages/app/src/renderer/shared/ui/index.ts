@@ -21,6 +21,8 @@ export { IconButton } from './icon-button/icon-button.tsx';
 export type { IconButtonProps } from './icon-button/icon-button.tsx';
 export { List, ListRow } from './list-row/list-row.tsx';
 export type { ListProps, ListRowProps } from './list-row/list-row.tsx';
+export { NumberField } from './number-field/number-field.tsx';
+export type { NumberFieldProps } from './number-field/number-field.tsx';
 export { Popover } from './popover/popover.tsx';
 export type { PopoverProps } from './popover/popover.tsx';
 export { RadioGroup } from './radio-group/radio-group.tsx';

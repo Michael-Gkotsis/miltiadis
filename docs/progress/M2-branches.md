@@ -13,7 +13,7 @@ or changes places here first, never by itself.
 | --- | --- | --- | --- | --- |
 | 1 | Seven small improvements | T61 | none | `milestone/m2` |
 | 2 | Plan rows of the pieces that complete the map tool (documents only) | T62 to T64, T128, T129, T140 to T145, T150, T155 | none | its own |
-| 3 | 3D map | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
+| 3 | 3D map. *In, 25 December.* How smoothly it zooms in is measured next (the owner, 16:30 UTC) | T39 to T59 | 0073 | `claude/project-thread-j8wb3i` |
 | 4 | The standard set of lines, shapes and drawings | T80 to T99 | 0074 | `claude/project-thread-rmufta` |
 | 5 | Map projects: saving with versions, undo, saved views, drawings in and out as GeoJSON, KML and GPX | T120 to T139 | 0075 to 0080, shared with the studio | `claude/project-thread-er5h82` |
 | 6 | "Seen from…" on a drawn line, several observers together, what is seen while moving along a line | T62 to T64 | 0081 | `milestone/m2` |
@@ -25,15 +25,17 @@ or changes places here first, never by itself.
 | 12 | The guide in the application: first pull request (the reader, its buttons, the parts that are in) as soon as it is ready; the second, on 3D, drawings, projects, studio and printing, after part 10 and before part 11 | T160 to T169 | 0086 | `claude/project-thread-91aq0p` |
 | 13 | The upgraded shortcuts: first pull request when it is ready; the second after parts 3, 4 and 5 | T170 to T179 | 0087 | `claude/project-thread-v32g9i` |
 | 14 | Packs without loss, or smaller, and drone output as map files (M2 plan, section 1.9). JPEG 2000 and point clouds are M18, the splitting of large areas is M16 | T180 to T189 | 0088, 0089 | its own |
-| 15 | Close: full check, independent review, the owner's approval | Close | none | `milestone/m2` |
+| 15 | The left side: icon strip, side panel, groups ([left-panel.md](../plans/left-panel.md)). It starts when parts 4 and 5 are in, and comes in before parts 10, 11 and the second half of 12, which name where things stand | T190 to T199 | 0090 | `claude/project-thread-tnputv` |
+| 16 | Close: the accuracy of every figure once more with all parts in (T65), the plans M3 to M18 adjusted to what M2 became, full check, independent review, the owner's approval | Close | none | `milestone/m2` |
 
-A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
+A test version for the owner follows every part that comes in, with a name and a short list of what is new
+(the owner, 25 December 2026, 16:30 UTC). Parts that come in close together share one.
 
 ## Before a pull request
 
 - `milestone/m2` is merged into the branch, and the branch solves the conflicts.
 - `node ci/check.mjs --group static`, `unit` and `gates` are green on its last commit, and so are all
-  journeys by mouse and by touch, run with nothing beside them.
+  journeys by mouse, run with nothing beside them.
 - What the part adds works in 2D and in 3D once part 3 is in, by mouse, touch and keyboard.
 - Its rows are in the M2 plan and the tasks file (`tools/delivery/gen_tasks.py --merge`).
 
@@ -41,13 +43,20 @@ A test version for the owner follows parts 1, 3, 5, 8 and 10, and the close.
   `docs/standards/` and the rules in [M2-structure.md](M2-structure.md), and for code that another branch
   already has.
 
+**By touch** (the owner, 25 December 2026, 14:42 UTC): the touch run holds up neither a pull request nor a
+test version. All journeys run by mouse; a part that changes something for touch runs its own journey by
+touch too. All of them run by touch once, in the close of M2. No test is taken away.
+
+**Speed:** a part may not make the application slower without a reason that is written down.
+
 The session that owns `milestone/m2` merges the pull request and says so to the others.
 
 ## Shared limits
 
 | Limit | Rule |
 | --- | --- |
-| Tests and journeys | M2 has 225 new tests and 9 journeys (`docs/plans/test-strategy.md`; the owner's cards, 25 December 2026). At most: studio 26, drawings 20, saving 25 and 14, printing 12, night colours and Greek 6, T62 to T64 5. These are ceilings, not targets. Three journeys are used; the 3D map, the drawings, their meanings, saving, the studio and printing have one each. A part that needs another one says so before it writes it |
+| Figures | Every figure that a part shows, draws, saves or prints is held against a reference that shares no code with it, and the part adds its row to [M2-accuracy.md](M2-accuracy.md) (T65; the owner, 25 December 2026, 14:21 UTC) |
+| Tests and journeys | M2 has 245 new tests and 9 journeys (`docs/plans/test-strategy.md`; the owner's cards, 25 December 2026). At most: studio 26, drawings 20, saving 25 and 14, printing 12, night colours and Greek 6, T62 to T64 5, exact packs 12, left panel 8. These are ceilings, not targets. Three journeys are used; the 3D map, the drawings, their meanings, saving, the studio and printing have one each. A part that needs another one says so before it writes it |
 | Time of a journey | 30 s, or what `tests/budget.json` allows by name. `measure.journey` and `terrain.journey` are near their 60 s: new steps go elsewhere |
 | Marking of an output | One function, `outputMarking` of T140. Part 5 needs it for T128, so T140, which waits for nothing, comes in before part 5 as a pull request of its own |
 | Keys | `docs/design/keys.md` and `shared/lib/shortcuts.ts` belong to part 13. A new key is agreed with it first, then a row of that table |

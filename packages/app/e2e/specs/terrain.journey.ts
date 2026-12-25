@@ -15,7 +15,7 @@ import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, panEast, pointOf } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 
 /** Longer than the time after which Chromium takes a press for a long one. */
@@ -56,6 +56,8 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
   });
 
+  // In this low window the cards stand beside the controls: the places move out from under them.
+  await panEast(map, 130);
   const [alpha, gamma] = await Promise.all([
     pointOf(map, LANDMARKS.alpha),
     pointOf(map, LANDMARKS.gamma),
@@ -70,16 +72,17 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await pressAt(alpha);
     await expect(sight).toContainText('B is hidden from A');
     await expect(sight).toContainText(/a height of [\d.]+ m would be seen/);
-    await expect(sight).toContainText('Heights: Synthetic surface. Error up to 0.1 m.');
+    await expect(sight).toContainText('Heights: Synthetic surface. Typical error 0.1 m;');
     await expectAccessible(page);
   });
 
   await test.step('a tap on an end and a tap on its new place move it', async () => {
-    await expect(sight).toContainText('2102 m · heights every 2 m');
+    // PROJ gives 2101.4 m on the ground; a press is within a metre or two of a landmark.
+    await expect(sight).toContainText(/(2099|210[0-3]) m · heights every 2 m/);
     await pressAt(alpha);
     await expect(sight).toContainText('Click the new place of B.');
     await pressAt(aside);
-    await expect(sight).not.toContainText('2102 m · heights');
+    await expect(sight).not.toContainText(/(2099|210[0-3]) m · heights/);
     await expect(sight).not.toContainText('Click the new place');
     // From high above, nothing is in the way.
     await sight.getByRole('textbox', { name: 'Eye height, m' }).fill('500');

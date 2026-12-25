@@ -93,6 +93,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Ship our own small build of GDAL, with GEOS as a file that users can replace](decisions/0070-a-small-gdal-that-ships.md): ADR-0057 puts GDAL into the application so that a planner can make packs from files.
 - [Keep one pack builder for the tools and the application](decisions/0071-one-pack-builder-for-the-tools-and-the-application.md): The steps that make a terrain pack were part of tools.
 - [Say the kind of ground from the map first and from a satellite's land cover where the map is silent](decisions/0072-the-kind-of-ground-under-the-pointer.md): The owner wants to see what the pointer passes over: wood, fields, a town and its name, a building, hills.
+- [Show the ground in 3D in the one map, from the heights of the pack](decisions/0073-the-ground-in-3d-by-the-one-map.md): The owner wants the same tools on a flat map and on real hills, and above all to see where a sight line passes over a hill or meets it.
 - [Save map and tactical work in one project file whose parts have versions of their own](decisions/0075-one-project-file-for-map-and-tactical-work.md): ADR-0010 saves a scenario, from M3 on.
 - [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
 - [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
@@ -112,6 +113,8 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [@miltiadis/app: instructions for coding agents](../packages/app/AGENTS.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14, storage of M00-T15, packaging of M00-T17, the pack...
 - [@miltiadis/app](../packages/app/README.md): The Electron application: main, preload, renderer, workers and the utility process (the shell of M00-T13, IPC of M00-T14 and storage of M00-T15; the React shell of M00-T16;...
 - [API report: window.bridge](../packages/app/etc/app-bridge.api.md): Everything the preload gives the page (STD-SEC-07, STD-CMT-18).
+- [entities/ground](../packages/app/src/renderer/entities/ground/README.md): What the ground of the open pack is, and what its places are called (M2 plan, T38 and T61; ADR-0072).
+- [entities/height-origin](../packages/app/src/renderer/entities/height-origin/README.md): What heights count from where they are read: sea level, a spot picked in the menu of the map, or a height that was typed (M2 plan, T36).
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and marking on the map (M1 plan 4.5 to 4.7, 8): distance (leg by leg, with branches), bearing with mils, area, range rings and text; what was drawn is changed on the...
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).
@@ -140,6 +143,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Kernels](../packages/terrain/src/kernels/README.md): The calculations that run millions of times: in Rust as one WebAssembly module, and once more in TypeScript.
 - [@miltiadis/tools: instructions for coding agents](../packages/tools/AGENTS.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
 - [@miltiadis/tools](../packages/tools/README.md): The development tools: lint rules, documentation and repository checks, the kernel build, packaging and the release checks, and the benchmark harness with its gate.
+- [Accuracy: the application's figures against other programs](../packages/tools/src/accuracy/README.md): answers.ts asks the application about random places of a terrain pack and writes the answers to a file.
 - [Benchmark baselines](../packages/tools/src/bench/baselines/README.md): The baselines of the reference machine (docs/runbooks/reference-machine.md).
 - [How the det-math vector files are made](../packages/tools/src/geo-data/gen-det-math-vectors.md): The files packages/domain/fixtures/det-math/<function>.vec hold inputs and correctly rounded outputs of the float functions of @miltiadis/domain/det-math (M1 plan 3.9, 4.1,...
 - [How the geodesy reference files are made](../packages/tools/src/geo-data/gen-geo-reference.md): The files packages/domain/fixtures/geo/<name>-reference.v1.csv hold coordinates, MGRS references, geodesics and polygon areas from other programs, against which the geo modules...
@@ -168,6 +172,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
 - [More kinds of source files for packs: technical plan](plans/M18-more-source-files.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
+- [The left side of the map: icon strip, side panel and groups](plans/left-panel.md): Written 25 December 2026.
 - [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
 - [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.
 - [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
@@ -195,6 +200,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Progress
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
+- [How exact the figures of M2 are](progress/M2-accuracy.md): The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results.
 - [M2: which branch comes in when](progress/M2-branches.md): Since 25 December 2026 several sessions build parts of M2 at the same time, each on its own branch (the owner's cards of that day).
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
 - [M2 report: terrain analysis](progress/M2-report.md): For the close of M2.

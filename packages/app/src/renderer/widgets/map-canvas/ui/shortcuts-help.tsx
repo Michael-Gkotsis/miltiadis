@@ -49,6 +49,7 @@ function useGroups(): readonly Group[] {
     bend: row('editing', t('shortcuts.bend'), t('press.letterK')),
     remove: row('editing', t('shortcuts.remove'), t('press.delete')),
     wholeMap: row('map', t('shortcuts.wholeMap'), t('press.letterF')),
+    relief: row('map', t('shortcuts.relief'), t('press.letterZ')),
     help: row('application', t('shortcuts.help'), t('press.f1'), t('press.question')),
     diagnostics: row('application', t('shortcuts.diagnostics'), t('press.ctrlAltD')),
     overlay: row('application', t('shortcuts.overlay'), t('press.ctrlAltP')),

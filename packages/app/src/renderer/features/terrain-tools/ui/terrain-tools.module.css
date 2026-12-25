@@ -46,17 +46,19 @@
     white-space: nowrap;
   }
 
-  .origin {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-    width: var(--size-menu);
-  }
-
   .header {
     display: flex;
     align-items: center;
     gap: var(--space-8);
+  }
+
+  /* By touch the buttons carry words: what has no room beside the title goes under it. */
+  .card:not([data-folded]) .header {
+    flex-wrap: wrap;
+  }
+
+  .card:not([data-folded]) .title {
+    flex: 1 0 auto;
   }
 
   .title {
@@ -182,19 +184,20 @@
     position: absolute;
     width: var(--size-target-min);
     height: var(--size-target-min);
-    translate: -80% -50%;
+    /* Quarters of 44 pixels are whole ones: a part of a pixel would leave it a hair too small. */
+    translate: -75% -50%;
     cursor: ew-resize;
     touch-action: none;
   }
 
   .partHandle[data-end='1'] {
-    translate: -20% -50%;
+    translate: -25% -50%;
   }
 
   .partHandle::after {
     position: absolute;
     top: 50%;
-    left: 80%;
+    left: 75%;
     width: var(--space-16);
     height: var(--space-16);
     border: var(--size-border) solid var(--on-accent);
@@ -205,7 +208,7 @@
   }
 
   .partHandle[data-end='1']::after {
-    left: 20%;
+    left: 25%;
   }
 
   .partHandle:focus-visible {
@@ -283,14 +286,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-6);
-  }
-
-  /* In the status bar: it takes the room that is left, so that what follows stands still as it changes. */
-  .area {
-    flex: 1 1 42ch;
-    min-width: 12ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .chips {

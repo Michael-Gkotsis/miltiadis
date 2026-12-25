@@ -20,11 +20,10 @@
  */
 import type { PackManifest, Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { newestOnly } from '@/shared/lib/index.ts';
+import { newestOnly, gridPointOf, placeOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainLayer } from '@/shared/worker-client/index.ts';
 import { viewLooks } from '../lib/looks.ts';
-import { gridPointOf, placeOf } from '../lib/places.ts';
 import { heightCellMm } from '../lib/sources.ts';
 import {
   createAnalysisSettings,

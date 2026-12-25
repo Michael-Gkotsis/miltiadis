@@ -99,6 +99,16 @@ export async function openPack(
   return map;
 }
 
+/** Shows what lies `px` further east, at once. */
+export function panEast(map: Locator, px: number): Promise<void> {
+  return map.evaluate((region, dxPx) => {
+    const detail = (answer: MapAdapter): void => {
+      answer.panBy(dxPx, 0, 0);
+    };
+    window.dispatchEvent(new CustomEvent('miltiadis:map-request', { detail }));
+  }, px);
+}
+
 /** The point of the window where `place` is drawn now. */
 export function pointOf(map: Locator, { latDeg, lonDeg }: Place): Promise<Point> {
   return map.evaluate(

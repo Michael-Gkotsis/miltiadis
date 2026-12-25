@@ -1,0 +1,45 @@
+# How exact the figures of M2 are
+
+The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results. So except from all the functionality working perfectly together, we need to make sure that all our data are accurate and they are used properly and calculated properly." This page is task M02-T65.
+
+Each figure was worked out a second time by programs that share no code with the application, from the original height files and not from the pack ([how](../../packages/tools/src/accuracy/README.md)). First round: 25 December 2026, on two packs of 30 m heights, one of high mountains (38 by 36 km) and one of hills and plains (92 by 87 km). **Open: the second round, with every part of M2 in, also in 3D, in saved projects, in exports and on paper.**
+
+## Results
+
+"Typical" is the root mean square, "95 %" the size that 95 of 100 errors stay under.
+
+| Figure | Checked at | Typical | 95 % | Worst |
+|---|---|---|---|---|
+| Coordinates: UTM, ED50, Greek Grid | 600 places | under 0.01 mm | under 0.01 mm | under 0.01 mm |
+| Length of a line, up to 30 km | 600 lines | under 0.01 mm | under 0.01 mm | under 0.01 mm |
+| Bearing, true and grid (in steps of one mil, 0.056°) | 600 lines | 0.016° | 0.026° | 0.028° |
+| Area, up to 10 km wide | 200 areas | 0.00001 % | 0.00001 % | 0.00001 % |
+| Height at a place, mountains | 990 places | 0.5 m | 1.1 m | 3.4 m |
+| Height at a place, hills | 990 places | 0.3 m | 0.7 m | 1.7 m |
+| Heights along a profile, mountains | 25,025 | 0.5 m | 1.1 m | 8.0 m |
+| Heights along a profile, hills | 26,523 | 0.3 m | 0.7 m | 3.0 m |
+| Metres climbed along a line | 114 lines | 2 % | 3 to 4 % | 8 % |
+| Slope | 5,259 cells | 96 % in the band that is shown | | 99.8 % in it or the next |
+| "Seen" and "hidden" for certain, sight lines | 2,856 lines | all right | | |
+| "Seen" and "hidden", cells of a viewshed | 4,533 cells | 99.7 % right | | wrong ones by 0.1 to 0.6 m in the middle, 2.1 m at most |
+| Place under the pointer on the 3D map, tilted up to 55°, heights ×1 and ×3 | 528 places | half of them within 0.5 m | 90 of 100 within 4 m | 8 m |
+| The same, tilted 70° and seen from far off | 142 places | half of them within 6 m, less than a pixel (15 m) | 90 of 100 within 16 m | one place 16 km off, behind a crest |
+
+The 3D rows were worked out by following the line of sight of each pixel over the height tiles of the high mountains in a program of its own. They hold for the ground that is drawn as well, since the application reads the place from the drawn ground. A place on the far slope of a crest that is seen at a grazing angle may be read on the other side of it: look from higher up to choose such a place.
+
+The same figures were then read off the screen for 25 places, 5 lines and 3 areas. Status bar, measured line, sight line and profile agreed with the references and with each other: positions within a metre, heights within 1.1 m, and lengths, bearings, angles and areas in every digit that is shown.
+
+## What was wrong, and is mended
+
+1. **Heights on the card of a sight line held the curve of the earth.** In the middle of the line they read too high: 0.4 m on a line of 5 km, 1.7 m on 10 km, 15 m on 30 km. The graph, its table, the saved file and the slope along the line had the same fault. Whether a place is seen was always right, and so was the elevation profile.
+2. **The angle from A to B left out that the earth is round.** It was 0.04° too high at 10 km and 0.12° at 30 km, which shows in the last digit from about 13 km on.
+3. **The length on the cards of sight line and profile was that of the map grid between the middles of two cells.** On these packs it was up to 0.04 % off (4 m on 10 km), up to 0.1 % near the edge of a zone, and could miss each end by most of a cell (11 m). Now it is the length on the ground between the two places, as the distance tool gives it.
+4. A viewshed with several places could fall back to coarser cells one step too early, at exactly 2,048 cells.
+5. The cards said "Error up to 2.4 m" of the height data. That figure is a typical error, not a limit; they now say so.
+
+## Where the figures are not exact, and why
+
+- **The height data itself** is the largest error by far. Copernicus states that 90 % of its heights are within 4 m, which is 2.4 m as a typical error; the cards say "Typical error 2.4 m; single places can be further off". It is measured from above, so trees and roofs are in it, and it rounds off sharp summits: 400 peaks of OpenStreetMap read about 3 m lower than their published height in low hills, and in the high mountains between 27 m lower and 27 m higher, part of which is the published figures' own error. Better heights, such as a drone survey or laser data, are the only cure.
+- **From the file to the pack** heights move by 0.3 to 0.5 m, because they are turned from degrees onto the grid of metres. Most of the "typical" errors above are this. Exact packs (T180 to T188) take it down to about 0.03 m.
+- **Metres climbed** depend on how finely a line is read; small steps of the ground that lie within a cell do not count. Hence "about" on the cards.
+- **What can be seen** is right for the heights in the pack, not for what stands on the ground: see the [measurements in towns and woods](M2-use-test.md).

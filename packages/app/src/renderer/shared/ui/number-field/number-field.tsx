@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { TextField } from '@/shared/ui/index.ts';
+import { TextField } from '../text-field/text-field.tsx';
 
-interface NumberFieldProps {
+export interface NumberFieldProps {
   readonly label: string;
   readonly value: number;
   readonly min: number;

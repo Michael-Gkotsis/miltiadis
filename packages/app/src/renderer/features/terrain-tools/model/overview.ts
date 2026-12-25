@@ -12,11 +12,10 @@
  * INVARIANT: the answer lies in the memory of the service until the map has let go of it.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { newestOnly } from '@/shared/lib/index.ts';
+import { newestOnly, gridPointOf, type GridPlace } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { exposureLooks } from '../lib/looks.ts';
-import { gridPointOf, type GridPlace } from '../lib/places.ts';
 import {
   MOST_ALONG,
   stationsAlong,
