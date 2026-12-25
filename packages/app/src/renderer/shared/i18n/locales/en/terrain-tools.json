@@ -332,5 +332,12 @@
   "air": {
     "hit": "Blocked at {height}\n{distance} from {place}",
     "mast": "Seen from {height} above the ground"
+  },
+  "edge": {
+    "cut": "Cut off at the edge of {name}. Not worked out: {parts}.",
+    "north": "the last {length} in the north",
+    "east": "the last {length} in the east",
+    "south": "the last {length} in the south",
+    "west": "the last {length} in the west"
   }
 }

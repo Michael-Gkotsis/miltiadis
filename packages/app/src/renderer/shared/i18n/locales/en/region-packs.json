@@ -13,5 +13,6 @@
     "work": "Work here",
     "zoom": "Zoom to it",
     "close": "Close"
-  }
+  },
+  "workIn": "Work in {name}"
 }

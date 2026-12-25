@@ -17,6 +17,7 @@ import { formatMeasure, useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import { arcsBeyond } from '../lib/edge.ts';
 import { airLinesOf, hitOf } from '../lib/air.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
 import { featuresOf, toolLayers, type Drawn } from '../lib/overlay.ts';
@@ -26,6 +27,7 @@ import { areasOf } from '../model/areas.ts';
 import { drawnLinesOf } from '../model/drawn-lines.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
+import type { WayOn } from './edge-notice.tsx';
 import { useNames } from './use-names.ts';
 import { useSlopeCommand } from './use-slope-command.ts';
 import { useToolsInput } from './use-tools-input.ts';
@@ -38,8 +40,13 @@ export interface TerrainToolsProps {
   readonly api: Pick<Api, 'settings'>;
 }
 
+/** A card of an answer that a place off the pack leaves without one. */
+export interface AnswerCardProps extends TerrainToolsProps {
+  readonly wayOn: WayOn;
+}
+
 /** The cards of a section can also save it. */
-export interface SectionCardProps extends TerrainToolsProps {
+export interface SectionCardProps extends AnswerCardProps {
   readonly api: Pick<Api, 'settings' | 'export'>;
   /** The marking of the project, which every picture carries; empty for none. */
   readonly markingOf: () => string;
@@ -125,7 +132,8 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
       };
     };
     const draw = (): void => {
-      const { places, loose, line, kept, openLine, openView } = tools.store.getState();
+      const { places, loose, line, view, kept, openLine, openView } = tools.store.getState();
+      const ground = terrain.store.getState();
       const areSeveral = overview.store.getState().open?.kind === 'several';
       const drawn = kept
         .filter((each) => !isOffMap(each) && each.id !== openLine && each.id !== openView)
@@ -154,6 +162,11 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
               ? (eyeOnLine() ?? words.observer)
               : placeNames(viewOpen, words).a,
         },
+        // While a view shows, the rest of its circle beyond the pack.
+        beyond:
+          observer === null || view === null || ground.status !== 'ready'
+            ? []
+            : arcsBeyond(ground.frame, observer, tools.settings.store.getState().radiusM),
         ...{ lineLabel: lineOpen?.label ?? '', viewLabel: viewOpen?.label ?? '' },
       };
       const all = [...drawn, now];

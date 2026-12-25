@@ -208,6 +208,9 @@ export function SectionCard(props: SectionCardProps) {
               isNaming={naming > 0}
             />
           )}
+          {lineProblem === 'outside' &&
+            places.line !== null &&
+            props.wayOn([places.line.a, ...(places.line.b === null ? [] : [places.line.b])])}
           <div role="status">
             {section === undefined ? (
               <p className={styles['detail']}>{status}</p>

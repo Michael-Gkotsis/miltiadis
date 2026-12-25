@@ -126,3 +126,20 @@ export function packAt(region: RegionState, packs: Packs, at: Geodetic): ItemId 
     rows.find(({ extent }) => isOnPack({ extentE7: extent }, at));
   return seen === undefined || seen.item === packs.pack?.item ? null : seen.item;
 }
+
+/** Another pack than the open one that holds all of `places`; null where there is none. */
+export function packOver(
+  region: RegionState,
+  packs: Packs,
+  places: readonly Geodetic[],
+): RegionState['rows'][number] | null {
+  const open = openOnes(packs);
+  const holds = (row: RegionState['rows'][number]): boolean => {
+    const found = open.find(({ item }) => item === row.item);
+    const pack = found?.manifest ?? { extentE7: row.extent };
+    return places.every((at) => isOnPack(pack, at));
+  };
+  return (
+    shownRows(region, packs).find((row) => row.item !== packs.pack?.item && holds(row)) ?? null
+  );
+}

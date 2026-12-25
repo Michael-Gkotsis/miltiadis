@@ -31,4 +31,5 @@ export { SlopeSwitch } from './ui/slope-switch.tsx';
 export { TerrainToolbar, type TerrainToolsProps } from './ui/terrain-toolbar.tsx';
 export { useChangedAnswers, type ChangedWords } from './ui/use-changed-answers.ts';
 export { useTerrainMenu } from './ui/use-terrain-menu.ts';
+export type { WayOn } from './ui/edge-notice.tsx';
 export { ViewCard } from './ui/view-card.tsx';
