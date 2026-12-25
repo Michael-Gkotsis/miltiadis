@@ -49,7 +49,7 @@ A zip of canonical JSON files (M3 plan 3.1: sorted keys, integers only, one elem
 - **An entry of a later version than the application knows** stops the opening with "made with a newer version". Nothing is written over it.
 - **Entries of class `map` are outside the content hash.** No computation reads them, so a drawing or a video never invalidates a run.
 - **Integers:** places in 10^-8 degree, lengths in millimetres, times in milliseconds, zoom in thousandths, angles in thousandths of a degree.
-- **Ids** of drawings and of kept items count up in their own entry and are never used again, also after an undo.
+- **Ids** of drawings and of kept items count up in their own entry and are never used again. An undo gives everything back but the counter, so an id that a video or a file names never means another drawing. The ids of tactical content follow M3 plan 3.3, whose counter an undo rolls back.
 - "Save a copy without the tactical part" (M3) leaves out every entry of class content and history.
 
 SECURITY: a project comes from another person's machine. The zip is read by the guarded reader (`main/storage/zip.ts`); every known entry goes through a strict schema with a byte limit; a path in the manifest is ASCII, relative and has no `..`; sizes and digests must agree.
@@ -92,5 +92,5 @@ A project lives in the application's folder from its first change, named or not:
 
 - Domain (`hot:formats`): same project, same bytes; read after write gives the same project; each entry refuses a broken field; an unknown entry survives; a later version is refused.
 - Main (`format`, `security`): a cut after each step of a save leaves the old or the new state; a damaged head falls back; the rules on which versions stay; a hostile zip.
-- Undo: a random series of changes followed by its undos restores the bytes, and the redos restore the end.
+- Undo: a random series of changes followed by its undos restores the first state but for the counters of ids, and the redos restore the end.
 - One journey, by mouse and by touch: draw, keep a sight line, end the process, start, find it, name a version, change, go back, save a file, open it with another pack.
