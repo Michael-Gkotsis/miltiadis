@@ -31,6 +31,8 @@ interface Area {
   readonly box: readonly [number, number, number, number];
   /** The UTM zone of the working grid; that of the centre when left out. */
   readonly zone?: number;
+  /** How much of the sources the pack keeps; smaller when left out. */
+  readonly quality?: 'exact' | 'smaller';
 }
 interface Inputs {
   readonly release: string;
@@ -133,6 +135,7 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
       builtOn: new Date().toISOString().slice(0, 10),
       extent: { minLon, minLat, maxLon, maxLat },
       utmZone: area.zone ?? 'auto',
+      ...(area.quality === undefined ? {} : { quality: area.quality }),
       elevation: inputs.dem.map((tile) => ({
         ...sample.elevation[0],
         path: join(data, 'dem', `${tile}.tif`),
