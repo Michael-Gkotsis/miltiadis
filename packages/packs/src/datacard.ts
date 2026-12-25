@@ -28,8 +28,36 @@ const table = (head: readonly string[], rows: readonly (readonly string[])[]): s
 
 const inMetres = (mm: number): string => `${String(mm / 1000)} m`;
 
+/** Millimetres as metres with as many digits as they are worth. */
+const apart = (mm: number): string => `${(mm / 1000).toFixed(3)} m`;
+
+/** How far the heights of the pack are from those of its files, where that was measured. */
+function differences({ sources }: PackManifest): string[] {
+  const rows = sources.flatMap(({ title, difference }) =>
+    difference === null
+      ? []
+      : [
+          [
+            plain(title),
+            apart(difference.rmsMm),
+            apart(difference.p95Mm),
+            apart(difference.largestMm),
+            String(difference.places),
+          ],
+        ],
+  );
+  if (rows.length === 0) return [];
+  return [
+    'Difference between the heights of the pack and those of its files, at every cell of the files:',
+    '',
+    ...table(['File', 'Root mean square', '95 of 100 within', 'Largest', 'Places'], rows),
+    '',
+  ];
+}
+
 /** What analysis can count on, or that it cannot. */
-function gridSection({ analysisGrid: grid, sources }: PackManifest): string[] {
+function gridSection(manifest: PackManifest): string[] {
+  const { analysisGrid: grid, sources } = manifest;
   const title = ['## Heights for analysis', ''];
   if (grid === null) return [...title, 'None: this pack only shows a map.', ''];
   const heights = grid.layers.find(({ key }) => key === 'elevation');
@@ -49,6 +77,7 @@ function gridSection({ analysisGrid: grid, sources }: PackManifest): string[] {
     '',
     `Stated vertical error: ${inMetres(heights?.verticalErrorMm ?? 0)} root mean square (${basis}).`,
     '',
+    ...differences(manifest),
   ];
 }
 
@@ -69,6 +98,14 @@ export function datacard(manifest: PackManifest): string {
     `- Identifier: \`${manifest.id}\``,
     `- Content hash: \`${manifest.contentHash}\``,
     `- Built on ${manifest.builtOn} by pack builder ${builder.version}, GDAL ${builder.gdal}, PROJ ${builder.proj}`,
+    ...(manifest.quality === null
+      ? []
+      : [
+          manifest.quality === 'exact'
+            ? '- Exact: every pixel of the pictures and the finest worthwhile cells of the heights'
+            : '- Smaller: heights and pictures are brought to fewer cells to save space',
+        ]),
+    `- Original files in the pack: ${manifest.originals.length === 0 ? 'none' : String(manifest.originals.length)}`,
     `- Licence: ${plain(manifest.licence)}`,
     `- Attribution: ${plain(manifest.attribution)}`,
     '',

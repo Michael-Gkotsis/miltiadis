@@ -5,7 +5,7 @@
  *
  * @remarks
  * Owns: the public API of the `new-pack` slice: `NewPack` with its
- * model `createNewPack`, and `AddedHeights`, the list of what was added to the open pack, with `createAddHeights`.
+ * model `createNewPack`, `SmallerCopyButton` for the open pack, and `AddedHeights`, the list of what was added to the open pack, with `createAddHeights`.
  * Does not own: reading files and building (main), opening the finished pack (`features/open-pack`) or
  * where it is started and what is dropped on the window (`widgets/side-panel`).
  * Runs in: Electron renderer.
@@ -16,5 +16,6 @@ export { createAddHeights } from './model/add-heights.ts';
 export type { AddHeightsDeps, AddHeightsModel } from './model/add-heights.ts';
 export { AddedHeights, AddHeightsButton } from './ui/added-heights.tsx';
 export type { AddedHeightsProps } from './ui/added-heights.tsx';
+export { SmallerCopyButton } from './ui/smaller-copy-button.tsx';
 export { NewPack } from './ui/new-pack.tsx';
 export type { NewPackProps } from './ui/new-pack.tsx';

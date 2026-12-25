@@ -14,7 +14,7 @@ export { datacard } from './datacard.ts';
 export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';
 export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
 export { estimatePack, type PackEstimate } from './from-files/estimate.ts';
-export type { FeatureKind } from './from-files/feature-rules.ts';
+export type { FeatureKind, ShapeAnswer } from './from-files/feature-rules.ts';
 export {
   ELLIPSOID,
   inspectFile,
@@ -34,11 +34,18 @@ export {
   type PackWishes,
   type SourceText,
 } from './from-files/make-pack.ts';
-export { listPlannerFiles, MAX_FILES, type PlannerFile } from './from-files/planner-files.ts';
+export { inspectKept, type KeptInPack } from './from-files/from-pack.ts';
+export {
+  listPlannerFiles,
+  MAX_FILES,
+  type FileAnswer,
+  type PlannerFile,
+} from './from-files/planner-files.ts';
 export { previewHeights, type Preview } from './from-files/preview.ts';
 export { GridFile } from './grid/grid-file.ts';
 export { builtGridKernels, dumpGrid } from './grid/read-layer.ts';
 export { writeGridLayer, type GridLayerFile, type NativeTile } from './grid/write-layer.ts';
+export type { PackQuality } from './quality.ts';
 export { sha256NodeFactory } from './hash/sha256-node.ts';
 export { forLargeAreas } from './large-areas.ts';
 export { buildGrid, buildPack, type BuildContext, type PackBuild } from './pipeline.ts';

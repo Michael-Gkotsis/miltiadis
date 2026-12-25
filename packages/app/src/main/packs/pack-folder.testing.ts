@@ -173,10 +173,12 @@ export function writePatch(
 ): TerrainPatch {
   const { analysisGrid } = manifest;
   const [layer] = analysisGrid?.layers ?? [];
-  const [source] = manifest.sources;
-  if (analysisGrid === null || layer === undefined || source === undefined) {
+  const [own] = manifest.sources;
+  if (analysisGrid === null || layer === undefined || own === undefined) {
     throw new Error('the pack has no heights');
   }
+  // A patch has the source of version 2 of the manifest.
+  const source = { ...own, fileCount: undefined, difference: undefined };
   const patch: TerrainPatch = {
     kind: 'terrain-patch',
     schemaVersion: 1,

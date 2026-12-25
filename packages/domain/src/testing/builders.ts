@@ -15,7 +15,7 @@
  */
 import type { BenchResult } from '../schemas/bench.ts';
 import type { HardwareProfile } from '../schemas/hardware-profile.ts';
-import type { PackLayer, PackManifest } from '../schemas/pack-manifest-v2.ts';
+import type { PackLayer, PackManifest } from '../schemas/pack-manifest-v3.ts';
 
 /** One gibibyte, in bytes. */
 const GIB = 1_073_741_824;
@@ -146,7 +146,7 @@ export function aPackLayer(key: PackLayer['key'], overrides: Partial<PackLayer> 
 export function aPackManifest(overrides: Partial<PackManifest> = {}): PackManifest {
   return {
     kind: 'terrain-pack',
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: 'example-pack',
     name: 'Example pack',
     description: 'Synthetic terrain for tests.',
@@ -191,15 +191,19 @@ export function aPackManifest(overrides: Partial<PackManifest> = {}): PackManife
         attribution: 'Synthetic data.',
         acquiredOn: null,
         fileSha256: EXAMPLE_DIGEST,
+        fileCount: 1,
         verticalErrorMm: null,
         verticalErrorBasis: null,
         nativeCellMm: 1000,
+        difference: null,
       },
     ],
     licence: 'CC0-1.0',
     attribution: 'Synthetic data.',
     layers: [aPackLayer('basemap'), aPackLayer('elevation')],
     analysisGrid: null,
+    quality: null,
+    originals: [],
     ...overrides,
   };
 }

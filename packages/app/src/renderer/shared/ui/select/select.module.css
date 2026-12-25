@@ -43,6 +43,10 @@
     outline-offset: var(--size-focus-offset);
   }
 
+  .control[data-asking] {
+    border-color: var(--accent);
+  }
+
   .value {
     min-width: 0;
     overflow-wrap: anywhere;

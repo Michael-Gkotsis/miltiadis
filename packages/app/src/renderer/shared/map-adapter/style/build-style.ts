@@ -94,6 +94,13 @@ export const isPhotoShown = (
   hidden: ReadonlySet<LayerGroupId>,
 ): boolean => !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
 
+/**
+ * The heights to which the map in 3D raises the ground: with trees and buildings when the pack has them, for
+ * a photo over the bare ground lets roofs run down the slope.
+ */
+export const raisedFrom = (layers: readonly PackLayer[]): PackLayer | undefined =>
+  layers.find(({ key }) => key === 'surface') ?? layers.find(({ key }) => key === 'elevation');
+
 function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): SourceSpecification {
   const tiles = {
     tiles: [options.tileUrl(pack.mountId, layer.path)],
@@ -103,6 +110,7 @@ function sourceOf(layer: PackLayer, pack: BasePack, options: StyleOptions): Sour
   };
   switch (layer.key) {
     case 'elevation':
+    case 'surface':
       return {
         type: 'raster-dem',
         encoding: 'terrarium',
@@ -164,14 +172,18 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   const { manifest, labelLocale } = pack;
   const archives = new Map(manifest.layers.map((layer) => [layer.key, layer]));
   const sources: Record<string, SourceSpecification> = { frame: frameSource(manifest) };
-  for (const [key, layer] of archives) sources[key] = sourceOf(layer, pack, options);
+  for (const [key, layer] of archives) {
+    // The flat map does not show the surface; the raised one has a source of its own for it below.
+    if (key !== 'surface') sources[key] = sourceOf(layer, pack, options);
+  }
   const elevation = archives.get('elevation');
+  const heights = raisedFrom(manifest.layers);
   const { relief = null, ground = null } = options;
-  const isRaised = relief !== null && elevation !== undefined;
+  const isRaised = relief !== null && heights !== undefined;
   // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
   const terrain = ground?.id ?? 'terrain';
   if (isRaised) {
-    const own = sourceOf(elevation, pack, options);
+    const own = sourceOf(heights, pack, options);
     sources[terrain] =
       ground === null || own.type !== 'raster-dem'
         ? own

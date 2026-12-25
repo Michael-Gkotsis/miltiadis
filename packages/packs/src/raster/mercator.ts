@@ -18,7 +18,7 @@ const HALF = Math.PI * 6_378_137;
 export const RASTER_MIN_ZOOM = 8;
 
 /** The last zoom of any raster archive, which the manifest allows: pixels of 29 mm at latitude 40. */
-export const RASTER_MAX_ZOOM = 22;
+export const RASTER_MAX_ZOOM = 24;
 
 /**
  * How much finer than its source a tile pixel may be: a source cell is estimated within 1 %, so a

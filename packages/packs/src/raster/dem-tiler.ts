@@ -11,7 +11,7 @@
  * UNITS: the raw raster is `256 * 2` pixels per tile each way, little-endian Float32 metres, row after
  * row from the north edge (the ENVI format of GDAL).
  *
- * Memory holds one tile at a time, whatever the size of the zoom.
+ * Memory holds the tiles that are compressed at once, whatever the size of the zoom.
  */
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { endianness } from 'node:os';
@@ -24,6 +24,9 @@ import { encodePng } from './png.ts';
 import { encodeTerrarium } from './terrarium.ts';
 
 const SIDE = ELEVATION_TILE_PX;
+
+/** Tiles compressed at once: the threads that Node has for such work. */
+const AT_ONCE = 4;
 
 /** The tiles of a range in ascending tile id. */
 export function inTileIdOrder(range: TileRange): { id: number; x: number; y: number }[] {
@@ -64,6 +67,11 @@ export async function tileElevation(
     const heights = new Float32Array(SIDE * SIDE);
     const bytes = new Uint8Array(heights.buffer);
     const rgb = new Uint8Array(SIDE * SIDE * 3);
+    let made: Promise<{ readonly id: number; readonly png: Uint8Array }>[] = [];
+    const addMade = async (): Promise<void> => {
+      for (const { id, png } of await Promise.all(made)) writer.add(id, png);
+      made = [];
+    };
     for (const { id, x, y } of inTileIdOrder(range)) {
       const left = (x - range.minX) * SIDE * 4;
       const top = (y - range.minY) * SIDE;
@@ -73,8 +81,13 @@ export async function tileElevation(
         if (read !== SIDE * 4) throw new InvariantError('pack.raster-short', { data: { at } });
       }
       encodeTerrarium(heights, demStepInv, rgb);
-      writer.add(id, await encodePng({ width: SIDE, height: SIDE, rgb }, deflate));
+      // The encoder has read `rgb` before it hands anything to a thread, so the next tile may use it.
+      made.push(
+        encodePng({ width: SIDE, height: SIDE, rgb }, deflate).then((png) => ({ id, png })),
+      );
+      if (made.length === AT_ONCE) await addMade();
     }
+    await addMade();
   } finally {
     closeSync(file);
   }
