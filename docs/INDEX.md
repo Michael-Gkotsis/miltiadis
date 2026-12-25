@@ -103,6 +103,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep the guide inside the application, as Markdown that takes labels and keys from the application](decisions/0086-a-guide-inside-the-application.md): The owner wants a guide inside the application, opened by buttons, that teaches all of it and says in full how to make map packs: files, formats, heights, drone surveys.
 - [Give keys in families that a planner can change, and show them on the buttons](decisions/0087-keys-in-families-that-a-planner-can-change.md): The owner asked for shortcuts for everything, for the studio too, now and later: "productivity, speed, and correctness".
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
+- [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 
 ## Decision sources
 

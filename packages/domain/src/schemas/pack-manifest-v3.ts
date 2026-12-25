@@ -41,8 +41,15 @@ const Count = z.number().check(z.int(), z.gte(0));
 const PositiveInt = z.number().check(z.int(), z.positive());
 const Zoom = z.number().check(z.int(), z.gte(0), z.lte(PACK_ZOOM_MAX));
 
-/** An archive of map tiles, as in version 2, with finer zooms. */
+/** An archive of map tiles, as in version 2, with finer zooms and the heights of the surface. */
 export const PackLayerV3 = z.extend(PackLayerV2, {
+  key: z
+    .enum(['basemap', 'contours', 'elevation', 'surface', 'imagery'])
+    .check(
+      z.describe(
+        'What the archive holds; each key at most once in a pack. `surface`: the ground with trees and buildings, for the map in 3D.',
+      ),
+    ),
   minZoom: Zoom.check(z.describe('Lowest zoom the archive holds.')),
   maxZoom: Zoom.check(z.describe('Highest zoom the archive holds; not below `minZoom`.')),
 });

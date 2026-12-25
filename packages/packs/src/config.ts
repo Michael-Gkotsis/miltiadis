@@ -67,7 +67,7 @@ const { surfaceClasses } = PackManifestV2.shape.analysisGrid.def.innerType.shape
 const Grid = z.strictObject({
   verticalErrorMm: positiveInt.check(
     z.describe(
-      'Vertical error of the elevation as a root-mean-square error; the largest of several.',
+      'Vertical error of the elevation, and of `dsm`, as a root-mean-square error; the largest of several.',
     ),
   ),
   verticalErrorBasis: z.enum(['rmse', 'le90-converted', 'declared-by-user']),

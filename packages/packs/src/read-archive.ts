@@ -55,7 +55,7 @@ export async function fileSha256(path: string): Promise<string> {
 /** The payload of a tile that the content hash of `key` covers. */
 function payloadOf(key: PackLayer['key'], tile: ArrayBuffer): Uint8Array {
   const bytes = new Uint8Array(tile);
-  if (key !== 'elevation') return bytes;
+  if (key !== 'elevation' && key !== 'surface') return bytes;
   const { width, height, rgb } = decodePng(bytes);
   if (width !== ELEVATION_TILE_PX || height !== ELEVATION_TILE_PX) {
     const message = 'an elevation tile is not 512 by 512 pixels';

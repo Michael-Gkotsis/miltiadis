@@ -130,8 +130,14 @@ export async function buildPack(
     basemap(config, validated.value, framing.value, runner, workDir, outDir),
   );
   if (!map.ok) return map;
+  const native = analysis.value?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0;
+  const gridCellMm = analysis.value === null ? null : analysis.value.frame.cellMm << native;
   const heights = await step('elevation', () =>
-    elevation(config, validated.value, framing.value, dem.value, runner, workDir, outDir),
+    elevation(
+      ...([config, validated.value, framing.value, dem.value] as const),
+      gridCellMm,
+      ...([runner, workDir, outDir] as const),
+    ),
   );
   if (!heights.ok) return heights;
   const pictures = await step('imagery', () =>

@@ -83,6 +83,15 @@ test(
     const raised = buildStyle(pack, { ...OPTIONS, relief: 2 });
     expect.soft(raised.terrain).toEqual({ source: 'terrain', exaggeration: 2 });
     expect.soft(raised.sources['terrain']).toEqual(raised.sources['elevation']);
+    // With trees and buildings in the pack, the ground is raised to them, and only then.
+    const [, , bare] = manifest.layers;
+    if (bare?.key !== 'elevation') throw new Error('the fixture has heights');
+    const surface = { ...bare, key: 'surface', path: 'surface.pmtiles' } as const;
+    const built = { ...pack, manifest: { ...manifest, layers: [...manifest.layers, surface] } };
+    expect.soft(buildStyle(built, OPTIONS)).toEqual(style);
+    expect.soft(buildStyle(built, { ...OPTIONS, relief: 1 }).sources['terrain']).toMatchObject({
+      tiles: ['pmtiles://0a/surface.pmtiles/{z}/{x}/{y}'],
+    });
     // Added heights bring a source of their own; the hillshade keeps that of the pack.
     const ground = { id: 'ground-1', tileUrl: 'ground://1/{z}/{x}/{y}', maxZoom: 17 };
     const better = buildStyle(pack, { ...OPTIONS, relief: 1, ground });

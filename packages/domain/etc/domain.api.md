@@ -849,12 +849,6 @@ export declare const PackLayerV2: z.ZodMiniObject<{
     acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
 }, z.core.$strict>;
 export declare const PackLayerV3: z.ZodMiniObject<{
-    key: z.ZodMiniEnum<{
-        basemap: "basemap";
-        contours: "contours";
-        elevation: "elevation";
-        imagery: "imagery";
-    }>;
     format: z.ZodMiniLiteral<"pmtiles">;
     encoding: z.ZodMiniEnum<{
         jpeg: "jpeg";
@@ -878,6 +872,13 @@ export declare const PackLayerV3: z.ZodMiniObject<{
     noDataFilled: z.ZodMiniBoolean<boolean>;
     verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
     acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+    key: z.ZodMiniEnum<{
+        basemap: "basemap";
+        contours: "contours";
+        elevation: "elevation";
+        imagery: "imagery";
+        surface: "surface";
+    }>;
     minZoom: z.ZodMiniNumber<number>;
     maxZoom: z.ZodMiniNumber<number>;
 }, z.core.$strict>;
@@ -1224,12 +1225,6 @@ export declare const PackManifestV3: z.ZodMiniObject<{
         }, z.core.$strict>>;
     }, z.core.$strict>>;
     layers: z.ZodMiniArray<z.ZodMiniObject<{
-        key: z.ZodMiniEnum<{
-            basemap: "basemap";
-            contours: "contours";
-            elevation: "elevation";
-            imagery: "imagery";
-        }>;
         format: z.ZodMiniLiteral<"pmtiles">;
         encoding: z.ZodMiniEnum<{
             jpeg: "jpeg";
@@ -1253,6 +1248,13 @@ export declare const PackManifestV3: z.ZodMiniObject<{
         noDataFilled: z.ZodMiniBoolean<boolean>;
         verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
         acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        key: z.ZodMiniEnum<{
+            basemap: "basemap";
+            contours: "contours";
+            elevation: "elevation";
+            imagery: "imagery";
+            surface: "surface";
+        }>;
         minZoom: z.ZodMiniNumber<number>;
         maxZoom: z.ZodMiniNumber<number>;
     }, z.core.$strict>>;

@@ -12,6 +12,7 @@ builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-m
 | `basemap.pmtiles` | Vector tiles (MVT, gzip), zooms 8 to 15, written by GDAL |
 | `contours.pmtiles` | Vector tiles, zooms 11 to 15, written by GDAL; absent when the ground gives no contour |
 | `elevation.pmtiles` | Display elevation: 512-pixel PNG tiles, Terrarium, zooms 8 to the source's own |
+| `surface.pmtiles` | Optional, from version 3: the same with trees and buildings, to which the map in 3D raises the ground |
 | `imagery.pmtiles` | Optional: 256-pixel PNG, WebP or JPEG tiles |
 | `grid/<layer>.tgs` | Optional: the heights that analysis reads, and the surface, trees and land cover on the same cells ([grid store](grid-store-v1.md)) |
 | `originals/<number>/<file>` | Optional: the files that the pack was made of, byte for byte; files that belong together share a number |

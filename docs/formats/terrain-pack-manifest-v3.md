@@ -90,7 +90,7 @@ Every field is required.
 | `licence` | text, at most 200 characters | Licence of the pack as a whole. |
 | `attribution` | text, at most 2000 characters | Notice shown with the map of the pack. |
 | `layers` | list of object, 1 to 8 entries | The archives of the map; `basemap` and `elevation` are required. |
-| `layers[].key` | `basemap` or `contours` or `elevation` or `imagery` | What the archive holds; each key at most once in a pack. |
+| `layers[].key` | `basemap` or `contours` or `elevation` or `surface` or `imagery` | What the archive holds; each key at most once in a pack. `surface`: the ground with trees and buildings, for the map in 3D. |
 | `layers[].format` | `pmtiles` | Container format; always PMTiles version 3. |
 | `layers[].encoding` | `mvt` or `terrarium-png` or `png` or `webp` or `jpeg` | Encoding of each tile. |
 | `layers[].path` | text, matching `^[a-z0-9-]+\.pmtiles$` | File name of the archive in the pack folder; no folder separators. |

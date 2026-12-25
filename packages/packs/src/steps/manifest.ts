@@ -30,7 +30,7 @@ import { datacard } from '../datacard.ts';
 import { packContentHash } from '../content-hash.ts';
 import { ELEVATION_TILE_PX, readArchive } from '../read-archive.ts';
 import { stableJson } from '../stable-json.ts';
-import type { ElevationArchive } from './elevation.ts';
+import type { ElevationArchive, HeightArchives } from './elevation.ts';
 import type { PackFraming } from './frame.ts';
 import type { BuiltGrid } from './grid.ts';
 import type { ImageryArchive } from './imagery.ts';
@@ -43,7 +43,7 @@ import { BUILDER_VERSION, type Validated } from './validate.ts';
 export interface Archives {
   readonly basemap: VectorArchive;
   readonly contours: VectorArchive | null;
-  readonly elevation: ElevationArchive;
+  readonly elevation: HeightArchives;
   readonly imagery: ImageryArchive | null;
   readonly grid: BuiltGrid | null;
   readonly originals: Originals | null;
@@ -91,7 +91,7 @@ async function layerOf(path: string, known: Known): Promise<PackLayer> {
 const oldest = (dates: readonly (string | null)[]): string | null =>
   dates.includes(null) ? null : ([...dates].sort()[0] ?? null);
 
-/** The layers of the manifest, in the order basemap, contours, elevation, imagery. */
+/** The layers of the manifest, in the order basemap, contours, elevation, surface, imagery. */
 async function layersOf(
   config: PackBuildConfig,
   validated: Validated,
@@ -115,17 +115,25 @@ async function layersOf(
     });
   const layers = [await vector('basemap', archives.basemap)];
   if (archives.contours !== null) layers.push(await vector('contours', archives.contours));
-  layers.push(
-    await layerOf(archives.elevation.path, {
-      key: 'elevation',
+  const ofHeights = (
+    key: 'elevation' | 'surface',
+    archive: ElevationArchive,
+    known: typeof heights,
+  ): Promise<PackLayer> =>
+    layerOf(archive.path, {
+      key,
       encoding: 'terrarium-png',
       tileSizePx: ELEVATION_TILE_PX,
       sourceCellMm: validated.finestCellMm,
       demStepInv: config.demStepInv,
-      noDataFilled: archives.elevation.noDataFilled,
-      ...heights,
-    }),
-  );
+      noDataFilled: archive.noDataFilled,
+      ...known,
+    });
+  const { ground, surface } = archives.elevation;
+  layers.push(await ofHeights('elevation', ground, heights));
+  if (surface !== null) {
+    layers.push(await ofHeights('surface', surface, { ...heights, acquiredOn: null }));
+  }
   if (archives.imagery !== null && config.imagery !== null) {
     layers.push(
       await layerOf(archives.imagery.path, {
@@ -171,8 +179,9 @@ function sourcesOf(
     })),
   ];
   const { verticalErrorMm = null, verticalErrorBasis = null } = config.grid ?? {};
-  const isHeight = (i: number): boolean => i < config.elevation.length;
   const ids = sourceIds(config);
+  // The error is stated for all heights of the build: without one of the surface, no sight line has a margin.
+  const isHeight = (i: number): boolean => i < config.elevation.length || ids[i] === 'dsm';
   return inputs.map(({ title, role, licence, attribution, acquiredOn }, i) => ({
     id: ids[i] ?? '',
     title,
@@ -204,7 +213,10 @@ function analysisGridOf(
       format: 'gridstore',
       file: basename(path) as `${typeof layer.key}.tgs`,
       sourceIxs: [...sourceIxs],
-      verticalErrorMm: layer.key === 'elevation' ? (config.grid?.verticalErrorMm ?? null) : null,
+      verticalErrorMm:
+        layer.key === 'elevation' || layer.key === 'surface'
+          ? (config.grid?.verticalErrorMm ?? null)
+          : null,
       acquiredOn: oldest(sourceIxs.map((ix) => sources[ix]?.acquiredOn ?? null)),
     })),
     surfaceClasses: config.grid?.classes ?? [],

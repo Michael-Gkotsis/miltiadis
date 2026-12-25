@@ -327,6 +327,11 @@ test(
     const { manifest } = built.value;
     expect(manifest).toMatchObject({ id: 'voreio-ypsoma', verticalDatum: 'EPSG:5716' });
     expect(manifest.analysisGrid?.layers.map(({ key }) => key)).toEqual(['elevation', 'surface']);
+    expect(manifest.layers.map(({ key }) => key)).toContain('surface');
+    // The stated error holds for both, or a sight line over the surface would have no margin.
+    expect(manifest.analysisGrid?.layers[1]?.verticalErrorMm).toBe(
+      manifest.analysisGrid?.layers[0]?.verticalErrorMm,
+    );
     expect(manifest.sources.map(({ title }) => title)).toEqual([
       ...['heights.tif', 'OpenStreetMap data, map.osm', 'tops.asc'],
     ]);

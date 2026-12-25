@@ -1,6 +1,6 @@
 /**
- * Step `elevation`: the display elevation of the pack as `elevation.pmtiles`, a picture for hillshade
- * (M1 plan 3.5, 4.9).
+ * Step `elevation`: the display elevation of the pack as `elevation.pmtiles`, a picture for hillshade and
+ * the map in 3D (M1 plan 3.5, 4.9), and as `surface.pmtiles` the same with trees and buildings (ADR-0089).
  *
  * @remarks
  * Owns: filling the holes of a copy of the working raster, the warp of each zoom to Web Mercator and
@@ -32,7 +32,7 @@ import {
   tileRange,
 } from '../raster/mercator.ts';
 import { ELEVATION_TILE_PX } from '../read-archive.ts';
-import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
+import { DEM_NO_DATA, demOf, type UtmDem } from './dem-utm.ts';
 import type { PackFraming } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
 
@@ -56,7 +56,7 @@ const Stats = z.object({
   ),
 });
 
-/** The archive the step writes. */
+/** An archive that the step writes. */
 export interface ElevationArchive {
   readonly path: string;
   /** True when a cell of the working raster had no data. */
@@ -101,31 +101,77 @@ async function filled(
     : run;
 }
 
-/** Writes `elevation.pmtiles` into `outDir`. */
+/** The archives that the step writes. */
+export interface HeightArchives {
+  readonly ground: ElevationArchive;
+  /** The ground with trees and buildings; null for a pack without their heights. */
+  readonly surface: ElevationArchive | null;
+}
+
+/**
+ * Writes `elevation.pmtiles` into `outDir`, and `surface.pmtiles` when there are heights of the surface.
+ * `working` is the working raster of the ground, `gridCellMm` the cell of the heights for analysis, null for a
+ * pack without them.
+ */
 export async function elevation(
   config: PackBuildConfig,
   validated: Validated,
   framing: PackFraming,
+  working: UtmDem,
+  gridCellMm: number | null,
+  runner: GdalRunner,
+  workDir: string,
+  outDir: string,
+): Promise<Result<HeightArchives, PackError>> {
+  const isExact = config.quality === 'exact';
+  // The working raster has cells of a metre or more; the map of an exact pack shows finer heights too.
+  const isFiner = isExact && gridCellMm !== null && gridCellMm < 1000;
+  const shape = { cellM: isFiner ? gridCellMm / 1000 : working.cellM, isExact };
+  const inputs = config.elevation.map(({ path }) => path);
+  const warp = (paths: readonly string[], name: string) =>
+    demOf(paths, shape, framing.frame, runner, join(workDir, name));
+  const write = (key: 'elevation' | 'surface', dem: UtmDem) =>
+    archiveOf(key, dem, config, validated, framing, runner, workDir, outDir);
+
+  const bare = isFiner ? await warp(inputs, 'dem_fine.tif') : ok(working);
+  if (!bare.ok) return bare;
+  const ground = await write('elevation', bare.value);
+  if (!ground.ok) return ground;
+  const dsm = config.grid?.dsm ?? null;
+  if (dsm === null) return ok({ ground: ground.value, surface: null });
+  // Where the surface has no height, it is the ground.
+  const over = await warp([...inputs, ...(dsm.under ?? []), dsm.path], 'dem_surface.tif');
+  if (!over.ok) return over;
+  const surface = await write('surface', over.value);
+  return surface.ok ? ok({ ground: ground.value, surface: surface.value }) : surface;
+}
+
+/** Writes the heights of `dem` as the archive `key` into `outDir`. */
+async function archiveOf(
+  key: 'elevation' | 'surface',
   dem: UtmDem,
+  config: PackBuildConfig,
+  validated: Validated,
+  framing: PackFraming,
   runner: GdalRunner,
   workDir: string,
   outDir: string,
 ): Promise<Result<ElevationArchive, PackError>> {
+  const isExact = config.quality === 'exact';
   const source = await filled(dem, runner, workDir);
   if (!source.ok) return source;
   const { extentE7 } = framing;
   const centreLat = (extentE7.minLatE7 + extentE7.maxLatE7) / 2e7;
-  const isExact = config.quality === 'exact';
-  // The working raster has cells of a metre or more: finer tiles than those would only add size.
-  const cellM = Math.max(validated.finestCellMm / 1000, isExact ? dem.cellM : 0);
+  // Finer tiles than the raster would only add size.
+  const cellM = Math.max(validated.finestCellMm / 1000, dem.cellM);
   const coarse = maxZoomFor(cellM, centreLat, ELEVATION_TILE_PX);
   // An exact pack draws no pixel that is clearly coarser than its heights.
   const isTooCoarse = pixelMetres(coarse, centreLat, ELEVATION_TILE_PX) > NEAR_ENOUGH * cellM;
   const zMax = coarse + Number(isExact && isTooCoarse);
-  const levels = join(workDir, 'elevation');
+  const levels = join(workDir, key);
   mkdirSync(levels, { recursive: true });
 
-  const path = join(outDir, 'elevation.pmtiles');
+  const path = join(outDir, `${key}.pmtiles`);
   const writer = new PmtilesWriter(path, {
     tileType: 'png',
     tileCompression: 'none',
@@ -135,7 +181,7 @@ export async function elevation(
       latE7: Math.round((extentE7.minLatE7 + extentE7.maxLatE7) / 2),
       zoom: RASTER_MIN_ZOOM,
     },
-    metadata: { name: 'elevation', encoding: 'terrarium' },
+    metadata: { name: key, encoding: 'terrarium' },
   });
   try {
     for (let zoom = RASTER_MIN_ZOOM; zoom <= zMax; zoom += 1) {

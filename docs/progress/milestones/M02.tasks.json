@@ -1341,8 +1341,10 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: d60f2c1d: position.ts, answers in the window, exact or smaller, original files; packs and app tests pass; the window was driven with files that need an answer, built exact (every pixel the same) and smaller; a real drone survey went through it at the first try (2 min 18 s, 450 MB with the files)"
+      ]
     },
     {
       "id": "M02-T186",
@@ -1351,8 +1353,10 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: ADR-0089: archive `surface`, map in 3D raised to it, stated error for both; checked on a drone survey and on laser heights of a town: houses and trees stand up, a sight line behind a house is blocked by it. Open: land cover as a raster from the window"
+      ]
     },
     {
       "id": "M02-T187",
@@ -1363,8 +1367,10 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: 960d36cb: `said` in the manifest, from-pack.ts, `newPack:addKept`, button beside the open pack; driven in the application from a built exact pack to an open smaller one"
+      ]
     },
     {
       "id": "M02-T188",
@@ -1375,8 +1381,10 @@
         "M02-T187"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "25 Dec 2026: survey built through the window and by the builder; 4.19 million tile pixels compared with the drone's picture by a script outside the repository: 762 differ (ties between two pixels), none of 2.86 million source pixels missing; heights 10 mm RMS, 11 mm for 95 of 100, 2.02 m at most beside sheer edges. Open: owner's own try, sample pack, guide"
+      ]
     },
     {
       "id": "M02-T190",

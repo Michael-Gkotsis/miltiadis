@@ -45,7 +45,7 @@ Every object is strict: an unknown key is refused. All fields are required unles
 
 | Field | Value |
 |---|---|
-| `verticalErrorMm` | Vertical error of the elevation as a root-mean-square error, whole millimetres above 0; the largest of several sources. An LE90 figure is divided by 1.6449 |
+| `verticalErrorMm` | Vertical error of the elevation, and of `dsm`, as a root-mean-square error, whole millimetres above 0; the largest of several sources. An LE90 figure is divided by 1.6449 |
 | `verticalErrorBasis` | `"rmse"`, `"le90-converted"` or `"declared-by-user"` |
 | `frameCellMm` | Optional, `"auto"`: cell of level 0, one of 125, 250, 500, 1000, 2000, … 64000. Auto takes 1 m, the data's own when that is finer, or the finest that fits |
 | `dsm`, `canopy`, `landcover` | Optional, `null`: a source (below, without `verticalDatum` and `acquiredOn`) of one band, with an optional `under` as for pictures. Heights of the surface in metres on the vertical datum of the elevation; heights of trees above ground in metres; whole codes 0 to 254 |
