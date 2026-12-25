@@ -24,6 +24,7 @@ import {
   type Rise,
   type Target,
 } from '../model/measure-session.ts';
+import { SeveralCard } from './several-card.tsx';
 import { MeasureEditor } from './measure-editor.tsx';
 import { useWording } from './use-wording.ts';
 import styles from './measure-list.module.css';
@@ -42,17 +43,20 @@ interface RowProps {
   readonly rise: Rise | undefined;
   /** Shown on the map: its legs are listed. */
   readonly isShown: boolean;
+  /** One of several that are chosen. */
+  readonly isAmongChosen: boolean;
   /** What of it is chosen: it can then be changed here. */
   readonly picked: Target | null;
 }
 
 /** What the row and its button do with `target`. */
-function rowActions({ session, picked }: RowProps, target: Target) {
+function rowActions({ session, picked, isAmongChosen }: RowProps, target: Target) {
   const isPicked = picked !== null && picked.leg === target.leg && picked.at === undefined;
   return {
-    isSelected: isPicked,
+    isSelected: isPicked || (isAmongChosen && target.leg === undefined),
     onPress: () => {
-      if (isPicked) session.dismiss();
+      if (session.store.getState().isChoosingSeveral) session.pickAlso(target.id);
+      else if (isPicked) session.dismiss();
       else session.pick(target);
     },
     onHint: (isOn: boolean) => {
@@ -77,15 +81,17 @@ function Legs(props: RowProps) {
             detail={textOf(summaryOf(words, measurement, leg))}
             {...rowActions(props, { id, leg })}
           >
-            <Button
-              variant="ghost"
-              label={t('list.removeLeg', { leg: legName, name })}
-              onPress={() => {
-                session.removeLeg(id, leg);
-              }}
-            >
-              {t('list.remove')}
-            </Button>
+            {!measurement.isLocked && (
+              <Button
+                variant="ghost"
+                label={t('list.removeLeg', { leg: legName, name })}
+                onPress={() => {
+                  session.removeLeg(id, leg);
+                }}
+              >
+                {t('list.remove')}
+              </Button>
+            )}
           </ListRow>
         );
       })}
@@ -118,17 +124,34 @@ function Row(props: RowProps) {
         </div>
       }
     >
-      <Button
-        variant="ghost"
-        label={t('list.removeLabel', { name })}
-        onPress={() => {
-          session.remove(id);
-        }}
-      >
-        {t('list.remove')}
-      </Button>
+      {!measurement.isLocked && (
+        <Button
+          variant="ghost"
+          label={t('list.removeLabel', { name })}
+          onPress={() => {
+            session.remove(id);
+          }}
+        >
+          {t('list.remove')}
+        </Button>
+      )}
     </ListRow>
   );
+}
+
+interface Listed {
+  readonly name: string | null;
+  readonly members: readonly Measurement[];
+}
+
+/** The drawings in their order, each group where its first one stands. */
+function inGroups(committed: readonly Measurement[]): readonly Listed[] {
+  const listed = new Map<string | number, Measurement[]>();
+  for (const each of committed) {
+    const key = each.group ?? each.id;
+    listed.set(key, [...(listed.get(key) ?? []), each]);
+  }
+  return Array.from(listed.values(), (members) => ({ name: members[0]?.group ?? null, members }));
 }
 
 export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProps) {
@@ -141,22 +164,51 @@ export function MeasureList({ map, api, isAmongOthers = false }: MeasureListProp
   const picked = useSyncExternalStore(subscribe, () => getState().picked);
   const rises = useSyncExternalStore(subscribe, () => getState().rises);
 
+  const several = useSyncExternalStore(subscribe, () => getState().several);
+  const { t: drawingT } = useTranslation('drawing');
+  const above = <SeveralCard session={session} words={words} />;
+
   if (committed.length === 0) {
-    return isAmongOthers ? null : <p className={styles['empty']}>{t('list.empty')}</p>;
+    return (
+      <>
+        {above}
+        {!isAmongOthers && <p className={styles['empty']}>{t('list.empty')}</p>}
+      </>
+    );
   }
+  const row = (measurement: Measurement) => (
+    <Row
+      key={measurement.id}
+      isAmongChosen={several.includes(measurement.id)}
+      measurement={measurement}
+      session={session}
+      words={words}
+      rise={riseOf(rises, measurement)}
+      isShown={measurement.id === shownId}
+      picked={measurement.id === picked?.id ? picked : null}
+    />
+  );
   return (
-    <List label={t('list.label')}>
-      {committed.map((measurement) => (
-        <Row
-          key={measurement.id}
-          measurement={measurement}
-          session={session}
-          words={words}
-          rise={riseOf(rises, measurement)}
-          isShown={measurement.id === shownId}
-          picked={measurement.id === picked?.id ? picked : null}
-        />
-      ))}
-    </List>
+    <>
+      {above}
+      <List label={t('list.label')}>
+        {inGroups(committed).map(({ name, members }) => {
+          if (name === null) return members.map(row);
+          const ids = members.map(({ id }) => id);
+          return (
+            <ListRow
+              key={`group ${name}`}
+              label={name}
+              detail={drawingT('several.count', { count: ids.length })}
+              isSelected={ids.length === several.length && ids.every((id) => several.includes(id))}
+              onPress={() => {
+                session.pickAll(ids);
+              }}
+              below={<List label={name}>{members.map(row)}</List>}
+            />
+          );
+        })}
+      </List>
+    </>
   );
 }

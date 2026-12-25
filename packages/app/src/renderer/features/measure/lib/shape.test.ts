@@ -32,6 +32,8 @@ const route: Measurement = {
   bends: [],
   ways: [],
   rings: [],
+  group: null,
+  isLocked: false,
 };
 
 test(

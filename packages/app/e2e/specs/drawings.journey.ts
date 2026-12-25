@@ -88,4 +88,42 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.press('Enter');
     await look('all');
   });
+
+  await test.step('whole drawings are dragged, copied, changed together, undone and redone', async () => {
+    const arrow = row('Arrow 7');
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    // Tapped on its line it is chosen, and a drag from there takes the whole of it along.
+    await page.keyboard.press('v');
+    await pressAt(at(0.75, 0.6));
+    // Its climb is another there, and its length the same.
+    const lengthOf = async () => /[\d,]+ m · 2 legs/.exec((await arrow.textContent()) ?? '')?.[0];
+    const before = await lengthOf();
+    expect(before).toBeDefined();
+    await drag(at(0.75, 0.6), at(0.75, 0.7));
+    await look('moved');
+    await expect(undo).toBeEnabled();
+    expect(await lengthOf()).toBe(before);
+    await press(page.getByRole('button', { name: 'Duplicate' }));
+    await expect(row('Arrow 11')).toBeVisible();
+    await page.keyboard.press('Control+z');
+    await expect(row('Arrow 11')).toBeHidden();
+    await page.keyboard.press('Control+y');
+    await expect(row('Arrow 11')).toBeVisible();
+
+    await press(page.getByRole('button', { name: 'Choose several' }));
+    await pressAt(at(0.75, 0.7));
+    await pressAt(at(0.6, 0.1));
+    const together = page.getByRole('region', { name: 'Drawings chosen together' });
+    await expect(together).toContainText('2 drawings chosen');
+    await press(together.getByRole('button', { name: 'More' }));
+    await expectAccessible(page);
+    await look('several');
+    await together.getByRole('textbox', { name: 'Group name' }).fill('Crossing');
+    await expect(list.getByRole('list', { name: 'Crossing' })).toBeVisible();
+    await press(together.getByRole('button', { name: 'Lock' }));
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Delete');
+    await expect(list.getByRole('list', { name: 'Crossing' })).toBeVisible();
+    await look('group');
+  });
 });

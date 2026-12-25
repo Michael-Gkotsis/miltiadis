@@ -15,6 +15,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { decimalYearOf } from '@/shared/lib/index.ts';
 import type { GeoJsonOverlay, MapAdapter, ViewState } from '@/shared/map-adapter/index.ts';
+import { carried } from '../lib/changes.ts';
 import { split, viaOf, type Line } from '../lib/course.ts';
 import { heldToStep } from '../lib/fixed-angle.ts';
 import { JOIN_PX, joined, joinsOfDraft, joinsOfMove } from '../lib/join.ts';
@@ -56,6 +57,8 @@ import {
   type MeasureKind,
 } from './kinds.ts';
 import { lookOf } from './look.ts';
+import { createArranging, type Arranging } from './arranging.ts';
+import { createHistory, type Drawings } from './history.ts';
 import { createRoadFollower } from './road-follower.ts';
 import {
   INITIAL_STATE,
@@ -105,6 +108,16 @@ export interface MeasureState {
   readonly hinted: Target | null;
   /** A point of the shown drawing that a drag is moving. */
   readonly moving: { readonly from: Geodetic; readonly to: Geodetic } | null;
+  /** The drawings that are chosen together: two or more, else none. */
+  readonly several: readonly number[];
+  /** Each tap chooses one more, as with `Ctrl` held. */
+  readonly isChoosingSeveral: boolean;
+  /** The chosen drawings that a drag takes along, from one place to another. */
+  readonly carrying: { readonly from: Geodetic; readonly to: Geodetic } | null;
+  /** What "Copy look" took. */
+  readonly copiedLook: Pick<Measurement, 'look' | 'paint' | 'labelStyle'> | null;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
   /** The shape of the distance that is being drawn, or is drawn next. */
   readonly nextShape: LineShape;
   /** What was found along the roads for the draft. */
@@ -149,6 +162,8 @@ export type Change = Partial<
     | 'rings'
     | 'shape'
     | 'bends'
+    | 'group'
+    | 'isLocked'
   >
 >;
 
@@ -168,6 +183,24 @@ export interface MeasureSession {
   /** Removes what is lit up, a leg or a drawing, else the shown drawing while its layer is on. */
   readonly removeShown: () => void;
   readonly update: (id: number, change: Change) => void;
+  /** What can be done to whole drawings, one or several. */
+  readonly arrange: Arranging;
+  /** Takes back the last change of the drawings, or makes it again. */
+  readonly undo: () => void;
+  readonly redo: () => void;
+  /** Puts another set of drawings in the place of this one, which cannot be undone. */
+  readonly replaceAll: (drawings: Drawings) => void;
+  /** UNITS: metres to a pixel of the present view. */
+  readonly metresPerPx: () => number;
+  /** What is chosen: one drawing, several or none. */
+  readonly chosenIds: () => readonly number[];
+  /** Adds a drawing to those that are chosen, or takes it out. */
+  readonly pickAlso: (id: number) => void;
+  /** Chooses these and nothing else. */
+  readonly pickAll: (ids: readonly number[]) => void;
+  /** Holds the chosen drawings as far from their places as `to` is from `from`, until `endCarry`. */
+  readonly carry: (from: Geodetic, to: Geodetic) => void;
+  readonly endCarry: (isKept: boolean) => void;
   /**
    * Draws a finished distance on from `from`, by default where `nextLeg` says; `to` is the end of
    * the new leg, if it is known. Nothing while something is drawn.
@@ -300,6 +333,8 @@ export function newDrawing(
     bends: [],
     ways: draftWays,
     rings: kind === 'rings' ? nextRings : [],
+    group: null,
+    isLocked: false,
   };
 }
 
@@ -347,6 +382,20 @@ export const withRadii = (rings: readonly Ring[], radiiM: readonly number[]): Ri
 /** How long the rings rest before their radii are written to the settings. */
 const SAVE_AFTER_MS = 500;
 
+const withoutBlanks = (drawings: Drawings, but: number | null = null): Drawings =>
+  drawings.filter((each) => !isWords(each.kind) || each.label.trim() !== '' || each.id === but);
+
+/** Whether two lists are the same to the planner: what was found along roads is not a change. */
+const isSameList = (a: Drawings, b: Drawings): boolean =>
+  a.length === b.length &&
+  a.every((one, i) => {
+    const other = b[i];
+    if (other === undefined || one === other) return other !== undefined;
+    // SAFETY: the keys of a drawing are those of its type.
+    const keys = Object.keys(one) as (keyof Measurement)[];
+    return keys.every((key) => key === 'ways' || one[key] === other[key]);
+  });
+
 const sessions = new WeakMap<MapAdapter, MeasureSession>();
 
 function create(map: MapAdapter, settings: Settings): MeasureSession {
@@ -363,6 +412,12 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     draftWays: [],
     isBending: false,
     bent: null,
+    several: [],
+    isChoosingSeveral: false,
+    carrying: null,
+    copiedLook: null,
+    canUndo: false,
+    canRedo: false,
     isCtrlHeld: false,
     isAngleFixed: false,
     isJoinOff: false,
@@ -376,6 +431,12 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     isSuspended: false,
   }));
   let lastId = 0;
+  /** Never given twice, also not after an undo. */
+  const newId = (): number => {
+    lastId += 1;
+    return lastId;
+  };
+  const history = createHistory();
   let saving: number | undefined;
   /** A drawing whose layer is switched off takes nothing from the pointer. */
   const isSeen = ({ kind }: Measurement): boolean =>
@@ -412,32 +473,81 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     return extendable({ ...state, committed: state.committed.filter(isSeen) });
   };
 
-  const none = { shownId: null, picked: null, hinted: null, moving: null, bent: null } as const;
+  const none = {
+    ...{ shownId: null, picked: null, hinted: null, moving: null, bent: null },
+    ...{ several: [], carrying: null },
+  } as const;
 
   // The stored radii, until the planner changes them here: from then on they are only written.
   const stopReading = mapSettings.store.subscribe(({ radiiM }) => {
     store.setState({ nextRings: withRadii(store.getState().nextRings, radiiM) });
   });
 
-  const change = (id: number, to: (measurement: Measurement) => Measurement): void => {
+  /**
+   * INVARIANT: every change that the planner makes to the drawings comes through here, with whatever else
+   * changes at the same moment, so that nothing is left out of the undo.
+   */
+  const setList = (
+    next: Drawings,
+    more: Partial<MeasureState> = {},
+    key: string | null = null,
+  ): void => {
     const { committed } = store.getState();
+    if (!isSameList(committed, next)) history.record(committed, key, performance.now());
     store.setState({
-      committed: committed.map((measurement) =>
-        measurement.id === id ? to(measurement) : measurement,
-      ),
+      ...more,
+      committed: next,
+      ...{ canUndo: history.canUndo(), canRedo: history.canRedo() },
+    });
+  };
+
+  /** Changes a drawing, unless it is locked. */
+  const change = (
+    id: number,
+    to: (measurement: Measurement) => Measurement,
+    key: string | null = null,
+  ): void => {
+    const { committed } = store.getState();
+    const next = committed.map((each) => (each.id === id && !each.isLocked ? to(each) : each));
+    setList(next, {}, key);
+  };
+
+  const isLocked = (id: number | null | undefined): boolean =>
+    store.getState().committed.some((each) => each.id === id && each.isLocked);
+
+  /** Goes a step through the past; a step that shows nothing is passed over. */
+  const step = (take: (now: Drawings) => Drawings | null): void => {
+    let now: Drawings = store.getState().committed;
+    const from = withoutBlanks(now);
+    let next = take(now);
+    while (next !== null) {
+      now = next;
+      if (!isSameList(from, withoutBlanks(next))) break;
+      next = take(now);
+    }
+    const committed = withoutBlanks(now);
+    const { shownId, several } = store.getState();
+    const isThere = (id: number | null): boolean => committed.some((each) => each.id === id);
+    const left = several.filter(isThere);
+    store.setState({
+      ...none,
+      committed,
+      ...(isThere(shownId) && shownId !== null ? { shownId, picked: { id: shownId } } : {}),
+      several: left.length > 1 ? left : [],
+      ...{ end: null, typingId: null },
+      ...{ canUndo: history.canUndo(), canRedo: history.canRedo() },
     });
   };
 
   /** The list without texts that were never written, but that of `id`. */
-  const written = (id: number | null = null): readonly Measurement[] =>
-    store
-      .getState()
-      .committed.filter(
-        (each) => !isWords(each.kind) || each.label.trim() !== '' || each.id === id,
-      );
+  const written = (id: number | null = null): Drawings =>
+    withoutBlanks(store.getState().committed, id);
 
   /** The list with what `commit` finished: a new entry, or the distance that it went on with. */
-  const keep = ({ kind, points }: Commit, onto: PointOf | null): Partial<MeasureState> => {
+  const keep = (
+    { kind, points }: Commit,
+    onto: PointOf | null,
+  ): Partial<MeasureState> & Pick<MeasureState, 'committed'> => {
     const { draftWays } = store.getState();
     const committed = written();
     const at = points.at(-1);
@@ -451,8 +561,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
         end: { id: base.id, at },
       };
     }
-    lastId += 1;
-    const id = lastId;
+    const id = newId();
     const state = { ...store.getState(), committed };
     const made = newDrawing(state, kind, { id, points, view: map.camera.view() });
     return {
@@ -474,14 +583,16 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     const isOther = event.type === 'choose' && event.tool !== 'select';
     const isNew = isOther || next.state.points.length > draft.points.length;
     const isOver = draft.points.length > 0 && next.state.points.length === 0;
-    store.setState({
+    const kept = next.commit === null ? null : keep(next.commit, onto);
+    const cleaned = isNew ? written(store.getState().typingId) : store.getState().committed;
+    setList(kept?.committed ?? cleaned, {
       draft: next.state,
       ...(event.type === 'choose' ? { isBending: false, isPaletteOpen: false } : {}),
       ...(event.type === 'choose' || event.type === 'extend' ? { isSuspended: false } : {}),
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
-      ...(isNew ? { ...none, committed: written(store.getState().typingId) } : {}),
-      ...(next.commit === null ? {} : keep(next.commit, onto)),
+      ...(isNew ? none : {}),
+      ...(kept ?? {}),
       // Chosen for one drawing: the next is straight, joins and has any angle.
       ...(isOver
         ? { nextShape: 'straight', draftWays: [], isAngleFixed: false, isJoinOff: false }
@@ -491,17 +602,20 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
 
   const remove = (id: number): void => {
     const { committed, shownId, onto } = store.getState();
-    store.setState({
-      committed: committed.filter((measurement) => measurement.id !== id),
-      hinted: null,
-      ...(shownId === id ? none : {}),
-      ...(onto?.id === id ? { onto: null } : {}),
-    });
+    if (isLocked(id)) return;
+    setList(
+      committed.filter((measurement) => measurement.id !== id),
+      {
+        hinted: null,
+        ...(shownId === id ? none : {}),
+        ...(onto?.id === id ? { onto: null } : {}),
+      },
+    );
   };
 
   const removeLeg = (id: number, leg: number): void => {
     const found = store.getState().committed.find((measurement) => measurement.id === id);
-    if (found === undefined) return;
+    if (found === undefined || found.isLocked) return;
     const left = withoutLeg(found, leg);
     if (left === null) {
       remove(id);
@@ -517,6 +631,26 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
   };
 
   const roads = createRoadFollower(map, store);
+
+  const pickAll = (ids: readonly number[]): void => {
+    const [first] = ids;
+    const isOne = ids.length === 1 && first !== undefined;
+    store.setState({
+      ...none,
+      committed: written(),
+      ...(isOne ? { shownId: first, picked: { id: first } } : { several: ids }),
+    });
+  };
+  const chosenIds = (): readonly number[] => {
+    const { several, picked } = store.getState();
+    if (several.length > 0) return several;
+    return picked === null ? [] : [picked.id];
+  };
+  const metresPerPx = (): number => map.camera.view().metresPerPixel;
+  const arrange = createArranging({
+    ...{ store, setList, pickAll, newId },
+    metresPerPx,
+  });
 
   /** The shown one first, then the newest, so that of two in the same place it is the one that is meant. */
   const seenFirst = (): readonly Measurement[] => {
@@ -548,20 +682,61 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     remove,
     removeLeg,
     removeShown() {
-      const { shownId, picked, hinted } = store.getState();
+      const { shownId, picked, hinted, several } = store.getState();
+      if (hinted === null && several.length > 0) {
+        arrange.remove(several);
+        return;
+      }
       const chosen = picked ?? (shownId === null ? null : { id: shownId });
       const target = hinted ?? (chosen !== null && isShownOnMap(chosen.id) ? chosen : null);
       if (target?.leg !== undefined) removeLeg(target.id, target.leg);
       else if (target !== null) remove(target.id);
     },
     update(id, changes) {
-      change(id, (measurement) => ({ ...measurement, ...changes }));
+      const found = store.getState().committed.find((each) => each.id === id);
+      const key = `${String(id)} ${Object.keys(changes).join(' ')}`;
+      if (found?.isLocked === true && changes.isLocked === false) arrange.lock([id], false);
+      else change(id, (measurement) => ({ ...measurement, ...changes }), key);
+    },
+    arrange,
+    undo() {
+      step(history.undo);
+    },
+    redo() {
+      step(history.redo);
+    },
+    replaceAll(drawings) {
+      history.clear();
+      lastId = drawings.reduce((most, { id }) => Math.max(most, id), lastId);
+      store.setState({
+        ...none,
+        ...{ committed: drawings, end: null, typingId: null, onto: null, rises: new Map() },
+        ...{ canUndo: false, canRedo: false },
+      });
+    },
+    metresPerPx,
+    chosenIds,
+    pickAlso(id) {
+      const before = chosenIds();
+      const next = before.includes(id) ? before.filter((each) => each !== id) : [...before, id];
+      pickAll(next);
+    },
+    pickAll,
+    carry(from, to) {
+      store.setState({ carrying: { from, to } });
+    },
+    endCarry(isKept) {
+      const { carrying } = store.getState();
+      store.setState({ carrying: null });
+      if (!isKept || carrying === null) return;
+      arrange.alter(chosenIds(), (each) => carried(each, carrying.from, carrying.to));
     },
     nextLeg,
     isShownOnMap,
     extend(from, to) {
       const start = from ?? nextLeg();
-      if (start === undefined || store.getState().draft.points.length > 0) return;
+      if (start === undefined || isLocked(start.id) || store.getState().draft.points.length > 0)
+        return;
       const base = store.getState().committed.find(({ id }) => id === start.id);
       const kind = base?.kind ?? 'distance';
       send({ type: 'extend', from: start.at, kind });
@@ -572,7 +747,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       if (store.getState().draft.points.length > 0 || under(at)?.at !== undefined) return false;
       const seen = seenFirst().filter(({ kind }) => isPath(kind));
       const leg = legUnder(map.camera, seen, at);
-      if (leg === undefined) return false;
+      if (leg === undefined || isLocked(leg.id)) return false;
       change(leg.id, (it) => split(it, leg.index, leg.share));
       const made = store.getState().committed.find(({ id }) => id === leg.id);
       const point = made === undefined ? undefined : legsOf(made)[leg.index]?.b;
@@ -588,9 +763,11 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
       store.setState({ picked: { id }, hinted: null, ...(end?.id === id ? { end: null } : {}) });
     },
     canTakeOut: ({ id, at }) =>
+      !isLocked(id) &&
       store.getState().committed.some((it) => it.id === id && withoutPoint(it, at) !== null),
     ringsAt(at) {
-      store.setState(keep({ kind: 'rings', points: [at] }, null));
+      const kept = keep({ kind: 'rings', points: [at] }, null);
+      setList(kept.committed, { ...none, ...kept });
     },
     setNextRings(rings) {
       stopReading();
@@ -606,6 +783,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
         shownId: target.id,
         picked: target,
         moving: null,
+        several: [],
       });
     },
     hint(target) {
@@ -614,7 +792,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     move(from, at, reachPx = JOIN_PX) {
       const { committed, shownId } = store.getState();
       const shown = committed.find(({ id }) => id === shownId);
-      if (shown === undefined) return;
+      if (shown === undefined || shown.isLocked) return;
       const joins = joinsOfMove(shown, from, committed.filter(isSeen));
       const path = pathsOf(shown).find((each) => each.some((point) => isSamePlace(point, from)));
       const index = path?.findIndex((point) => isSamePlace(point, from)) ?? 0;
@@ -648,7 +826,7 @@ function create(map: MapAdapter, settings: Settings): MeasureSession {
     },
     bendAt(at) {
       const { isBending, shownId } = store.getState();
-      const seen = seenFirst().filter(({ kind }) => isPath(kind));
+      const seen = seenFirst().filter(({ kind, isLocked: isHeld }) => isPath(kind) && !isHeld);
       const shown = seen.filter(({ id }) => id === shownId);
       const handle = bendUnder(map.camera, shown, at);
       return handle ?? (isBending ? legUnder(map.camera, seen, at) : undefined) ?? null;

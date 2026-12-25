@@ -17,7 +17,7 @@
  */
 
 /** A letter by its place (`code`), so that a Greek layout has it too; a named key by its name. */
-type Press = { readonly ctrl?: true; readonly anyShift?: true } & (
+type Press = { readonly ctrl?: true; readonly shift?: true; readonly anyShift?: true } & (
   { readonly code: string } | { readonly key: string }
 );
 
@@ -35,7 +35,13 @@ const SHORTCUTS = {
   profile: [{ code: 'KeyP' }],
   view: [{ code: 'KeyS' }],
   finish: [{ key: 'Enter', anyShift: true }],
-  undoPoint: [{ key: 'Backspace' }, { code: 'KeyZ', ctrl: true }],
+  undoPoint: [{ key: 'Backspace' }],
+  undo: [{ code: 'KeyZ', ctrl: true }],
+  redo: [
+    { code: 'KeyY', ctrl: true },
+    { code: 'KeyZ', ctrl: true, shift: true },
+  ],
+  duplicate: [{ code: 'KeyD', ctrl: true }],
   cancel: [{ key: 'Escape' }],
   addLeg: [{ code: 'KeyE' }],
   addPoint: [{ code: 'KeyI' }],
@@ -62,7 +68,7 @@ const TAKEN =
 
 const isPress = (event: KeyboardEvent, press: Press): boolean =>
   event.ctrlKey === (press.ctrl ?? false) &&
-  (press.anyShift === true || !event.shiftKey) &&
+  (press.anyShift === true || event.shiftKey === (press.shift ?? false)) &&
   ('code' in press ? event.code === press.code : event.key === press.key);
 
 /** The shortcut that `event` is, or null: also when something else took it or has the keyboard. */

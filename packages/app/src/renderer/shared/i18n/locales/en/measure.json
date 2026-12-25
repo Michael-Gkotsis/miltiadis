@@ -48,7 +48,10 @@
     "curved": "U",
     "roads": "H",
     "angles": "Ctrl",
-    "noJoining": "Alt"
+    "noJoining": "Alt",
+    "undo": "Ctrl + Z",
+    "redo": "Ctrl + Y",
+    "duplicate": "Ctrl + D"
   },
   "menu": {
     "finish": "Finish",

@@ -26,6 +26,8 @@ test(
       bends: [],
       ways: [],
       rings: [],
+      group: null,
+      isLocked: false,
     });
     const drawn = measureFeatures(
       [distance(1), distance(2)],

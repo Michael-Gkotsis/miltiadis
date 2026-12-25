@@ -174,4 +174,8 @@ export interface Measurement {
   readonly ways: readonly Way[];
   /** Empty for the other kinds. */
   readonly rings: readonly Ring[];
+  /** The name of the group that it is listed and chosen with; `null` for none. */
+  readonly group: string | null;
+  /** Nothing but its lock can be changed, and no drag takes it along. */
+  readonly isLocked: boolean;
 }

@@ -39,7 +39,7 @@ const HEAD_TO_BODY = 2;
 const whole = (deg: number): number => ((deg % 360) + 360) % 360;
 
 /** The place `metres` from `at` on the true bearing `deg`; `at` itself where there is none. */
-function off(at: Geodetic, deg: number, metres: number): Geodetic {
+export function off(at: Geodetic, deg: number, metres: number): Geodetic {
   if (metres === 0) return at;
   const found = geodesicDirect(at, trueBearingFromDegrees(whole(deg)), metres);
   return found.ok ? found.value : at;

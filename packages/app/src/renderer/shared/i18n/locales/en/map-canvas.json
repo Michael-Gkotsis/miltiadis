@@ -70,7 +70,12 @@
     "noJoin": "Do not join points",
     "draw": "Drawing tools",
     "freehand": "Freehand",
-    "marker": "Marker"
+    "marker": "Marker",
+    "undo": "Undo the last change of a drawing",
+    "redo": "Do it again",
+    "duplicate": "Duplicate what is chosen",
+    "chooseSeveral": "Choose several drawings",
+    "moveWhole": "Move a chosen drawing by its line"
   },
   "press": {
     "enter": "Enter",
@@ -115,7 +120,11 @@
     "wheelOver": "Wheel over it",
     "letterX": "X",
     "letterQ": "Q",
-    "letterM": "M"
+    "letterM": "M",
+    "redo": "Ctrl + Y",
+    "redoShift": "Ctrl + Shift + Z",
+    "ctrlD": "Ctrl + D",
+    "ctrlClick": "Ctrl + click"
   },
   "scale": {
     "name": "Scale bar:",

@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { LiveOverlay, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, VisuallyHidden } from '@/shared/ui/index.ts';
+import { carried } from '../lib/changes.ts';
 import { coursePaths, isShaped, legCourse } from '../lib/course.ts';
 import {
   paintCross,
@@ -123,6 +124,26 @@ function paintLit(
     );
 }
 
+/** Lights up what is chosen together, and what a drag takes along where it will be let go. */
+function paintChosen(
+  context: CanvasRenderingContext2D,
+  map: MapAdapter,
+  { committed, several, carrying }: MeasureState,
+  { chosenIds, isShownOnMap }: MeasureSession,
+): void {
+  if (several.length === 0 && carrying === null) return;
+  const ids = chosenIds();
+  for (const each of committed) {
+    if (!ids.includes(each.id) || !isShownOnMap(each.id)) continue;
+    const isTaken = carrying !== null && !each.isLocked;
+    const found = isTaken ? carried(each, carrying.from, carrying.to) : each;
+    paintHighlight(context, map.camera, {
+      ...{ outlines: outlinesOf(found), points: gripsOf(found) },
+      ...{ chosen: null, isStrong: isTaken },
+    });
+  }
+}
+
 /** The points before the one that a leg goes on from, where it makes a line longer. */
 function pathTo(committed: readonly Measurement[], onto: PointOf | null): readonly Geodetic[] {
   const base = committed.find(({ id }) => id === onto?.id);
@@ -144,6 +165,7 @@ function paintState(
   const { tool, points, drag } = draft;
   const radiiM = nextRings.map(({ radiusM }) => radiusM);
   paintLit(context, map, state, isSeen);
+  paintChosen(context, map, state, session);
   if (tool !== 'select' && isByKeys) {
     paintCross(context, pixelOf(map.camera, centreOf(map)));
   }
@@ -273,8 +295,9 @@ export function ReadoutChip({ map, session, settings, words }: ChipProps) {
       element.style.transform = `translate(${String(Math.round(left))}px, ${String(Math.round(top))}px)`;
     };
     const repaint = (): void => {
-      const { draft, shownId, hinted, isBending } = session.store.getState();
-      if (draft.tool !== 'select' || shownId !== null || hinted !== null || isBending) {
+      const { draft, shownId, hinted, isBending, several } = session.store.getState();
+      const isChosen = shownId !== null || several.length > 0;
+      if (draft.tool !== 'select' || isChosen || hinted !== null || isBending) {
         map.live.draw(paint);
         return;
       }

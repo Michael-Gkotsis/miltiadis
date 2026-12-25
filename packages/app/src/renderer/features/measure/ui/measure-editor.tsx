@@ -5,6 +5,7 @@ import { nameOf, type Wording } from '../lib/readout.ts';
 import { hasFill, isEdge, isPath, isWords } from '../model/kinds.ts';
 import { SHAPES, type LineShape, type Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
+import { ChangeEditor } from './change-editor.tsx';
 import { LookEditor } from './look-editor.tsx';
 import { LabelStyleEditor } from './label-style-editor.tsx';
 import styles from './measure-editor.module.css';
@@ -86,6 +87,8 @@ export function MeasureEditor({ measurement, session, words }: MeasureEditorProp
   const { t: drawingT } = useTranslation('drawing');
   const hasLine = kind !== 'rings' && kind !== 'text' && kind !== 'marker' && kind !== 'note';
   const name = nameOf(words, measurement);
+  const changes = <ChangeEditor session={session} words={words} chosen={[measurement]} />;
+  if (measurement.isLocked) return <div className={styles['editor']}>{changes}</div>;
   return (
     <div className={styles['editor']}>
       <TextField
@@ -167,6 +170,7 @@ export function MeasureEditor({ measurement, session, words }: MeasureEditorProp
           }}
         />
       )}
+      {changes}
       <p className={styles['help']}>
         {kind === 'rings' ? t('editor.ringsHelp') : t('editor.help')}
       </p>

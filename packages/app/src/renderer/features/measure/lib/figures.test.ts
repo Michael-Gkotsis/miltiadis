@@ -36,6 +36,8 @@ const drawing = (
   bends: [],
   ways: [],
   rings: [],
+  group: null,
+  isLocked: false,
 });
 
 const metres = (a: Geodetic | undefined, b: Geodetic | undefined): number => {

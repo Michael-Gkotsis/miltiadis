@@ -128,5 +128,47 @@
     "label": "Edge",
     "straight": "Straight",
     "curved": "Smooth"
+  },
+  "change": {
+    "label": "Change",
+    "copyLook": "Copy look",
+    "useLook": "Use look",
+    "duplicate": "Duplicate",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "more": "More",
+    "turn": "Turn by, in degrees",
+    "size": "Resize to, in percent",
+    "moveHere": "Move it here",
+    "moveAllHere": "Move them here",
+    "front": "Bring to front",
+    "back": "Send to back",
+    "reverse": "Turn direction round",
+    "simplify": "Fewer points",
+    "split": "Split here",
+    "connect": "Join into one line",
+    "toLine": "Make it a line",
+    "toArea": "Make it an area",
+    "toCorridor": "Make it a corridor",
+    "along": "Markers every, in metres",
+    "alongGroup": "Along {name}",
+    "group": "Group name",
+    "groupHelp": "Drawings with the same group name are listed and chosen together.",
+    "locked": "Locked: nothing changes it until it is unlocked.",
+    "remove": "Remove"
+  },
+  "several": {
+    "count": "{count} drawings chosen",
+    "label": "Drawings chosen together",
+    "choose": "Choose several",
+    "chooseHelp": "Tap one drawing after the other.",
+    "all": "Choose all",
+    "none": "Let go",
+    "group": "{name}: {count} drawings"
+  },
+  "history": {
+    "label": "Undo and redo",
+    "undo": "Undo",
+    "redo": "Redo"
   }
 }

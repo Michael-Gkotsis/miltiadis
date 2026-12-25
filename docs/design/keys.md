@@ -60,9 +60,9 @@ The first that applies takes it, and nothing below sees it:
 | `F1`, `?` | List of shortcuts | M1 |
 | `F2` | Renames or edits what has the focus | M3, M4 |
 | Menu key, `Shift+F10` | Menu at the focus | M1 |
-| `Ctrl+Z` | Takes the last point back while drawing, else undoes the last change | M1; M3 |
-| `Ctrl+Y`, `Ctrl+Shift+Z` | Redoes | M3 |
-| `Ctrl+D` | Duplicates | M3 |
+| `Ctrl+Z` | Takes the last point back while drawing, else undoes the last change | M1; M2 for drawings; M3 |
+| `Ctrl+Y`, `Ctrl+Shift+Z` | Redoes | M2 for drawings; M3 |
+| `Ctrl+D` | Duplicates | M2 for drawings; M3 |
 | `Alt+1` to `Alt+4` | Whose picture is shown | M9 |
 | `Alt` + arrows | Moves a unit or a rule in its list | M3, M11 |
 | `Ctrl+Alt+D`, `Ctrl+Alt+P` | Diagnostics, performance overlay | M0 |
@@ -75,7 +75,7 @@ The first that applies takes it, and nothing below sees it:
 
 | Held | While drawing or moving a point | With Select |
 |---|---|---|
-| `Ctrl` | Fixed angles, in steps of 15 degrees from north (M1, the owner's request); the map does not turn or tilt | Pressed on a point: moves it at fixed angles (M1). Click adds to the selection (M3, M4). Dragging turns and tilts the map (M1) |
+| `Ctrl` | Fixed angles, in steps of 15 degrees from north (M1, the owner's request); the map does not turn or tilt | Pressed on a point: moves it at fixed angles (M1). Click adds to the selection (M2 for drawings, M3, M4). Dragging turns and tilts the map (M1) |
 | `Alt` | No joining (M1) and no snapping (M4) | |
 | `Shift` | Free; kept free for M4 | Drag selects several with a band (M4), so the map's own box zoom on `Shift` and drag goes at M4 |
 | Middle button | Moves the map, in every tool | Same |

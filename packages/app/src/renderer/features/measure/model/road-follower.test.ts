@@ -27,6 +27,8 @@ const LINE: Measurement = {
   bends: [],
   ways: [],
   rings: [],
+  group: null,
+  isLocked: false,
 };
 
 test(

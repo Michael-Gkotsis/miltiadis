@@ -5,6 +5,7 @@ import type { ContextMenuItem } from '@/shared/ui/index.ts';
 import { isEdge, isPath, isWords } from '../model/kinds.ts';
 import type { LineShape } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
+import { partedAt } from '../lib/changes.ts';
 import { nameOf } from '../lib/readout.ts';
 import { canFinish } from '../model/tool-machine.ts';
 
@@ -14,6 +15,7 @@ import { canFinish } from '../model/tool-machine.ts';
  */
 export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): ContextMenuItem[] {
   const { t } = useTranslation('measure');
+  const { t: drawingT } = useTranslation('drawing');
   // Closed, it takes no part in what changes with every movement of the pointer.
   const state = useSyncExternalStore(session.store.subscribe, () =>
     at === null ? null : session.store.getState(),
@@ -65,6 +67,58 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
     ];
   }
   const target = session.under(at);
+  const chosenIds = session.chosenIds();
+  const history: ContextMenuItem[] = [
+    ...(state.canUndo
+      ? [
+          {
+            id: 'undo',
+            label: drawingT('history.undo'),
+            shortcut: t('keys.undo'),
+            onAction: session.undo,
+          },
+        ]
+      : []),
+    ...(state.canRedo
+      ? [
+          {
+            id: 'redo',
+            label: drawingT('history.redo'),
+            shortcut: t('keys.redo'),
+            onAction: session.redo,
+          },
+        ]
+      : []),
+  ];
+  const moveHere: ContextMenuItem = {
+    id: 'move-here',
+    label: chosenIds.length > 1 ? drawingT('change.moveAllHere') : drawingT('change.moveHere'),
+    onAction: () => {
+      session.arrange.moveTo(chosenIds, at);
+    },
+  };
+  if (state.several.length > 0) {
+    return [
+      moveHere,
+      {
+        id: 'duplicate',
+        label: drawingT('change.duplicate'),
+        shortcut: t('keys.duplicate'),
+        onAction: () => {
+          session.arrange.duplicate(chosenIds);
+        },
+      },
+      {
+        id: 'remove',
+        label: drawingT('change.remove'),
+        shortcut: t('keys.delete'),
+        onAction: () => {
+          session.arrange.remove(chosenIds);
+        },
+      },
+      ...history,
+    ];
+  }
   const seen = committed.filter(({ id }) => session.isShownOnMap(id));
   const found = seen.find(({ id }) => id === (target?.id ?? shownId));
   const isOnPoint = found !== undefined && isPath(found.kind) && target?.at !== undefined;
@@ -112,8 +166,32 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
       },
     });
   }
-  if (found === undefined) return items;
+  if (found === undefined) return [...items, ...history];
   const { id } = found;
+  if (found.isLocked) {
+    return [
+      {
+        id: 'unlock',
+        label: drawingT('change.unlock'),
+        onAction: () => {
+          session.arrange.lock([id], false);
+        },
+      },
+      ...history,
+    ];
+  }
+  if (isOnPoint && partedAt(found, target.at) !== null) {
+    const place = target.at;
+    items.push({
+      id: 'split',
+      label: drawingT('change.split'),
+      onAction: () => {
+        session.arrange.split(id, place);
+      },
+    });
+  }
+  // The way to move a whole drawing without a drag.
+  if (chosen !== undefined && target === null) items.push(moveHere);
   if ((isPath(found.kind) || isEdge(found.kind)) && id === shownId)
     items.push(...shapeItems(found.shape, isEdge(found.kind)));
   items.push(
@@ -139,6 +217,7 @@ export function useMeasureMenu(session: MeasureSession, at: Geodetic | null): Co
         session.remove(id);
       },
     },
+    ...history,
   );
   return items;
 }
