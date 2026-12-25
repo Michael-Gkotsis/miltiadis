@@ -20,7 +20,7 @@ Written 25 December 2026. Binding on M2 to M14, as `weather-and-conditions.md` i
 
 The milestone of a map feature is the one its plan names, until the owner moves it.
 
-**In the code.** The tactical part may import the map part; the map part never imports the tactical part. A lint rule names the slices, folders and packages of the tactical part and has a failing fixture. The tactical part joins in one module of `app/`, which registers its pages, tools, layers and file entries, and which is loaded only when the switch is on. The full check builds the application without that module and opens a map project in it. The rule comes with M2 (T127), the module and the switch with M3.
+**In the code.** The tactical part may import the map part; the map part never imports the tactical part. The lint rule `local/map-part` names the slices, folders and packages of the tactical part and has a failing fixture; what it does not name is map, so a new tactical slice is added to its list. The tactical part joins in one module, `app/tactical/`, which registers its pages, tools, layers and file entries, and which is loaded only when the switch is on. The full check builds the application without that module and opens a map project in it. The rule comes with M2 (T127), the module and the switch with M3.
 
 **The switch** (M3): at the right end of the top bar, off at the first start, remembered as a setting.
 - Off hides the tactical pages, panels, layers and keys and deletes nothing. A line says that the project also holds a tactical plan.

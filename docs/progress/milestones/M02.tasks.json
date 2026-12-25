@@ -828,8 +828,11 @@
         "M02-T126"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [],
+      "notes": [
+        "The lint rule stands (local/map-part, with fixtures/boundaries/map-part.fixture.ts). Left: the journey, the READMEs and the demo steps, after T126."
+      ]
     },
     {
       "id": "M02-T62",
