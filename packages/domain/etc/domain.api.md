@@ -1585,6 +1585,25 @@ export declare const ProjectTerrainV1: z.ZodMiniObject<{
             seenMilli: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
         }, z.core.$strict>>;
     }, z.core.$strict>>;
+    overview: z.ZodMiniNullable<z.ZodMiniDiscriminatedUnion<[
+        z.ZodMiniObject<{
+            kind: z.ZodMiniLiteral<"several">;
+            ids: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>,
+        z.ZodMiniObject<{
+            kind: z.ZodMiniLiteral<"along">;
+            line: z.ZodMiniNumber<unknown>;
+            path: z.ZodMiniNumber<unknown>;
+            isWhole: z.ZodMiniBoolean<boolean>;
+            partE6: z.ZodMiniNumber<unknown>;
+        }, z.core.$strict>
+    ], "kind">>;
+    seenFrom: z.ZodMiniNullable<z.ZodMiniObject<{
+        line: z.ZodMiniNumber<unknown>;
+        path: z.ZodMiniNumber<unknown>;
+        place: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+        keptId: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+    }, z.core.$strict>>;
 }, z.core.$strict>;
 export declare const REFERENCE_SYSTEMS: Readonly<Record<ReferenceSystemId, ReferenceSystem>>;
 export interface ReferenceSystem {
@@ -2162,6 +2181,27 @@ export declare const COUNTERS: {
     readonly virtualTiles: 24;
     readonly pyramidCells: 25;
     readonly kernelCalls: 26;
+    readonly exposureCells: 27;
+};
+export declare const EXPOSURE_PARAMS: {
+    readonly BYTES: 36;
+    readonly views: 0;
+    readonly viewCount: 4;
+    readonly out: 8;
+    readonly cols: 12;
+    readonly rows: 16;
+    readonly first: 20;
+    readonly end: 24;
+    readonly targetMm: 28;
+    readonly margins: 32;
+};
+export declare const EXPOSURE_VIEW: {
+    readonly BYTES: 20;
+    readonly texels: 0;
+    readonly cols: 4;
+    readonly rows: 8;
+    readonly col: 12;
+    readonly row: 16;
 };
 export declare const FIXED_BYTES = 33554432;
 export declare const HEADER: {
@@ -2210,7 +2250,7 @@ export declare const JOB_SLOT: {
     readonly doneMask: 60;
     readonly reserved: 76;
 };
-export declare const LAYOUT_HASH = 2486626221;
+export declare const LAYOUT_HASH = 3490911708;
 export declare const LAYOUT_MAGIC = 810371924;
 export declare const LAYOUT_VERSION = 2;
 export declare const LOS_OUT: {

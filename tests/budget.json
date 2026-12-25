@@ -8,8 +8,8 @@
     "id": "M2",
     "testsAtStart": 213,
     "journeysAtStart": 7,
-    "newTests": 145,
-    "newJourneys": 5
+    "newTests": 225,
+    "newJourneys": 9
   },
   "layers": {
     "unit": { "count": 800, "testMs": 50, "seconds": 40, "files": [] },
@@ -45,7 +45,8 @@
         "diagnostics.journey.ts": 60000,
         "drawings.journey.ts": 60000,
         "measure.journey.ts": 60000,
-        "navigate.journey.ts": 60000
+        "navigate.journey.ts": 60000,
+        "terrain.journey.ts": 60000
       },
       "seconds": 880,
       "files": []

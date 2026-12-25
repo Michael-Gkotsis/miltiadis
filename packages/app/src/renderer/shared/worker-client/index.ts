@@ -17,6 +17,7 @@ export type {
   ClientViewshed,
   TerrainClient,
   TerrainClientDeps,
+  TerrainExposure,
   TerrainLayer,
   TerrainState,
 } from './terrain-client.ts';

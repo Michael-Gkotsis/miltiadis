@@ -19,7 +19,10 @@ interface SectionChartProps {
   readonly onWidth: (width: number) => void;
   /** Parts of the length, 0 to 1. */
   readonly onRead: (part: number) => void;
-  readonly onPart: (part: readonly [number, number]) => void;
+  /** Left out where no part can be chosen. */
+  readonly onPart?: (part: readonly [number, number]) => void;
+  /** A press, not a move, on a part of the length. */
+  readonly onPress?: (part: number) => void;
 }
 
 export const CHART_HEIGHT = 184;
@@ -31,7 +34,8 @@ const DRAG_PX = 5;
  * a drag also chooses the part that it runs over.
  */
 export function SectionChart(props: SectionChartProps) {
-  const { section, marks, label, cursor, isTrueScale, width, onWidth, onRead, onPart } = props;
+  const { section, marks, label, cursor, isTrueScale, width, onWidth, onRead, onPart, onPress } =
+    props;
   const ref = useRef<HTMLCanvasElement>(null);
   const layout = useMemo(
     () => layoutOf(section, { width, height: CHART_HEIGHT }, isTrueScale),
@@ -84,7 +88,7 @@ export function SectionChart(props: SectionChartProps) {
         onPointerDown={(event) => {
           if (layout === null) return;
           onRead(partOf(event, layout));
-          if (event.pointerType === 'touch' || event.button !== 0) return;
+          if (onPart === undefined || event.pointerType === 'touch' || event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           pressed.current = event.clientX;
         }}
@@ -93,14 +97,20 @@ export function SectionChart(props: SectionChartProps) {
           const at = partOf(event, layout);
           onRead(at);
           const start = pressed.current;
-          if (start === null || Math.abs(event.clientX - start) < DRAG_PX) return;
+          if (onPart === undefined || start === null || Math.abs(event.clientX - start) < DRAG_PX)
+            return;
           const from = layout.partAt(start - event.currentTarget.getBoundingClientRect().left);
           onPart(from < at ? [from, at] : [at, from]);
         }}
         onPointerUp={up}
         onPointerCancel={up}
+        onClick={(event) => {
+          if (layout === null || onPress === undefined) return;
+          const { left } = event.currentTarget.getBoundingClientRect();
+          onPress(layout.partAt(event.clientX - left));
+        }}
       />
-      {marks.part !== null && layout !== null && (
+      {onPart !== undefined && marks.part !== null && layout !== null && (
         <PartHandles section={section} layout={layout} part={marks.part} onPart={onPart} />
       )}
     </div>

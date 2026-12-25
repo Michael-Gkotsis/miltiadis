@@ -1,6 +1,7 @@
 /**
  * The entry `terrain.json` of a project, version 1: the sight lines, height profiles and views that a
- * planner kept on the map (`docs/plans/map-projects.md` section 2).
+ * planner kept on the map, and what was asked of them together or of a drawn line
+ * (`docs/plans/map-projects.md` section 2).
  *
  * @remarks
  * Owns: `ProjectTerrainV1`: what was asked, and the short form of the last answer with the pack that gave
@@ -62,6 +63,37 @@ const KeptV1 = z.strictObject({
   answer: z.nullable(AnswerV1).check(z.describe('The last answer; null for none.')),
 });
 
+/** One way of a drawn line of `drawings.json`. One that is no more counts as nothing asked. */
+const line = id.check(z.describe('Identifier of the drawn line in `drawings.json`.'));
+const path = whole(0, 10_000).check(
+  z.describe('Which way of the line: 0 for its own, then its branches in their order.'),
+);
+
+const OverviewV1 = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('several').check(z.describe('What several kept views see together.')),
+    ids: z.array(id).check(z.minLength(1), z.maxLength(64), z.describe('Of the kept views.')),
+  }),
+  z.strictObject({
+    kind: z.literal('along').check(z.describe('What is seen along a drawn line.')),
+    line,
+    path,
+    isWhole: z.boolean().check(z.describe('From the whole line; else from one place of it.')),
+    partE6: whole(0, 1_000_000).check(
+      z.describe('Where that place is, in millionths of the length.'),
+    ),
+  }),
+]);
+
+const SeenFromV1 = z.strictObject({
+  line,
+  path,
+  place: Places(1, 1).check(z.describe('Where it is seen from, as `a` of a kept one.')),
+  keptId: z
+    .nullable(id)
+    .check(z.describe('The kept one whose place that is and stays; null for none.')),
+});
+
 /** The entry `terrain.json`, version 1. */
 export const ProjectTerrainV1 = z
   .strictObject({
@@ -75,6 +107,12 @@ export const ProjectTerrainV1 = z
     kept: z
       .array(KeptV1.check(z.refine(({ kind, b }) => (kind === 'view') === (b === null))))
       .check(z.maxLength(10_000), z.describe('What was kept, the oldest first.')),
+    overview: z
+      .nullable(OverviewV1)
+      .check(z.describe('What was asked of several places together; null for nothing.')),
+    seenFrom: z
+      .nullable(SeenFromV1)
+      .check(z.describe('Which drawn line was looked at, and from where; null for none.')),
   })
   .check(
     z.refine(

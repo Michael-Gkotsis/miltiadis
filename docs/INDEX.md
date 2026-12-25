@@ -96,6 +96,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep one standard for everything drawn on the map](decisions/0074-one-standard-for-drawings.md): M1 could measure: distance, bearing, area, range rings and text, in five colours and one dashed line.
 - [Save map and tactical work in one project file whose parts have versions of their own](decisions/0075-one-project-file-for-map-and-tactical-work.md): ADR-0010 saves a scenario, from M3 on.
 - [Split the application into a map part and a tactical part behind one switch](decisions/0076-a-map-part-that-never-imports-the-tactical-part.md): The owner wants "the separation of concerns on that part, so we can actually have two products depending on how we want to use it and who wants to use it", and then: "We can...
+- [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
 - [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
 - [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
 

@@ -25,7 +25,14 @@ import {
   type MeasureSession,
 } from '@/features/measure/index.ts';
 import { openPackOf } from '@/features/open-pack/index.ts';
-import { keepInProject, KEPT_PART, terrainToolsOf } from '@/features/terrain-tools/index.ts';
+import {
+  areasOf,
+  drawnLinesOf,
+  keepInProject,
+  keepQuestions,
+  KEPT_PART,
+  terrainToolsOf,
+} from '@/features/terrain-tools/index.ts';
 import { createIpcDrawings, createIpcProjects, type Api } from '@/shared/api/index.ts';
 import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
@@ -85,7 +92,10 @@ export function startProject({ api, packs, terrain, host }: ProjectDeps): Window
     };
     packs.store.subscribe(sayPack);
     sayPack();
-    keepInProject(terrainToolsOf(map, terrain, api.settings), terrain, project, packOnMap);
+    const tools = terrainToolsOf(map, terrain, api.settings);
+    keepInProject(tools, terrain, project, packOnMap);
+    const areas = areasOf(map, terrain, api.settings);
+    keepQuestions(areas, tools, drawnLinesOf(terrain), project);
   };
   host.store.subscribe(join);
   join();

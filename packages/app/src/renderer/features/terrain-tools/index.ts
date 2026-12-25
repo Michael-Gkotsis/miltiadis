@@ -10,6 +10,8 @@
  */
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { keepInProject } from './model/keep-in-project.ts';
+export { areasOf } from './model/areas.ts';
+export { keepQuestions } from './model/keep-questions.ts';
 export { KEPT_PART } from './model/kept-part.ts';
 export { terrainToolsOf, type TerrainTools } from './model/terrain-tools.ts';
 export { heightOriginOf, zeroMmOf } from './model/height-origin.ts';
@@ -19,9 +21,11 @@ export { FoundPlaces, usePlaceSearch, type PlaceSearch } from './ui/found-places
 export { KeptList, useHasKept } from './ui/kept-list.tsx';
 export { OriginChoice } from './ui/origin-choice.tsx';
 export { OriginMark } from './ui/origin-mark.tsx';
+export { OverviewCard } from './ui/overview-card.tsx';
 export { PathCard } from './ui/path-card.tsx';
 export { PlaceHandles } from './ui/place-handles.tsx';
 export { SectionCard } from './ui/section-card.tsx';
+export { SeenFromCard } from './ui/seen-from-card.tsx';
 export { SlopeSwitch } from './ui/slope-switch.tsx';
 export { TerrainToolbar, type TerrainToolsProps } from './ui/terrain-toolbar.tsx';
 export { useHeights, type Heights } from './ui/use-heights.ts';

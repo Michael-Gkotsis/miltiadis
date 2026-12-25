@@ -202,6 +202,12 @@ Of class `map`. Every field is required. The answers are worked out anew at ever
 | `kept[].answer.lowestMm` | integer, -12000000 to 12000000 or null | Lowest ground of a profile, in millimetres; null for other kinds. |
 | `kept[].answer.highestMm` | integer, -12000000 to 12000000 or null | Highest ground of a profile, in millimetres; null for other kinds. |
 | `kept[].answer.seenMilli` | integer, 0 to 1000 or null | Share of a view that is seen, in thousandths; null for other kinds. |
+| `overview` | undefined or null | What was asked of several places together; null for nothing. |
+| `seenFrom` | object or null | Which drawn line was looked at, and from where; null for none. |
+| `seenFrom.line` | integer, 1 to 1000000000 | Identifier of the drawn line in `drawings.json`. |
+| `seenFrom.path` | integer, 0 to 10000 | Which way of the line: 0 for its own, then its branches in their order. |
+| `seenFrom.place` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Where it is seen from, as `a` of a kept one. |
+| `seenFrom.keptId` | integer, 1 to 1000000000 or null | The kept one whose place that is and stays; null for none. |
 
 ## The store of the application
 

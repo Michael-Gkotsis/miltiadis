@@ -14,6 +14,7 @@ import { lengthText } from '../lib/length-text.ts';
 import { isSeen } from '../lib/overlay.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
 import { isOffMap, type Kept } from '../model/kept.ts';
+import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { KeptMenu } from './kept-menu.tsx';
 import type { TerrainToolsProps } from './terrain-toolbar.tsx';
@@ -78,6 +79,7 @@ function useDetail(): (kept: Kept) => string {
 export function KeptList({ map, terrain, api }: TerrainToolsProps) {
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
+  const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const { subscribe, getState } = tools.store;
   const kept = useSyncExternalStore(subscribe, () => getState().kept);
   const openLine = useSyncExternalStore(subscribe, () => getState().openLine);
@@ -109,7 +111,11 @@ export function KeptList({ map, terrain, api }: TerrainToolsProps) {
               else tools.clearView();
             }}
           >
-            <KeptMenu kept={each} tools={tools} />
+            <KeptMenu
+              kept={each}
+              tools={tools}
+              {...(kind === 'view' && !isOffMap(each) ? { onSeveral: overview.openAll } : {})}
+            />
           </ListRow>
         );
       })}

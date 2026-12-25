@@ -103,7 +103,11 @@ export function keepInProject(
       next.length === before.kept.length && next.every((each, i) => each === before.kept[i]);
     if (!isSameList) {
       const lastId = next.reduce((most, { id }) => Math.max(most, id), before.lastId);
-      document.change(KEPT_PART, () => ({ lastId, kept: next }), gestureOf(before.kept, next));
+      document.change(
+        KEPT_PART,
+        (state) => ({ ...state, lastId, kept: next }),
+        gestureOf(before.kept, next),
+      );
     }
     noteAnswers();
   };

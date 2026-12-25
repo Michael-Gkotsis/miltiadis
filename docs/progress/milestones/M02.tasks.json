@@ -891,8 +891,13 @@
         "M02-T61"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "The kernel `tk_los_batch` for all stations in one question (`sightsFrom`); `terrain-service.test.ts` holds it to single sight lines.",
+        "Tried on a pack of 100 km by mouse, also with a kept viewshed as the place and with keys on the slider; the terrain journey asks for it by mouse and by touch.",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
     },
     {
       "id": "M02-T63",
@@ -901,8 +906,13 @@
         "M02-T62"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "`tk_exposure_accumulate` in Rust and TypeScript with vectors, parity and fuzz case; assumption `TER-EXPOSURE-V1` (ADR-0081, proposed, for the owner at the close).",
+        "The terrain journey keeps a place, adds a second one and reads the count by mouse and by touch. By touch it found rows squeezed by long button texts: `IconButton` now takes a shorter text (`words`).",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
     },
     {
       "id": "M02-T64",
@@ -912,8 +922,13 @@
         "M02-T122"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
+        "One place by a slider and by dragging the eye, and the whole line from at most 32 places, tried on a pack of 100 km: about 1.5 s for a whole line on heights of 30 m. In the terrain journey by mouse and by touch.",
+        "Open: keeping what was asked in the project, with M02-T122.",
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+      ]
     },
     {
       "id": "M02-T128",
