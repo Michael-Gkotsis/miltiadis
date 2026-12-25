@@ -268,7 +268,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     restAt: (moment) => ({
       groups: layersAt(moment),
       ...(tools === null
-        ? { air: [], shareOf: () => 1 }
+        ? { air: [], shareOf: () => ({ opacity: 1, reachMm: null }) }
         : toolsAt(tools, api.settings, i18n, moment, moment.view.is3d)),
     }),
     settled: async () => {

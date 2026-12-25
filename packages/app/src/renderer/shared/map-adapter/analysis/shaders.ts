@@ -50,6 +50,8 @@ uniform float u_pixel_ratio;
 uniform bool u_is_smooth;
 // Centre and radius of what a finer raster draws, in cells; a radius of 0 for none.
 uniform vec3 u_hole;
+// Centre and radius of what is there of a raster that spreads out, in cells; a radius below 0 for all of it.
+uniform vec3 u_within;
 
 in vec2 v_cell;
 out vec4 fragColor;
@@ -114,6 +116,7 @@ void main() {
   // Before anything is left out: neighbouring pixels must agree on it. Cells smaller than a pixel have no edge.
   bool isLarge = max(fwidth(v_cell.x), fwidth(v_cell.y)) < 1.0;
   if (u_hole.z > 0.0 && distance(v_cell, u_hole.xy) < u_hole.z) discard;
+  if (u_within.z >= 0.0 && distance(v_cell, u_within.xy) > u_within.z) discard;
   ivec2 size = textureSize(u_raster, 0);
   ivec2 cell = clamp(ivec2(floor(v_cell)), ivec2(0), size - 1);
   int found = u_is_smooth && isLarge ? smoothClass(cell, size) : classAt(cell, size);

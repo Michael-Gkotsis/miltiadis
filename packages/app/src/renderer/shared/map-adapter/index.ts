@@ -89,6 +89,7 @@ export type {
   ClassLook,
   ClassPattern,
   RasterKind,
+  RasterShown,
   ShareOf,
 } from './analysis/analysis-raster.ts';
 export type { LiveOverlay } from './live.ts';

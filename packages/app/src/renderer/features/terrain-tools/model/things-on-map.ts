@@ -11,7 +11,7 @@
  * Only what is kept can be in a video, since a step names it by its id.
  */
 import { keyOf, shownOf, type Moment } from '@/entities/moment/index.ts';
-import type { ShareOf } from '@/shared/map-adapter/index.ts';
+import type { RasterShown, ShareOf } from '@/shared/map-adapter/index.ts';
 import { placeNames, titleOf, type NameWords } from '../lib/names.ts';
 import { ALL_SHOWN, type Drawn } from '../lib/overlay.ts';
 import { isOffMap, keptIdOf, type Kept } from './kept.ts';
@@ -87,18 +87,27 @@ export function drawnAt(
   });
 }
 
+const NONE: RasterShown = { opacity: 0, reachMm: null };
+const ALL: RasterShown = { opacity: 1, reachMm: null };
+
 /** How much of each raster is there at `moment`: of views as their steps say, of other layers all of it. */
-export function shareAt({ openView }: Pick<ToolsOnMap, 'openView'>, moment: Moment): ShareOf {
-  const shareOfKept = (id: number | null): number => {
-    if (id === null) return 0;
-    const thing = { of: 'kept', id } as const;
-    return moment.shown.has(keyOf(thing)) ? shownOf(moment, thing).opacity : 0;
+export function shareAt(
+  { kept, openView }: Pick<ToolsOnMap, 'kept' | 'openView'>,
+  moment: Moment,
+): ShareOf {
+  const ofKept = (id: number | null): RasterShown => {
+    const view = kept.find((each) => each.id === id);
+    if (view === undefined) return NONE;
+    const thing = { of: 'kept', id: view.id } as const;
+    if (!moment.shown.has(keyOf(thing))) return NONE;
+    const { opacity, grown } = shownOf(moment, thing);
+    return { opacity, reachMm: grown < 1 ? grown * view.radiusM * 1000 : null };
   };
   return (rasterId) => {
-    if (rasterId === OVERVIEW_RASTER) return 0;
-    if (isRasterOfOpenView(rasterId)) return shareOfKept(openView);
+    if (rasterId === OVERVIEW_RASTER) return NONE;
+    if (isRasterOfOpenView(rasterId)) return ofKept(openView);
     const id = keptIdOf(rasterId);
-    return id === null ? 1 : shareOfKept(id);
+    return id === null ? ALL : ofKept(id);
   };
 }
 

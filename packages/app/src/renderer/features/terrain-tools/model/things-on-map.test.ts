@@ -1,6 +1,7 @@
 import type { SavedStep } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { momentOf, type Moment } from '@/entities/moment/index.ts';
+import type { ShareOf } from '@/shared/map-adapter/index.ts';
 import { featuresOf } from '../lib/overlay.ts';
 import type { LineAnswer } from './answers.ts';
 import type { Kept } from './kept.ts';
@@ -97,7 +98,12 @@ test(
       'overview',
       'slope-3-1-2',
     ];
-    expect(rasters.map(shareAt(STATE, halfway))).toEqual([0.5, 0.5, 0, 0, 0, 0, 1]);
-    expect(rasters.map(shareAt({ openView: 2 }, halfway))).toEqual([0.5, 0.5, 0, 0.5, 0.5, 0, 1]);
+    const opacities = (shareOf: ShareOf) => rasters.map((id) => shareOf(id).opacity);
+    expect(opacities(shareAt(STATE, halfway))).toEqual([0.5, 0.5, 0, 0, 0, 0, 1]);
+    const isOpen = { ...STATE, openView: 2 };
+    expect(opacities(shareAt(isOpen, halfway))).toEqual([0.5, 0.5, 0, 0.5, 0.5, 0, 1]);
+    // One that spreads out is there as far as a quarter of its 800 m.
+    const spreading = shareAt(STATE, at(250, [step(2, { way: 'grow' })]));
+    expect(spreading('kept-2-1')).toEqual({ opacity: 1, reachMm: 200_000 });
   },
 );

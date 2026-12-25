@@ -103,7 +103,8 @@ until its `release` is called, which the adapter does when the raster is replace
 stays on the map until the next is sent, 16 MB a frame. Classes of a viewshed are worked out on the graphics
 card from the target height that a cell needs, so that another target height sends nothing. `setSmooth`
 draws the edges between classes smooth or as the cells are; a raster with a `margin` holds cells of its
-neighbours, so that the edges run on from one to the next.
+neighbours, so that the edges run on from one to the next. `setShares` says how much of each raster a video
+shows: its opacity, and how far one with an `eye` has spread from it.
 
 ## Pictures of the map
 `createPictureMap({ widthPx, heightPx, pixelRatio })` (`picture-map.ts`) makes a second, hidden map of a

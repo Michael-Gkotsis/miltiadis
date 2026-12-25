@@ -60,6 +60,8 @@ export interface Frames {
    * @throws When it cannot be complete, or `signal` stops it.
    */
   readonly draw: (atMs: number, signal: AbortSignal) => Promise<OffscreenCanvas>;
+  /** Whether the frames at two times show the same. */
+  readonly isSame: (atMs: number, otherMs: number) => boolean;
   readonly destroy: () => void;
 }
 
@@ -121,10 +123,16 @@ export function createFrames(
   const put = (overlays: ReadonlyMap<string, OverlayData>): void => {
     for (const [id, data] of overlays) picture.setData(id, data);
   };
+  const isSameFrom = (a: Moment, b: Moment): boolean =>
+    JSON.stringify(a.view) === JSON.stringify(b.view);
   return {
+    isSame(atMs, otherMs) {
+      const [a, b] = [atMs, otherMs].map((ms) => momentOf(video, ms, scene.placeOn));
+      return a !== undefined && b !== undefined && isSameOnMap(a, b) && isSameFrom(a, b);
+    },
     async draw(atMs, signal) {
       const moment = momentOf(video, atMs, scene.placeOn);
-      const isSameView = JSON.stringify(before?.view) === JSON.stringify(moment.view);
+      const isSameView = before !== null && isSameFrom(before, moment);
       const isSame = before !== null && isSameOnMap(before, moment);
       if (isSame && isSameView) return canvas;
       const pose = heldPoseOf(moment.view);

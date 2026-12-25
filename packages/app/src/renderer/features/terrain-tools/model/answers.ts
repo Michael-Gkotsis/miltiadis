@@ -127,6 +127,7 @@ export function rasterOf(
   return {
     ...{ kind: 'view', frame, cellMm, originCol, originRow, cols, rows },
     data: new Uint8Array(engine.memory.buffer, offset, cols * rows * 4),
+    eye: place,
     ...(reachMm > 0 ? { hole: { ...place, radiusMm: reachMm } } : {}),
   };
 }
