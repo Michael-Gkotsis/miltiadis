@@ -5,6 +5,7 @@ import type { PlanSlots } from '@/pages/plan/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import type { ProjectDeps } from './project/start-project.ts';
 import { ErrorBoundary } from './error-boundary.tsx';
 
 /** What every part round the map is given. */
@@ -36,8 +37,8 @@ const ToolRail = lazy(() => chrome().then((loaded) => ({ default: loaded.ToolRai
  * The project of the window. It comes with the parts round the map, so that what it needs stays out of the
  * entry chunk; call it once.
  */
-export const loadProject = (api: Api, packs: PackStore): Promise<ProjectWindows> =>
-  chrome().then((loaded) => loaded.startProject(api, packs));
+export const loadProject = (deps: ProjectDeps): Promise<ProjectWindows> =>
+  chrome().then((loaded) => loaded.startProject(deps));
 
 const TopBar = lazy(() => chrome().then((loaded) => ({ default: loaded.TopBar })));
 const VersionsPanel = lazy(() => chrome().then((loaded) => ({ default: loaded.VersionsPanel })));

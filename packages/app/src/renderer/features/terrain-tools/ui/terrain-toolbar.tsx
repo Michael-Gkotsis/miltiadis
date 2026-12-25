@@ -16,6 +16,7 @@ import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { placeNames } from '../lib/names.ts';
 import { featuresOf, TOOL_LAYERS, type Drawn } from '../lib/overlay.ts';
+import { isOffMap } from '../model/kept.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 import { useNames } from './use-names.ts';
@@ -67,7 +68,7 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
     const draw = (): void => {
       const { places, loose, line, kept, openLine, openView } = tools.store.getState();
       const drawn = kept
-        .filter(({ id, isHidden }) => !isHidden && id !== openLine && id !== openView)
+        .filter((each) => !isOffMap(each) && each.id !== openLine && each.id !== openView)
         .map((each): Drawn => {
           const { a, b } = placeNames(each, words);
           const isView = each.kind === 'view';

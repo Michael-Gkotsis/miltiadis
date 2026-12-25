@@ -3,12 +3,14 @@
  *
  * @remarks
  * Owns: the public API of the `terrain-tools` slice: the buttons, the places for the keyboard, the cards,
- * the switch of the slopes, what heights count from, what kind of ground lies under the pointer, finding a place by its name, the rows of what is kept and the tools of a map, which the menu of a place works too.
+ * the switch of the slopes, what heights count from, what kind of ground lies under the pointer, finding a place by its name, the rows of what is kept, its part in the project and the tools of a map, which the menu of a place works too.
  * Does not own: where they stand (`widgets/`), the map (`shared/map-adapter`) or working anything out
  * (`shared/worker-client`).
  * Runs in: Electron renderer.
  */
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
+export { keepInProject } from './model/keep-in-project.ts';
+export { KEPT_PART } from './model/kept-part.ts';
 export { terrainToolsOf, type TerrainTools } from './model/terrain-tools.ts';
 export { heightOriginOf, zeroMmOf } from './model/height-origin.ts';
 export { AreaReadout } from './ui/area-readout.tsx';

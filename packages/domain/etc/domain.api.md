@@ -1121,6 +1121,7 @@ export interface Project {
     readonly entries: readonly ProjectEntry[];
     readonly map: ProjectMap | null;
     readonly drawings: ProjectDrawings | null;
+    readonly terrain: ProjectTerrain | null;
 }
 export type ProjectDrawings = z.infer<typeof ProjectDrawingsV1>;
 export declare const ProjectDrawingsV1: z.ZodMiniObject<{
@@ -1480,6 +1481,50 @@ export declare const ProjectStateV1: z.ZodMiniObject<{
     name: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
     manifest: z.ZodMiniString<string>;
 }, z.core.$strict>;
+export type ProjectTerrain = z.infer<typeof ProjectTerrainV1>;
+export declare const ProjectTerrainV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"project-terrain">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    lastId: z.ZodMiniNumber<unknown>;
+    kept: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniNumber<unknown>;
+        kind: z.ZodMiniEnum<{
+            profile: "profile";
+            sight: "sight";
+            view: "view";
+        }>;
+        number: z.ZodMiniNumber<unknown>;
+        label: z.ZodMiniString<unknown>;
+        nameA: z.ZodMiniString<unknown>;
+        nameB: z.ZodMiniString<unknown>;
+        a: z.ZodMiniArray<z.ZodMiniNumber<unknown>>;
+        b: z.ZodMiniNullable<z.ZodMiniArray<z.ZodMiniNumber<unknown>>>;
+        observerMm: z.ZodMiniNumber<unknown>;
+        targetMm: z.ZodMiniNumber<unknown>;
+        radiusM: z.ZodMiniNumber<unknown>;
+        isHidden: z.ZodMiniBoolean<boolean>;
+        answer: z.ZodMiniNullable<z.ZodMiniObject<{
+            pack: z.ZodMiniString<string>;
+            patches: z.ZodMiniArray<z.ZodMiniString<string>>;
+            blockMode: z.ZodMiniEnum<{
+                bare: "bare";
+                structures: "structures";
+                surface: "surface";
+            }>;
+            isCurved: z.ZodMiniBoolean<boolean>;
+            sees: z.ZodMiniNullable<z.ZodMiniEnum<{
+                hidden: "hidden";
+                "marginal-hidden": "marginal-hidden";
+                "marginal-visible": "marginal-visible";
+                unknown: "unknown";
+                visible: "visible";
+            }>>;
+            lowestMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+            highestMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+            seenMilli: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export declare const REFERENCE_SYSTEMS: Readonly<Record<ReferenceSystemId, ReferenceSystem>>;
 export interface ReferenceSystem {
     readonly name: string;
@@ -1499,6 +1544,7 @@ export type Result<T, E> = {
 export declare const SLOPE_BAND_EDGES_V1: readonly number[];
 export type SavedDrawing = ProjectDrawings['drawings'][number];
 export type SavedDrawingType = ProjectDrawings['types'][number];
+export type SavedKept = ProjectTerrain['kept'][number];
 export type SavedMapView = z.infer<typeof MapViewV1>;
 export declare const SettingDefaults: {
     readonly 'ui.locale': 'en';
@@ -1838,12 +1884,14 @@ export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifes
 export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
 export declare function parseProjectManifest(bytes: Uint8Array): Result<ProjectManifest, DataError>;
 export declare function parseProjectState(bytes: Uint8Array): Result<ProjectState, DataError>;
+export declare const parseProjectTerrain: (bytes: Uint8Array) => Result<ProjectTerrain, DataError>;
 export declare function parseReferenceText(text: string, system: ReferenceSystemId): Result<Pick<CoordinateText, 'position' | 'uncertaintyM'>, CoordError>;
 export declare function parseTerrainPatch(bytes: Uint8Array): Result<TerrainPatch, DataError>;
 export declare function polygonArea(ring: readonly Geodetic[]): Result<PolygonMeasures, GeoError>;
 export declare function projectDrawingsEntry(drawings: ProjectDrawings): ProjectEntry;
 export declare function projectEntryFacts({ path, class: of, items, data, }: ProjectEntry): ProjectEntryFacts;
 export declare function projectMapEntry(map: ProjectMap): ProjectEntry;
+export declare function projectTerrainEntry(terrain: ProjectTerrain): ProjectEntry;
 export declare function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Project, DataError>;
 export declare function referenceGridLeg(system: ReferenceSystemId, a: Geodetic, b: Geodetic): Result<GridLeg, GeoError>;
 export declare function referenceGridLines(id: ReferenceSystemId, view: GridView, zoom: number, out: MgrsGridBuffers): MgrsGridCounts;

@@ -8,7 +8,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | `<name>.miltiadis`, a zip; its files are the entries below |
 | `kind`, `schemaVersion` | `project`, `1`; each entry has a kind and a version of its own |
-| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV1`](../../packages/domain/src/schemas/drawings.ts) |
+| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV1`](../../packages/domain/src/schemas/drawings.ts), [`ProjectTerrainV1`](../../packages/domain/src/schemas/kept-terrain.ts) |
 | Reader and writer | [`readProject` and `writeProject`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -170,6 +170,38 @@ Of class `map`. Every field is required. A place is on WGS 84 in 10^-8 degree. A
 | `types[].marker` | object or null | The sign of a marker; null for other kinds. |
 | `types[].marker.icon` | `dot` or `ring` or `triangle` or `cross` or `star` or `flag` or `house` or `number` | Its sign. |
 | `types[].marker.sizePx` | integer, 1 to 500 | Its size, in pixels of the screen. |
+
+## `terrain.json`
+
+Of class `map`. Every field is required. The answers are worked out anew at every opening; the saved one only tells what another pack changed.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `kind` | `project-terrain` | Entry kind; always project-terrain. |
+| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `lastId` | integer, 0 to 1000000000 | The highest id that anything kept has had; no id is used again. |
+| `kept` | list of object, at most 10000 entries | What was kept, the oldest first. |
+| `kept[].id` | integer, 1 to 1000000000 | Identifier in this entry; nothing else ever has it. |
+| `kept[].kind` | `sight` or `profile` or `view` | What it is. |
+| `kept[].number` | integer, 1 to 1000000000 | Counts within its kind; names it while it has no label. |
+| `kept[].label` | text, at most 400 characters | Name that the planner gave; may be empty. |
+| `kept[].nameA` | text, at most 400 characters | Name of its first place; may be empty. |
+| `kept[].nameB` | text, at most 400 characters | Name of its second place; may be empty. |
+| `kept[].a` | list of integer, -18000000000 to 18000000000, 2 to 2 entries | Its first place, or the one of a view: latitude and longitude, in 10^-8 degree. |
+| `kept[].b` | list of integer, -18000000000 to 18000000000, 2 to 2 entries or null | Its second place, as `a`; null for a view. |
+| `kept[].observerMm` | integer, 0 to 100000000 | Height of the eye above the ground, in millimetres. |
+| `kept[].targetMm` | integer, 0 to 100000000 | Height of the target above the ground, in millimetres. |
+| `kept[].radiusM` | integer, 1 to 1000000 | How far a view looks, in metres. |
+| `kept[].isHidden` | true or false | Whether it is left off the map. |
+| `kept[].answer` | object or null | The last answer; null for none. |
+| `kept[].answer.pack` | text, matching `^[0-9a-f]{64}$` | Content hash of the pack that gave it. |
+| `kept[].answer.patches` | list of text, matching `^[0-9a-f]{64}$`, at most 64 entries | Content hashes of the better heights that lay over it, the oldest first. |
+| `kept[].answer.blockMode` | `bare` or `surface` or `structures` | What blocked the view beside the ground. |
+| `kept[].answer.isCurved` | true or false | Whether the curvature of the earth was reckoned with. |
+| `kept[].answer.sees` | `visible` or `marginal-visible` or `marginal-hidden` or `hidden` or `unknown` or null | What a sight line said; null for other kinds. |
+| `kept[].answer.lowestMm` | integer, -12000000 to 12000000 or null | Lowest ground of a profile, in millimetres; null for other kinds. |
+| `kept[].answer.highestMm` | integer, -12000000 to 12000000 or null | Highest ground of a profile, in millimetres; null for other kinds. |
+| `kept[].answer.seenMilli` | integer, 0 to 1000 or null | Share of a view that is seen, in thousandths; null for other kinds. |
 
 ## The store of the application
 

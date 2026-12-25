@@ -87,6 +87,8 @@ export type {
   ProjectState,
   SavedMapView,
 } from './schemas/project.ts';
+export { ProjectTerrainV1 } from './schemas/kept-terrain.ts';
+export type { ProjectTerrain, SavedKept } from './schemas/kept-terrain.ts';
 export { ProjectDrawingsV1 } from './schemas/drawings.ts';
 export type { ProjectDrawings, SavedDrawing, SavedDrawingType } from './schemas/drawings.ts';
 export type { Project, ProjectEntry, ProjectHead } from './formats/project.ts';
@@ -94,10 +96,12 @@ export {
   parseProjectDrawings,
   parseProjectManifest,
   parseProjectState,
+  parseProjectTerrain,
   PROJECT_MANIFEST_MAX_BYTES,
   projectDrawingsEntry,
   projectEntryFacts,
   projectMapEntry,
+  projectTerrainEntry,
   readProject,
   writeProject,
   writeProjectManifest,

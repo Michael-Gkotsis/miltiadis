@@ -39,7 +39,7 @@ import {
   type Problem,
   type Service,
 } from './answers.ts';
-import { createKeptWork, type Kept } from './kept.ts';
+import { createKeptWork, isOffMap, isSameWork, type Kept } from './kept.ts';
 import {
   NO_PLACES,
   withEndAt,
@@ -113,6 +113,12 @@ export interface TerrainTools {
   readonly rename: (id: number, to: Partial<Pick<Kept, 'label' | 'names'>>) => void;
   readonly setHidden: (id: number, isHidden: boolean) => void;
   readonly remove: (id: number) => void;
+  /**
+   * Puts `kept` in the place of all that is kept: one that asks something new comes without an answer. The
+   * next id is above `lastId`. With `isAnew` nothing of the work before stays on the map; without it what
+   * was open is open again.
+   */
+  readonly replaceKept: (kept: readonly Kept[], lastId: number, isAnew: boolean) => void;
   /** The tool that the line on the map was made with. */
   readonly lineTool: () => 'sight' | 'profile';
   /** Ends the work on what can be seen; what is on the map stays. */
@@ -364,7 +370,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     const added: Kept = {
       ...{ id: lastId, kind: its, label: '', names: { a: '', b: '' }, a, b },
       number: 1 + Math.max(0, ...kept.map((each) => (each.kind === its ? each.number : 0))),
-      ...{ observerMm, targetMm, radiusM, isHidden: false, problem: null },
+      ...{ observerMm, targetMm, radiusM, isHidden: false, isLeftOut: false, problem: null },
       line: what === 'line' ? line : null,
       counts: what === 'view' ? (view?.counts ?? null) : null,
     };
@@ -391,7 +397,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       keptWork.drop(id);
       const { places } = store.getState();
       store.setState({ places: { ...places, observer: a, drag: null }, openView: id });
-      amend(id, { isHidden: false });
+      amend(id, { isHidden: false, isLeftOut: false });
       askViewAnew('full');
       return;
     }
@@ -405,7 +411,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       ...{ openLine: id, line: found.line },
       ...(tool === null || tool === 'view' ? {} : { tool: kind }),
     });
-    amend(id, { isHidden: false });
+    amend(id, { isHidden: false, isLeftOut: false });
     askLine(undefined);
   };
 
@@ -574,13 +580,40 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     },
     setHidden(id, isHidden) {
       // First, so that its card closes without working it out once more.
-      amend(id, { isHidden });
+      amend(id, { isHidden, isLeftOut: false });
       if (isHidden) putAway(id);
       else keptWork.refresh([id]);
     },
     remove(id) {
       store.setState(({ kept }) => ({ kept: kept.filter((each) => each.id !== id) }));
       putAway(id);
+    },
+    replaceKept(kept, last, isAnew) {
+      const before = store.getState();
+      const isOther = (id: number | null): boolean => {
+        const was = before.kept.find((each) => each.id === id);
+        return (
+          id !== null &&
+          (was === undefined ||
+            !isSameWork(
+              was,
+              kept.find((each) => each.id === id),
+            ))
+        );
+      };
+      const wereOpen = [before.openLine, before.openView].filter(isOther);
+      if (isAnew || isOther(before.openLine)) clearLine();
+      if (isAnew || isOther(before.openView)) clearView();
+      const changed = [...before.kept, ...kept].map(({ id }) => id).filter(isOther);
+      for (const id of changed) keptWork.drop(id);
+      lastId = last;
+      store.setState({ kept, naming: 0 });
+      keptWork.refresh(changed);
+      if (isAnew) return;
+      for (const id of wereOpen) {
+        const its = kept.find((each) => each.id === id);
+        if (its !== undefined && !isOffMap(its)) open(its.id);
+      }
     },
     lineTool: () => kind,
     stopView() {

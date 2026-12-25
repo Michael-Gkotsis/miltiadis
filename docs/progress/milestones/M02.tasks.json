@@ -756,7 +756,7 @@
       "status": "doing",
       "evidence": [],
       "notes": [
-        "The saved form of the drawings stands (schemas/drawings.ts, read and refused in project.test.ts). Left: joining it to the drawings of the interface, once T80 to T84 are in milestone/m2, and terrain.json."
+        "The saved form of the drawings stands (schemas/drawings.ts), and kept sight lines, profiles and views are saved, undone and read back (terrain.json, keep-in-project.ts, terrain-tools.test.ts). Left: joining the drawings of the interface, once T80 to T84 are in milestone/m2, and the fields of T62 to T64."
       ]
     },
     {

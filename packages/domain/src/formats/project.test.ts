@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { toHex } from '../bytes/hex.ts';
 import { sha256 } from '../hash/sha256.ts';
 import { ProjectDrawingsV1, type ProjectDrawings, type SavedDrawing } from '../schemas/drawings.ts';
+import { ProjectTerrainV1, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import {
   ProjectManifestV1,
   ProjectMapV1,
@@ -15,6 +16,7 @@ import {
   PROJECT_MANIFEST_MAX_BYTES,
   projectDrawingsEntry,
   projectMapEntry,
+  projectTerrainEntry,
   readProject,
   writeProject,
   type ProjectEntry,
@@ -134,6 +136,38 @@ const drawings: ProjectDrawings = {
   ],
 };
 
+const terrain: ProjectTerrain = {
+  kind: 'project-terrain',
+  schemaVersion: 1,
+  lastId: 3,
+  kept: [
+    {
+      id: 3,
+      kind: 'sight',
+      number: 1,
+      label: 'To the ford',
+      nameA: '',
+      nameB: 'Ford',
+      a: [...a],
+      b: [...b],
+      observerMm: 2000,
+      targetMm: 1000,
+      radiusM: 800,
+      isHidden: false,
+      answer: {
+        pack: 'a'.repeat(64),
+        patches: ['b'.repeat(64)],
+        blockMode: 'surface',
+        isCurved: true,
+        sees: 'marginal-visible',
+        lowestMm: null,
+        highestMm: null,
+        seenMilli: null,
+      },
+    },
+  ],
+};
+
 const head: ProjectHead = {
   uid: '0123456789abcdef0123456789abcdef',
   name: 'Example project',
@@ -187,13 +221,19 @@ test(
   'a project reads back as it was written, with the entries this version does not know',
   { tags: ['hot:formats'] },
   () => {
-    const entries = [unknown, projectMapEntry(map), projectDrawingsEntry(drawings)];
+    const entries = [
+      unknown,
+      projectMapEntry(map),
+      projectDrawingsEntry(drawings),
+      projectTerrainEntry(terrain),
+    ];
     const files = writeProject(head, entries);
     expect([...files.keys()]).toEqual([
       'manifest.json',
       'drawings.json',
       'map.json',
       'sheets/later.bin',
+      'terrain.json',
     ]);
     const read = readProject(new Map([...files, ['meta.json', utf8('anything')]]));
     if (!read.ok) throw read.error;
@@ -201,14 +241,26 @@ test(
       head,
       map,
       drawings,
-      entries: [projectDrawingsEntry(drawings), projectMapEntry(map), unknown],
+      terrain,
+      entries: [
+        projectDrawingsEntry(drawings),
+        projectMapEntry(map),
+        unknown,
+        projectTerrainEntry(terrain),
+      ],
     });
     expect(writeProject(read.value.head, read.value.entries)).toEqual(files);
 
     const bare = readProject(writeProject({ ...head, pack: null }, []));
     expect(bare).toEqual({
       ok: true,
-      value: { head: { ...head, pack: null }, map: null, drawings: null, entries: [] },
+      value: {
+        head: { ...head, pack: null },
+        map: null,
+        drawings: null,
+        terrain: null,
+        entries: [],
+      },
     });
   },
 );
@@ -340,6 +392,16 @@ test(
           'project.invalid drawings.json schema drawings.0.points',
         ],
         [
+          'a view of two places',
+          (files) => {
+            const kept = terrain.kept.map((each) => ({ ...each, kind: 'view' as const }));
+            const entries = [projectTerrainEntry({ ...terrain, kept }), unknown];
+            files.delete('map.json');
+            for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
+          },
+          'project.invalid terrain.json schema kept.0',
+        ],
+        [
           'an id above the highest',
           withDrawing({ id: 10 }),
           'project.invalid drawings.json schema lastId',
@@ -360,7 +422,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | \`<name>.miltiadis\`, a zip; its files are the entries below |
 | \`kind\`, \`schemaVersion\` | \`project\`, \`1\`; each entry has a kind and a version of its own |
-| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts) |
+| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV1\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectTerrainV1\`](../../packages/domain/src/schemas/kept-terrain.ts) |
 | Reader and writer | [\`readProject\` and \`writeProject\`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -390,6 +452,12 @@ ${fieldTable(ProjectMapV1)}
 Of class \`map\`. Every field is required. A place is on WGS 84 in 10^-8 degree. A drawing whose size, sign or number of points is not that of its kind is refused, and so is an id that is there twice or above the highest.
 
 ${fieldTable(ProjectDrawingsV1)}
+
+## \`terrain.json\`
+
+Of class \`map\`. Every field is required. The answers are worked out anew at every opening; the saved one only tells what another pack changed.
+
+${fieldTable(ProjectTerrainV1)}
 
 ## The store of the application
 

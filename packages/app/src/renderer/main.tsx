@@ -60,7 +60,6 @@ const terrain = createTerrainClient({
   onFault: report.fault,
 });
 openTerrain(terrain, packs);
-const project = loadProject(api, packs);
 // English until the stored language is read; the first frame does not wait for it.
 const i18n = createI18n();
 followLocale(i18n, api.settings, document.documentElement);
@@ -81,6 +80,8 @@ const host = createMapHost({
     report.error('map-load', error);
   },
 });
+
+const project = loadProject({ api, packs, terrain, host });
 
 // A failed export is recorded by main (`ipc.rejected`); the message that offers it shows nothing more.
 const exportDiagnostics = (): void => {

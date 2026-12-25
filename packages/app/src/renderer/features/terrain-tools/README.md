@@ -10,8 +10,10 @@ along a line, what can be seen from a place (viewshed), and slopes.
 - `model/answers.ts`: the questions to the terrain service and their answers as a section or as rasters.
 - `model/kept.ts`: lines and views that were kept on the map with a label and names. An open one is the one
   the tools work on; a closed one keeps its own heights and is worked out anew when the pack or the way of
-  reckoning changes. The rasters of closed views are copies (at most 256 MiB, then the oldest is hidden)
+  reckoning changes. The rasters of closed views are copies (at most 256 MiB, then the oldest is left off the map)
   and leave dead ground out, so that several can be read together.
+- `model/kept-part.ts`, `model/keep-in-project.ts`: what is kept as the part `terrain.json` of the project: what was
+  asked is saved and can be undone, with a short form of the last answer and the pack that gave it.
 - `model/drawn-lines.ts`, `lib/path.ts`: the heights along every distance that was drawn by measuring, all
   its legs and branches, straight, curved or along roads. Stations stand one cell of the heights apart (at
   most 8,000 on a line). The steepest part is the steepest stretch of 100 m; climb and descent are said
@@ -48,7 +50,7 @@ Keys: `L` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the cen
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
 the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
 for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves
-its places. Kept ones last until the application is closed (M3 saves them). Another pack takes away what is not kept; heights that are added to the pack or removed have it worked out anew.
+its places. Kept ones are saved with the project. Another pack takes away what is not kept; heights that are added to the pack or removed have it worked out anew.
 
 A class is told by a pattern as well as by its colour. "Uncertain" is a gap within half the vertical
 error that the pack states (ADR-0064).
@@ -62,6 +64,7 @@ setting `map.strengths`; `features/toggle-layers` puts it on the map.
 `terrainToolsOf(map, terrain, settings)`, `drawnLinesOf(terrain)` with `risesOf(answers)`, and
 `useTerrainMenu(props, at, line, say)`: the items for a drawn line and for a place. `heightOriginOf(settings)`,
 `useHeights(settings)`, `OriginChoice` and `OriginMark`: what heights count from. `AreaReadout({ map, terrain })`: the kind of ground.
+`KEPT_PART` and `keepInProject(tools, terrain, project, packOnMap)`: what is kept as a part of the project.
 `usePlaceSearch(map, pack, text)` and `FoundPlaces`: places by name, for the field of `widgets/status-bar`.
 
 ## Must not import

@@ -2,10 +2,13 @@ import { packFrameOf, type Geodetic } from '@miltiadis/domain';
 import { createMemorySettings } from '@miltiadis/domain/testing';
 import { expect, test } from 'vitest';
 import { createStore } from 'zustand/vanilla';
+import { createProjectDocument } from '@/entities/map-project/index.ts';
 import type { AnalysisRaster } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient, TerrainLayer, TerrainState } from '@/shared/worker-client/index.ts';
 import { gridPointOf, placeOf } from '../lib/places.ts';
 import { figuresOf, stationsOf } from '../lib/section.ts';
+import { keepInProject } from './keep-in-project.ts';
+import { KEPT_PART } from './kept-part.ts';
 import { terrainToolsOf } from './terrain-tools.ts';
 
 const frame = packFrameOf({
@@ -20,6 +23,7 @@ const at = (eastM: number, northM: number): Geodetic => {
   return place;
 };
 const NONE = { seen: 0, marginal: 0, hidden: 0, unknown: 0 };
+const PACK = 'a'.repeat(64);
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
 /** The tools with a service that the test answers for. */
@@ -29,6 +33,7 @@ function setUp() {
     ...{ frame, kernels: 'ts', marginsMm: [500] },
     // Heights of 2 m on cells of half a metre.
     manifest: {
+      contentHash: PACK,
       analysisGrid: { frame: { cellMm: 500 }, layers: [{ key: 'elevation', nativeLevel: 2 }] },
     },
     engine: { memory: { buffer: new ArrayBuffer(1_048_576) }, memoryClass: 'small', workers: 1 },
@@ -288,5 +293,91 @@ test(
     expect.soft([profiles.length > asked, state().kept.length]).toEqual([true, 2]);
     tools.remove(1);
     expect.soft(state().kept.map(({ id }) => id)).toEqual([2]);
+  },
+);
+
+test(
+  'what is kept is saved with the project: one step for a drag or a word, undone on the map, and read back',
+  { tags: ['hot:view'] },
+  async () => {
+    const { tools, service, profiles } = setUp();
+    const document = createProjectDocument();
+    let pack = { id: 'p', name: 'P', contentHash: PACK, patches: [] as string[] };
+    keepInProject(tools, service, { document }, () => pack);
+    const state = () => tools.store.getState();
+    const saved = () => document.get(KEPT_PART);
+    /** How many steps can be taken back, which are then made again. */
+    const steps = (): number => {
+      let count = 0;
+      while (document.store.getState().canUndo) {
+        document.undo();
+        count += 1;
+      }
+      for (let i = 0; i < count; i += 1) document.redo();
+      return count;
+    };
+    tools.choose('profile');
+    await settle();
+    tools.send({ type: 'tap', at: at(100, 100) });
+    tools.send({ type: 'tap', at: at(500, 100) });
+    await settle();
+    expect.soft(saved().kept).toEqual([]);
+    tools.keep('line');
+    await settle();
+    const { line } = state().places;
+    expect.soft(saved().kept[0]?.answer).toMatchObject({ pack: PACK, lowestMm: 1000 });
+
+    // A drag is one step however far it went, and so is a word that is typed.
+    const isOn = (place: Geodetic): boolean => place === line?.b;
+    tools.send({ type: 'dragStart', from: at(500, 100), at: at(510, 100), isOn });
+    for (const eastM of [600, 700]) {
+      tools.send({ type: 'dragMove', at: at(eastM, 100) });
+      await settle();
+    }
+    expect.soft(saved().kept[0]?.b).toBe(line?.b);
+    tools.send({ type: 'dragEnd', at: at(800, 100) });
+    await settle();
+    for (const label of ['W', 'Wa', 'Way']) {
+      tools.rename(1, { label });
+      await settle();
+    }
+    expect.soft(steps()).toBe(3);
+    await settle();
+    expect.soft([state().kept[0]?.label, profiles.at(-1)]).toEqual(['Way', 800]);
+
+    // An undo of a word leaves the card open, and one of a drag moves the end back under it and
+    // asks for that line again.
+    tools.open(1);
+    document.undo();
+    expect.soft([state().openLine, state().kept[0]?.label]).toEqual([1, '']);
+    document.undo();
+    await settle();
+    expect.soft([state().openLine, state().places.line?.b === line?.b]).toEqual([1, true]);
+    expect.soft([state().kept[0]?.label, profiles.at(-1)]).toEqual(['', 500]);
+    document.undo();
+    expect.soft([state().kept, state().openLine]).toEqual([[], null]);
+    // The number of what was taken back is not given again.
+    tools.send({ type: 'tap', at: at(100, 200) });
+    tools.send({ type: 'tap', at: at(300, 200) });
+    tools.keep('line');
+    tools.setHidden(2, true);
+    await settle();
+    expect.soft(saved()).toMatchObject({ lastId: 2, kept: [{ id: 2, isHidden: true }] });
+
+    // Read back on another pack, what the first one said stays until the question changes.
+    const entry = KEPT_PART.write(saved());
+    document.load(new Map());
+    expect.soft([state().kept, state().places.line]).toEqual([[], null]);
+    pack = { ...pack, contentHash: 'b'.repeat(64) };
+    const read = entry === null ? null : KEPT_PART.read(entry.data);
+    if (read?.ok !== true) throw new Error('not read');
+    document.load(new Map([[KEPT_PART.path, read.value]]));
+    service.store.setState({
+      manifest: { contentHash: 'b'.repeat(64) },
+    } as unknown as TerrainState);
+    await settle();
+    expect.soft(state().kept[0]?.line?.section.lengthMm).toBeCloseTo(300_000, -1);
+    expect.soft(saved().kept[0]?.answer?.pack).toBe(PACK);
+    expect.soft(document.store.getState()).toMatchObject({ work: 0, canUndo: false });
   },
 );

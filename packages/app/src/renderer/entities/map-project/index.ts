@@ -3,7 +3,7 @@
  * (`docs/plans/map-projects.md`).
  *
  * @remarks
- * Owns: the public API of the `map-project` slice: `createMapProject` with its document, and `ProjectPart`,
+ * Owns: the public API of the `map-project` slice: `createMapProject` with its document (`createProjectDocument` alone is for the tests of a part), and `ProjectPart`,
  * by which a feature brings what it wants saved and undone.
  * Does not own: the windows for projects and versions, or what each part holds.
  * Runs in: Electron renderer.
@@ -17,6 +17,7 @@ export type {
   ProjectDocument,
   ProjectPart,
 } from './model/document.ts';
+export { createProjectDocument } from './model/document.ts';
 export { createMapProject, TITLE } from './model/map-project.ts';
 export type {
   MapProject,
