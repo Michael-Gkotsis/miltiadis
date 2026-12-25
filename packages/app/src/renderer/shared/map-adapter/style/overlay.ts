@@ -15,6 +15,7 @@ import type {
   GeoJSONSource,
   LayerSpecification,
   LineLayerSpecification,
+  Map as MapLibreMap,
   SymbolLayerSpecification,
 } from 'maplibre-gl';
 import { inGroup } from './group.ts';
@@ -90,6 +91,26 @@ function sourced(layer: OverlayLayerSpec, id: string): LayerSpecification {
   return { ...layer, source: id, layout: { 'text-font': [...MAP_FONT], ...layer.layout } };
 }
 
+/** Has `map` ask `pictureOf` for each picture that its style names and that it has not. */
+export function givePictures(
+  map: MapLibreMap,
+  pictureOf: (name: string) => OverlayPicture | null,
+): void {
+  map.setMissingStyleImageResolver((id) => {
+    const picture = pictureOf(id);
+    if (picture === null || map.hasImage(id)) return;
+    const { width, height, data, pixelRatio, stretch } = picture;
+    const stretched =
+      stretch === undefined
+        ? {}
+        : {
+            stretchX: [[...stretch.x]] as [number, number][],
+            stretchY: [[...stretch.y]] as [number, number][],
+          };
+    map.addImage(id, { width, height, data }, { pixelRatio, ...stretched });
+  });
+}
+
 /** Gives the source of an overlay new data; nothing when the map has no such source yet. */
 export function setOverlayData(source: unknown, data: OverlayData): void {
   // SAFETY: the source of an overlay's id is the GeoJSON source that the style made for it, and
@@ -115,7 +136,7 @@ export function createOverlays(source: (id: string) => unknown, restyle: () => v
       all.forEach(draw);
     },
     /** The picture that an overlay has for `name`. */
-    picture(name: string): OverlayPicture | null {
+    picture: (name: string): OverlayPicture | null => {
       for (const { pictures } of all) {
         const found = pictures?.(name);
         if (found != null) return found;

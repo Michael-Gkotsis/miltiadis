@@ -51,6 +51,7 @@ export const CHANNEL_NAMES = {
   clipboardWriteText: 'clipboard:writeText',
   drawingsOpenFile: 'drawings:openFile',
   exportSaveFile: 'export:saveFile',
+  exportVideo: 'export:video',
   projectsList: 'projects:list',
   projectsCreate: 'projects:create',
   projectsOpen: 'projects:open',
@@ -68,7 +69,6 @@ export const CHANNEL_NAMES = {
   printSavePdf: 'print:savePdf',
   printSend: 'print:send',
   printCancel: 'print:cancel',
-  exportVideo: 'export:video',
 } as const;
 
 /** The events main sends to the window. */

@@ -1,6 +1,6 @@
 /**
  * The map drawn at a size of its own, apart from the window: for pictures, videos and the printed map
- * (M2 plan 1.7, T103; ADR-0080).
+ * (M2 plan 1.9, T103; ADR-0080).
  *
  * @remarks
  * Owns: a second MapLibre map in a hidden element, which lives only while something is saved; its size
@@ -52,6 +52,8 @@ export interface PictureMap {
 /** What `index.ts` puts on every new map. */
 export interface PictureParts {
   readonly style: StyleSpecification;
+  /** Before the style loads: where its pictures come from. */
+  readonly prepare: (map: MapLibreMap) => void;
   /** Adds the rasters once the style is loaded; returns whether all of them have been sent. */
   readonly addRasters: (map: MapLibreMap) => () => boolean;
   readonly setData: (map: MapLibreMap, overlayId: string, data: OverlayData) => void;
@@ -103,7 +105,7 @@ function mostDots(): number {
 /** @throws When the graphics card cannot draw so many dots. */
 export function createPictureMap(
   { widthPx, heightPx, pixelRatio }: PictureSize,
-  { style, addRasters, setData }: PictureParts,
+  { style, prepare, addRasters, setData }: PictureParts,
 ): PictureMap {
   const [width, height] = [cssSizeOf(widthPx, pixelRatio), cssSizeOf(heightPx, pixelRatio)];
   // MapLibre rounds the size of its canvas in the same way.
@@ -141,6 +143,7 @@ export function createPictureMap(
     attributionControl: false,
     fadeDuration: 0,
   });
+  prepare(map);
   const canvas = map.getCanvas();
   const picture = new OffscreenCanvas(widthPx, heightPx);
   const context = picture.getContext('2d');

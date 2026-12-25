@@ -177,6 +177,7 @@ export const ALL_CHANNELS = [
   clipboardWriteText,
   drawingsOpenFile,
   exportSaveFile,
+  exportVideo,
   projectsList,
   projectsCreate,
   projectsOpen,
@@ -194,5 +195,4 @@ export const ALL_CHANNELS = [
   printSavePdf,
   printSend,
   printCancel,
-  exportVideo,
 ] as const;

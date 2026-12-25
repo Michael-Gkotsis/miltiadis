@@ -148,7 +148,7 @@ By the owner's card of 25 December 2026, 12:32 UTC, saving of all map work is pa
 
 By the owner's card of 25 December 2026, 12:45 UTC, M2 also takes what the later plans held for the map part: seeing a drawn line, several observers, moving along a line, drawings in and out, named views, the printed map, night and day colours, and Greek. The design is [map-finish.md](map-finish.md), which is binding. Tasks T62 to T64 and T128, T129, T140 to T145, T150, T155.
 
-### 1.7 The studio (added 25 December 2026; ADR-0080)
+### 1.9 The studio (added 25 December 2026; ADR-0080)
 
 The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by card to have all of it in M2 (12:43 UTC). The card also approved the screens, the channel `export:video`, one journey beyond the 40, and MP4 beside WebM.
 
@@ -1417,12 +1417,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T38 | The kind of ground under the pointer (owner, 25 December 2026, 11:13 UTC, by card with a picture): wood, fields, built-up, water or a building, the shape of the land and the nearest named place, in the status bar after the slope; from the map, and from ESA WorldCover 2021 in the `landcover` layer where the map says nothing (ADR-0072) | T37 |
 | T60 | The height profile and the sight line improved (owner, 25 December 2026, 11:16 UTC, by card with a picture): the classes of slope along the profile with the length of each; a part of it chosen by pointer, touch or keys, with length, height difference and mean slope; slope, kind of ground and map reference at the pointer, and a strip of the kinds of ground; a view in true scale and how much heights are stretched; the chart saved as a picture or its figures as a table (one new IPC channel); bearing and vertical angle of a sight line | T38 |
 | T61 | Seven small improvements (owner, 25 December 2026, 11:31 UTC, by card; a picture first for what changes the look): a place found by its name; the last removed drawing brought back; one drawing hidden and shown; a leg typed as bearing and length; latitude and longitude copied from the menu of a place; long distances in km; a slider for the strength of slope, viewshed and imagery | T60 |
-| T80 | The drawing standard (owner, 25 December 2026, 12:02 UTC, by card "Build all of it", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D | T38 |
-| T81 | The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn | T80 |
-| T82 | What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock | T81 |
-| T83 | Types of the planner's own, with a look and a meaning, and the card "What it means". Official meanings are given later (owner, 25 December 2026, 12:14 UTC): until then the card says that none is provided, and they come from one data file | T82 |
-| T84 | What a drawing tells: heights, slopes and kinds of ground of areas and lines, a view or a profile started from a drawing; everything tried together, flat and in 3D, by mouse and by touch | T83 |
-| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.7): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
+| T100 | The studio, part 1 (owner, 25 December 2026, 12:43 UTC, by card with pictures; section 1.9): the times of the frames, how far each step is at a moment, and what the steps of one thing say of it | T38 |
 | T101 | A video written from pictures: VP9 in WebM and H.264 in MP4, with the encoders of Electron and writers of our own (ADR-0080). Proof: files in every size and pace read back by another program, with the right number of frames, length and colors | T100 |
 | T102 | A video saved in pieces: the channel `export:video`, the save dialog, the unfinished file and its removal after a stop, an error or the end of the application | T101 |
 | T103 | The map drawn at a fixed size, apart from the window: width, height, pixel ratio, view, with or without grid labels in; a complete picture out; saved as PNG at any time, with the drawings, or the drawings alone on a clear ground. The printed map uses it | T102 |
@@ -1431,6 +1426,11 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T106 | The studio's screen as in the owner's pictures: the list, the time line, the step's settings, playing from any moment, "Take this view", following a line, the save window; one journey by mouse and by touch that makes a short video | T105 |
 | T107 | Videos of the 3D map: the height of the view's centre frozen, 2D to 3D as a step, the line in the air drawn partly; the time for each frame measured and said before a long video starts | T106 |
 | T108 | The studio used as a planner would, on Linux and by the owner on Windows; texts in both languages, the demo, and the plans of M12 and M14 true to what exists | T107 |
+| T80 | The drawing standard (owner, 25 December 2026, 12:02 UTC, by card "Build all of it", with two pictures; ADR-0074): the look of a line, of its ends and of a fill, and nine colours, for every drawing, the same on the flat map and in 3D | T38 |
+| T81 | The drawing tools behind one button and `X`: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, note; sizes on the ground, typed or drawn | T80 |
+| T82 | What can be done to drawings: undo and redo of every change; move, turn, duplicate, copy the look; split, join, turn the direction round, simplify, convert; several at once and named groups; order, lock | T81 |
+| T83 | Types of the planner's own, with a look and a meaning, and the card "What it means". Official meanings are given later (owner, 25 December 2026, 12:14 UTC): until then the card says that none is provided, and they come from one data file | T82 |
+| T84 | What a drawing tells: heights, slopes and kinds of ground of areas and lines, a view or a profile started from a drawing; everything tried together, flat and in 3D, by mouse and by touch | T83 |
 | T120 | Canonical JSON and the project file in `domain`: manifest, map entry, class of each entry, unknown entries carried, later versions refused (`map-projects.md` section 2) | T31 |
 | T121 | The store of projects in main: objects, head and the one before it, versions and which of them stay, recovery (sections 4, 5) | T120 |
 | T122 | Drawings, own types and kept items as entries, with the pack they belong to and the last answer (sections 2, 3); after the drawings of T80 on are settled | T120 |

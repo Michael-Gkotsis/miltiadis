@@ -10,7 +10,7 @@
  * proposed name cannot name a folder, a device or another kind of file.
  */
 import { writeFile } from 'node:fs/promises';
-import type { ExportKind, VideoKind } from '../../ipc-contract/export.ts';
+import type { ExportKind } from '../../ipc-contract/export.ts';
 
 export interface SaveFileRequest {
   readonly kind: ExportKind;

@@ -56,6 +56,7 @@ import { groupOf } from './style/group.ts';
 import { grown } from './style/grown.ts';
 import {
   createOverlays,
+  givePictures,
   setOverlayData,
   type GeoJsonOverlay,
   type OverlayLayerSpec,
@@ -333,19 +334,7 @@ export function createMapAdapter({
     analysis.restore();
   });
   // A new style has none of the pictures of the one before, and asks again.
-  map.setMissingStyleImageResolver((id) => {
-    const picture = overlays.picture(id);
-    if (picture === null || map.hasImage(id)) return;
-    const { width, height, data, pixelRatio, stretch } = picture;
-    const stretched =
-      stretch === undefined
-        ? {}
-        : {
-            stretchX: [[...stretch.x]] as [number, number][],
-            stretchY: [[...stretch.y]] as [number, number][],
-          };
-    map.addImage(id, { width, height, data }, { pixelRatio, ...stretched });
-  });
+  givePictures(map, overlays.picture);
   // A lost context takes the style and every object in it with it; MapLibre then loads the style anew.
   map.on('webglcontextlost', () => {
     isStyleLoaded = false;
@@ -465,6 +454,9 @@ export function createMapAdapter({
       );
       return createPictureMap(size, {
         style: { ...rest, layers: grow === 1 ? left : grown(left, grow) },
+        prepare: (on) => {
+          givePictures(on, overlays.picture);
+        },
         addRasters(on) {
           const copy = createAnalysisLayer(on, overAnalysis(on), () => true);
           if (hasGround) analysis.copyTo(copy);

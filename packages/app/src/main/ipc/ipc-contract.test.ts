@@ -75,6 +75,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'library:listProblems': { after: { rootId: 1, relPath: 'a.tpack' }, limit: 1 },
   'clipboard:writeText': { text: 'x'.repeat(200) },
   'export:saveFile': { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1) },
+  'export:video': { step: { do: 'patch', offset: 0, bytes: new Uint8Array(1) } },
   'drawings:openFile': {},
   'projects:list': {},
   'projects:create': { head: A_HEAD, entries: [AN_ENTRY] },
@@ -93,7 +94,6 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'print:savePdf': { job: JOB, name: 'Map' },
   'print:send': { job: JOB },
   'print:cancel': { job: JOB },
-  'export:video': { step: { do: 'patch', offset: 0, bytes: new Uint8Array(1) } },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
@@ -133,6 +133,13 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { kind: 'csv', name: 'Profile', bytes: 'text' },
     { kind: 'csv', name: 'Profile', bytes: new Uint8Array(1), path: '/x' },
   ],
+  'export:video': [
+    { do: 'begin', kind: 'avi', name: 'Way' },
+    { do: 'begin', kind: 'webm', name: 'Way', path: '/x' },
+    { do: 'append', bytes: new Uint8Array() },
+    { do: 'patch', offset: -1, bytes: new Uint8Array(1) },
+    { do: 'finish', name: '/x' },
+  ].map((step) => ({ step })),
   'print:begin': [{ paper: 'a2', turn: 'wide', title: '', language: 'el' }],
   'print:page': [
     { job: JOB, page: 27, svg: '<svg />', pictures: [] },
@@ -146,13 +153,6 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   ],
   'print:send': [{ job: JOB, deviceName: 'x' }, {}],
   'print:cancel': [{}],
-  'export:video': [
-    { do: 'begin', kind: 'avi', name: 'Way' },
-    { do: 'begin', kind: 'webm', name: 'Way', path: '/x' },
-    { do: 'append', bytes: new Uint8Array() },
-    { do: 'patch', offset: -1, bytes: new Uint8Array(1) },
-    { do: 'finish', name: '/x' },
-  ].map((step) => ({ step })),
   'packs:recent': [{ limit: 21 }, {}],
   'packs:openFolder': [{ folder: '/x' }],
   'packs:openZip': [{ path: '/x' }],

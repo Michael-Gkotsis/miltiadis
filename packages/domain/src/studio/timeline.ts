@@ -1,5 +1,5 @@
 /**
- * The time line of a video: which frames it has, and how far each step is at any moment (M2 plan 1.7).
+ * The time line of a video: which frames it has, and how far each step is at any moment (M2 plan 1.9).
  *
  * @remarks
  * Owns: the times of the frames, the share of a step that is done, and what the steps of one thing say
