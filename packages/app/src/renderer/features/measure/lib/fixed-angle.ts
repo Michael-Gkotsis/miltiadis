@@ -10,7 +10,7 @@
  * steps.
  */
 import { geodesicDirect, trueBearingFromDegrees, type Geodetic } from '@miltiadis/domain';
-import { directionOf, type North } from './compute.ts';
+import { directionOf, type North } from '@/shared/lib/index.ts';
 
 export const STEP_DEG = 15;
 

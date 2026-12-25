@@ -17,12 +17,12 @@ import {
 } from '@miltiadis/domain';
 import type { TFunction } from 'i18next';
 import type { BearingReference } from '@/shared/config/index.ts';
-import { formatMeasure, roundedRise } from '@/shared/lib/index.ts';
+import { bearingOf, formatMeasure, roundedRise, type Bearing } from '@/shared/lib/index.ts';
 import type { MeasureKind } from '../model/tool-machine.ts';
 import type { Rise } from '../model/measure-session.ts';
 import type { Measurement, Strip } from '../model/measurement.ts';
 import { isEdge, isOfOne, isPath } from '../model/kinds.ts';
-import { bearingOf, distanceOf, distanceOfCourse, type Bearing } from './compute.ts';
+import { distanceOf, distanceOfCourse } from './compute.ts';
 import { courseOf, coursePaths, isShaped, legCourse, type Line } from './course.ts';
 import { edgesOf, openingOf } from './figures.ts';
 import { isSamePlace, legsOf, pathsOf, type Leg } from './shape.ts';

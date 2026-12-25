@@ -694,8 +694,12 @@
         "M02-T38"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6. Commit: the one that adds this line. One new channel, `export:saveFile`, covered by the owner's card.",
+        "25 Dec 2026: `node ci/check.mjs --group static` ok; `--group unit` passed but for the bridge's API report, which the new channel changes; report renewed, that file then passed. The terrain journey passed by mouse and by touch; it chooses a part, moves it by keys, shows true scale and saves the figures.",
+        "Looked at on a pack of 100 km with a curved line of 5.5 km and a sight line of 3.8 km: chart, part, strip, table, saved PNG and CSV. Two faults found by the journey and fixed: two open sections shared layer ids, and a menu near the edge of the window changed its width while it was placed."
+      ]
     },
     {
       "id": "M02-T61",

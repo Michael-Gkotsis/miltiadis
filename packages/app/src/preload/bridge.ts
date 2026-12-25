@@ -90,6 +90,9 @@ export interface Bridge {
     readonly onChanged: (listener: (kinds: unknown) => void) => () => void;
   };
   readonly clipboard: { readonly writeText: (text: string) => Promise<unknown> };
+  readonly export: {
+    readonly saveFile: (kind: string, name: string, bytes: Uint8Array) => Promise<unknown>;
+  };
 }
 
 /**
@@ -202,6 +205,10 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
     }),
     clipboard: Object.freeze({
       writeText: (text: string) => ipc.invoke(CHANNEL_NAMES.clipboardWriteText, { text }),
+    }),
+    export: Object.freeze({
+      saveFile: (kind: string, name: string, bytes: Uint8Array) =>
+        ipc.invoke(CHANNEL_NAMES.exportSaveFile, { kind, name, bytes }),
     }),
   });
 }

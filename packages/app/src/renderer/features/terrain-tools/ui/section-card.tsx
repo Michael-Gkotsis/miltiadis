@@ -2,16 +2,16 @@
  * The section along the line and, for a sight line, whether B is seen from A (M2 plan 8).
  *
  * @remarks
- * Owns: the words of the answer, and the chart with its readout.
- * Does not own: painting (`../lib/paint-section.ts`), the same figures as a table (`section-table.tsx`) or
- * the line on the map (`terrain-toolbar.tsx`).
+ * Owns: the words of the answer.
+ * Does not own: the chart and its readout (`section-view.tsx`) or the line on the map
+ * (`terrain-toolbar.tsx`).
  * Runs in: Electron renderer.
  */
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/index.ts';
-import { distanceMmAt, figuresOf } from '../lib/section.ts';
-import { placeNames, type PlaceNames } from '../lib/names.ts';
+import { figuresOf } from '../lib/section.ts';
+import { placeNames, titleOf, type PlaceNames } from '../lib/names.ts';
 import type { LineAnswer } from '../model/answers.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { CardHeader } from './card-header.tsx';
@@ -19,14 +19,17 @@ import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
 import { KeptNames } from './kept-names.tsx';
-import { SectionChart } from './section-chart.tsx';
-import { SectionTable } from './section-table.tsx';
+import { SectionButtons } from './section-buttons.tsx';
+import { SectionView } from './section-view.tsx';
 import styles from './terrain-tools.module.css';
-import type { TerrainToolsProps } from './terrain-toolbar.tsx';
+import type { SectionCardProps } from './terrain-toolbar.tsx';
+import { useDirection } from './use-direction.ts';
 import { useFold } from './use-fold.ts';
 import { useHeights } from './use-heights.ts';
 import { useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
+import { useSectionView, type ShownSection } from './use-section-view.ts';
+import { useSectionWords } from './use-section-words.ts';
 
 /** The answer in one line, and what it rests on in a second one. */
 function useSightWords(names: PlaceNames): (sight: NonNullable<LineAnswer['sight']>) => {
@@ -74,27 +77,40 @@ function useSightWords(names: PlaceNames): (sight: NonNullable<LineAnswer['sight
   };
 }
 
-export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
+/** The line with the names of its ends; the same object until one of them is another. */
+function useShown(line: LineAnswer | null, a: string, b: string): ShownSection | null {
+  return useMemo(
+    () => (line === null ? null : { section: line.section, placeAt: line.placeAt, along: [a, b] }),
+    [line, a, b],
+  );
+}
+
+export function SectionCard(props: SectionCardProps) {
+  const { map, terrain, api } = props;
   const { t } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const state = useSyncExternalStore(tools.store.subscribe, tools.store.getState);
   const { tool, places, line, lineProblem, openLine, naming } = state;
   const kept = state.kept.find(({ id }) => id === openLine);
-  const names = placeNames(kept, useNames());
+  const usual = useNames();
+  const names = placeNames(kept, usual);
   const { a, b } = names;
-  const ends = useMemo(() => [a, b] as const, [a, b]);
   const { blockMode } = useSyncExternalStore(
     tools.settings.store.subscribe,
     tools.settings.store.getState,
   );
-  const [part, setPart] = useState<number | null>(null);
-  const [isTable, setIsTable] = useState(false);
   const metres = useMetres();
   const heights = useHeights(api.settings);
   const wordsOf = useSightWords(names);
   const isInUse = tool === 'sight' || tool === 'profile';
   const isShown = isInUse || places.line !== null;
   const fold = useFold(map, 'section', isShown, isInUse ? tool : openLine);
+  const shown = useShown(line, a, b);
+  // On a sight line the ground in the way is red already.
+  const hasSlopes = line?.sight == null;
+  const view = useSectionView(props, shown, { overlayId: 'section-line', hasSlopes });
+  const sectionWords = useSectionWords(view, heights, api.settings);
+  const direction = useDirection(api.settings);
   if (!isShown) return null;
 
   const kind = line?.kind ?? (tool === 'profile' ? 'profile' : 'sight');
@@ -102,10 +118,6 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
   const section = line?.section;
   const words = line?.sight == null ? null : wordsOf(line.sight);
   const figures = section === undefined ? null : figuresOf(section);
-  // The place is kept as a part of the length, since the line changes under the cursor.
-  const last = section === undefined ? 0 : section.groundMm.length - 1;
-  const cursor = part === null || section === undefined ? null : Math.round(part * last);
-  const ground = cursor === null ? null : (section?.groundMm[cursor] ?? null);
   const status =
     lineProblem === 'outside'
       ? t('problems.outside')
@@ -124,6 +136,7 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
           climb: metres(figures.climbMm),
           descent: metres(figures.descentMm),
         });
+  const aim = line?.sight == null ? '' : direction(line, places.line, a, b);
   const counted = heights.from === '' ? '' : ` ${t('origin.countedFrom', { from: heights.from })}`;
   const brief =
     section === undefined ? (
@@ -163,15 +176,18 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
           </Button>
         )}
         {section !== undefined && (
-          <Button
-            variant="ghost"
-            isPressed={isTable}
-            onPress={() => {
-              setIsTable(!isTable);
-            }}
-          >
-            {t('table.show')}
-          </Button>
+          <SectionButtons
+            view={view}
+            words={sectionWords}
+            api={api}
+            terrain={terrain}
+            title={kept === undefined ? title : titleOf(kept, usual)}
+            lines={
+              words === null
+                ? [`${summary}.${counted}`]
+                : [words.main, words.detail, ...(aim === '' ? [] : [aim])]
+            }
+          />
         )}
         {kept !== undefined && <KeptMenu kept={kept} tools={tools} isInCard />}
       </CardHeader>
@@ -196,8 +212,9 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
                   </p>
                 )}
                 <p className={styles['detail']}>
-                  {words === null ? `${summary}.${counted}` : words.detail}
+                  {`${words === null ? `${summary}.${counted}` : words.detail} ${sectionWords.scale}`}
                 </p>
+                {aim !== '' && <p className={styles['detail']}>{aim}</p>}
                 {places.held !== null && places.held !== 'observer' && (
                   <p className={styles['detail']}>{t('line.held', { end: names[places.held] })}</p>
                 )}
@@ -206,30 +223,18 @@ export function SectionCard({ map, terrain, api }: TerrainToolsProps) {
           </div>
           {section !== undefined && (
             <>
-              {isTable ? (
-                <SectionTable section={section} heights={heights} />
-              ) : (
-                <SectionChart
-                  section={section}
-                  heights={heights}
-                  along={ends}
-                  label={summary}
-                  cursor={cursor}
-                  onCursor={(station) => {
-                    setPart(last === 0 ? 0 : station / last);
-                  }}
-                />
-              )}
+              <SectionView
+                view={view}
+                words={sectionWords}
+                heights={heights}
+                settings={api.settings}
+                label={summary}
+              />
               <p className={styles['detail']}>
-                {cursor === null
-                  ? t('line.cells', {
-                      length: metres(section.lengthMm),
-                      cell: metres(section.cellMm, section.cellMm < 1000 ? 1 : 0),
-                    })
-                  : t('line.cursor', {
-                      distance: metres(distanceMmAt(section, cursor)),
-                      ground: ground === null ? '—' : heights.full(ground, 1),
-                    })}
+                {t('line.cells', {
+                  length: metres(section.lengthMm),
+                  cell: metres(section.cellMm, section.cellMm < 1000 ? 1 : 0),
+                })}
               </p>
               <DataLine terrain={terrain} blockMode={kind === 'sight' ? blockMode : null} />
             </>

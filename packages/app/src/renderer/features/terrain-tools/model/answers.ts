@@ -36,6 +36,8 @@ export interface LineAnswer {
   readonly sight: Sight['fromA'] | null;
   /** The first thing in the way. */
   readonly blockedAt: Geodetic | null;
+  /** The place at a part of the length, 0 to 1. */
+  readonly placeAt: (part: number) => Geodetic | null;
 }
 
 export interface LineQuestion extends Pick<
@@ -53,6 +55,15 @@ const NO_HEIGHT_MM = -2_000_000_000;
 const problemOf = ({ code }: { readonly code: string }): Problem =>
   code === 'terrain.outside' ? 'outside' : 'failed';
 
+/** The places of the straight line on the grid from `a` to `b`. */
+const between =
+  (frame: PackFrame, a: GridPlace, b: GridPlace): LineAnswer['placeAt'] =>
+  (part) =>
+    placeOf(frame, {
+      xMm: Math.round(a.xMm + (b.xMm - a.xMm) * part),
+      yMm: Math.round(a.yMm + (b.yMm - a.yMm) * part),
+    });
+
 /** Asks the service about a line; the answer or the reason for none. */
 export async function answerLine(
   terrain: Service,
@@ -66,7 +77,13 @@ export async function answerLine(
     if (!found.ok) return problemOf(found.error);
     const { lengthMm, cellMm, groundMm } = found.value;
     const section = { lengthMm, cellMm, groundMm, lineMm: null };
-    return { kind: 'profile', section, sight: null, blockedAt: null };
+    return {
+      kind: 'profile',
+      section,
+      sight: null,
+      blockedAt: null,
+      placeAt: between(frame, a, b),
+    };
   }
   const { observerMm, targetMm, blockMode, isCurved } = question;
   const heights = { observerHeightMm: observerMm, targetHeightMm: targetMm };
@@ -77,16 +94,11 @@ export async function answerLine(
   const { from, to, lengthMm, cellMm, fromA, profile } = found.value;
   const block = fromA.firstBlockDistMm;
   const part = block === null || lengthMm === 0 ? null : block / lengthMm;
-  const blockedAt =
-    part === null
-      ? null
-      : placeOf(frame, {
-          xMm: Math.round(from.xMm + (to.xMm - from.xMm) * part),
-          yMm: Math.round(from.yMm + (to.yMm - from.yMm) * part),
-        });
+  const placeAt = between(frame, from, to);
+  const blockedAt = part === null ? null : placeAt(part);
   const groundMm = [...(profile?.blockMm ?? [])].map((mm) => (mm < NO_HEIGHT_MM ? null : mm));
   const section = { lengthMm, cellMm, groundMm, lineMm: [...(profile?.lineMm ?? [])] };
-  return { kind: 'sight', section, sight: fromA, blockedAt };
+  return { kind: 'sight', section, sight: fromA, blockedAt, placeAt };
 }
 
 /** How far a part reaches from `place`; it may be cut at the edge of the grid on some sides. */

@@ -8,6 +8,7 @@
  * Does not own: messages (`shared/i18n`). Engines never format.
  * Runs in: Electron renderer.
  */
+export { bearingOf, decimalYearOf, directionOf, type Bearing, type North } from './bearing.ts';
 export { foldText } from '../../../common/text-fold.ts';
 export { formatCount, formatMeasure } from './format-number.ts';
 export { roundedRise } from './rise.ts';

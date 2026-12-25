@@ -5,8 +5,8 @@ Read at the start of every session (the SessionStart hook prints it). Update at 
 ## Now
 - Milestone: M2 Terrain analysis, in progress (Michael approved M1 and the start of M2 on 24 Dec 2026, 14:53 UTC). M1 is merged: PR 16, f5c2a4e
 - Branch: milestone/m2
-- Done: T01 to T38, except what waits for the reference machine (T23, T25, T30). Stops A and B are answered. T31 to T38 are what the owner asked for on 25 Dec 2026 while trying the builds; `docs/progress/M2-use-test.md` is the application used as a planner would
-- Now: T60 (profile and sight lines) and T61 (seven small improvements), then the 3D map (T39 on) and the set of drawings (T80 on) from their own branches, then the close. Differences from the plan: `docs/progress/M2-reconcile.md`; what stays open: `docs/progress/M2-report.md`
+- Done: T01 to T38 and T60, except what waits for the reference machine (T23, T25, T30). Stops A and B are answered. T31 to T38 and T60 are what the owner asked for on 25 Dec 2026 while trying the builds; `docs/progress/M2-use-test.md` is the application used as a planner would
+- Now: T61 (seven small improvements), then the 3D map (T39 on) and the set of drawings (T80 on) from their own branches, then the close. Differences from the plan: `docs/progress/M2-reconcile.md`; what stays open: `docs/progress/M2-report.md`
 - After the owner's approval, before M3: M16 (neighbouring packs on one map, and joined packs) and M17 (buildings in the heights of towns), by the owner's cards of 25 Dec 2026
 - Electron 45.8.2 and Node 26.15.1 were rechecked on 25 Dec 2026 at 7 days: clean, both release-age exceptions closed (audit, last addendum). i18next 27.2.16 may be taken from 27 Dec
 - Open from M1, accepted by the owner: the laptop's figures (M01-T25, M01-T26 in part, M01-X06, M01-X07, M00-X09). The run is made when the owner says they are at the laptop, not before, and before M03-T14

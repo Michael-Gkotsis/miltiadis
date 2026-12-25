@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
-import { decimalYearOf } from '../lib/compute.ts';
+import { decimalYearOf } from '@/shared/lib/index.ts';
 import type { Wording } from '../lib/readout.ts';
 
 /** What a readout is written with now: the language, the north and the date. */
