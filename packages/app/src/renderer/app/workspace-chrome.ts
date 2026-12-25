@@ -7,6 +7,7 @@
  * Does not own: where they stand (`pages/plan`) or the parts themselves (`widgets/`).
  * Runs in: Electron renderer.
  */
+export { Guide } from '@/features/guide/index.ts';
 export { VersionsPanel } from '@/features/manage-projects/index.ts';
 export { LayersPanel } from '@/widgets/layers-panel/index.ts';
 export { MapControls, ScaleBar, TerrainResults, ToolRail } from '@/widgets/map-canvas/index.ts';
