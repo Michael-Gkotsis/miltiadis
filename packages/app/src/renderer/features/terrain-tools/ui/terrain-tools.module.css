@@ -52,6 +52,16 @@
     gap: var(--space-8);
   }
 
+  .foot {
+    display: flex;
+    gap: var(--space-8);
+    align-items: end;
+
+    > :first-child:not(:last-child) {
+      flex: 1;
+    }
+  }
+
   /* By touch the buttons carry words: what has no room beside the title goes under it. */
   .card:not([data-folded]) .header {
     flex-wrap: wrap;

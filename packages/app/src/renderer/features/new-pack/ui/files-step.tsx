@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NewPackFile } from '@/shared/api/index.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import type { FilesModel, FilesState } from '../model/files.ts';
 import styles from './new-pack.module.css';
@@ -75,6 +76,7 @@ interface GroupProps {
 /** The files of one kind; nothing while there is none. */
 function Group({ title, isUsed, files, onRemove }: GroupProps) {
   const { t } = useTranslation('new-pack');
+  const { t: guide } = useTranslation('guide');
   const titleId = useId();
   if (files.length === 0) return null;
   return (
@@ -91,7 +93,15 @@ function Group({ title, isUsed, files, onRemove }: GroupProps) {
                 <Detail file={file} />
               </span>
             </div>
-            {!isUsed ? (
+            {file.kind === 'unusable' ? (
+              <GuideLink
+                to="refusedFile"
+                label={guide('links.refusedLabel', { name: file.name })}
+                isInWindow
+              >
+                {guide('links.refused')}
+              </GuideLink>
+            ) : !isUsed ? (
               <span className={styles['leftOut']}>{t('files.leftOut')}</span>
             ) : (
               <span className={styles['used']}>{t('files.used')}</span>
@@ -122,6 +132,7 @@ export function FilesStep({
   readonly isHeightsOnly?: boolean;
 }) {
   const { t } = useTranslation('new-pack');
+  const { t: guide } = useTranslation('guide');
   const { files, reading, readFailure } = state;
   const of = (kind: NewPackFile['kind']): NewPackFile[] =>
     files.filter((file) => file.kind === kind);
@@ -142,6 +153,11 @@ export function FilesStep({
         >
           {t('files.choose')}
         </Button>
+      </div>
+      <div>
+        <GuideLink to="packFiles" isInWindow>
+          {guide('links.files')}
+        </GuideLink>
       </div>
       <p role="status" className={styles['muted']}>
         {reading !== null &&

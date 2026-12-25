@@ -100,6 +100,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Count several viewsheds on one level of the grid](decisions/0081-several-viewsheds-counted-on-one-level.md): A planner asks by how many observers each place is seen, and from how much of a drawn line.
 - [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
 - [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
+- [Keep the guide inside the application, as Markdown that takes labels and keys from the application](decisions/0086-a-guide-inside-the-application.md): The owner wants a guide inside the application, opened by buttons, that teaches all of it and says in full how to make map packs: files, formats, heights, drone surveys.
 - [Give keys in families that a planner can change, and show them on the buttons](decisions/0087-keys-in-families-that-a-planner-can-change.md): The owner asked for shortcuts for everything, for the studio too, now and later: "productivity, speed, and correctness".
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 
@@ -119,6 +120,24 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [entities/height-origin](../packages/app/src/renderer/entities/height-origin/README.md): What heights count from where they are read: sea level, a spot picked in the menu of the map, or a height that was typed (M2 plan, T36).
 - [entities/map-project](../packages/app/src/renderer/entities/map-project/README.md): The open project: what a planner made on the map, undo and redo for all of it, and saving it after every change (docs/plans/map-projects.md, M02-T123).
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
+- [features/guide](../packages/app/src/renderer/features/guide/README.md): The guide inside the application: how it is used, and how map packs are made (ADR-0086).
+- [The chapters of the guide](../packages/app/src/renderer/features/guide/chapters/README.md): One Markdown file for each chapter, in a folder for each language.
+- [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md)
+- [Measure on the map](../packages/app/src/renderer/features/guide/chapters/en/draw.md): These tools say how far, how large and in which direction.
+- [Lines, areas and markers](../packages/app/src/renderer/features/guide/chapters/en/drawings.md): The measuring tools say how far and how large.
+- [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): Miltiadis does not read the photographs themselves.
+- [The first ten minutes](../packages/app/src/renderer/features/guide/chapters/en/first-steps.md): Open a map, measure a way, and ask the ground a question.
+- [Heights](../packages/app/src/renderer/features/guide/chapters/en/heights.md): Every answer of the terrain tools rests on the heights.
+- [Every key](../packages/app/src/renderer/features/guide/chapters/en/keys.md): The letters work whenever you are not typing in a field.
+- [Move, layers, positions](../packages/app/src/renderer/features/guide/chapters/en/move.md): The arrows and the plus and minus keys work once you have pressed on the map.
+- [Files and formats](../packages/app/src/renderer/features/guide/chapters/en/pack-files.md): Give the application the files as they are.
+- [What a pack is, and what it needs](../packages/app/src/renderer/features/guide/chapters/en/pack.md): A map pack is one folder with everything about one area: heights, contours, roads, water, buildings, names and, if you have one, a picture of the ground.
+- [Projects and versions](../packages/app/src/renderer/features/guide/chapters/en/projects.md): A project holds your work on a map.
+- [If a file is refused](../packages/app/src/renderer/features/guide/chapters/en/refused.md): The list says why a file cannot be used.
+- [The map in 3D](../packages/app/src/renderer/features/guide/chapters/en/relief.md): The 3D map raises the hills by the heights in the pack.
+- [Everything on the screen](../packages/app/src/renderer/features/guide/chapters/en/screen.md): {{figure:screen}}
+- [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
+- [Words](../packages/app/src/renderer/features/guide/chapters/en/words.md)
 - [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and drawing on the map (M1 plan 4.5 to 4.7, 8; ADR-0074): distance (leg by leg, with branches), bearing with mils, area, range rings and text; lines, arrows, areas,...
 - [features/named-views](../packages/app/src/renderer/features/named-views/README.md): Views of the map with a name, and the view that a project is opened with.
@@ -130,7 +149,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [widgets/layers-panel](../packages/app/src/renderer/widgets/layers-panel/README.md): The 272 px panel at the left of the Map workspace (M1 plan 8): "Base terrain" switches, "Imagery" when the pack has it, "Overlays" (the switches of the measurements and range...
 - [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
 - [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press opens go-to), the name of its coordinate reference system beside it (a press...
-- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, and the "Export" menu for...
+- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, the guide, and the...
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
