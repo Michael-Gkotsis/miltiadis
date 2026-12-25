@@ -11,7 +11,7 @@
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '../../fixtures/app.ts';
-import { answerFolder, drawn } from '../../fixtures/pack.ts';
+import { answerFolder, drawn, showPanel } from '../../fixtures/pack.ts';
 
 const LIBRARY = process.env['MILTIADIS_LOOK_PACKS'] ?? '';
 const OUT = process.env['MILTIADIS_LOOK_OUT'] ?? '';
@@ -39,6 +39,7 @@ test('every pack opens and is drawn @format', async ({ launch }) => {
   };
   // The panel shows the name of the pack before until the next one is open, so names must differ.
   expect(new Set(packs.map(nameOf)).size, 'packs of the same name').toBe(packs.length);
+  await showPanel(shell, 'Pack');
   for (const pack of packs.sort()) {
     const name = nameOf(pack);
     await answerFolder(shell, join(LIBRARY, pack));

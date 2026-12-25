@@ -18,9 +18,22 @@ export { ContextMenu } from './context-menu/context-menu.tsx';
 export type { ContextMenuItem, ContextMenuProps } from './context-menu/context-menu.tsx';
 export { Dialog } from './dialog/dialog.tsx';
 export type { DialogProps } from './dialog/dialog.tsx';
-export { CLOSE_GLYPH, EyeGlyph } from './glyphs.tsx';
+export { CLOSE_GLYPH, EyeGlyph, FOLDER_GLYPH, TICK_GLYPH } from './glyphs.tsx';
+export { FoldGroup } from './fold-group/fold-group.tsx';
+export type { FoldGroupProps } from './fold-group/fold-group.tsx';
+export { GroupList } from './group-list/group-list.tsx';
+export type { GroupListProps, ListGroup } from './group-list/group-list.tsx';
+export { GroupHeader, GroupRow } from './group-list/group-row.tsx';
+export type {
+  GroupHeaderProps,
+  GroupRowProps,
+  MenuPlace,
+  Renaming,
+} from './group-list/group-row.tsx';
 export { IconButton } from './icon-button/icon-button.tsx';
 export type { IconButtonProps } from './icon-button/icon-button.tsx';
+export { IconStrip } from './icon-strip/icon-strip.tsx';
+export type { IconStripItem, IconStripProps } from './icon-strip/icon-strip.tsx';
 export { List, ListRow } from './list-row/list-row.tsx';
 export type { ListProps, ListRowProps } from './list-row/list-row.tsx';
 export { NumberField } from './number-field/number-field.tsx';
@@ -43,6 +56,9 @@ export { Toolbar } from './toolbar/toolbar.tsx';
 export type { ToolbarProps } from './toolbar/toolbar.tsx';
 export { Tooltip } from './tooltip/tooltip.tsx';
 export type { TooltipProps } from './tooltip/tooltip.tsx';
+export { SplitEdge } from './split-edge/split-edge.tsx';
+export type { SplitEdgeProps } from './split-edge/split-edge.tsx';
 export { VisuallyHidden } from './visually-hidden/visually-hidden.tsx';
 export type { VisuallyHiddenProps } from './visually-hidden/visually-hidden.tsx';
 export { COLORS, TYPE } from './tokens.ts';
+export { watchSize } from './watch-size/watch-size.ts';

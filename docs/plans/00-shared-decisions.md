@@ -74,8 +74,9 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - Whatever a milestone draws on the map, or lets the planner choose on it, works in both, with the same figures. Its journey or its demo script looks at both.
    - 3D is for the eye: no calculation, digest or file reads the mode or the raised heights. ADR-0073 says how it is drawn.
    - 3D may be slower than the flat map, and is off at every start. The budgets of the flat map do not move for it.
-23. **A gate before M3: the plans, then the performance of everything** (25 December 2026, the owner's messages of 14:30 and 14:42 UTC).
-   - *Order.* M2 with its final check; then M18, M16 and M17; then the later plans brought in line with what was built; then one performance pass over the whole application. M3 starts after it.
+23. **What M2 still takes in, and its end: performance, the plans, one review** (25 December 2026, the owner's messages of 14:30, 14:42 and 19:42 UTC).
+   - *Order.* What stood between M2 and M3 happens inside M2: the parts under way; M18 (more source files), M16 (neighbouring packs) and M15 (map sheets; the owner can still leave it for later); M17 (buildings) only if its measurement speaks for it and the owner agrees; then one performance pass over the whole application; then the later plans brought in line with what was built; then one independent review of everything built so far. The owner approves M2 after it, and M3 starts.
+   - *Replaces* the order of 14:42 UTC, in which these came after M2's approval, and the lines "built between M2 and M3" and "a branch of its own, then the owner's review" in the plans of M15 to M18: each comes as pull requests into `milestone/m2`, as [M2-branches.md](../progress/M2-branches.md) says.
    - *What the pass covers.* Start, map in 2D and 3D, drawing, terrain tools, saving, studio, print, pack building and memory, on the target machine, against the budgets, the standards and what M3 onwards builds on top. A change it makes loses no quality, no accuracy and nothing that is seen on the screen.
    - *Until then* the budgets hold as they are, and no part gets slower without a reason that is written down. "We do not compromise the performance for no reason."
 
@@ -217,7 +218,7 @@ Plans describe software only. Model content for engagement outcomes is supplied 
   - An icon button has a tooltip with its use and its key.
   - Every key of the product, planned ones too, is in `docs/design/keys.md`; a plan adds a new key there first, and no key does two things on one screen. The studio has plain letters of its own (ADR-0087).
   - Single letters can be switched off in the list of keys, and every key on a letter changed (M02-T170; before: M03-T19), because they answer wherever the focus is (WCAG 2.1.4).
-  - A key is a row of `packages/app/src/renderer/shared/lib/keys/shortcuts.ts`, with words in a group of the shortcut list (`F1`). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
+  - A key is a row of `packages/app/src/renderer/shared/lib/keys/shortcuts.ts`, with words in a group of the shortcut list (`?`; `F1` is the guide, M02-T171). No component listens for a letter of its own. A list, grid or panel that uses keys while it has focus keeps them from the map (`TAKEN` in that file, or `preventDefault`).
 - **Minimum window** 1280 by 720 CSS pixels (a 1080p laptop at 150 % scaling); nothing clips at that size in either language (review U4; owner decision 10 pending with the top-bar mockup).
 
 ### 6.4 Test fixtures (review A12)

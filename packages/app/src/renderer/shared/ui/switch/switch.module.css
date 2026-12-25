@@ -7,8 +7,10 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-8);
+    box-sizing: border-box;
     min-width: var(--size-target-min);
     min-height: var(--size-target-min);
+    padding-block: var(--space-3);
     cursor: pointer;
   }
 

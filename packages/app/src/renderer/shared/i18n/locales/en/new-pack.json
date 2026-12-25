@@ -49,7 +49,7 @@
     "noPosition": "The file does not say where on the earth it lies. For a picture, add its world file (such as .tfw or .jgw) and its .prj file too, best all together in a zip.",
     "unknownFeatures": "It holds shapes, but nothing says what they are. Choose it here.",
     "empty": "There is nothing in this file.",
-    "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Layers panel.",
+    "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel.",
     "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {

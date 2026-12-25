@@ -33,12 +33,16 @@ look of its own; and the planner's own types with what they mean.
 - `config/official-meanings.json`: what the signs mean officially, with the source and its edition. None is
   given yet; a line of that file fills one in, without a change of the code.
 - `ui/`: the tool rail, the card of drawings to choose from, the readout chip (in the bottom left corner, off
-  the ground being drawn on), the list with the editor of the chosen drawing, and the card "What it means".
+  the ground being drawn on), the rows of the drawings for a list, the card of the chosen drawing with its editor, and the card "What it means".
 
 Drawings of one list lie over each other in its order, area over area and line over line of the same look;
 every line lies over every area, and every label over both, since each is a layer of the map.
 
 ## How it is used
+
+`ui/use-drawing-commands.ts` offers what the keys and the search box do with drawings (`docs/design/keys.md`);
+`ui/use-input.ts` keeps only the keys of what is being drawn, which come first. `model/clipboard.ts` holds what
+was cut or copied, inside the application and across projects.
 
 A drag moves or draws; while a tool is chosen a one-finger or left-button drag does not pan the map
 (two fingers, the middle button, `Space` with a drag, the wheel, the right button and the keys still move it). Keys: `V`, `D`, `N`, `A`, `C`, `T`, `Q` (freehand) and `M` (marker) choose a
@@ -75,9 +79,9 @@ kilometres from ten on.
 
 ## Public interface
 
-`MeasureTools({ map, api })`, `MeasureList({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
+`MeasureTools({ map, api })`, `useDrawingRows({ map, api, isOnMap })`, `bringDrawing(map, session, id)`, `SeveralLook({ map, api })`, `ChosenDrawing({ map, api, tells })` (`tells` says what other features know of the ground under the chosen drawing, a `DrawnGround`), `MeaningCard({ map, api })`,
 `measureSessionOf(map, settings)`, `followDrawings(map, session, settings, i18n)`,
-`useMeasureMenu(session, at)`, `useDistances(session, give)`.
+`useMeasureMenu(session, at, showOnly)`, `useDistances(session, give)`.
 
 ## Must not import
 

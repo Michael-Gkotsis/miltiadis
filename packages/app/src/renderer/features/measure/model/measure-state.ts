@@ -25,6 +25,19 @@ export interface Rise {
 /** The parts of a drawing that say where it runs. */
 const COURSE = ['points', 'branches', 'shape', 'bends', 'ways'] as const;
 
+/**
+ * The drawing whose card shows: the chosen one, or the one drawn last. None while its text is typed on the
+ * map, where the card would show the same field again.
+ */
+export function idOfChosen({
+  picked,
+  shownId,
+  typingId,
+}: Pick<MeasureState, 'picked' | 'shownId' | 'typingId'>): number | null {
+  const id = picked?.id ?? shownId;
+  return id === typingId ? null : id;
+}
+
 /** The climb of a drawing, unless it runs elsewhere since that was worked out. */
 export function riseOf(rises: ReadonlyMap<number, Rise>, now: Measurement): Rise | undefined {
   const rise = rises.get(now.id);
@@ -60,10 +73,20 @@ export interface MeasureState extends DrawingsState {
   readonly carrying: { readonly from: Geodetic; readonly to: Geodetic } | null;
   /** The type of what is drawn next with the tool in hand. */
   readonly nextTypeId: number | null;
+  /** The group that new drawings go into; one that is gone counts as none. */
+  readonly nextGroupId: number | null;
+  /** While not `null` the map shows these alone, whatever is hidden; it is not saved. */
+  readonly onlyIds: ReadonlySet<number> | null;
+  /** The fields of what is chosen are asked for; who shows them answers by setting it back. */
+  readonly isEditAsked: boolean;
   /** The dialog for a type is open: for a new one, or for the one with this number. */
   readonly typeInHand: 'new' | 'of-chosen' | number | null;
   /** The card "What it means" is open: for what is chosen, or for the signs of the map. */
   readonly meaningOf: 'chosen' | 'map' | null;
+  /** The field of the chosen drawing that a key asked for: it opens and takes the keyboard. */
+  readonly askedField: 'type' | 'turn' | 'size' | 'along' | null;
+  /** How many projects were opened so far: a number of a group or a type means nothing in another one. */
+  readonly openings: number;
   /** What "Copy look" took. */
   readonly copiedLook: Pick<Measurement, 'look' | 'paint' | 'labelStyle'> | null;
   /** The shape of the distance that is being drawn, or is drawn next. */
@@ -117,8 +140,13 @@ export const initialState = (nextRings: readonly Ring[]): MeasureState => ({
   isChoosingSeveral: false,
   carrying: null,
   nextTypeId: null,
+  nextGroupId: null,
+  onlyIds: null,
+  isEditAsked: false,
   typeInHand: null,
   meaningOf: null,
+  askedField: null,
+  openings: 0,
   copiedLook: null,
   isCtrlHeld: false,
   isAngleFixed: false,

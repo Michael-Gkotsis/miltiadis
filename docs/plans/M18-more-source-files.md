@@ -1,6 +1,6 @@
 # More kinds of source files for packs: technical plan
 
-**When.** Built right after M2 and before M3, beside [M16](M16-neighbouring-packs.md) and before [M17](M17-buildings-in-towns.md), which can use the buildings in point clouds. It carries the number 18 because the numbers M3 to M15 are cited throughout the plans.
+**When.** Built inside M2 since 25 December 2026, 19:42 UTC ([shared decisions](00-shared-decisions.md) 2.23), beside [M16](M16-neighbouring-packs.md) and before [M17](M17-buildings-in-towns.md), which can use the buildings in point clouds. It carries the number 18 because the numbers M3 to M15 are cited throughout the plans.
 
 **Why it exists.** On 25 December 2026, 14:30 UTC, the owner decided that JPEG 2000 and laser point clouds come right after M2, and that M2 itself makes packs without loss from the files it takes (M2 plan, section 1.9). What was tried and measured is in [the review](../reviews/2026-12-25-pack-quality-and-formats.md), rows F3 to F5.
 

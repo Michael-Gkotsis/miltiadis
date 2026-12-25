@@ -68,6 +68,18 @@ export async function drawn(picture: () => Promise<Buffer>): Promise<Buffer> {
   return last;
 }
 
+export type PanelName = 'Drawings' | 'Layers' | 'Pack' | 'Views';
+
+/** Opens a panel at the left of the map, unless it is open. */
+export async function showPanel(
+  { page, press }: Pick<Shell, 'page' | 'press'>,
+  name: PanelName,
+): Promise<void> {
+  const icon = page.getByRole('toolbar', { name: 'Panels' }).getByRole('button', { name });
+  if ((await icon.getAttribute('aria-pressed')) !== 'true') await press(icon);
+  await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
+}
+
 /** Has main's next folder dialogs answer `folder`. */
 export async function answerFolder(shell: Shell, folder: string): Promise<void> {
   await shell.app.evaluate(({ dialog }, chosen) => {
@@ -76,7 +88,8 @@ export async function answerFolder(shell: Shell, folder: string): Promise<void> 
 }
 
 /**
- * Opens the fixture pack, or a copy of it in `folder`, through the dialog and waits until it is drawn;
+ * Opens the fixture pack, or a copy of it in `folder`, through the dialog and waits until it is drawn, with
+ * the panel of the drawings open;
  * `inDialog` runs while the dialog is open.
  */
 export async function openPack(
@@ -86,10 +99,12 @@ export async function openPack(
 ): Promise<Locator> {
   const { page, press } = shell;
   await answerFolder(shell, folder);
+  await showPanel(shell, 'Pack');
   await press(page.getByRole('button', { name: 'Open terrain pack…' }));
   await inDialog?.();
   await press(page.getByRole('button', { name: 'Open folder…' }));
   await expect(page.getByRole('region', { name: 'Terrain pack' })).toContainText(PACK_NAME);
+  await showPanel(shell, 'Drawings');
   const map = page.getByRole('application', { name: 'Map' });
   // The view comes to the pack, from the empty map's zoom.
   await expect
@@ -97,16 +112,6 @@ export async function openPack(
     .toBeGreaterThan(12_000);
   await drawn(() => map.screenshot());
   return map;
-}
-
-/** Shows what lies `px` further east, at once. */
-export function panEast(map: Locator, px: number): Promise<void> {
-  return map.evaluate((region, dxPx) => {
-    const detail = (answer: MapAdapter): void => {
-      answer.panBy(dxPx, 0, 0);
-    };
-    window.dispatchEvent(new CustomEvent('miltiadis:map-request', { detail }));
-  }, px);
 }
 
 /** The point of the window where `place` is drawn now. */

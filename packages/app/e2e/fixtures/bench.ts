@@ -15,6 +15,7 @@ import type { Bridge } from '../../src/preload/bridge.ts';
 // The declaration of `window.perfScenarios` comes with the contract.
 import type { R1000Request } from '../../src/renderer/app/perf-scenarios/api.ts';
 import { expect, type Shell } from './app.ts';
+import { showPanel } from './pack.ts';
 
 export const FIXTURE = fileURLToPath(new URL('./packs/fixture-tiny.tpack', import.meta.url));
 export const PACK = process.env['MILTIADIS_BENCH_PACK'] ?? FIXTURE;
@@ -70,6 +71,7 @@ export const untilQuiet = (page: Page, quietMs: number): Promise<boolean | undef
 export async function openPack(shell: Shell, folder: string): Promise<void> {
   await loadScenarios(shell.page);
   await choose(shell, folder);
+  await showPanel(shell, 'Pack');
   await shell.press(shell.page.getByRole('button', { name: 'Open terrain pack…' }));
   await timedOpen(shell, 'Open folder…');
   await untilQuiet(shell.page, 1000);

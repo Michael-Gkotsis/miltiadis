@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components/Switch';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.tsx';
 import styles from './switch.module.css';
 
 export interface SwitchProps {
@@ -9,12 +10,14 @@ export interface SwitchProps {
   /** Leave out, with `defaultSelected`, for a switch that keeps its own state. */
   readonly isSelected?: boolean;
   readonly defaultSelected?: boolean;
+  /** The label is only read out, where what it switches is named beside it. */
+  readonly isLabelHidden?: boolean;
   readonly isDisabled?: boolean;
   readonly onChange?: (isSelected: boolean) => void;
 }
 
 /** A setting that takes effect at once: the whole row is the target. */
-export function Switch({ label, description, ...props }: SwitchProps) {
+export function Switch({ label, description, isLabelHidden = false, ...props }: SwitchProps) {
   const labelId = useId();
   const descriptionId = useId();
   return (
@@ -27,7 +30,7 @@ export function Switch({ label, description, ...props }: SwitchProps) {
       <SwitchButton className={styles['row'] ?? ''}>
         <span>
           <span id={labelId} className={styles['label']}>
-            {label}
+            {isLabelHidden ? <VisuallyHidden>{label}</VisuallyHidden> : label}
           </span>
           {description !== undefined && (
             <span id={descriptionId} className={styles['description']}>

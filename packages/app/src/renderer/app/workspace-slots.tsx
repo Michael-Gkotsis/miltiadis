@@ -28,12 +28,13 @@ type PartName = Exclude<keyof Awaited<ReturnType<typeof chrome>>, 'startProject'
 const part = <Name extends PartName>(name: Name) =>
   lazy(() => chrome().then((loaded) => ({ default: loaded[name] })));
 
-const LayersPanel = part('LayersPanel');
+const SidePanel = part('SidePanel');
 const MapControls = part('MapControls');
 const ScaleBar = part('ScaleBar');
 const StatusBar = part('StatusBar');
 const TerrainResults = part('TerrainResults');
 const WorkspaceMessages = part('WorkspaceMessages');
+const MapOverlays = part('MapOverlays');
 const ToolRail = part('ToolRail');
 
 /**
@@ -53,8 +54,8 @@ function Bar({ project, packs, api }: ProjectProps) {
   return <TopBar windows={windows} exchange={exchange} packs={packs} api={api} />;
 }
 
-function Controls({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
-  return <MapControls {...props} views={use(project).views} />;
+function Panel({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
+  return <SidePanel {...props} views={use(project).views} />;
 }
 
 function Results({ project, ...props }: WorkspaceProps & Pick<ProjectProps, 'project'>) {
@@ -92,9 +93,10 @@ export function workspaceSlots(props: WorkspaceProps, project: Promise<WindowPro
       </>
     ),
     messages: slot(<Messages {...ofProject} />),
-    panel: slot(<LayersPanel {...props} />),
+    panel: slot(<Panel {...props} project={project} />),
     toolRail: slot(<ToolRail {...props} />),
-    controls: slot(<Controls {...props} project={project} />),
+    controls: slot(<MapControls {...props} />),
+    over: slot(<MapOverlays {...props} />),
     results: slot(<Results {...props} project={project} />),
     scale: slot(<ScaleBar {...props} />),
     statusBar: slot(<StatusBar {...props} />),

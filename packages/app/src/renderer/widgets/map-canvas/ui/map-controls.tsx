@@ -9,10 +9,9 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MeaningCard } from '@/features/measure/index.ts';
-import { ViewsButton, type NamedViews } from '@/features/named-views/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
-import { formatMeasure, shortcutOf, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
+import { formatMeasure, useCommands, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import { nextTiltDeg, RAISED_TILT_DEG } from '../lib/map-readings.ts';
@@ -35,12 +34,8 @@ const MINUS = glyph('M5 12h14');
 const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
 const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
 
-interface MapControlsProps extends MapPartProps {
-  readonly views: NamedViews;
-}
-
-/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, the help (M1 plan 8) and the views, at the top right of the map. */
-export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
+/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, and the help (M1 plan 8), at the top right of the map. */
+export const MapControls: FC<MapPartProps> = ({ map, api }) => {
   const { t, i18n } = useTranslation('map-canvas');
   const keyOf = useKeyOf();
   const [settings] = useState(() => mapSettingsOf(api.settings));
@@ -78,24 +73,39 @@ export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
   );
   useGuideOffers(offers);
 
-  // The keys work from anywhere, as the buttons do.
-  useEffect(() => {
-    if (map === null) return undefined;
-    const onKey = (event: KeyboardEvent): void => {
-      const shortcut = shortcutOf(event);
-      if (shortcut === 'wholeMap') map.camera.fitFrame();
-      else if (shortcut === 'northUp') map.camera.resetNorth();
-      else if (shortcut === 'tilt' && !event.repeat) {
-        map.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, map.relief.get() !== null));
-      } else if (shortcut === 'relief' && !event.repeat) toggleRelief();
-      else return;
-      event.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [map, toggleRelief]);
+  /** ×1, ×2, ×3 and again; the words are for the key, whose button may be out of sight. */
+  const nextTimes = (): string => {
+    const now = map?.relief.get() ?? null;
+    if (map === null || now === null) return canRaise ? t('said.flatFirst') : t('said.noHeights');
+    const next = now === 1 ? 2 : now === 2 ? 3 : 1;
+    // The map may stand at a view that was kept with other heights than those of the setting.
+    map.relief.set(next);
+    settings.setReliefTimes(next);
+    return t('said.times', { times: next });
+  };
+  useCommands(
+    map === null
+      ? {}
+      : {
+          wholeMap() {
+            map.camera.fitFrame();
+            return undefined;
+          },
+          northUp() {
+            map.camera.resetNorth();
+            return undefined;
+          },
+          tilt() {
+            map.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, map.relief.get() !== null));
+            return undefined;
+          },
+          relief() {
+            toggleRelief();
+            return canRaise ? undefined : t('said.noHeights');
+          },
+          heights: nextTimes,
+        },
+  );
 
   useEffect(() => {
     if (map !== null && map.relief.get() !== null) map.relief.set(reliefTimes);
@@ -193,15 +203,11 @@ export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
           {times !== null && (
             <IconButton
               label={t('controls.times', { times })}
+              shortcut={keyOf('heights')}
               hint={t('controls.timesHint')}
               icon={<span className={styles['word']} data-word={`×${String(times)}`} />}
               isSelected={times !== 1}
-              onPress={() => {
-                const next = times === 1 ? 2 : times === 2 ? 3 : 1;
-                // The map may stand at a view that was kept with other heights than those of the setting.
-                map?.relief.set(next);
-                settings.setReliefTimes(next);
-              }}
+              onPress={nextTimes}
             />
           )}
           <IconButton
@@ -215,11 +221,6 @@ export const MapControls: FC<MapControlsProps> = ({ map, api, views }) => {
           />
         </Toolbar>
         <ShortcutsHelp api={api} />
-        {map !== null && (
-          <Toolbar label={t('controls.views')} orientation="vertical">
-            <ViewsButton views={views} />
-          </Toolbar>
-        )}
       </div>
     </div>
   );

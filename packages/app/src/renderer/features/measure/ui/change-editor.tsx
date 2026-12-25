@@ -8,7 +8,7 @@
  */
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, TextField } from '@/shared/ui/index.ts';
+import { Button, Select } from '@/shared/ui/index.ts';
 import {
   canSimplify,
   conversionsOf,
@@ -18,11 +18,13 @@ import {
   simpler,
 } from '../lib/changes.ts';
 import { metresText, nameOf, type Wording } from '../lib/readout.ts';
+import { groupOf } from '../model/in-groups.ts';
 import type { MeasureKind } from '../model/kinds.ts';
 import type { Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import styles from './measure-editor.module.css';
 import { NumberField } from './number-field.tsx';
+import { SIMPLIFY_PX } from './use-drawing-commands.ts';
 
 interface ChangeEditorProps {
   readonly session: MeasureSession;
@@ -31,51 +33,51 @@ interface ChangeEditorProps {
   readonly chosen: readonly Measurement[];
 }
 
-/** What shows least goes first: nothing that lies nearer to the line than this. */
-const SIMPLIFY_PX = 2;
 const ALONG_M = 1_000;
 
-interface GroupFieldProps {
-  readonly value: string;
-  readonly onChange: (name: string) => void;
-}
+const NO_GROUP = 'none';
+const DIFFERENT = 'different';
 
-/**
- * The name of a group; it counts from `Enter`, as the help under it says. A letter that counted at once would move
- * the drawing into another group of the list, and this field with it; so would leaving it for a button, which
- * would be gone before it is let go.
- */
-function GroupField({ value, onChange }: GroupFieldProps) {
+/** The group that the chosen ones are in; the choice of another moves them there. */
+function GroupChoice({ session, chosen }: Pick<ChangeEditorProps, 'session' | 'chosen'>) {
   const { t } = useTranslation('drawing');
-  const [typed, setTyped] = useState<string | null>(null);
-  const set = (): void => {
-    if (typed === null) return;
-    setTyped(null);
-    if (typed.trim() !== value) onChange(typed.trim());
-  };
+  const { subscribe, getState } = session.store;
+  const groups = useSyncExternalStore(subscribe, () => getState().groups);
+  const its = new Set(chosen.map((each) => groupOf(groups, each)?.id ?? null));
+  const [first] = its;
+  if (groups.length === 0) return null;
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        set();
+    <Select
+      label={t('change.group')}
+      options={[
+        ...(its.size > 1 ? [{ value: DIFFERENT, label: t('change.differentGroups') }] : []),
+        { value: NO_GROUP, label: t('change.noGroup') },
+        ...groups.map(({ id, name }) => ({ value: String(id), label: name })),
+      ]}
+      value={its.size > 1 ? DIFFERENT : String(first ?? NO_GROUP)}
+      onChange={(id) => {
+        if (id === DIFFERENT) return;
+        session.arrange.group(
+          chosen.map((each) => each.id),
+          id === NO_GROUP ? null : Number(id),
+        );
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setTyped(null);
-      }}
-    >
-      <TextField
-        label={t('change.group')}
-        description={t('change.groupHelp')}
-        value={typed ?? value}
-        onChange={setTyped}
-      />
-    </form>
+    />
   );
 }
 
 function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
   const { t } = useTranslation('drawing');
   const { arrange } = session;
+  const { subscribe, getState, setState } = session.store;
+  const askedField = useSyncExternalStore(subscribe, () => getState().askedField);
+  /** For the field that a key asked for. */
+  const wanted = (field: typeof askedField) => ({
+    isWanted: askedField === field,
+    onTaken: () => {
+      setState({ askedField: null });
+    },
+  });
   const ids = chosen.map(({ id }) => id);
   const [one] = chosen;
   const only = chosen.length === 1 ? one : undefined;
@@ -88,7 +90,6 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
   const possible = chosen
     .map(conversionsOf)
     .reduce((all, each) => all.filter((kind) => each.includes(kind)));
-  const groups = new Set(chosen.map(({ group }) => group));
   return (
     <>
       <span className={styles['pairs']}>
@@ -146,6 +147,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
         ))}
       </span>
       <NumberField
+        {...wanted('turn')}
         label={t('change.turn')}
         value={0}
         least={-360}
@@ -155,6 +157,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
         }}
       />
       <NumberField
+        {...wanted('size')}
         label={t('change.size')}
         value={100}
         least={1}
@@ -166,6 +169,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
       {only !== undefined && lines.length === 1 && (
         <NumberField
           key={only.id}
+          {...wanted('along')}
           label={t('change.along')}
           value={ALONG_M}
           least={leastApartOf(only)}
@@ -179,14 +183,7 @@ function MoreChanges({ session, words, chosen }: ChangeEditorProps) {
           }}
         />
       )}
-      <GroupField
-        // What was typed for others is not meant for these.
-        key={ids.join()}
-        value={groups.size === 1 ? (one?.group ?? '') : ''}
-        onChange={(name) => {
-          arrange.group(ids, name);
-        }}
-      />
+      <GroupChoice session={session} chosen={chosen} />
     </>
   );
 }
@@ -198,10 +195,16 @@ export function ChangeEditor({ session, words, chosen }: ChangeEditorProps) {
     session.store.subscribe,
     () => session.store.getState().copiedLook,
   );
+  const askedField = useSyncExternalStore(
+    session.store.subscribe,
+    () => session.store.getState().askedField,
+  );
+  // A key asks for a field that stands under "More".
+  if (askedField !== null && askedField !== 'type' && !isMore) setIsMore(true);
   const { arrange } = session;
   const ids = chosen.map(({ id }) => id);
   const [one] = chosen;
-  const isLocked = chosen.every((each) => each.isLocked);
+  const isLocked = chosen.every(({ id }) => session.isLocked(id));
   if (one === undefined) return null;
   return (
     <fieldset className={styles['ring']}>
@@ -241,7 +244,7 @@ export function ChangeEditor({ session, words, chosen }: ChangeEditorProps) {
         >
           {isLocked ? t('change.unlock') : t('change.lock')}
         </Button>
-        {chosen.length > 1 && !isLocked && (
+        {!isLocked && (
           <Button
             variant="danger"
             onPress={() => {

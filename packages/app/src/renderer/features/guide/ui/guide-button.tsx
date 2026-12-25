@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Button } from 'react-aria-components/Button';
 import { useTranslation } from 'react-i18next';
 import { useGuideDoor, type GuideDoor } from '@/shared/guide-door/index.ts';
+import { useCommands } from '@/shared/lib/index.ts';
 import styles from './guide-button.module.css';
 
 function OpenOrClose({ door }: { readonly door: GuideDoor }) {
@@ -10,6 +11,13 @@ function OpenOrClose({ door }: { readonly door: GuideDoor }) {
     door.store.subscribe,
     () => door.store.getState().mode !== 'closed',
   );
+  useCommands({
+    guide() {
+      if (isOpen || door.store.getState().over !== null) door.close();
+      else door.open();
+      return undefined;
+    },
+  });
   return (
     <Button
       className={styles['button'] ?? ''}
@@ -24,7 +32,7 @@ function OpenOrClose({ door }: { readonly door: GuideDoor }) {
   );
 }
 
-/** The button of the top bar that opens the guide beside the map, and closes it. */
+/** The button of the top bar that opens the guide beside the map, and closes it; its key does the same. */
 export function GuideButton() {
   const door = useGuideDoor();
   return door === null ? null : <OpenOrClose door={door} />;

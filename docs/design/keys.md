@@ -94,7 +94,7 @@ All of M2, unless the row says otherwise.
 | `Ctrl+A`, `Ctrl+Shift+A` | Chooses all drawings; lets go |
 | `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+D` | Cuts, copies, pastes at the pointer, duplicates (M3: units too) |
 | `Ctrl+Shift+C`, `Ctrl+Shift+V` | Copies the look; uses it |
-| `Ctrl+G`, `Ctrl+L`, `Ctrl+J`, `Ctrl+T` | Groups, locks, joins lines, gives a type |
+| `Ctrl+G`, `Ctrl+L`, `Ctrl+J`, `Ctrl+T` | Groups and asks for the name, locks, joins lines, gives a type |
 | `Ctrl+H`, `Ctrl+Shift+H`, `Ctrl+Shift+X` | Hides what is chosen; shows everything; shows only what is chosen |
 | `Ctrl+[`, `Ctrl+]` | Sends to the back, brings to the front |
 | `Ctrl+B`; `Ctrl+1` to `Ctrl+4` | The side panel on and off; Drawings, Layers, Pack, Views |
@@ -144,7 +144,8 @@ While a bar is dragged, `Alt` keeps it from snapping and `Shift` moves every lat
 | `+` and `-` | Zoom | M1 |
 | `[` and `]` | Previous and next event | M12 |
 | `1` to `8` | Choose an outcome, only in the adjudication panel | M10 |
-| `F1`, `?` | List of shortcuts; `F1` opens the guide once M2 has it | M1 |
+| `F1` | The guide, open and closed | M2; was the list of shortcuts |
+| `?` | List of shortcuts, where a planner changes them | M1 |
 | `F5` | Opens the studio, and goes back to the map | M2, the studio |
 | `F11` | Full screen | M2 |
 | `F2` | Renames or edits what has the focus | M3, M4 |

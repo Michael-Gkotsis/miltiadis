@@ -125,9 +125,9 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await expectAccessible(page);
   });
 
-  await test.step('the help lists the shortcuts, by its button and by F1, and keeps the keys to itself', async () => {
+  await test.step('the help lists the shortcuts, by its button and by its key, and keeps the keys to itself', async () => {
     const help = page.getByRole('dialog', { name: 'Shortcuts' });
-    await press(page.getByRole('button', { name: 'Shortcuts (F1)' }));
+    await press(page.getByRole('button', { name: 'Shortcuts (?)' }));
     await expect(help.getByText('Whole map')).toBeVisible();
     await expectAccessible(page);
     const { zoomMilli } = await view(map);
@@ -135,7 +135,13 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await page.keyboard.press('Escape');
     await expect(help).toBeHidden();
     expect(await zoom()).toBe(zoomMilli);
-    await page.keyboard.press('F1');
+    // `F1` is the guide's, beside the map, and closes it again.
+    const guide = page.getByRole('button', { name: 'Guide', exact: true });
+    for (const isOpen of ['true', 'false']) {
+      await page.keyboard.press('F1');
+      await expect(guide).toHaveAttribute('aria-pressed', isOpen);
+    }
+    await page.keyboard.press('?');
     await expect(help).toBeVisible();
     // A key of the planner's own: `Esc` only gives up asking, and a key that is taken can be swapped.
     const own = (name: string) => help.getByRole('button', { name: `${name} Change the key` });
@@ -153,10 +159,36 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await press(help.getByRole('button', { name: 'Close' }));
     await expect(help).toBeHidden();
     await expect(page.getByRole('button', { name: 'Whole map (D)' })).toBeVisible();
-    await page.keyboard.press('F1');
+    await page.keyboard.press('?');
     await press(help.getByRole('button', { name: 'Put all keys back' }));
     await expect(own('Distance: D.')).toBeVisible();
     await press(help.getByRole('button', { name: 'Close' }));
+  });
+
+  await test.step('the search box does a command and goes to a place, and a key says what it did', async () => {
+    const box = page.getByRole('dialog', { name: 'Find a command, a place or a position' });
+    // Typed without a pause: a letter that came before the box would choose a tool.
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('dist');
+    await expect(box.getByRole('button', { name: 'Distance' })).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press('Enter');
+    await expect(box).toBeHidden();
+    const distance = page.getByRole('button', { name: 'Distance (D)' });
+    await expect(distance).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('KeyV');
+
+    const before = await view(map);
+    await page.keyboard.press('Control+f');
+    await page.keyboard.type('hypothetical');
+    await expect(box.getByRole('button', { name: 'Hypothetical Peak' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await soon(async () => (await view(map)).latE7).toBeGreaterThan(before.latE7);
+
+    for (const state of ['off', 'on']) {
+      await page.keyboard.press('Shift+C');
+      await expect(page.locator('[data-said]')).toHaveText(`Contours: ${state}`);
+    }
   });
 
   await test.step('a held key borrows a tool, and Space with a drag moves the map with a tool in hand', async () => {
@@ -180,7 +212,7 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
 
     await page.keyboard.press('KeyA');
     // A press on a button beside the map leaves `Space` to the map.
-    await page.getByRole('button', { name: 'Shortcuts (F1)' }).click();
+    await page.getByRole('button', { name: 'Shortcuts (?)' }).click();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Shortcuts' })).toBeHidden();
     const { lonE7 } = await view(map);
@@ -199,8 +231,8 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await page.mouse.click(at(60, 100).x, at(60, 100).y);
     await page.keyboard.press('Enter');
     // Two distances and no area: `Space` with a drag drew nothing.
-    await expect(page.getByText(/^Distance \d$/)).toHaveCount(2);
-    await expect(page.getByText(/^Area \d$/)).toHaveCount(0);
+    await expect(page.getByRole('listitem').getByText(/^Distance \d$/)).toHaveCount(2);
+    await expect(page.getByRole('listitem').getByText(/^Area \d$/)).toHaveCount(0);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

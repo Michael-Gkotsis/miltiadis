@@ -126,13 +126,13 @@ function paintChosen(
   context: CanvasRenderingContext2D,
   map: MapAdapter,
   { committed, several, carrying }: MeasureState,
-  { chosenIds, isShownOnMap }: MeasureSession,
+  { chosenIds, isShownOnMap, isLocked }: MeasureSession,
 ): void {
   if (several.length === 0 && carrying === null) return;
   const ids = chosenIds();
   for (const each of committed) {
     if (!ids.includes(each.id) || !isShownOnMap(each.id)) continue;
-    const isTaken = carrying !== null && !each.isLocked;
+    const isTaken = carrying !== null && !isLocked(each.id);
     const found = isTaken ? carried(each, carrying.from, carrying.to) : each;
     paintHighlight(context, map.camera, {
       outlines: outlinesOf(found),

@@ -13,9 +13,9 @@ import { copyFileSync, cpSync, rmSync, truncateSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { answerFolder, drawn, openPack, PACK, PACK_NAME } from '../fixtures/pack.ts';
+import { answerFolder, drawn, openPack, PACK, PACK_NAME, showPanel } from '../fixtures/pack.ts';
 
-/** The rows of "Base terrain" for this pack, which has no imagery. */
+/** The switches of the terrain for this pack, which has no imagery. */
 const LAYERS = [
   'Hillshade',
   'Contours',
@@ -82,9 +82,10 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
   });
 
   await test.step('each layer of the terrain is switched off and on', async () => {
+    await showPanel(shell, 'Layers');
     const before = await drawn(picture);
     for (const layer of LAYERS) {
-      const toggle = page.getByRole('switch', { name: layer });
+      const toggle = page.getByRole('switch', { name: new RegExp(`^${layer}`) });
       // The row is the target; the switch itself is not to be seen.
       const row = page.getByText(layer, { exact: true });
       await press(row);
@@ -102,6 +103,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
   });
 
   await test.step('a pack with a missing archive is refused and the open one stays', async () => {
+    await showPanel(shell, 'Pack');
     const before = await drawn(picture);
     const damaged = join(shell.userData, '..', 'damaged.tpack');
     cpSync(PACK, damaged, { recursive: true });
@@ -122,13 +124,14 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await expect(count).toHaveText(/^[12] of [12] packs?$/);
     await expect(card.first()).toBeVisible();
     await expectAccessible(page);
-    await press(page.getByRole('button', { name: 'Close' }));
+    await press(page.getByRole('dialog').getByRole('button', { name: 'Close' }));
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(terrain).toContainText(PACK_NAME);
     await expect.poll(async () => (await picture()).equals(before)).toBe(true);
   });
 
   await test.step('contours are switched off', async () => {
+    await showPanel(shell, 'Layers');
     await press(page.getByText('Contours', { exact: true }));
     await expect(page.getByRole('switch', { name: 'Contours' })).not.toBeChecked();
   });
@@ -138,9 +141,11 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
 
   await test.step('the next start opens the same pack, with contours still off', async () => {
     const next = await launch({ reopensPack: true });
-    await expect(next.page.getByRole('region', { name: 'Terrain pack' })).toContainText(PACK_NAME);
+    // The panel that was open last is open again.
     await expect(next.page.getByRole('switch', { name: 'Contours' })).not.toBeChecked();
     await expect(next.page.getByRole('switch', { name: 'Hillshade' })).toBeChecked();
+    await showPanel(next, 'Pack');
+    await expect(next.page.getByRole('region', { name: 'Terrain pack' })).toContainText(PACK_NAME);
     expect(await next.problems()).toEqual(NOTHING);
 
     // From here on errors are wanted, so `problems` is not asked again.
@@ -150,13 +155,16 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
       const archives = ['basemap.pmtiles', 'elevation.pmtiles'];
       for (const name of archives) truncateSync(join(opened, name), 0);
       await next.page.getByRole('application', { name: 'Map' }).locator('canvas').focus();
-      await next.page.keyboard.press('Minus');
-      await expect(title).toBeVisible();
+      // The map at rest has read the next level already, so one step may ask nothing more of the files.
+      await expect(async () => {
+        await next.page.keyboard.press('Minus');
+        await expect(title).toBeVisible({ timeout: 2000 });
+      }).toPass();
       await expectAccessible(next.page);
       // Still cut short: the dialog says why, and the message stays.
       await next.press(again);
       await expect(next.page.getByRole('dialog').getByRole('alert')).toBeVisible();
-      await next.press(next.page.getByRole('button', { name: 'Close' }));
+      await next.press(next.page.getByRole('dialog').getByRole('button', { name: 'Close' }));
       for (const name of archives) copyFileSync(join(PACK, name), join(opened, name));
       await next.press(again);
       await expect(title).toHaveCount(0);

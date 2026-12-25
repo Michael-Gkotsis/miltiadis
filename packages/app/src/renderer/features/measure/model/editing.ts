@@ -30,7 +30,7 @@ export type Change = Partial<
     | 'rings'
     | 'shape'
     | 'bends'
-    | 'group'
+    | 'groupId'
     | 'typeId'
     | 'isLocked'
   >
@@ -44,6 +44,8 @@ export interface Editing {
   readonly removeShown: () => void;
   readonly update: (id: number, change: Change) => void;
   readonly setHidden: (id: number, isHidden: boolean) => void;
+  /** The same for several, as one step. */
+  readonly hide: (ids: readonly number[], isHidden: boolean) => void;
   /** Puts a point on the leg that runs under `at` and chooses it; false where no distance does. */
   readonly addPoint: (at: Geodetic) => boolean;
   /** Takes a point out, so that its two legs are one; nothing where `canTakeOut` says no. */
@@ -56,10 +58,24 @@ export function createEditing(
   { under, seenFirst, isShownOnMap }: Picking,
   arrange: Arranging,
 ): Editing {
+  const hide = (ids: readonly number[], isHidden: boolean): void => {
+    const { committed, shownId, typingId, several } = store.getState();
+    const its = new Set(ids);
+    const isGone = (id: number | null): boolean => isHidden && id !== null && its.has(id);
+    // A lock keeps a drawing as it is; to put it out of sight changes nothing of it.
+    setList(
+      committed.map((each) => (its.has(each.id) ? { ...each, isHidden } : each)),
+      {
+        ...(isGone(shownId) ? NONE_CHOSEN : {}),
+        several: several.filter((id) => !isGone(id)),
+        ...(isGone(typingId) ? { typingId: null } : {}),
+      },
+    );
+  };
   const remove = (id: number): void => {
     const { committed, shownId, onto } = store.getState();
     const drawing = find(id);
-    if (drawing === undefined || drawing.isLocked) return;
+    if (drawing === undefined || isLocked(id)) return;
     setList(
       committed.filter((measurement) => measurement.id !== id),
       {
@@ -71,7 +87,7 @@ export function createEditing(
   };
   const removeLeg = (id: number, leg: number): void => {
     const found = find(id);
-    if (found === undefined || found.isLocked) return;
+    if (found === undefined || isLocked(id)) return;
     const left = withoutLeg(found, leg);
     if (left === null) {
       remove(id);
@@ -106,17 +122,9 @@ export function createEditing(
       else change(id, (measurement) => ({ ...measurement, ...changes }), key);
     },
     setHidden(id, isHidden) {
-      const { committed, shownId, typingId, several } = store.getState();
-      // A lock keeps a drawing as it is; to put it out of sight changes nothing of it.
-      setList(
-        committed.map((each) => (each.id === id ? { ...each, isHidden } : each)),
-        {
-          ...(isHidden && shownId === id ? NONE_CHOSEN : {}),
-          ...(isHidden ? { several: several.filter((each) => each !== id) } : {}),
-          ...(isHidden && typingId === id ? { typingId: null } : {}),
-        },
-      );
+      hide([id], isHidden);
     },
+    hide,
     addPoint(at) {
       if (store.getState().draft.points.length > 0 || under(at)?.at !== undefined) return false;
       const seen = seenFirst().filter(({ kind }) => isPath(kind));
@@ -140,7 +148,7 @@ export function createEditing(
     },
     canTakeOut({ id, at }) {
       const found = find(id);
-      return found !== undefined && !found.isLocked && withoutPoint(found, at) !== null;
+      return found !== undefined && !isLocked(id) && withoutPoint(found, at) !== null;
     },
   };
 }

@@ -67,7 +67,8 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
     expect(size?.width).toBeGreaterThan(0);
     expect(size?.height).toBeGreaterThan(0);
     if (SOFTWARE_GL) {
-      await expect(page.getByRole('status')).toContainText('without graphics acceleration');
+      const notices = page.getByRole('status');
+      await expect(notices.filter({ hasText: 'without graphics acceleration' })).toBeVisible();
     }
 
     // Cross-origin isolation in the window and in a worker: MapLibre's own, reached by the protocol.

@@ -66,7 +66,7 @@ A number that is too small makes the application sound surer than it is.
 Do this when you get finer heights for a small area, such as a lidar tile or a drone survey, and want to keep the pack.
 
 1. Open the pack.
-2. At the foot of {{layers-panel:title}}, press {{add-heights:list.add}}.
+2. In {{side-panel:pack}}, press {{add-heights:list.add}}.
 3. Drop the file with the heights and press {{add-heights:next}}.
 4. Check what was found, give it a name, and press {{add-heights:details.add}}.
 5. Read how the new heights meet the old ones along the edge, and press {{add-heights:added.done}}.
@@ -75,7 +75,7 @@ Do this when you get finer heights for a small area, such as a lidar tile or a d
 
 A dashed line on the map shows where they lie. Sight lines, slopes, profiles and viewsheds use them from now on. The picture of the hills and the contours stay those of the pack.
 
-The pack itself is not changed. Remove the added heights in {{layers-panel:title}} at any time.
+The pack itself is not changed. Remove the added heights in {{side-panel:pack}} at any time.
 
 > If the difference along the edge is large and always to the same side, the two are measured from different heights. Remove them, and add them again with [the right choice](#heights/measured-from).
 

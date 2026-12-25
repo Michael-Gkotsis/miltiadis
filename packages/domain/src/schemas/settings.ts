@@ -3,8 +3,9 @@
  *
  * @remarks
  * Owns: `SettingSchemas`, the one definition of every setting key and the shape of its value,
- * `SettingDefaults`, the types `SettingKey` and `SettingValue<K>`, and `LAYER_GROUP_IDS`, the layer
- * groups of the map in their draw order (M1 plan 7.2).
+ * `SettingDefaults`, the types `SettingKey` and `SettingValue<K>`, `LAYER_GROUP_IDS`, the layer
+ * groups of the map in their draw order (M1 plan 7.2), and the ids of the panels at the left of the map
+ * and of the sections of its layers (`docs/plans/left-panel.md`).
  * Does not own: storage. Settings are rows of the `setting` table, one key each, the value as JSON
  * (M00-T15); the port is `../ports/settings.ts`.
  * Runs in: every runtime. No DOM, no Node imports.
@@ -35,6 +36,18 @@ export const LAYER_GROUP_IDS = [
 
 /** A layer group of the map: what a person shows or hides as one. */
 export type LayerGroupId = (typeof LAYER_GROUP_IDS)[number];
+
+/** The sections in which the switches of the layer groups stand; each is hidden as one. */
+export const LAYER_SECTION_IDS = ['ground', 'ways', 'names', 'drawings'] as const;
+
+/** A section of the layer switches. */
+export type LayerSectionId = (typeof LAYER_SECTION_IDS)[number];
+
+/** The panels at the left of the map, in the order of their icons. */
+export const SIDE_PANEL_IDS = ['drawings', 'layers', 'pack', 'views'] as const;
+
+/** A panel at the left of the map. */
+export type SidePanelId = (typeof SIDE_PANEL_IDS)[number];
 
 /** A height above the ground, 0 to 500 m. */
 const Strength = z.number().check(z.int(), z.gte(10), z.lte(100));
@@ -68,6 +81,26 @@ export const SettingSchemas = {
   'map.layers.visible': z
     .partialRecord(z.enum(LAYER_GROUP_IDS), z.boolean())
     .check(z.describe('Which layer groups of the map are shown; a group that is not named is.')),
+  'map.layers.hiddenSections': z
+    .array(z.enum(LAYER_SECTION_IDS))
+    .check(
+      z.maxLength(LAYER_SECTION_IDS.length),
+      z.describe('Sections of layer groups that are hidden as one, whatever their groups are.'),
+    ),
+  'ui.sidePanel': z
+    .strictObject({
+      panel: z
+        .enum(SIDE_PANEL_IDS)
+        .check(z.describe('The open panel or, while none is, the one that was open last.')),
+      isOpen: z.boolean().check(z.describe('Whether it is open.')),
+      widthPx: z
+        .nullable(z.number().check(z.int(), z.gte(280), z.lte(4000)))
+        .check(z.describe('Its width in CSS pixels, or null until a person changes it.')),
+      folded: z
+        .array(z.string().check(z.maxLength(64)))
+        .check(z.maxLength(500), z.describe('The groups that are folded, newest last.')),
+    })
+    .check(z.describe('The panel at the left of the map.')),
   'map.reference.system': z
     .enum(['wgs84-mgrs', 'ed50-mgrs', 'ggrs87-tm87'])
     .check(z.describe('The coordinate reference system that positions are read and written in.')),
@@ -152,6 +185,8 @@ export const SettingDefaults = {
   'window.bounds': { x: 0, y: 0, width: 1440, height: 900, maximised: true },
   'library.lastPack': null,
   'map.layers.visible': {},
+  'map.layers.hiddenSections': [],
+  'ui.sidePanel': { panel: 'drawings', isOpen: true, widthPx: null, folded: [] },
   'map.reference.system': 'wgs84-mgrs',
   'map.mgrs.digits': 5,
   'map.bearing.reference': 'grid',

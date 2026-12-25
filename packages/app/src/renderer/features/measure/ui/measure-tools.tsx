@@ -24,14 +24,15 @@ import { NumbersCard } from './numbers-card.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
 import { RingsCard } from './rings-card.tsx';
 import { TypeDialog } from './type-dialog.tsx';
+import { useDrawingCommands } from './use-drawing-commands.ts';
 import { useInput } from './use-input.ts';
 import { useWording } from './use-wording.ts';
 import styles from './measure-tools.module.css';
 
 /** The measuring tools; the drawing tools have a card of their own (`draw-palette.tsx`). */
-type RailTool = 'select' | (typeof MEASURE_KINDS)[number];
+type RailTool = 'select' | Exclude<(typeof MEASURE_KINDS)[number], 'text'>;
 
-const TOOLS: readonly RailTool[] = ['select', 'distance', 'bearing', 'area', 'rings', 'text'];
+const TOOLS: readonly RailTool[] = ['select', 'distance', 'bearing', 'area', 'rings'];
 
 const glyph = (lines: ReactNode) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -62,6 +63,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
   );
   const words = useWording(settings);
   useInput(map, session);
+  useDrawingCommands(map, session);
   const [offers] = useState(() => ({
     ...Object.fromEntries(
       IN_GUIDE.map((each) => [
@@ -90,7 +92,6 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     bearing: t('tools.bearing'),
     area: t('tools.area'),
     rings: t('tools.rings'),
-    text: t('tools.text'),
   };
   const hints: Readonly<Record<RailTool, string>> = {
     select: t('hints.select'),
@@ -98,7 +99,6 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
     bearing: t('hints.bearing'),
     area: t('hints.area'),
     rings: t('hints.rings'),
-    text: t('hints.text'),
   };
   return (
     <div className={styles['tools']}>

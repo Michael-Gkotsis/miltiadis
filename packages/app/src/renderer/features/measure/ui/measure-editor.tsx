@@ -1,8 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, RadioGroup, Switch, TextField } from '@/shared/ui/index.ts';
 import { nameOf, type Wording } from '../lib/readout.ts';
 import { hasFill, isEdge, isPath, isWords } from '../model/kinds.ts';
+import { canHaveType } from '../model/own-types.ts';
 import { SHAPES, type LineShape, type Measurement } from '../model/measurement.ts';
 import type { MeasureSession } from '../model/measure-session.ts';
 import { ChangeEditor } from './change-editor.tsx';
@@ -14,8 +15,7 @@ import { PaintChoice } from './paint-choice.tsx';
 import { TypeChoice } from './type-choice.tsx';
 import { SizeEditor } from './size-editor.tsx';
 import { RingsEditor } from './rings-editor.tsx';
-import type { MeasureListProps } from './measure-list.tsx';
-import { useDrawnGround } from './use-drawn-ground.ts';
+import { useDrawnGround, type DrawnGround } from './use-drawn-ground.ts';
 
 interface MeasureEditorProps {
   readonly measurement: Measurement;
@@ -82,20 +82,22 @@ function ShapeEditor({ measurement, session }: Omit<MeasureEditorProps, 'words'>
   );
 }
 
-/** The fields that change the chosen drawing, under its row in the list. */
+/** The fields that change the chosen drawing, in the card under the list. */
 export function MeasureEditor({
   measurement,
   session,
   words,
   tells,
-}: MeasureEditorProps & Pick<MeasureListProps, 'tells'>) {
+}: MeasureEditorProps & {
+  /** What others know of the ground under it. */
+  readonly tells?: ((ground: DrawnGround) => ReactNode) | undefined;
+}) {
   const ground = useDrawnGround(measurement);
   const { t } = useTranslation('measure');
   const { id, kind, label, labelStyle, look, paint, rings, extent, marker, hasFigures } =
     measurement;
   const { t: drawingT } = useTranslation('drawing');
   const hasLine = kind !== 'rings' && kind !== 'text' && kind !== 'marker' && kind !== 'note';
-  const canHaveType = kind !== 'rings' && kind !== 'bearing' && !isWords(kind);
   const name = nameOf(words, measurement);
   const changes = (
     <>
@@ -103,7 +105,7 @@ export function MeasureEditor({
       <ChangeEditor session={session} words={words} chosen={[measurement]} />
     </>
   );
-  if (measurement.isLocked) return <div className={styles['editor']}>{changes}</div>;
+  if (session.isLocked(id)) return <div className={styles['editor']}>{changes}</div>;
   return (
     <div className={styles['editor']}>
       <TextField
@@ -113,7 +115,7 @@ export function MeasureEditor({
           session.update(id, { label: text });
         }}
       />
-      {canHaveType && <TypeChoice measurement={measurement} session={session} />}
+      {canHaveType(kind) && <TypeChoice measurement={measurement} session={session} />}
       {(isPath(kind) || isEdge(kind)) && (
         <ShapeEditor measurement={measurement} session={session} />
       )}

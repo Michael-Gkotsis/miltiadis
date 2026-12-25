@@ -5,9 +5,10 @@ import type { Api } from '@/shared/api/index.ts';
 import { followKeysOnButtons, keymapSettingsOf } from '@/shared/config/index.ts';
 import {
   isChangeable,
-  shortcutOf,
+  runCommand,
   textOfPress,
   useKeymap,
+  useCommands,
   useKeyOf,
   WINDOW_SHORTCUTS,
   type Shortcut,
@@ -16,6 +17,7 @@ import {
 import { Button, Dialog, IconButton, Switch, Toolbar } from '@/shared/ui/index.ts';
 import { OwnKey } from './own-key.tsx';
 import styles from './shortcuts-help.module.css';
+import { useShortcutWords, type GroupId } from './use-shortcut-words.ts';
 
 interface Row {
   readonly label: string;
@@ -30,14 +32,18 @@ interface Group {
   readonly rows: readonly Row[];
 }
 
+const LENS = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M15.5 15.5L21 21" />
+  </svg>
+);
 const HELP = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.5" />
     <circle cx="12" cy="12" r="9" />
   </svg>
 );
-
-type GroupId = 'tools' | 'drawing' | 'editing' | 'map' | 'application';
 
 const isOfWindow = (name: string): name is WindowShortcut => name in WINDOW_SHORTCUTS;
 
@@ -46,48 +52,19 @@ function useGroups(): {
   readonly groups: readonly Group[];
   readonly names: Readonly<Record<Shortcut, string>>;
 } {
-  const { presses } = useKeymap();
+  const { presses, hasLetters } = useKeymap();
   const { t } = useTranslation('map-canvas');
+  const { titles, words } = useShortcutWords();
   const row = (group: GroupId, label: string, ...ways: string[]) => ({ group, label, ways });
-  // A shortcut without words and a group here is a type error, so that none is left out of the help.
-  const keyed: Readonly<Record<Shortcut | WindowShortcut, readonly [GroupId, string]>> = {
-    select: ['tools', t('shortcuts.select')],
-    distance: ['tools', t('shortcuts.distance')],
-    bearing: ['tools', t('shortcuts.bearing')],
-    area: ['tools', t('shortcuts.area')],
-    rings: ['tools', t('shortcuts.rings')],
-    text: ['tools', t('shortcuts.text')],
-    draw: ['tools', t('shortcuts.draw')],
-    freehand: ['tools', t('shortcuts.freehand')],
-    marker: ['tools', t('shortcuts.marker')],
-    sight: ['tools', t('shortcuts.sight')],
-    profile: ['tools', t('shortcuts.profile')],
-    view: ['tools', t('shortcuts.view')],
-    finish: ['drawing', t('shortcuts.finish')],
-    undoPoint: ['drawing', t('shortcuts.undoPoint')],
-    undo: ['editing', t('shortcuts.undo')],
-    redo: ['editing', t('shortcuts.redo')],
-    duplicate: ['editing', t('shortcuts.duplicate')],
-    cancel: ['drawing', t('shortcuts.cancel')],
-    addLeg: ['drawing', t('shortcuts.addLeg')],
-    curved: ['drawing', t('shortcuts.curved')],
-    roads: ['drawing', t('shortcuts.roads')],
-    addPoint: ['editing', t('shortcuts.insertPoint')],
-    bend: ['editing', t('shortcuts.bend')],
-    remove: ['editing', t('shortcuts.remove')],
-    wholeMap: ['map', t('shortcuts.wholeMap')],
-    relief: ['map', t('shortcuts.relief')],
-    northUp: ['map', t('shortcuts.northUp')],
-    tilt: ['map', t('shortcuts.tilt')],
-    saveFile: ['application', t('shortcuts.saveFile')],
-    projects: ['application', t('shortcuts.projects')],
-    help: ['application', t('shortcuts.help')],
-    diagnostics: ['application', t('shortcuts.diagnostics')],
-    overlay: ['application', t('shortcuts.overlay')],
-  };
+  const [draw] = presses.draw;
   // What no key does, and the map library's own keys.
   const others: readonly (Row & { readonly group: GroupId })[] = [
     row('tools', t('shortcuts.borrow'), t('press.toolHeld')),
+    ...(draw === undefined || !hasLetters
+      ? []
+      : [
+          row('tools', t('shortcuts.inPalette'), t('press.thenLetter', { key: textOfPress(draw) })),
+        ]),
     row('drawing', t('shortcuts.addPoint'), t('press.click')),
     row('drawing', t('shortcuts.angles'), t('press.ctrlHeld')),
     row('drawing', t('shortcuts.noJoin'), t('press.altHeld')),
@@ -98,18 +75,12 @@ function useGroups(): {
     row('editing', t('shortcuts.moveWhole'), t('press.drag')),
     row('editing', t('shortcuts.ring'), t('press.wheelOver')),
     row('editing', t('shortcuts.movePlace'), t('press.arrows'), t('press.shiftArrows')),
+    row('application', t('shortcuts.fullScreen'), t('press.fullScreen')),
     row('map', t('shortcuts.pan'), t('press.spaceHeld'), t('press.wheelHeld'), t('press.arrows')),
     row('map', t('shortcuts.zoom'), t('press.wheel'), t('press.plusMinus')),
     row('map', t('shortcuts.rotate'), t('press.rightDrag'), t('press.shiftSideways')),
     row('map', t('shortcuts.tiltMap'), t('press.rightDrag'), t('press.shiftUpDown')),
   ];
-  const titles: Readonly<Record<GroupId, string>> = {
-    tools: t('shortcuts.tools'),
-    drawing: t('shortcuts.drawing'),
-    editing: t('shortcuts.editing'),
-    map: t('shortcuts.map'),
-    application: t('shortcuts.application'),
-  };
   const [undo] = presses.undo;
   // While something is being drawn, the key that takes a change back takes its last point back.
   const doubled: Partial<Record<Shortcut, string>> = {
@@ -117,7 +88,7 @@ function useGroups(): {
     ...(undo === undefined ? {} : { undoPoint: textOfPress(undo) }),
   };
   // SAFETY: the entries of a record of these names.
-  const entries = Object.entries(keyed) as [
+  const entries = Object.entries(words) as [
     Shortcut | WindowShortcut,
     readonly [GroupId, string],
   ][];
@@ -127,7 +98,14 @@ function useGroups(): {
         return row(group, label, `Ctrl + Alt + ${WINDOW_SHORTCUTS[name].replace('Key', '')}`);
       }
       const other = doubled[name];
-      const ways = [...presses[name].map(textOfPress), ...(other === undefined ? [] : [other])];
+      const keys = presses[name].map(textOfPress);
+      const [first, last] = [keys[0], keys.at(-1)];
+      // The digits are one row and not nine keys.
+      const isRow = name === 'goToView' && first !== undefined && last !== undefined;
+      const ways = [
+        ...(isRow ? [t('press.firstToLast', { first, last })] : keys),
+        ...(other === undefined ? [] : [other]),
+      ];
       return { ...row(group, label, ...ways), ...(isChangeable(name) ? { shortcut: name } : {}) };
     }),
     ...others,
@@ -169,21 +147,23 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
 
   // From here and not from the start of the window: the keys are no part of the entry chunk.
   useEffect(() => followKeysOnButtons(api.settings, document.documentElement), [api]);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (shortcutOf(event) !== 'help') return;
-      event.preventDefault();
+  useCommands({
+    help() {
       setIsOpen(true);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, []);
+      return undefined;
+    },
+  });
 
   return (
     <>
       <Toolbar label={t('shortcuts.group')} orientation="vertical">
+        <IconButton
+          label={t('find.button')}
+          shortcut={keyOf('find')}
+          icon={LENS}
+          preventFocusOnPress
+          onPress={() => runCommand('find')}
+        />
         <IconButton
           label={t('shortcuts.button')}
           shortcut={keyOf('help')}

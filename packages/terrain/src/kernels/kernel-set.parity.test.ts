@@ -52,7 +52,8 @@ const ARENA = 16 * 1024;
 
 test(
   'on 6,500 calls, many with a wrong parameter, the TypeScript set does and refuses what the module does, with the same bytes and counters',
-  { tags: ['determinism', 'slow'] },
+  // It takes some 3 s; the limit is against a hang, and the time itself is the test budget's.
+  { tags: ['determinism', 'slow'], timeout: 30_000 },
   async () => {
     const [left, right] = [createSmallestMemory(), createSmallestMemory()];
     const module = instantiateKernels(await builtKernels(), left);

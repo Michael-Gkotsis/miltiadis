@@ -20,7 +20,7 @@ Only heights are needed. Everything else is better with more.
 ## Make a pack {#make}
 
 1. Put your files in one folder, or in one zip.
-2. Drop them on the map, all together. Or press {{open-pack:switcher.open}}, then {{open-pack:newPack}}.
+2. Drop them on the map, all together. Or press {{open-pack:switcher.openLabel}}, then {{open-pack:newPack}}.
 3. In the list, check that each file says {{new-pack:files.used}}. If one does not, see [if a file is refused](#refused).
 4. Press {{new-pack:files.next}}.
 5. Set the [area and the details](#pack/area), then press {{new-pack:area.build}}.
@@ -28,7 +28,7 @@ Only heights are needed. Everything else is better with more.
 
 {{start:new-pack}}
 
-You can close the window while it builds and go on working. A line in {{layers-panel:title}} says that it is building, and its button opens the window again.
+You can close the window while it builds and go on working. A line in {{side-panel:pack}} says that it is building, and its button opens the window again.
 
 ## Set the area and the details {#area}
 

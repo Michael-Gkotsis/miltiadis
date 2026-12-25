@@ -1251,8 +1251,13 @@
         "M02-T129"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 614bb0d to 1321e52. No new tests: steps and assertions added to `measure-session.test.ts`, `shortcuts.test.ts` and the drawings, navigate, positions and startup journeys. Not in it, because what they act on is not in M2 yet: `Ctrl+P` (T144, PR 35), `Shift+Y` (T150), `Ctrl+Shift+E` (T104) and `F5` with the studio (T173); each comes with its own part.",
+        "On 8d41e9b, joined with milestone/m2 and the side panel (PR 36), 25 Dec 2026: all 14 journeys by mouse (5.3 min). By touch drawings, navigate, positions and startup on 3cfaa17, before the last join, which changed no code of this part.",
+        "Independent review (milestone-reviewer, 25 Dec 2026), four rounds: 3e3fb2b with 10 findings, 8b12c93 with 13, 1c50568 with 7, 1321e52 ready. Left as they are, both low: on a French keyboard Ctrl+Q is not held back in the first moment, before the measure tools are loaded; Ctrl+T says nothing when one of two chosen drawings is locked.",
+        "Seen once in five runs of the terrain journey on 1c50568 and not since: an error event without a name at its end, probably a ResizeObserver loop from `hold-ground.ts` (T190 to T199); reported to that part."
+      ]
     },
     {
       "id": "M02-T172",
@@ -1261,8 +1266,12 @@
         "M02-T171"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits 614bb0d to 1321e52: `widgets/map-canvas/ui/find-box.tsx` and `shared/lib/keys/commands.ts`; it finds every command that is offered at the moment, places of the pack and positions, and shows the key of each. Steps in the navigate journey. Tried by hand on 8d41e9b: a held `Enter`, from the field and from a row, does not go on into the window that it opens.",
+        "On 8d41e9b, joined with milestone/m2 and the side panel (PR 36), 25 Dec 2026: all 14 journeys by mouse (5.3 min). By touch drawings, navigate, positions and startup on 3cfaa17, before the last join, which changed no code of this part.",
+        "Independent review (milestone-reviewer, 25 Dec 2026), four rounds: 3e3fb2b with 10 findings, 8b12c93 with 13, 1c50568 with 7, 1321e52 ready. Left as they are, both low: on a French keyboard Ctrl+Q is not held back in the first moment, before the measure tools are loaded; Ctrl+T says nothing when one of two chosen drawings is locked."
+      ]
     },
     {
       "id": "M02-T173",
@@ -1393,8 +1402,12 @@
         "M02-T125"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "widgets/side-panel, shared/ui/icon-strip and split-edge; model/panel-store.test.ts: width, closing by a drag, folds kept. Closed panels have nothing on the page.",
+        "Journeys by mouse on the joined work, 25 December 2026: all 14 pass, in more than one run (navigate, pack-map and relief after their places were brought to the panel); by touch: drawings, navigate, pack-map.",
+        "On e1439b81, joined with the guide and the sharper 3D map, 25 December 2026: `node ci/check.mjs` ok, 31 of 31 steps; journeys by mouse 14 of 14."
+      ]
     },
     {
       "id": "M02-T191",
@@ -1404,8 +1417,11 @@
         "M02-T123"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "entities/map-project/model/groups.ts and packages/domain/src/schemas/project-groups.ts (ADR-0090); drawings.json and terrain.json are version 2 (owner's card, 25 December 2026, 18:30 UTC), and version 1 is read and upgraded (formats/named-groups.ts). groups.test.ts, map-project.test.ts and project.test.ts: groups through save, open and undo, and out of the first version. Tried with the code of 051cf958, which the test version was built from: its files open with their groups, and it answers project.newer-schema to ours.",
+        "On e1439b81, joined with the guide and the sharper 3D map, 25 December 2026: `node ci/check.mjs` ok, 31 of 31 steps; journeys by mouse 14 of 14."
+      ]
     },
     {
       "id": "M02-T192",
@@ -1415,8 +1431,12 @@
         "M02-T191"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "shared/ui/group-list (layout.test.ts) and widgets/side-panel (list-actions.test.ts: drawings and kept lines together, one step of the undo; hidden and locked groups).",
+        "drawings.journey: new group, moving by menu and by drag, several at once, hide, lock, show only, take apart, find.",
+        "On e1439b81, joined with the guide and the sharper 3D map, 25 December 2026: `node ci/check.mjs` ok, 31 of 31 steps; journeys by mouse 14 of 14."
+      ]
     },
     {
       "id": "M02-T193",
@@ -1426,8 +1446,11 @@
         "M02-T192"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The views are a panel; Text stands in the Draw card with its key T. Ten keys in shared/lib/keys/shortcuts.ts, listened to in widgets/side-panel/ui/use-panel-keys.ts, also while the panel is closed; drawings.journey presses them.",
+        "On e1439b81, joined with the guide and the sharper 3D map, 25 December 2026: `node ci/check.mjs` ok, 31 of 31 steps; journeys by mouse 14 of 14."
+      ]
     },
     {
       "id": "M02-T194",
@@ -1436,8 +1459,14 @@
         "M02-T193"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "drawings.journey by mouse and by touch. With 1,000 drawings 12 rows are drawn, and scrolling, choosing and finding gave no task over 50 ms. The application's window is at least 1280 by 720, so that was tried in place of 1024 px.",
+        "Journeys by mouse on the joined work, 25 December 2026: all 14 pass, in more than one run (navigate, pack-map and relief after their places were brought to the panel); by touch: drawings, navigate, pack-map.",
+        "READMEs, `docs/plans/left-panel.md` and the demo script are brought to it.",
+        "On e1439b81, joined with the guide and the sharper 3D map, 25 December 2026: `node ci/check.mjs` ok, 31 of 31 steps; journeys by mouse 14 of 14.",
+        "Step 11 of docs/demos/M2-demo.md. Two reviews by the milestone-reviewer, of 0789d4e3 (14 findings) and of ee7174d6 (3 faults, 3 texts): all mended, the last ones in e1439b81, which no reviewer has read since."
+      ]
     },
     {
       "id": "M02-StopB",

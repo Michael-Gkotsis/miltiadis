@@ -1,6 +1,6 @@
 # Neighbouring packs as one map: technical plan
 
-**When.** Built between M2 and M3, before M3 fixes that a scenario names one pack. Whether it comes before or after M15 is the owner's choice; neither needs the other. It carries the number 16 because the numbers M3 to M15 are cited throughout the plans.
+**When.** Built inside M2 since 25 December 2026, 19:42 UTC ([shared decisions](00-shared-decisions.md) 2.23), before M3 fixes that a scenario names one pack. It does not need M15, nor M15 it. It carries the number 16 because the numbers M3 to M15 are cited throughout the plans.
 
 **Why it exists.** On 25 December 2026, 06:18 UTC, the owner chose "One map, plus joining packs" at Stop B of M2. The ways, their cost and the rules are in [the design](../design/neighbouring-packs.md); this plan does not repeat them.
 

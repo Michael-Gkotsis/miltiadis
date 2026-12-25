@@ -17,10 +17,11 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { createArranging, type Arranging } from './arranging.ts';
 import { createDesk } from './desk.ts';
 import { createDrafting, type Drafting } from './drafting.ts';
-import { createDrawings, type DrawingsStore } from './drawings.ts';
+import { createDrawings, type DrawingsState, type DrawingsStore } from './drawings.ts';
 import type { Drawn } from './drawings-part.ts';
 import { createEditing, type Editing } from './editing.ts';
 import { createHolding, type Holding } from './holding.ts';
+import { isOff } from './in-groups.ts';
 import { createJoining, type Join } from './joining.ts';
 import { initialState, NONE_CHOSEN, type MeasureState, type Rise } from './measure-state.ts';
 import type { Ring } from './measurement.ts';
@@ -35,8 +36,16 @@ export interface MeasureSession
   readonly store: StoreApi<MeasureState>;
   /** The drawings themselves, for what works on them without any tool, such as saving. */
   readonly drawings: DrawingsStore;
+  /** Whether a drawing, or its group, is kept from changes. */
+  readonly isLocked: (id: number | null) => boolean;
   /** What can be done to whole drawings, one or several. */
   readonly arrange: Arranging;
+  /**
+   * Hides a group, or shows of it what was shown before. What is hidden is no longer chosen.
+   */
+  readonly setGroupHidden: (groupId: number, isHidden: boolean) => void;
+  /** Shows these alone, or with `null` again all that is not hidden. */
+  readonly showOnly: (ids: readonly number[] | null) => void;
   /** Takes back the last change of the project, or makes it again. */
   readonly undo: () => void;
   readonly redo: () => void;
@@ -97,10 +106,34 @@ function create(map: MapAdapter, settings: Settings, document: ProjectDocument):
   const atOpening = (): Partial<MeasureState> => ({
     ...NONE_CHOSEN,
     nextTypeId: null,
+    nextGroupId: null,
+    onlyIds: null,
+    isChoosingSeveral: false,
     end: null,
     typingId: null,
     onto: null,
     rises: new Map(),
+    openings: store.getState().openings + 1,
+  });
+  /** What is chosen without what is off the map. */
+  const whatIsSeen = (
+    { committed, groups }: DrawingsState,
+    onlyIds = store.getState().onlyIds,
+  ): Partial<MeasureState> => {
+    const { shownId, several } = store.getState();
+    const isSeen = (id: number | null): boolean =>
+      committed.some((each) => each.id === id && !isOff({ groups, onlyIds }, each));
+    return {
+      ...(shownId === null || isSeen(shownId) ? {} : { ...NONE_CHOSEN, typingId: null }),
+      several: several.filter(isSeen),
+    };
+  };
+  // What is drawn meanwhile is seen as well.
+  store.subscribe(({ committed, onlyIds }, before) => {
+    if (onlyIds === null || committed === before.committed) return;
+    const known = new Set(before.committed.map(({ id }) => id));
+    const added = committed.map(({ id }) => id).filter((id) => !known.has(id) && !onlyIds.has(id));
+    if (added.length > 0) store.setState({ onlyIds: new Set([...onlyIds, ...added]) });
   });
   drawings.onRestore((write, isOpened) => {
     desk.together(write, isOpened ? atOpening : whatIsLeft);
@@ -116,7 +149,20 @@ function create(map: MapAdapter, settings: Settings, document: ProjectDocument):
     ...createTypeKeeping(desk),
     store,
     drawings,
+    isLocked: desk.isLocked,
     arrange,
+    setGroupHidden(groupId, isHidden) {
+      desk.together(
+        () => {
+          drawings.groups.setHidden(groupId, isHidden);
+        },
+        (drawn) => whatIsSeen(drawn),
+      );
+    },
+    showOnly(ids) {
+      const onlyIds = ids === null ? null : new Set(ids);
+      store.setState({ ...whatIsSeen(store.getState(), onlyIds), onlyIds });
+    },
     undo: document.undo,
     redo: document.redo,
     metresPerPx,

@@ -66,7 +66,7 @@ export function WholeWindow({
       className={styles['overlay'] ?? ''}
     >
       <Modal className={styles['modal'] ?? ''}>
-        <Dialog className={styles['whole'] ?? ''} aria-label={t('title')}>
+        <Dialog data-guide className={styles['whole'] ?? ''} aria-label={t('title')}>
           <nav className={styles['aside']} aria-label={t('contents')}>
             <Contents guide={guide} place={place} query={query} onQuery={onQuery} />
           </nav>
