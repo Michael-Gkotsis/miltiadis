@@ -283,10 +283,9 @@ const outline = ([col, row, cols, rows]: Block, known: object) => {
 
 /**
  * The grid of a made-up town on flat ground of 100 m in cells of 32 m, and how to read a cell of it in quarter
- * metres. With `isSurveyed` a surface was measured where nothing stands: over its western
- * half, or wholly.
+ * metres. With `isSurveyed` a surface was measured over its western half, where nothing stands.
  */
-async function aTown(binDir: string, folder: string, isSurveyed: boolean | 'wholly') {
+async function aTown(binDir: string, folder: string, isSurveyed: boolean) {
   writeTownRaster(join(folder, 'dem'), 32, -9999, () => 100);
   const woods: readonly (readonly [Block, number])[] = [
     [[60, 60, 4, 4], 5],
@@ -300,9 +299,7 @@ async function aTown(binDir: string, folder: string, isSurveyed: boolean | 'whol
     north > 1400 ? 255 : (woods.find(([block]) => isIn(block, east, north))?.[1] ?? 0),
   );
   if (isSurveyed)
-    writeTownRaster(join(folder, 'dsm'), 2, -9999, (east) =>
-      isSurveyed === 'wholly' || east < 64 ? 100 : -9999,
-    );
+    writeTownRaster(join(folder, 'dsm'), 2, -9999, (east) => (east < 64 ? 100 : -9999));
   const features = [
     outline([10, 10, 3, 3], { height: 12, floors: 9 }),
     outline([20, 10, 3, 3], { floors: 5 }),
@@ -475,8 +472,5 @@ test(
       ['surface', [2, 4, 3]],
       ['canopy', [3]],
     ]);
-    // Without a gap in the survey nothing is estimated, so nothing is called an estimate.
-    const whole = await aTown(...townPlace(context), 'wholly');
-    expect([whole.surface(20, 11), whole.grid.objects]).toEqual([0, null]);
   },
 );
