@@ -16,9 +16,9 @@ export interface PagePreview {
 }
 
 /**
- * The only page of one sheet as it will be printed, with as many dots as the screen shows: drawn once the
- * settings rest, and anew in another language, by the same code that prints. Null until the first is drawn, and for
- * several sheets.
+ * The only page of one sheet as it will be printed, with as many dots as the screen shows: drawn by the same
+ * code that prints, once the settings rest and anew when the language changes. Null until the first is
+ * drawn, and for several sheets.
  */
 export function usePagePreview(
   session: PrintSession,

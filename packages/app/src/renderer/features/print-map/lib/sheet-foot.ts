@@ -12,12 +12,11 @@
  */
 import {
   printGridSpacingM,
-  REFERENCE_SYSTEMS,
   referenceText,
   type Geodetic,
   type PrintScale,
 } from '@miltiadis/domain';
-import { formatMeasure, svg, type SvgNode } from '@/shared/lib/index.ts';
+import { formatMeasure, svg, type SvgNode, systemName } from '@/shared/lib/index.ts';
 import type { Norths } from './magnetic-north.ts';
 import {
   FAINT_INK,
@@ -248,8 +247,8 @@ function signs({ t, groups, colors }: PrintedMap): SvgNode {
 
 /** The grid, the contours, the heights and the map, in words. */
 function facts(map: PrintedMap, centre: Geodetic): SvgNode {
-  const { t, system, grid, scale, contourM, pack } = map;
-  const { name } = REFERENCE_SYSTEMS[system];
+  const { t, locale, system, grid, scale, contourM, pack } = map;
+  const name = systemName(system, locale);
   const place = referenceText(system, centre, 3);
   const rows: readonly (readonly [name: string, value: string | null])[] = [
     [

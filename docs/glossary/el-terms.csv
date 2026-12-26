@@ -82,3 +82,5 @@ corridor,Corridor,Διάδρομος,provisional
 freehand,Freehand,Ελεύθερο σχέδιο,provisional
 group,Group (of drawings),Ομάδα,provisional
 print-overview,Overview (page of a print in several sheets),Επισκόπηση,provisional
+map-tilt,Tilt (of the map),Κλίση χάρτη,provisional
+vertical-datum,Vertical datum,Κατακόρυφη αναφορά,provisional

@@ -34,7 +34,7 @@ type Translated<T> = { readonly [K in keyof T]: T[K] extends string ? string : T
  * The Greek messages by namespace, loaded only when the language is Greek.
  *
  * @remarks
- * A namespace or a key that is missing here does not compile. One that English lacks is found by
+ * A namespace or a key that is missing here does not compile; the guide's comes in with its chapters. One that English lacks is found by
  * `i18n.test.ts`, which sees more than the type: files are not checked for keys too many.
  */
 export const EL = {

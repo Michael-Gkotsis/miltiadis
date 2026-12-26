@@ -124,6 +124,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await search.fill(PACK_NAME.slice(2).toUpperCase());
     await expect(count).toHaveText(/^[12] of [12] packs?$/);
     await expect(card.first()).toBeVisible();
+    // In one language, as above: the map behind is compared next.
     await expectAccessible(page, { isOneLanguage: true });
     await press(page.getByRole('dialog').getByRole('button', { name: 'Close' }));
     await expect(page.getByRole('dialog')).toBeHidden();

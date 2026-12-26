@@ -73,6 +73,13 @@ async function speak(page: Page, locale: string): Promise<void> {
     locale,
   );
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
+  // Before the new words are laid out, the old ones would be looked at.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
 }
 
 /** Expects every text on `page` to be whole in each language, or in the one it has, and leaves it in that one. */
@@ -81,7 +88,7 @@ export async function expectUnclipped(page: Page, isOneLanguage: boolean): Promi
   const other = first === 'en' ? 'el' : 'en';
   for (const locale of isOneLanguage ? [first] : [first, other]) {
     await speak(page, locale);
-    // Asked again until it holds: a new language is laid out a frame or two later.
+    // Asked again until it holds: a window may still grow or be filled.
     await expect.soft
       .poll(() => page.evaluate(findClipped), {
         message: `texts cut off in “${locale}”`,

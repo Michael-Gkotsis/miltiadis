@@ -10,14 +10,14 @@
  * text of a reference (`shared/lib`) or the clipboard (main, over `shared/api`).
  * Runs in: Electron renderer.
  */
-import { REFERENCE_SYSTEMS, type Geodetic } from '@miltiadis/domain';
+import { type Geodetic } from '@miltiadis/domain';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { measureSessionOf, useMeasureMenu } from '@/features/measure/index.ts';
 import { terrainToolsOf, useTerrainMenu } from '@/features/terrain-tools/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import { degreesText, positionCopyText, positionText } from '@/shared/lib/index.ts';
+import { degreesText, positionCopyText, positionText, systemName } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { ContextMenu } from '@/shared/ui/index.ts';
@@ -45,7 +45,7 @@ interface MapContextMenuProps {
 }
 
 export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
-  const { t } = useTranslation('map-canvas');
+  const { t, i18n } = useTranslation('map-canvas');
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { system, digits } = useSyncExternalStore(
     settings.store.subscribe,
@@ -88,7 +88,7 @@ export function MapContextMenu({ map, api, terrain }: MapContextMenuProps) {
   const from = place === null ? null : (session.under(place.at)?.at ?? place.at);
   const way = place === null ? null : session.wayUnder(place.at);
   const looking = useTerrainMenu({ map, terrain, api }, from, way, say);
-  const { name } = REFERENCE_SYSTEMS[system];
+  const name = systemName(system, i18n.language);
 
   const copy = async (text: string | null): Promise<void> => {
     if (text === null) return; // the item is disabled where there is nothing to copy

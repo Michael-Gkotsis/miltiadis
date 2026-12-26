@@ -159,7 +159,7 @@ function printedMap(
     pack: {
       name: manifest.name,
       builtOn: manifest.builtOn,
-      heights: datumName(manifest.verticalDatum),
+      heights: datumName(manifest.verticalDatum, source.locale),
       credits,
     },
     analysis: source.analysis.filter(({ isOfLine }) => settings.drawings || !isOfLine),
