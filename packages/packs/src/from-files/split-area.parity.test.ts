@@ -11,6 +11,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { createProcessRunner } from '../gdal/process-runner.ts';
 import { dumpGrid } from '../grid/read-layer.ts';
 import { extentOf, type Frame } from '../steps/frame.ts';
+import { estimatePack } from './estimate.ts';
 import { inspectFile, type Box } from './inspect.ts';
 import { gatherFiles, makePack, sourceTextOf, type PackWishes } from './make-pack.ts';
 
@@ -104,6 +105,22 @@ test(
       widthM: 3072,
       heightM: 1536,
     };
+    // One house in the whole area. It stands in the eastern half.
+    const ring = [
+      [23.9925, 38.004],
+      [23.993, 38.004],
+      [23.993, 38.0045],
+      [23.9925, 38.004],
+    ];
+    const geometry = { type: 'Polygon', coordinates: [ring] };
+    const house = { type: 'Feature', properties: { building: 'yes', height: 8 }, geometry };
+    const outlinePath = join(folder, 'house.geojson');
+    writeFileSync(outlinePath, JSON.stringify({ type: 'FeatureCollection', features: [house] }));
+    const outline = await inspectFile(
+      { path: outlinePath, shownName: 'house' },
+      runner,
+      scratch('look-house'),
+    );
     const wishesFor = (name: string, frame: Frame): PackWishes => ({
       name,
       box: boxOf(frame),
@@ -112,7 +129,7 @@ test(
       verticalErrorMm: 1000,
       verticalErrorBasis: 'declared-by-user',
       builtOn: '2026-12-25',
-      files: [{ file, source: sourceTextOf(file) }],
+      files: [file, outline].map((each) => ({ file: each, source: sourceTextOf(each) })),
     });
     const cutM = whole.originEastingM + 1536;
     const left = { ...whole, widthM: 1536 };
@@ -141,6 +158,14 @@ test(
       built('west', left, 1),
       built('east', right, 2),
     ]);
+    // Only the pack with the house holds an estimate.
+    expect(west.manifest.analysisGrid?.objects).toBeNull();
+    expect(east.manifest.analysisGrid?.objects).toMatchObject({ withHeight: 1 });
+    // Heights of trees that lie outside an area do not make its pack larger.
+    if (file.kind !== 'heights') throw new Error('no heights');
+    const trees = { ...file, box: [25, 38, 25.1, 38.1] as const };
+    expect(estimatePack([file], boxOf(left), [trees])).toEqual(estimatePack([file], boxOf(left)));
+
     const beside = new Map([...west.heights, ...east.heights]);
     expect(beside.size).toBe(west.heights.size + east.heights.size);
     expect(beside.size).toBeGreaterThan(100_000);

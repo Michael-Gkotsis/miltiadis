@@ -21,13 +21,7 @@ import { frame, type PackFraming } from './steps/frame.ts';
 import { grid, type BuiltGrid, type JoinedEstimates } from './steps/grid.ts';
 import { imagery } from './steps/imagery.ts';
 import { magnetic } from './steps/magnetic.ts';
-import {
-  writeManifest,
-  type Archives,
-  type JoinedSource,
-  type PackOrigin,
-  type StepTime,
-} from './steps/manifest.ts';
+import { writeManifest, type Archives, type PackOrigin, type StepTime } from './steps/manifest.ts';
 import type { VectorArchive } from './steps/pmtiles-archive.ts';
 import { originals } from './steps/originals.ts';
 import { validate, type PackError, type Validated } from './steps/validate.ts';
@@ -42,11 +36,15 @@ export interface JoinedParts {
   /** The smallest cell that the heights of one of the packs are worth, in millimetres. */
   readonly finestCellMm: number;
   /** The buildings and woods whose heights nobody measured; null when no pack has any. */
-  readonly estimates: (JoinedEstimates & { readonly source: JoinedSource }) | null;
-  /** The map of the packs; `outline` is the archive that the build made, with the outline of the new pack. */
+  readonly estimates: JoinedEstimates | null;
+  /**
+   * The map of the packs; `outline` is the archive that the build made, with the outline of the new pack. There are
+   * no blocks when the new grid has no estimates.
+   */
   readonly map: (
     framing: PackFraming,
     outline: VectorArchive,
+    hasEstimates: boolean,
   ) => Promise<Result<Pick<Archives, JoinedArchive>, PackError>>;
 }
 
@@ -193,7 +191,11 @@ export async function buildPack(
   if (!lines.ok) return lines;
   if (!objects.ok) return objects;
   if (!map.ok) return map;
-  const tiles = joined && (await step('join', () => joined.map(framing.value, map.value)));
+  const tiles =
+    joined &&
+    (await step('join', () =>
+      joined.map(framing.value, map.value, (analysis.value?.objects ?? null) !== null),
+    ));
   if (tiles?.ok === false) return tiles;
   const native = analysis.value?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0;
   const gridCellMm = analysis.value === null ? null : analysis.value.frame.cellMm << native;
@@ -220,7 +222,7 @@ export async function buildPack(
     elevation: heights.value,
     imagery: pictures.value,
     objects: tiles?.value.objects ?? objects.value,
-    joinedBuildings: joined?.estimates?.source ?? null,
+    joinedBuildings: joined?.estimates?.outlines ?? null,
     grid: analysis.value,
     originals: files,
   };

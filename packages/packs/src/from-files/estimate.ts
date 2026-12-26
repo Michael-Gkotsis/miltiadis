@@ -118,8 +118,9 @@ export function estimatePack(
     squareMm,
     pictures.reduce((sum, picture) => sum + picture.squareMm, 0),
   );
+  const treesHere = trees.filter((file) => file.kind !== 'unusable' && shareIn(file.box, area) > 0);
   const hasObjects =
-    trees.length > 0 ||
+    treesHere.length > 0 ||
     shares.some(({ file }) => file.kind === 'features' && file.holds.includes('building'));
   const pixels = pictured / Math.min(...pictures.map(({ file }) => file.cellMm)) ** 2;
   const featureBytes = shares.reduce(
@@ -149,7 +150,7 @@ export function estimatePack(
     };
   };
   // A file that only names others is not kept.
-  const used = [...shares.map(({ file }) => file), ...trees].flatMap((file) =>
+  const used = [...shares.map(({ file }) => file), ...treesHere].flatMap((file) =>
     file.isList ? [] : filesOfSet(file),
   );
   return {

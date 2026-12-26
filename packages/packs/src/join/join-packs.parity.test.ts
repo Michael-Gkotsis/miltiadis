@@ -106,7 +106,12 @@ test(
 
     /** Ground and photo of 3 by 1.6 km; the pack is the part of them in `box`. */
     const [fromEast, fromNorth, cols, rows] = [759_000, 4_211_400, 1500, 800] as const;
-    const pack = async (name: string, box: PackWishes['box'], stepAt: (east: number) => number) => {
+    const pack = async (
+      name: string,
+      box: PackWishes['box'],
+      stepAt: (east: number) => number,
+      more: PackWishes['files'] = [],
+    ) => {
       const step = stepAt(fromEast);
       const ground = Float32Array.from({ length: cols * rows }, (_, i) => {
         const [x, y] = [i % cols, Math.floor(i / cols)];
@@ -131,16 +136,46 @@ test(
           verticalErrorMm: step === 0 ? 100 : 300,
           verticalErrorBasis: 'declared-by-user',
           builtOn: '2026-12-25',
-          files: files.map((file) => ({ file, source: sourceTextOf(file) })),
+          files: [...files.map((file) => ({ file, source: sourceTextOf(file) })), ...more],
         },
         { runner, workDir: scratch(name), outDir },
       );
       if (!built.ok) throw built.error;
       return { folder: outDir, manifest: built.value.manifest, patches: [] };
     };
+    // A survey says for all of the eastern pack that something stands there 5 m high. In the western one it took in
+    // only the west, and a house nobody measured stands beside it.
+    const survey = async (name: string, columns: number, step: number) => {
+      const top = Float32Array.from({ length: columns * rows }, (_, i) => {
+        const [x, y] = [i % columns, Math.floor(i / columns)];
+        return (heightCm(fromEast + x * 2, fromNorth - (y + 1) * 2) + step) / 100 + 5;
+      });
+      const raw = join(folder, `${name}.bin`);
+      const file = await inspected(writeUtm(raw, [fromEast, fromNorth, columns, rows], [top]));
+      return { file, source: sourceTextOf(file), role: 'surface' as const };
+    };
+    const [lon, lat] = [23.968, 38.001];
+    const corners = [
+      [lon, lat],
+      [lon + 0.0004, lat],
+      [lon + 0.0004, lat + 0.0003],
+      [lon, lat + 0.0003],
+      [lon, lat],
+    ];
+    const geometry = { type: 'Polygon', coordinates: [corners] };
+    const house = { type: 'Feature', properties: { building: 'yes', height: 8 }, geometry };
+    const path = join(folder, 'house.geojson');
+    writeFileSync(path, JSON.stringify({ type: 'FeatureCollection', features: [house] }));
+    const outline = await inspectFile({ path, shownName: 'house' }, runner, scratch('house'));
+    const partly = [
+      await survey('partly', 700, 0),
+      { file: outline, source: sourceTextOf(outline) },
+    ];
     const [left, right] = await Promise.all([
-      pack('left', [23.963, 37.998, 23.972, 38.005], () => 0),
-      pack('right', [23.971, 37.998, 23.982, 38.005], () => STEP_CM),
+      pack('left', [23.963, 37.998, 23.972, 38.005], () => 0, partly),
+      pack('right', [23.971, 37.998, 23.982, 38.005], () => STEP_CM, [
+        await survey('all', cols, STEP_CM),
+      ]),
     ]);
 
     // Better heights that were added to the eastern pack: 100 m square, all at 77 m.
@@ -185,6 +220,30 @@ test(
     // Nothing was changed, so the error is the larger of the two and no more.
     expect(manifest.analysisGrid?.layers[0]?.verticalErrorMm).toBe(300);
 
+    // What a survey measured counts before a pack whose survey left gaps, also where that one lies on top; what it
+    // only estimates stays. Where the lower ground of the western pack counts, the survey lies 55 m above it.
+    const above = new Map<string, number>();
+    const eastM = right.manifest.frame.originEastingM - manifest.frame.originEastingM;
+    for (let tile = 0; tile * 1024 < manifest.frame.widthM; tile += 1) {
+      const lines = await dumpGrid(join(outDir, 'grid', 'surface.tgs'), `1/${String(tile)}/0`);
+      for (const line of lines) {
+        line.split(' ').forEach((quarters, col) => {
+          if (quarters === '-') return;
+          const side = (tile * 512 + col) * 2 < eastM ? 'west' : 'east';
+          const key = `${side} ${quarters}`;
+          above.set(key, (above.get(key) ?? 0) + 1);
+        });
+      }
+    }
+    expect([...above.keys()].sort()).toEqual([
+      'east 20',
+      'east 220',
+      'west 0',
+      'west 20',
+      'west 32',
+    ]);
+    expect(manifest.analysisGrid?.objects).toMatchObject({ withHeight: 1 });
+
     // The first pack counts where both have ground.
     const [own, edgeM] = [
       manifest.frame,
@@ -211,7 +270,30 @@ test(
     // The same ground in one pack from the start: every tile at every level is the same, byte for byte, and so is
     // every sight line, slope and profile that is worked out from them. Only the joined one says that its heights
     // come from several sources.
-    const whole = await pack('whole', JOINED, (east) => (east < edgeM ? 0 : STEP_CM));
+    const woodsOnly = async () => {
+      // Woods come along too where no pack has the outline of a building.
+      const trees = new Float32Array(400 * 200).fill(9);
+      const raw = writeUtm(join(folder, 'woods.bin'), [760_400, 4_210_600, 400, 200], [trees]);
+      const file = await inspected(raw);
+      const wood = { file, source: sourceTextOf(file), role: 'canopy' as const };
+      const small = [23.966, 38.0, 23.969, 38.002] as const;
+      const made = await joinPacks(
+        {
+          name: 'Woods',
+          box: small,
+          builtOn: '2026-12-25',
+          packs: [await pack('woods', small, () => 0, [wood])],
+        },
+        { runner, workDir: scratch('join-woods'), outDir: join(folder, 'joined-woods.tpack') },
+      );
+      if (!made.ok) throw made.error;
+      return made.value.manifest.sources.filter(({ isEstimate }) => isEstimate).map(({ id }) => id);
+    };
+    const [whole, estimated] = await Promise.all([
+      pack('whole', JOINED, (east) => (east < edgeM ? 0 : STEP_CM)),
+      woodsOnly(),
+    ]);
+    expect(estimated).toEqual(['canopy']);
     const gridOf = async (of: string): Promise<readonly string[]> => {
       const file = join(of, 'grid', 'elevation.tgs');
       const [, ...tiles] = await dumpGrid(file);

@@ -146,7 +146,7 @@ export async function pictureOfPacks(
     const whole = [-Infinity, -Infinity, Infinity, Infinity] as const;
     const made = await gridRaster(source, whole, path, to);
     if (!made.ok) return made;
-    if (!made.value) continue;
+    if (made.value === null) continue;
     const file = await inspectFile({ path, shownName: pack.manifest.name }, runner, workDir);
     if (file.kind === 'heights') files.push(file);
   }

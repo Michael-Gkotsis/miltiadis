@@ -86,7 +86,7 @@ function tilesIn(frame: GridFrame, level: number, box: MetreBox) {
  * Writes the cells of `source` that lie in `box` as the GeoTIFF `path`. `codeOf` gives another code for one
  * of the land cover; without it every code stays.
  *
- * @returns Whether there were any.
+ * @returns The box around the cells that have a value, in metres of the zone of the pack; null for none.
  */
 export async function gridRaster(
   source: GridSource,
@@ -94,18 +94,19 @@ export async function gridRaster(
   path: string,
   { runner, workDir, kernels }: { runner: GdalRunner; workDir: string; kernels: GridKernels },
   codeOf?: ReadonlyMap<number, number>,
-): Promise<Result<boolean, UserError>> {
+): Promise<Result<MetreBox | null, UserError>> {
   const { level } = source;
   const raw = join(workDir, 'pack-heights.bin');
   const ground = GridFile.open(source.file);
   let above: GridFile | null = null;
-  let isAny = false;
-  let place: { west: number; south: number; east: number; north: number };
+  /** Columns and rows of the raster, from the south-west, that have a value. */
+  const span = { col0: Infinity, row0: Infinity, col1: -Infinity, row1: -Infinity };
+  let place: { west: number; south: number; east: number; north: number; cellM: number };
   const { frame } = ground.header;
   try {
     above = source.above === undefined ? null : GridFile.open(source.above);
     const tiles = tilesIn(frame, level, box);
-    if (tiles === null) return ok(false);
+    if (tiles === null) return ok(null);
     const { x0, y0, x1, y1 } = tiles;
     const [cols, rows] = nativeSides(frame, level);
     const [col0, row0] = [x0 * GRID_TILE_CELLS, y0 * GRID_TILE_CELLS];
@@ -114,7 +115,7 @@ export async function gridRaster(
     const cellM = (frame.cellMm * 2 ** level) / 1000;
     const west = frame.originEastingMm / 1000 + col0 * cellM;
     const south = frame.originNorthingMm / 1000 + row0 * cellM;
-    place = { west, south, east: west + width * cellM, north: south + height * cellM };
+    place = { west, south, east: west + width * cellM, north: south + height * cellM, cellM };
     const read = tileReader(ground, level, kernels);
     const readAbove = above && tileReader(above, level, kernels);
     const out = openSync(raw, 'w');
@@ -133,7 +134,11 @@ export async function gridRaster(
               const i = row * GRID_TILE_CELLS + col;
               const value = (values[i] ?? NaN) + (more?.[i] ?? (more === undefined ? 0 : NaN));
               if (Number.isNaN(value)) continue;
-              isAny = true;
+              const [c, r] = [from + col, (y - y0) * GRID_TILE_CELLS + row];
+              if (c < span.col0) span.col0 = c;
+              if (c > span.col1) span.col1 = c;
+              if (r < span.row0) span.row0 = r;
+              if (r > span.row1) span.row1 = r;
               strip[(high - 1 - row) * width + from + col] = codeOf?.get(value) ?? value;
             }
           }
@@ -153,8 +158,8 @@ export async function gridRaster(
     ground.close();
     above?.close();
   }
-  if (!isAny) return ok(false);
-  const { west, south, east, north } = place;
+  if (span.col1 < span.col0) return ok(null);
+  const { west, south, east, north, cellM } = place;
   const made = await runner.run('gdal', [
     ...['raster', 'pipeline', '--quiet', '!', 'read', raw],
     ...['!', 'edit', '--crs', utmEpsg(frame), '--bbox', [west, south, east, north].join(',')],
@@ -173,5 +178,11 @@ export async function gridRaster(
     ...['--co', 'PREDICTOR=3', '--co', 'BIGTIFF=IF_SAFER', path],
   ]);
   rmSync(raw, { force: true });
-  return made.ok ? ok(true) : made;
+  if (!made.ok) return made;
+  return ok([
+    west + span.col0 * cellM,
+    south + span.row0 * cellM,
+    west + (span.col1 + 1) * cellM,
+    south + (span.row1 + 1) * cellM,
+  ]);
 }

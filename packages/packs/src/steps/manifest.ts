@@ -33,18 +33,12 @@ import { ELEVATION_TILE_PX, readArchive } from '../read-archive.ts';
 import { stableJson } from '../stable-json.ts';
 import type { ElevationArchive, HeightArchives } from './elevation.ts';
 import type { PackFraming } from './frame.ts';
-import { BUILDINGS_ID, type BuiltGrid } from './grid.ts';
+import { BUILDINGS_ID, type BuiltGrid, type JoinedSource } from './grid.ts';
 import type { ImageryArchive } from './imagery.ts';
 import { TILE_PX, type ImageryFormat } from '../raster/tile-archive.ts';
 import type { Originals } from './originals.ts';
 import type { VectorArchive } from './pmtiles-archive.ts';
 import { BUILDER_VERSION, type Validated } from './validate.ts';
-
-/** What is said of a source that comes from joined packs and not from the configuration. */
-export type JoinedSource = Pick<
-  PackManifest['sources'][number],
-  'title' | 'licence' | 'attribution' | 'fileSha256' | 'fileCount'
->;
 
 /** An archive of photos that was put together from those of other packs, with their source. */
 export interface JoinedImagery {
@@ -253,7 +247,7 @@ function sourcesOf(
     difference: null,
   };
   // After the others, whose positions the layers of the grid name; the buildings first, as `grid.ts` says.
-  if (joinedBuildings !== null) {
+  if (joinedBuildings !== null && grid?.objects != null) {
     made.push({
       id: BUILDINGS_ID,
       ...joinedBuildings,

@@ -327,7 +327,9 @@ function configOf(
             ...(paths.length > 1 ? { under: paths.slice(0, -1) } : {}),
           },
         };
-  const hasOutlines = gathered.features.layers['building'] !== undefined;
+  const hasOutlines =
+    gathered.features.layers['building'] !== undefined &&
+    featureFiles.some(({ file }) => file.holds.includes('building'));
   // Where a surface was measured none of them is used; the builder finds its gaps.
   const hasEstimates = hasOutlines || treePaths.length > 0;
   const objects = {

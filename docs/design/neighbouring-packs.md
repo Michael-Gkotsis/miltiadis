@@ -40,7 +40,7 @@ Work is given in tasks of the size of those of M2. No time of the reference mach
 
 ### (b) How packs are joined
 
-The area screen of "New pack from files" takes packs as its files. The builder reads the heights for calculation, not the display heights. Packs of one zone with cells of the same size and the same lines are copied without a change of any height; others are resampled into the zone of the new pack, and its stated error says so. Tiles are put together by the rule of (a). Ground that neither pack covers stays blank and is shown before building. Added heights are taken in. Estimated buildings and woods come along as estimates, in the calculation and as blocks in 3D; a measured surface of another pack comes before them.
+The area screen of "New pack from files" takes packs as its files. The builder reads the heights for calculation, not the display heights. Packs of one zone with cells of the same size and the same lines are copied without a change of any height; others are resampled into the zone of the new pack, and its stated error says so. Tiles are put together by the rule of (a). Ground that neither pack covers stays blank and is shown before building. Added heights are taken in. Estimated buildings and woods come along as estimates, in the calculation and as blocks in 3D; a measured surface of another pack comes before them, and no block is drawn around it, because the ground in 3D already has its houses.
 
 It answers the common case of (c): a place near a border.
 
