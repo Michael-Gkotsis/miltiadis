@@ -2,6 +2,7 @@ import { LAYER_GROUP_IDS, parsePackManifest, type PackManifest } from '@miltiadi
 import { expect, test } from 'vitest';
 import manifestText from '../../../../../e2e/fixtures/packs/fixture-tiny.tpack/manifest.json?raw';
 import { buildStyle, type StyleOptions } from './build-style.ts';
+import { forPaper } from './for-paper.ts';
 import { groupOf } from './group.ts';
 import type { MapLook, MapPalette } from './look.ts';
 import { createOverlays, isUpright, type OverlayData } from './overlay.ts';
@@ -45,6 +46,9 @@ test(
     // Only the ground and the cover outside the frame cannot be switched off.
     const fixed = style.layers.filter((layer) => groupOf(layer) === undefined);
     expect.soft(fixed.map(({ id }) => id)).toEqual(['background', 'frame-outside', 'frame-edge']);
+    // On paper that cover is blank, and nothing of its colour is left.
+    const onPaper = forPaper(style.layers, { hasLighterHills: false });
+    expect.soft(JSON.stringify(onPaper)).not.toContain('map-outside');
 
     // The builder splits contours into three disjoint layers, so all three are drawn.
     const drawn = style.layers.map((layer) =>
