@@ -2,7 +2,7 @@
  * The analysis rasters as one custom layer of MapLibre (M2 plan 7.5; PERF-REN-10, PERF-REN-12).
  *
  * @remarks
- * Owns: the WebGL2 program, a texture and a mesh for each raster, when they are made and freed, and the
+ * Owns: the WebGL2 program, the textures and a mesh for each raster, when they are made and freed, and the
  * layer's place in the style.
  * Does not own: the shaders (`shaders.ts`), the rasters or their looks (the features).
  * Runs in: Electron renderer.
@@ -44,10 +44,17 @@ const NODES = QUADS + 1;
 const FRAME_BYTES = 16 * 1_048_576;
 const STAGING_BYTES = 1_048_576;
 const CLASSES = 16;
-const PATTERN: Readonly<Record<ClassPattern, number>> = { solid: 0, stripes: 1, dots: 2 };
+const PATTERN: Readonly<Record<ClassPattern, number>> = {
+  solid: 0,
+  stripes: 1,
+  dots: 2,
+  'broken-stripes': 3,
+};
 const UNIFORMS = [
   'u_matrix',
   'u_raster',
+  'u_ground',
+  'u_has_ground',
   'u_is_view',
   'u_is_unordered',
   'u_target_mm',
@@ -73,6 +80,8 @@ interface Shared {
 /** A raster on the graphics card. */
 interface Loaded {
   readonly texture: WebGLTexture;
+  /** Of the same cells over the bare ground; null for a raster without them. */
+  readonly ground: WebGLTexture | null;
   readonly vao: WebGLVertexArrayObject;
   readonly vertices: WebGLBuffer;
   readonly origin: WorldPoint;
@@ -165,6 +174,25 @@ export function meshOf(raster: AnalysisRaster): {
 
 const bytesOf = (kind: RasterKind): number => (kind === 'view' ? 4 : 1);
 
+/** Room for the cells of a raster, which `send` fills. */
+function textureFor(
+  gl: WebGL2RenderingContext,
+  { kind, cols, rows }: Pick<AnalysisRaster, 'kind' | 'cols' | 'rows'>,
+): WebGLTexture {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, kind === 'view' ? gl.RGBA8UI : gl.R8UI, cols, rows);
+  for (const [name, value] of [
+    [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+    [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+  ] as const) {
+    gl.texParameteri(gl.TEXTURE_2D, name, value);
+  }
+  return texture;
+}
+
 function load({ gl, indices }: Shared, raster: AnalysisRaster): Loaded {
   const { origin, vertices: corners } = meshOf(raster);
   const vao = gl.createVertexArray();
@@ -180,25 +208,15 @@ function load({ gl, indices }: Shared, raster: AnalysisRaster): Loaded {
   gl.bindVertexArray(null);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  const format = raster.kind === 'view' ? gl.RGBA8UI : gl.R8UI;
-  gl.texStorage2D(gl.TEXTURE_2D, 1, format, raster.cols, raster.rows);
-  for (const [name, value] of [
-    [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
-    [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
-    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-  ] as const) {
-    gl.texParameteri(gl.TEXTURE_2D, name, value);
-  }
-  return { texture, vao, vertices, origin, sent: 0 };
+  const texture = textureFor(gl, raster);
+  const ground = raster.overGround === undefined ? null : textureFor(gl, raster);
+  return { texture, ground, vao, vertices, origin, sent: 0 };
 }
 
 /** Sends rows until `budget` bytes are spent; returns what is left of it. */
 function send(
   { gl }: Shared,
-  { kind, cols, rows, data }: AnalysisRaster,
+  { kind, cols, rows, data, overGround }: AnalysisRaster,
   loaded: Loaded,
   staging: Uint8Array<ArrayBuffer>,
   budget: number,
@@ -207,20 +225,28 @@ function send(
   const atOnce = Math.max(1, Math.floor(staging.length / rowBytes));
   const format = kind === 'view' ? gl.RGBA_INTEGER : gl.RED_INTEGER;
   let left = budget;
-  gl.bindTexture(gl.TEXTURE_2D, loaded.texture);
+  const parts = [
+    [loaded.texture, data],
+    ...(loaded.ground !== null && overGround !== undefined
+      ? ([[loaded.ground, overGround]] as const)
+      : []),
+  ] as const;
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   while (left > 0 && loaded.sent < rows) {
     const count = Math.min(atOnce, rows - loaded.sent);
     const from = loaded.sent * rowBytes;
-    staging.set(data.subarray(from, from + count * rowBytes));
-    gl.texSubImage2D(
-      ...([gl.TEXTURE_2D, 0, 0, loaded.sent, cols, count] as const),
-      ...([format, gl.UNSIGNED_BYTE, staging] as const),
-    );
+    for (const [texture, cells] of parts) {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      staging.set(cells.subarray(from, from + count * rowBytes));
+      gl.texSubImage2D(
+        ...([gl.TEXTURE_2D, 0, 0, loaded.sent, cols, count] as const),
+        ...([format, gl.UNSIGNED_BYTE, staging] as const),
+      );
+      left -= count * rowBytes;
+    }
     loaded.sent += count;
-    left -= count * rowBytes;
   }
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   return left;
@@ -265,8 +291,9 @@ export function createAnalysisLayer(
   };
 
   const free = (gl: WebGL2RenderingContext): void => {
-    for (const { texture, vao, vertices } of gone.splice(0)) {
+    for (const { texture, ground, vao, vertices } of gone.splice(0)) {
       gl.deleteTexture(texture);
+      gl.deleteTexture(ground);
       gl.deleteVertexArray(vao);
       gl.deleteBuffer(vertices);
     }
@@ -328,6 +355,11 @@ export function createAnalysisLayer(
         hole.radiusMm / cellMm,
       );
     }
+    gl.uniform1i(of('u_has_ground'), loaded.ground === null ? 0 : 1);
+    // A sampler needs a texture of its kind also where it is not read.
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, loaded.ground ?? loaded.texture);
+    gl.activeTexture(gl.TEXTURE0);
     if (eye === undefined || reachMm === null) gl.uniform3f(of('u_within'), 0, 0, -1);
     else {
       gl.uniform3f(
@@ -373,6 +405,7 @@ export function createAnalysisLayer(
     gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(held.program);
     gl.uniform1i(held.uniforms.get('u_raster') ?? null, 0);
+    gl.uniform1i(held.uniforms.get('u_ground') ?? null, 1);
     gl.uniform1f(held.uniforms.get('u_pixel_ratio') ?? null, pixelRatio);
     gl.uniform1i(held.uniforms.get('u_is_smooth') ?? null, isSmooth ? 1 : 0);
     let style: AnalysisStyle | undefined;
@@ -395,6 +428,9 @@ export function createAnalysisLayer(
       if (isStyled) draw(held, shown.raster, shown.loaded, m, reachMm);
     }
     gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, null);
   };
 
@@ -454,7 +490,11 @@ export function createAnalysisLayer(
       for (const [kind, share] of strengths) other.setStrength(kind, share);
       other.setShares(shareOf);
       for (const { raster } of entries.values()) {
-        const copy = { ...raster, data: raster.data.slice() };
+        const copy = {
+          ...raster,
+          data: raster.data.slice(),
+          ...(raster.overGround && { overGround: raster.overGround.slice() }),
+        };
         delete copy.release;
         other.upsert(copy);
       }

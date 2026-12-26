@@ -24,6 +24,7 @@ import { LINE_LOOKS, lineLabels } from '../model/analysis-words.ts';
 import type { SeenFromState } from '../model/seen-from.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { useLineName } from './along-controls.tsx';
+import { BlockSwitch } from './block-switch.tsx';
 import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { SectionChart } from './section-chart.tsx';
@@ -174,11 +175,15 @@ function Card({
                 settings={api.settings}
                 section={section}
                 marks={marks}
-                label={t('seenFrom.chart', {
-                  seen: lengthOf(lengths.seen),
-                  uncertain: lengthOf(lengths.uncertain),
-                  hidden: lengthOf(lengths.hidden),
-                })}
+                label={t(
+                  lengths.probablyHidden > 0 ? 'seenFrom.chartEstimated' : 'seenFrom.chart',
+                  {
+                    seen: lengthOf(lengths.seen),
+                    uncertain: lengthOf(lengths.uncertain),
+                    probably: lengthOf(lengths.probablyHidden),
+                    hidden: lengthOf(lengths.hidden),
+                  },
+                )}
                 cursor={cursor}
                 isTrueScale={false}
                 width={width}
@@ -201,7 +206,7 @@ function Card({
               />
               <ul className={styles['slopes']} aria-label={t('seenFrom.legend')}>
                 {SEEN_CLASSES.map((id) =>
-                  id === 'unknown' && lengths[id] === 0 ? null : (
+                  (id === 'unknown' || id === 'probablyHidden') && lengths[id] === 0 ? null : (
                     <li key={id}>
                       <Swatch look={LINE_LOOKS[id]} />
                       {t('seenFrom.of', { class: labels[id], length: lengthOf(lengths[id]) })}
@@ -216,6 +221,7 @@ function Card({
                 })}
               </p>
               <DataLine terrain={terrain} blockMode={blockMode} />
+              <BlockSwitch terrain={terrain} settings={tools.settings} isOfArea doesWarn />
             </>
           )}
         </>

@@ -33,6 +33,7 @@ import type { KernelName } from '../kernels/kernel-set.ts';
 import { scratchOffset, u32At, u8At } from '../memory/views.ts';
 import type { TerrainError } from '../ports/byte-source.ts';
 import { CLASS_TABLE_WORDS, classifyExposure } from '../service/exposure-area.ts';
+import { countJoint, JOINT_COUNTS_BYTES, markProbable } from '../service/over-ground.ts';
 import { unpackTile } from '../service/tile-list.ts';
 import type { Chunk, JobView } from './job-board.ts';
 import type { JobHandler } from './worker-loop.ts';
@@ -59,6 +60,10 @@ export const TERRAIN_JOB = {
   exposure: 9,
   /** Sight lines from one place, a part of them in each chunk. */
   sights: 10,
+  /** How many cells have each class in a layer with estimated objects and the same over the bare ground. */
+  joint: 11,
+  /** Which cells of a count of places only estimated objects hide. */
+  probable: 12,
 } as const;
 
 /** Byte offsets in the parameters of a job. */
@@ -194,20 +199,60 @@ export function terrainHandlers(
     ]);
   };
 
+  /** The classes of the texels from `first` on, written behind `out`; the result lies in the scratch. */
+  const classify = (job: JobView, texels: number, out: number, first: number, count: number) =>
+    call('classify', job, [
+      [CLASSIFY_PARAMS.texels, texels + 4 * first],
+      [CLASSIFY_PARAMS.count, count],
+      [CLASSIFY_PARAMS.out, out + first],
+      [CLASSIFY_PARAMS.result, scratch + RESULT_AT],
+    ]);
+
   const classes = ({ job, chunk }: Chunk): number => {
     const step = wordOf(job, JOB_AT.step);
     const first = chunk * step;
     const result = scratch + RESULT_AT;
-    const status = call('classify', job, [
-      [CLASSIFY_PARAMS.texels, wordOf(job, CLASSIFY_PARAMS.texels) + 4 * first],
-      [CLASSIFY_PARAMS.count, min(step, wordOf(job, JOB_AT.count) - first)],
-      [CLASSIFY_PARAMS.out, wordOf(job, CLASSIFY_PARAMS.out) + first],
-      [CLASSIFY_PARAMS.result, result],
-    ]);
+    const count = min(step, wordOf(job, JOB_AT.count) - first);
+    const [texels, out] = [wordOf(job, CLASSIFY_PARAMS.texels), wordOf(job, CLASSIFY_PARAMS.out)];
+    const status = classify(job, texels, out, first, count);
     const words = CLASSIFY_RESULT.BYTES / 4;
     const at = wordOf(job, JOB_AT.out) + chunk * CLASSIFY_RESULT.BYTES;
     if (status === STATUS.ok) u32At(memory, at, words).set(u32At(memory, result, words));
     return status;
+  };
+
+  // The layer over the ground stands in `JOB_AT.list`; its classes follow those with the objects.
+  const joint = ({ job, chunk }: Chunk): number => {
+    const [step, cells] = [wordOf(job, JOB_AT.step), wordOf(job, JOB_AT.count)];
+    const first = chunk * step;
+    const count = min(step, cells - first);
+    const out = wordOf(job, CLASSIFY_PARAMS.out);
+    const objects = classify(job, wordOf(job, CLASSIFY_PARAMS.texels), out, first, count);
+    if (objects !== STATUS.ok) return objects;
+    const ground = classify(job, wordOf(job, JOB_AT.list), out + cells, first, count);
+    if (ground !== STATUS.ok) return ground;
+    const counts = wordOf(job, JOB_AT.out) + JOINT_COUNTS_BYTES * chunk;
+    countJoint(
+      u8At(memory, out + first, count),
+      u8At(memory, out + cells + first, count),
+      u32At(memory, counts, JOINT_COUNTS_BYTES / 4).fill(0),
+    );
+    return STATUS.ok;
+  };
+
+  // The classes with the objects stand in `JOB_AT.list`, those over the ground in `JOB_AT.windowStep`.
+  const probable = ({ job, chunk }: Chunk): number => {
+    const step = wordOf(job, JOB_AT.step);
+    const first = chunk * step;
+    const count = min(step, wordOf(job, JOB_AT.count) - first);
+    const marked = markProbable(
+      u8At(memory, wordOf(job, JOB_AT.list) + first, count),
+      u8At(memory, wordOf(job, JOB_AT.windowStep) + first, count),
+      wordOf(job, JOB_AT.input),
+      wordOf(job, JOB_AT.input + 4),
+    );
+    u32At(memory, wordOf(job, JOB_AT.out) + 4 * chunk, 1)[0] = marked;
+    return STATUS.ok;
   };
 
   const exposure = ({ job, chunk }: Chunk): number => {
@@ -259,6 +304,8 @@ export function terrainHandlers(
     [TERRAIN_JOB.rays, view('viewshedR2')],
     [TERRAIN_JOB.rows, view('viewshedR3')],
     [TERRAIN_JOB.classes, { run: classes }],
+    [TERRAIN_JOB.joint, { run: joint }],
+    [TERRAIN_JOB.probable, { run: probable }],
     [TERRAIN_JOB.exposure, { run: exposure }],
     [
       TERRAIN_JOB.sights,

@@ -24,6 +24,7 @@ import type {
   ProfileRequest,
   ProfileResult,
   RequestOptions,
+  SampleOptions,
   SightsRequest,
   SightsResult,
   SlopeTileRef,
@@ -115,11 +116,11 @@ export type TerrainQuestion =
     }
   | { readonly kind: 'sight'; readonly request: LosRequest; readonly options: RequestOptions }
   | { readonly kind: 'sights'; readonly request: SightsRequest; readonly options: RequestOptions }
-  | { readonly kind: 'profile'; readonly request: ProfileRequest; readonly options: RequestOptions }
+  | { readonly kind: 'profile'; readonly request: ProfileRequest; readonly options: SampleOptions }
   | {
       readonly kind: 'heights';
       readonly points: readonly GridPoint[];
-      readonly options: RequestOptions;
+      readonly options: SampleOptions;
     }
   | {
       readonly kind: 'slope' | 'cover';

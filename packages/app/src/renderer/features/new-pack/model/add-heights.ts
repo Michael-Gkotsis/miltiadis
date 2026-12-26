@@ -167,6 +167,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
     const view = keptView(null, everything, everything);
     const reply = await api.newPack.preview({
       purpose: 'heights',
+      trees: [],
       files: heights.map(({ id }) => id),
       area: [...everything],
       rootId: null,

@@ -22,7 +22,7 @@ import { leastGridCellMm } from '../steps/grid.ts';
 import type { PackQuality } from '../quality.ts';
 import type { PackError } from '../steps/validate.ts';
 import { convertedErrorMm, EGM96 } from './above-sea.ts';
-import { gatherFeatures } from './gather-features.ts';
+import { gatherFeatures, OUTLINES_SQL } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, plainPictures } from './gather-rasters.ts';
 import {
   ELLIPSOID,
@@ -41,12 +41,18 @@ export interface SourceText {
   readonly attribution: string;
 }
 
+/**
+ * What a file with heights shows: the bare ground, the ground with trees and buildings on it, or how high the
+ * trees stand above the ground.
+ */
+export type HeightsRole = 'ground' | 'surface' | 'canopy';
+
 /** A file of the pack and what is said about it. */
 export interface PackFile {
   readonly file: InspectedFile;
   readonly source: SourceText;
-  /** Heights with trees and buildings, beside others of the bare ground; the ground when left out. */
-  readonly isSurface?: boolean;
+  /** For a file with heights; the ground when left out. */
+  readonly role?: HeightsRole;
 }
 
 /** What the planner decides about a pack. */
@@ -61,6 +67,8 @@ export interface PackWishes {
   readonly quality?: PackQuality;
   /** Whether the pack holds a copy of the files; not when left out. */
   readonly isKeepingFiles?: boolean;
+  /** The height of a building of which only the outline is known, and of one floor; the usual when left out. */
+  readonly buildingHeights?: { readonly typicalMm: number; readonly floorMm: number };
   /** The date of the build, `YYYY-MM-DD`. */
   readonly builtOn: string;
   readonly files: readonly PackFile[];
@@ -144,10 +152,11 @@ async function configOf(
     );
   const textOf = (file: InspectedFile): SourceText =>
     files.find((entry) => entry.file === file)?.source ?? sourceTextOf(file);
-  const ofHeights = (isSurface: boolean) =>
-    of('heights').filter((entry) => (entry.isSurface ?? false) === isSurface);
-  const heights = coarsestFirst(ofHeights(false).map(({ file }) => file satisfies HeightsFile));
-  const surfaces = coarsestFirst(ofHeights(true).map(({ file }) => file satisfies HeightsFile));
+  const ofHeights = (role: HeightsRole) =>
+    of('heights').filter((entry) => (entry.role ?? 'ground') === role);
+  const [heights, surfaces, canopies] = (['ground', 'surface', 'canopy'] as const).map((role) =>
+    coarsestFirst(ofHeights(role).map(({ file }) => file satisfies HeightsFile)),
+  ) as [HeightsFile[], HeightsFile[], HeightsFile[]];
   const finest = heights.at(-1);
   if (finest === undefined) {
     return err(
@@ -187,7 +196,12 @@ async function configOf(
     if (!path.ok) return path;
     surfacePaths.push(path.value);
   }
-  const surfaceOnTop = surfacePaths.at(-1);
+  const treePaths: string[] = [];
+  for (const [i, file] of canopies.entries()) {
+    const path = await heightsInMetres(file, `canopy-${String(i)}`, false, context);
+    if (!path.ok) return path;
+    treePaths.push(path.value);
+  }
 
   const featureFiles = of('features');
   const features = await gatherFeatures(
@@ -228,9 +242,38 @@ async function configOf(
   if (!framed.ok) return framed;
   const leastMm = leastGridCellMm(framed.value.frame);
 
+  /** The rasters at `paths`, from coarse to fine, as one source of the grid; nothing without any. */
+  const rasterOf = (key: 'dsm' | 'canopy', role: HeightsRole, paths: readonly string[]) =>
+    paths.length === 0
+      ? {}
+      : {
+          [key]: {
+            ...joined(ofHeights(role), ''),
+            path: paths.at(-1),
+            ...(paths.length > 1 ? { under: paths.slice(0, -1) } : {}),
+          },
+        };
+  const hasOutlines = features.value.layers['building'] !== undefined;
+  // Where a surface was measured none of them is used; the builder finds its gaps.
+  const hasEstimates = hasOutlines || treePaths.length > 0;
+  const objects = {
+    buildings: hasOutlines
+      ? {
+          ...joined(
+            featureFiles.filter(({ file }) => file.holds.includes('building')),
+            '',
+          ),
+          path: features.value.path,
+          sql: OUTLINES_SQL,
+        }
+      : null,
+    ...wishes.buildingHeights,
+  };
+
   const setOf = (of: string, file: InspectedFile) => {
     const { shownName, isList = false, said = { crs: null, shapes: null } } = file;
-    const isSilent = file.kind === 'heights' && file.verticalDatum === null;
+    const isSilent =
+      file.kind === 'heights' && file.verticalDatum === null && !canopies.includes(file);
     const answers = { ...said, verticalDatum: isSilent ? wishes.verticalDatum : null };
     const isSaid = Object.values(answers).some((answer) => answer !== null);
     return {
@@ -277,15 +320,9 @@ async function configOf(
         : wishes.verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
       ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
-      ...(surfaceOnTop === undefined
-        ? {}
-        : {
-            dsm: {
-              ...joined(ofHeights(true), ''),
-              path: surfaceOnTop,
-              ...(surfacePaths.length > 1 ? { under: surfacePaths.slice(0, -1) } : {}),
-            },
-          }),
+      ...rasterOf('dsm', 'surface', surfacePaths),
+      ...rasterOf('canopy', 'canopy', treePaths),
+      ...(hasEstimates ? { objects } : {}),
     },
     licence: together(
       files.map(({ source }) => source.licence),
@@ -298,6 +335,7 @@ async function configOf(
         ...featureFiles.map(({ file }) => setOf('vector', file)),
         ...pictures.map(({ file }) => setOf('imagery', file)),
         ...surfaces.map((file) => setOf('dsm', file)),
+        ...canopies.map((file) => setOf('canopy', file)),
       ],
     },
   };

@@ -25,6 +25,7 @@ import {
 import type { ProjectPart } from '@/entities/map-project/index.ts';
 import { figuresOf } from '../lib/section.ts';
 import type { AnalysisSettings } from './analysis-settings.ts';
+import { cellsOf } from './answers.ts';
 import type { OpenPath } from './drawn-lines.ts';
 import type { Kept } from './kept.ts';
 import type { Overview } from './overview.ts';
@@ -208,12 +209,16 @@ export function answerOf(
   };
   if (kind === 'view') {
     if (counts === null) return null;
-    const all = counts.seen + counts.marginal + counts.hidden + counts.unknown;
+    const all = cellsOf(counts);
     return { ...answer, seenMilli: all === 0 ? 0 : Math.round((1000 * counts.seen) / all) };
   }
   // The line of the other kind stays until the answer of this one is there.
   if (line?.kind !== kind) return null;
-  if (kind === 'sight') return { ...answer, sees: line.sight?.class ?? null };
+  if (kind === 'sight') {
+    const sees = line.sight?.class ?? null;
+    // The file knows no finer class; it is worked out again when the project opens.
+    return { ...answer, sees: sees === 'probably-hidden' ? 'hidden' : sees };
+  }
   const figures = figuresOf(line.section);
   if (figures === null) return answer;
   const { lowestMm, highestMm } = figures;

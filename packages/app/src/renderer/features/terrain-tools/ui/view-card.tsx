@@ -9,15 +9,18 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasEstimates } from '@/entities/terrain-pack/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, NumberField, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { placeNames } from '../lib/names.ts';
-import { viewLabels } from '../model/analysis-words.ts';
+import { VIEW_ROWS, viewLabels } from '../model/analysis-words.ts';
+import { cellsOf } from '../model/answers.ts';
 import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import { AlongControls, useLineName } from './along-controls.tsx';
+import { BlockSwitch } from './block-switch.tsx';
 import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
@@ -82,24 +85,26 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
     tools.settings.store.subscribe,
     tools.settings.store.getState,
   );
+  const pack = useSyncExternalStore(terrain.store.subscribe, terrain.store.getState);
   const isInUse = tool === 'view';
   const isShown = isInUse || places.observer !== null;
   const fold = useFold(map, 'view', isShown, isInUse ? tool : openView);
   if (!isShown) return null;
   const locale = i18n.language;
   const counts = view?.counts;
-  const all =
-    counts === undefined ? 0 : counts.seen + counts.marginal + counts.hidden + counts.unknown;
+  const all = counts === undefined ? 0 : cellsOf(counts);
   const share = (part: number): string =>
     all === 0 ? '' : t('share', { percent: formatMeasure(locale, (100 * part) / all, 1) });
+  const isEstimate = blockMode !== 'bare' && pack.status === 'ready' && hasEstimates(pack.manifest);
   const labels = viewLabels(t);
   const meanings = {
     seen: t('view.meaning.seen'),
     marginal: t('view.meaning.marginal'),
-    hidden: t('view.meaning.hidden'),
+    hidden: isEstimate ? t('view.meaning.hiddenByGround') : t('view.meaning.hidden'),
+    probablyHidden: t('view.meaning.probablyHidden'),
     unknown: t('view.meaning.unknown'),
   };
-  const rows = (['seen', 'marginal', 'hidden', 'unknown'] as const).map((id) => ({
+  const rows = VIEW_ROWS.filter((id) => id !== 'probablyHidden' || isEstimate).map((id) => ({
     id,
     label: labels[id],
     meaning: meanings[id],
@@ -110,22 +115,24 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
       ? t('problems.outside')
       : viewProblem === 'failed'
         ? t('problems.failed')
-        : view === null
-          ? t('view.start')
-          : view.isStopped
-            ? t('view.stopped')
-            : view.tookMs === null
-              ? t('view.preview')
-              : [
-                  view.isCached
-                    ? t('view.cached')
-                    : t('view.took', { ms: formatMeasure(locale, view.tookMs) }),
-                  t('view.cells', {
-                    metres: formatMeasure(locale, view.cellMm / 1000, view.cellMm < 1000 ? 1 : 0),
-                  }),
-                  t('view.workers', { count: view.workers }),
-                  view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
-                ].join(' · ');
+        : viewProblem === 'memory'
+          ? t('problems.memory')
+          : view === null
+            ? t('view.start')
+            : view.isStopped
+              ? t('view.stopped')
+              : view.tookMs === null
+                ? t('view.preview')
+                : [
+                    view.isCached
+                      ? t('view.cached')
+                      : t('view.took', { ms: formatMeasure(locale, view.tookMs) }),
+                    t('view.cells', {
+                      metres: formatMeasure(locale, view.cellMm / 1000, view.cellMm < 1000 ? 1 : 0),
+                    }),
+                    t('view.workers', { count: view.workers }),
+                    view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
+                  ].join(' · ');
   const title = along === null ? t('view.title') : t('along.title', { name: lineName });
   const unfinished = view?.isStopped === true || view?.tookMs === null ? ` · ${status}` : '';
   const heldText =
@@ -197,6 +204,7 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               )}
             </dl>
           )}
+          {view?.isInside === true && <p className={styles['detail']}>{t('view.inside')}</p>}
           {view !== null && <DataLine terrain={terrain} blockMode={blockMode} />}
           <div className={styles['fields']}>
             <HeightFields settings={tools.settings} />
@@ -211,6 +219,12 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
               }}
             />
           </div>
+          <BlockSwitch
+            terrain={terrain}
+            settings={tools.settings}
+            isOfArea
+            doesWarn={view !== null}
+          />
           <StrengthSlider settings={api.settings} of="viewshed" />
           {/* In one row, so that the link does not make the card taller. */}
           <div className={styles['foot']}>

@@ -26,7 +26,7 @@ import {
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
-import { gridRasters, sourceIds, type PackBuildConfig } from '../config.ts';
+import { gridRasters, outlinesOf, sourceIds, type PackBuildConfig } from '../config.ts';
 import { datacard } from '../datacard.ts';
 import { packContentHash } from '../content-hash.ts';
 import { ELEVATION_TILE_PX, readArchive } from '../read-archive.ts';
@@ -46,6 +46,7 @@ export interface Archives {
   readonly contours: VectorArchive | null;
   readonly elevation: HeightArchives;
   readonly imagery: ImageryArchive | null;
+  readonly objects: VectorArchive | null;
   readonly grid: BuiltGrid | null;
   readonly originals: Originals | null;
 }
@@ -92,7 +93,7 @@ async function layerOf(path: string, known: Known): Promise<PackLayer> {
 const oldest = (dates: readonly (string | null)[]): string | null =>
   dates.includes(null) ? null : ([...dates].sort()[0] ?? null);
 
-/** The layers of the manifest, in the order basemap, contours, elevation, surface, imagery. */
+/** The layers of the manifest, in the order basemap, contours, elevation, surface, imagery, objects. */
 async function layersOf(
   config: PackBuildConfig,
   validated: Validated,
@@ -104,7 +105,10 @@ async function layersOf(
     acquiredOn: oldest(config.elevation.map((input) => input.acquiredOn)),
   };
   const unknown = { verticalErrorMm: null, acquiredOn: null };
-  const vector = (key: 'basemap' | 'contours', archive: VectorArchive): Promise<PackLayer> =>
+  const vector = (
+    key: 'basemap' | 'contours' | 'objects',
+    archive: VectorArchive,
+  ): Promise<PackLayer> =>
     layerOf(archive.path, {
       key,
       encoding: 'mvt',
@@ -148,6 +152,7 @@ async function layersOf(
       }),
     );
   }
+  if (archives.objects !== null) layers.push(await vector('objects', archives.objects));
   return layers;
 }
 
@@ -166,6 +171,8 @@ function sourcesOf(
   validated: Validated,
   { grid, originals }: Archives,
 ): PackManifest['sources'] {
+  // Beside a survey without gaps no outline gave a height.
+  const outlines = grid?.objects == null ? null : outlinesOf(config);
   const inputs = [
     ...config.elevation.map((input) => ({ ...input, role: 'elevation' as const })),
     { ...config.vector, role: 'vector' as const, acquiredOn: null },
@@ -178,6 +185,7 @@ function sourcesOf(
       role: key === 'landcover' ? ('imagery' as const) : ('elevation' as const),
       acquiredOn: null,
     })),
+    ...(outlines === null ? [] : [{ ...outlines, role: 'vector' as const, acquiredOn: null }]),
   ];
   const { verticalErrorMm = null, verticalErrorBasis = null } = config.grid ?? {};
   const ids = sourceIds(config);
@@ -197,7 +205,8 @@ function sourcesOf(
     verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
     nativeCellMm: validated.cellsMm[i] ?? null,
     difference: grid?.differences[i] ?? null,
-    isEstimate: false,
+    // Trees and buildings that nobody surveyed: their heights come from pictures, or from a rule.
+    isEstimate: grid?.objects != null && (ids[i] === 'canopy' || ids[i] === 'buildings'),
   }));
 }
 
@@ -216,14 +225,14 @@ function analysisGridOf(
       file: basename(path) as `${typeof layer.key}.tgs`,
       sourceIxs: [...sourceIxs],
       verticalErrorMm:
-        layer.key === 'elevation' || layer.key === 'surface'
+        layer.key === 'elevation' || (layer.key === 'surface' && config.grid?.dsm != null)
           ? (config.grid?.verticalErrorMm ?? null)
           : null,
       acquiredOn: oldest(sourceIxs.map((ix) => sources[ix]?.acquiredOn ?? null)),
     })),
     surfaceClasses: config.grid?.classes ?? [],
     quantisation: 'floor(m*100+0.5)',
-    objects: null,
+    objects: built.objects,
   };
 }
 

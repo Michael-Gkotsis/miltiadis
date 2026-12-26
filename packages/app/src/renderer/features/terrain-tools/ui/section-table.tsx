@@ -39,6 +39,7 @@ export function SectionTable({ shown, view, heights, settings }: SectionTablePro
             <th scope="col">{t('table.distance')}</th>
             <th scope="col">{t('table.ground')}</th>
             {heights.from !== '' && <th scope="col">{t('origin.from', { from: heights.from })}</th>}
+            {section.objects !== undefined && <th scope="col">{t('table.object')}</th>}
             {section.lineMm !== null && <th scope="col">{t('table.line')}</th>}
             <th scope="col">{t('table.slope')}</th>
             <th scope="col">{t('table.kind')}</th>
@@ -57,6 +58,9 @@ export function SectionTable({ shown, view, heights, settings }: SectionTablePro
                 <th scope="row">{metres(distanceMmAt(section, station))}</th>
                 <td>{ground === null ? '—' : metres(ground, 1)}</td>
                 {heights.from !== '' && <td>{ground === null ? '—' : heights.short(ground, 1)}</td>}
+                {section.objects !== undefined && (
+                  <td>{metres(section.objects[station]?.heightMm ?? 0, 1)}</td>
+                )}
                 {line !== undefined && <td>{heights.full(line, 1)}</td>}
                 <td>{slope === null ? '—' : `${formatMeasure(i18n.language, slope)}°`}</td>
                 <td>{kind == null ? '—' : kindWord(kind)}</td>

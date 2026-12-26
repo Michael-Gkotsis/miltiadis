@@ -92,7 +92,7 @@ export interface StyleOverlay {
 
 /** Whether a layer stands upright on raised ground instead of being painted onto it. */
 export const isUpright = ({ type }: { readonly type: string }): boolean =>
-  type === 'symbol' || type === 'circle';
+  type === 'symbol' || type === 'circle' || type === 'fill-extrusion';
 
 /**
  * Whether a layer of `overlay` sleeps on raised ground: it has nothing to paint there, and would cost a

@@ -46,6 +46,7 @@ export type {
   BuildStep,
   Compared,
   FilesPurpose,
+  HeightsRole,
   NewPackFile,
   PackQuality,
   Shapes,

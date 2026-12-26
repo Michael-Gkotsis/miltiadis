@@ -35,6 +35,12 @@ export const seenLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
     'line-width': 4,
     'line-dasharray': [2.2, 1.3],
   }),
+  // Dashes as those of what is hidden, broken once more.
+  runs('probably-hidden', 'probablyHidden', {
+    'line-color': color['map-dead-ground'],
+    'line-width': 4,
+    'line-dasharray': [0.8, 0.6, 0.8, 1.9],
+  }),
   runs(
     'uncertain',
     'uncertain',

@@ -23,7 +23,7 @@ attributes=${NAMES},ref,highway,waterway,bridge,tunnel,intermittent
 other_tags=no
 [multipolygons]
 osm_id=yes
-attributes=name,building,natural,landuse,leisure,water,waterway
+attributes=name,building,height,building:levels,natural,landuse,leisure,water,waterway
 other_tags=no
 [multilinestrings]
 osm_id=yes

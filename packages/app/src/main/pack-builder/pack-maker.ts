@@ -124,6 +124,7 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
         box: [...box],
         isOpenStreetMap,
         holds: [...file.holds],
+        buildings: file.buildings,
         mayBe: [...file.mayBe],
         leftOut: [...file.leftOut],
       };
@@ -299,15 +300,23 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     request: RequestOf<typeof newPackBuild>,
     signal: AbortSignal,
   ): Promise<Result<BuildAnswer, MakerFault>> {
-    const entries = request.files.flatMap(({ id, source, isSurface }) => {
+    const entries = request.files.flatMap(({ id, source, role }) => {
       const file = files.get(id)?.file;
-      return file === undefined || file.kind === 'unusable' ? [] : [{ file, source, isSurface }];
+      return file === undefined || file.kind === 'unusable' ? [] : [{ file, source, role }];
     });
     const { area, name, quality, isKeepingFiles } = request;
     const used = entries.map(({ file }) => file);
     // Asked first, so that a full disk is said in a second and not after minutes.
     const looked = await send(
-      { kind: 'preview', gdal: null, workDir: filesFolder, files: used, area, picture: null },
+      {
+        kind: 'preview',
+        gdal: null,
+        workDir: filesFolder,
+        files: entries.filter(({ role }) => role !== 'canopy').map(({ file }) => file),
+        trees: entries.filter(({ role }) => role === 'canopy').map(({ file }) => file),
+        area,
+        picture: null,
+      },
       signal,
     );
     if (!looked.ok) return looked;
@@ -340,6 +349,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
             box: area,
             quality,
             isKeepingFiles,
+            buildingHeights: request.buildingHeights,
             verticalDatum: request.verticalDatum,
             verticalErrorMm: request.verticalErrorMm,
             verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
@@ -420,11 +430,11 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           if (!reply.ok) return reply;
           if (reply.value.kind !== 'inspect-kept') return err('failed');
           const { files: kept, answers } = reply.value.kept;
-          const described = kept.slice(0, MOST_FILES).map(({ file, source, isSurface }) => {
+          const described = kept.slice(0, MOST_FILES).map(({ file, source, role }) => {
             const id = (lastId += 1);
             files.set(id, { file, source });
             const { crs, shapes } = file.said ?? { crs: null, shapes: null };
-            return { file: describe(id, file, source), isSurface, crs, shapes };
+            return { file: describe(id, file, source), role, crs, shapes };
           });
           return ok({ files: described, answers: { ...answers, area: [...answers.area] } });
         })(),
@@ -454,7 +464,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         })(),
       ),
 
-    preview: ({ files: ids, area, rootId, picture }) =>
+    preview: ({ files: ids, trees, area, rootId, picture }) =>
       track(
         (async () => {
           const library = await libraryFolder(rootId);
@@ -467,6 +477,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
               gdal: null,
               workDir: join(filesFolder, 'preview'),
               files: used,
+              trees: chosen(trees),
               area,
               picture: picture === null ? null : { ...picture, files: heights },
             },

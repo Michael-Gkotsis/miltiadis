@@ -25,12 +25,13 @@ const A_BUILD = {
   files: [
     {
       id: 1,
-      isSurface: false,
+      role: 'ground',
       source: { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' },
     },
   ],
   verticalDatum: 'EPSG:5716',
   verticalErrorMm: 2000,
+  buildingHeights: { typicalMm: 8000, floorMm: 3000 },
   isPublishedError: false,
   quality: 'exact',
   isKeepingFiles: true,
@@ -89,6 +90,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'newPack:preview': {
     purpose: 'pack',
     files: [1, 2],
+    trees: [3],
     area: [24, 38, 24.1, 38.1],
     rootId: null,
     picture: { box: [23, 37, 25, 39], width: 256 },
@@ -233,6 +235,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { ...A_BUILD, files: [] },
     { ...A_BUILD, folder: '/x' },
     { ...A_BUILD, verticalErrorMm: 0 },
+    { ...A_BUILD, buildingHeights: { typicalMm: 64_000, floorMm: 3000 } },
   ],
   'newPack:cancel': [{ forget: true }, { purpose: 'all', forget: true }],
   'library:addRoot': [{ path: '/x' }],

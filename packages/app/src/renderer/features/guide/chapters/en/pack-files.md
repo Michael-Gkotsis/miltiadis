@@ -40,6 +40,17 @@ At least one height file is needed. Give several when they lie side by side, or 
 
 An OpenStreetMap extract of your region is the easiest: one file holds roads, water, buildings and names, and the application knows its words.
 
+## Heights of buildings and trees {#objects}
+
+With outlines of buildings, or a file of tree heights, the application lets buildings and woods hide what lies behind them. Their heights are mostly estimates:
+
+- **A height in the file** counts first. It is read from a column such as `height`, in metres above the ground.
+- **A number of floors**, such as `building:levels`, is multiplied by the height of one floor.
+- **Only an outline**: the building gets the typical height, 8 m unless you type another one in the step Area and details.
+- **Trees** come from a grid with the height of the trees above the ground. A file with `chm` or `canopy` in its name is taken for one, and you can say it of any height file. Without it, trees hide nothing.
+
+Heights that were measured from above with roofs and trees, such as a DSM, count before every estimate. Where one covers the whole area, nothing is estimated.
+
 ## Your own shapes {#own}
 
 A shape needs to say what it is. The application looks in this order:

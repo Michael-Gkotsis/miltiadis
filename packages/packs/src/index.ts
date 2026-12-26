@@ -30,6 +30,7 @@ export {
   makePack,
   packDatum,
   sourceTextOf,
+  type HeightsRole,
   type PackFile,
   type PackWishes,
   type SourceText,

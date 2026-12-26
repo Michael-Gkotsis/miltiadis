@@ -152,6 +152,7 @@
   }
 
   .entry dd {
+    flex-shrink: 0;
     margin: 0;
     font-variant-numeric: tabular-nums;
   }

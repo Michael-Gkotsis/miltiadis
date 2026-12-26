@@ -123,5 +123,15 @@ test(
 
     analysis.remove('view');
     expect.soft(released).toEqual(['small', 'large']);
+
+    // With the same cells over the bare ground, both go to the graphics card, and both are freed.
+    const both = aContext();
+    analysis.lost();
+    analysis.upsert({ ...raster('both', 256), overGround: new Uint8Array(256 * 256 * 4) });
+    render(both.gl);
+    expect.soft([both.textures.size, both.sent, both.draws()]).toEqual([2, [256, 256], 1]);
+    analysis.remove('view');
+    render(both.gl);
+    expect.soft(both.textures.size).toBe(0);
   },
 );

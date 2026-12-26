@@ -20,7 +20,7 @@ import {
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
-import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import { estimateNotices, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
@@ -181,7 +181,9 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   const creditsNow = (): readonly string[] => {
     const { pack: open, patches } = packs.store.getState();
     const ground = [open?.manifest.attribution, ...patches.map(({ source }) => source.attribution)];
-    const all = [...ground, ...sheets.sources()].filter((each) => each !== undefined);
+    // What was only estimated is said on everything that leaves the application.
+    const estimates = open === null ? [] : estimateNotices(i18n, open.manifest);
+    const all = [...estimates, ...ground, ...sheets.sources()].filter((each) => each !== undefined);
     return [...new Set(all)].filter((each) => each !== '');
   };
   /** The marking of what shows the map: that of the project with those of the sheets on it. */

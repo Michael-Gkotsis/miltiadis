@@ -35,7 +35,8 @@
   },
   "problems": {
     "outside": "This place lies outside the terrain pack.",
-    "failed": "This could not be worked out. Try again, or open the pack again."
+    "failed": "This could not be worked out. Try again, or open the pack again.",
+    "memory": "This computer has too little memory for this range. Choose a shorter one."
   },
   "line": {
     "first": "Click the first place on the map.",
@@ -44,7 +45,15 @@
     "close": "Clear the line",
     "figures": "{length} long, from {lowest} to {highest} high; {climb} up, {descent} down",
     "cells": "{length} · heights every {cell}",
-    "cursor": "At {distance}: {ground} high"
+    "cursor": "At {distance}: {ground} high",
+    "buildings": "Buildings, estimated",
+    "trees": "Trees, estimated",
+    "standing": "What stands on the ground",
+    "building": "building, about {height} high (estimated)",
+    "treesHigh": "trees, about {height} high (estimated)",
+    "either": "building or trees, about {height} high (estimated)",
+    "inside": "{end} is inside a building or among trees. It stands on the ground there.",
+    "insideBoth": "{a} and {b} are inside a building or among trees. They stand on the ground there."
   },
   "drawn": {
     "title": "Elevation profile · {name}",
@@ -77,7 +86,20 @@
       "grid": "grid north",
       "true": "true north",
       "magnetic": "magnetic north"
-    }
+    },
+    "probably": {
+      "building": "Probably hidden: an estimated building is in the way",
+      "trees": "Probably hidden: estimated trees are in the way",
+      "either": "Probably hidden: an estimated building or trees are in the way"
+    },
+    "by": {
+      "building": "Blocked {distance} from {a} by a building of about {height}.",
+      "trees": "Blocked {distance} from {a} by trees of about {height}.",
+      "either": "Blocked {distance} from {a} by a building or trees of about {height}."
+    },
+    "byGround": "The ground blocks as well, {distance} from {a}; at {b} a height of {height} would be seen.",
+    "overGround": "Over bare ground {b} would be seen, with {metres} to spare.",
+    "overGroundUncertain": "Over bare ground it would be uncertain."
   },
   "data": {
     "heights": "Heights: {title}{more, plural, =0 {} one { and # more} other { and # more}}.",
@@ -85,7 +107,10 @@
     "errorNotStated": "Not every source states its error.",
     "bare": "Buildings and trees are missing or blurred in them: in towns and woods less is seen than shown.",
     "surface": "Ground, buildings and trees block.",
-    "structures": "Ground and buildings block, trees do not."
+    "structures": "Ground and buildings block, trees do not.",
+    "groundOnly": "Only the ground blocks.",
+    "surfaceEstimated": "Ground, buildings and trees block. The heights of buildings and trees are estimated.",
+    "groundEstimated": "Part of the ground itself is an estimate."
   },
   "handles": {
     "a": "Place {name}",
@@ -102,7 +127,8 @@
     "kind": "Ground kind",
     "latitude": "Latitude",
     "longitude": "Longitude",
-    "reference": "Map reference"
+    "reference": "Map reference",
+    "object": "Building or trees, estimated"
   },
   "view": {
     "title": "Viewshed",
@@ -126,12 +152,16 @@
       "seen": "A target of this height is seen here.",
       "marginal": "Too close to call with these heights.",
       "hidden": "Something in between hides the target.",
-      "unknown": "The pack has no heights here."
+      "unknown": "The pack has no heights here.",
+      "hiddenByGround": "The ground hides the target.",
+      "probablyHidden": "An estimated building or tree hides the target."
     },
     "showHidden": "Show dead ground",
     "close": "Clear the viewshed",
     "brief": "{seen} visible",
-    "several": "With other places…"
+    "several": "With other places…",
+    "probablyHidden": "Probably hidden",
+    "inside": "This place is inside a building or among trees. The eye is on the ground there."
   },
   "slope": {
     "label": "Slope",
@@ -180,7 +210,8 @@
     "noAnswer": "no answer",
     "failed": "could not be worked out",
     "notShown": "not shown",
-    "close": "Close the card; it stays on the map"
+    "close": "Close the card; it stays on the map",
+    "probablyHidden": "probably hidden"
   },
   "fold": {
     "close": "Fold {name}",
@@ -282,7 +313,8 @@
     "own": "Each place keeps its own eye height and range.",
     "close": "Close what several places see",
     "menu": "See with the other places",
-    "brief": "{share} seen by at least one"
+    "brief": "{share} seen by at least one",
+    "probablyHidden": "Probably seen by none: estimated buildings or trees"
   },
   "along": {
     "title": "Seen along {name}",
@@ -301,7 +333,8 @@
     "unknown": "No heights",
     "places": "Worked out at {count} places, {metres} apart. What lies between them was not looked at.",
     "brief": "{share} seen from some of it",
-    "close": "Close what is seen along the line"
+    "close": "Close what is seen along the line",
+    "probablyHidden": "Probably from nowhere: estimated buildings or trees"
   },
   "overview": {
     "working": "Working out what can be seen.",
@@ -327,10 +360,19 @@
     "of": "{class}: {length}",
     "close": "Close what is seen of the line",
     "brief": "{seen} of {length} seen",
-    "chart": "Heights along the line: {seen} seen, {uncertain} uncertain, {hidden} not seen"
+    "chart": "Heights along the line: {seen} seen, {uncertain} uncertain, {hidden} not seen",
+    "chartEstimated": "Heights along the line: {seen} seen, {uncertain} uncertain, {probably} probably not seen, {hidden} not seen",
+    "probablyHidden": "Probably not seen"
   },
   "air": {
     "hit": "Blocked at {height}\n{distance} from {place}",
     "mast": "Seen from {height} above the ground"
+  },
+  "block": {
+    "label": "Buildings and trees block",
+    "off": "Off: only the ground hides.",
+    "costEstimated": "On takes about twice as long: some 0.7 s instead of 0.4 s for a range of 8 km.",
+    "costMeasured": "The speed is the same.",
+    "estimated": "Buildings and trees have estimated heights here. In towns, a third to a half of what is shown as visible really is."
   }
 }

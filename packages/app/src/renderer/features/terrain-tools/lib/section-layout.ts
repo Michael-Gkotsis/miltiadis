@@ -6,7 +6,7 @@
  * Does not own: painting (`paint-section.ts`) or the handles over the chart (`../ui/part-handles.tsx`).
  * Runs in: Electron renderer.
  */
-import type { Section } from './section.ts';
+import { topMmAt, type Section } from './section.ts';
 
 /**
  * Room for the heights at the left, the names of the ends at the top, and the kinds of ground and the lengths
@@ -35,13 +35,14 @@ export interface SectionLayout {
 
 /** Null where there is nothing to draw. */
 export function layoutOf(
-  { groundMm, lineMm, lengthMm }: Section,
+  section: Section,
   size: { readonly width: number; readonly height: number },
   isTrueScale: boolean,
 ): SectionLayout | null {
+  const { groundMm, lineMm, lengthMm } = section;
   let lowMm = Infinity;
   let highest = -Infinity;
-  for (const heights of [groundMm, lineMm ?? []]) {
+  for (const heights of [groundMm, groundMm.map((_, i) => topMmAt(section, i)), lineMm ?? []]) {
     for (const mm of heights) {
       if (mm === null) continue;
       lowMm = Math.min(lowMm, mm);

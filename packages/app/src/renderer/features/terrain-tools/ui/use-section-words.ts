@@ -138,11 +138,20 @@ export function useSectionWords(
     const slope = degrees === null ? null : formatMeasure(locale, Math.abs(degrees));
     const kind = groundAt(runs, cursor / last);
     const place = placeAt(cursor / last);
+    const object = section.objects?.[cursor] ?? null;
+    const high = object === null ? '' : metres(object.heightMm);
     return [
       t('line.cursor', {
         distance: metres(distanceMmAt(section, cursor)),
         ground: mm === null ? '—' : heights.full(mm, 1),
       }),
+      object === null
+        ? null
+        : {
+            building: t('line.building', { height: high }),
+            trees: t('line.treesHigh', { height: high }),
+            either: t('line.either', { height: high }),
+          }[object.kind],
       slope === null || degrees === null
         ? null
         : slope === '0'

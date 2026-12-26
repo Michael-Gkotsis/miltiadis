@@ -3,7 +3,7 @@ import { gradeLengthsOf, gradesOf, partFiguresOf } from './grade.ts';
 import { groundAt, groundRunsOf } from './ground-runs.ts';
 import { sectionCsv } from './section-csv.ts';
 import { layoutOf } from './section-layout.ts';
-import { sightAngleOf, type Section } from './section.ts';
+import { sightAngleOf, topMmAt, type Section } from './section.ts';
 
 /** 1000 m on cells of 10 m: level for 500 m, then up by 20 m in 100. */
 const RISING: Section = {
@@ -91,8 +91,9 @@ test(
       lengthMm: 20_000,
       cellMm: 10_000,
       groundMm: [1000, null, 3000],
+      objects: [null, null, { kind: 'trees', heightMm: 8000 }],
       lineMm: null,
-    };
+    } as const;
     const bytes = sectionCsv(
       { section, placeAt: (part) => ({ latDeg: 38 + part, lonDeg: 24 }) },
       { grades: [null, null], runs },
@@ -100,6 +101,7 @@ test(
       {
         distance: 'Distance',
         ground: 'Height',
+        object: 'Building or trees',
         line: 'Line',
         slope: 'Slope',
         kind: 'Ground, kind',
@@ -111,9 +113,11 @@ test(
     );
     const rows = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes).split('\r\n');
     expect(rows[0]).toBe(
-      '\u{feff}Distance (m),Height (m),Slope (°),"Ground, kind",Latitude (WGS 84),Longitude (WGS 84),Reference',
+      '\u{feff}Distance (m),Height (m),Building or trees (m),Slope (°),"Ground, kind",Latitude (WGS 84),Longitude (WGS 84),Reference',
     );
-    expect(rows[2]).toMatch(/^10\.0,,,wood,38\.500000,24\.000000,35S KC/);
+    expect(rows[2]).toMatch(/^10\.0,,,,wood,38\.500000,24\.000000,35S KC/);
+    expect(rows[3]).toMatch(/^20\.0,3\.0,8\.0,/);
+    expect(topMmAt(section, 2)).toBe(11_000);
     expect(rows).toHaveLength(5);
   },
 );

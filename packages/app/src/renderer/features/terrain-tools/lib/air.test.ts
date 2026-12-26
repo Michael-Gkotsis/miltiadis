@@ -25,8 +25,11 @@ function drawnWith(ridge: number | null): Drawn {
         requiredMm: 25_000,
         firstBlockDistMm: block,
         marginMm: 0,
+        overGround: null,
       },
       blockedAt: null,
+      blockedBy: null,
+      isInside: { a: false, b: false },
       // A little beside the places that were pressed: between the middles of their cells.
       placeAt: (part) => ({ latDeg: 38 + part / 10, lonDeg: 24.001 }),
     },
