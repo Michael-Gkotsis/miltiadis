@@ -378,13 +378,11 @@ function builderCalls(): BuilderCallDeps {
 }
 
 /** Makes what makes map sheets, whose view the window reads below `~sheet`. */
-function startSheetMaker(
-  calls: BuilderCallDeps,
-  packsFolder: string,
-  roots: RootRegistry,
-): SheetMaker {
-  const filesFolder = join(packsFolder, '.sheet-files');
-  const viewsFolder = join(packsFolder, '.sheet-views');
+function startSheetMaker(calls: BuilderCallDeps, roots: RootRegistry): SheetMaker {
+  // Not in the folder of the packs, which holds nothing but what is in the library.
+  const workFolder = join(app.getPath('userData'), 'sheet-work');
+  const filesFolder = join(workFolder, 'files');
+  const viewsFolder = join(workFolder, 'views');
   mkdirSync(viewsFolder, { recursive: true });
   roots.mount(SHEET_VIEW_ROOT, viewsFolder);
   const files = createPdfFiles(bundleDir, pdfDataDir, () => {
@@ -590,7 +588,7 @@ function registerIpc(
   const addedFolder = join(app.getPath('userData'), 'terrain-patches');
   const calls = builderCalls();
   const makers = startPackMakers(calls, catalogue, packsFolder);
-  const sheets = startSheetMaker(calls, packsFolder, roots);
+  const sheets = startSheetMaker(calls, roots);
   stopBuilding = async () => {
     await Promise.all([makers.pack, makers.heights, sheets].map((maker) => maker.cancel(true)));
   };

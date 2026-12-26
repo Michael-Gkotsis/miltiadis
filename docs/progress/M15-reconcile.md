@@ -108,4 +108,6 @@ T02 (fit and formats), T04 (choose, recognise, keep), T05 (hidden window), T06 (
 5. Placing a sheet anew failed when its folder lay on another disk than the place for new ones, and at the most sheets a pack can have; and after any failure the old one was off the map until the pack was opened again.
 6. Printed degrees on both sides of the equator were taken for a sheet that lies face down.
 
+The journey `own-packs` found that the working folders of a sheet lay in the library of packs; they are in `sheet-work` of the application's folder now.
+
 The points and their undo have a module of their own (`placed-points.ts`). In a video the sheets fade as one layer, "Map sheets".

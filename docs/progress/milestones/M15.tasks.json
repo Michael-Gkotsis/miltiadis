@@ -32,7 +32,7 @@
       "evidence": [
         "`packages/domain/src/georef/`: fit, residuals, the point that does not fit, suggested crossings, world files, QGIS points; 6 tests, held against NumPy and against known places.",
         "How it differs from the plan: `docs/progress/M15-reconcile.md`.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         "`main/sheets/sheets.ts`, `packs/src/sheet/recognise.ts`: a file is recognised by its content; a sheet is kept in `sheets/<id>/` of its pack as patches are.",
         "How it differs from the plan: `docs/progress/M15-reconcile.md`.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -78,7 +78,7 @@
       "evidence": [
         "`main/sheets/pdf-window*.ts`, `pdf-page/index.ts`, ADR-0098. No watchdog by time: a page that never ends draws until the planner cancels.",
         "How it differs from the plan: `docs/progress/M15-reconcile.md`.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -95,7 +95,7 @@
         "`packs/src/sheet/build-sheet.ts` in the process of the pack builder.",
         "Measured on the finished tiles by programs that share no code with the application: `M2-accuracy.md`.",
         "How it differs from the plan: `docs/progress/M15-reconcile.md`.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -112,7 +112,7 @@
       "evidence": [
         "`renderer/features/map-sheets/`. Owner's card, 25 Dec 2026, 21:34 UTC: \"Build it like this\".",
         "How it differs from the plan: `docs/progress/M15-reconcile.md`.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -129,7 +129,7 @@
       "evidence": [
         "The group \"Map sheets\" in the Layers panel, `setSheets` of the map adapter in 2D and 3D.",
         "How it differs from the plan: `docs/progress/M15-reconcile.md`.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -160,7 +160,7 @@
       "evidence": [
         "Hostile files tried by hand in the built application, 25 Dec 2026: a PDF with a script, one with a web address, a page of 5 m, a page of two million steps, an empty PDF, a PNG that claims 60,000 by 60,000 pixels, a TIFF cut short, a GDAL text file named .png. Each is refused with a message, opens without running anything, or can be cancelled.",
         "Open: the export guide with the guide's session, a benchmark for sheets, a PDF made by CorelDRAW, Windows, the reference machine.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -191,7 +191,7 @@
       "status": "doing",
       "evidence": [
         "`sheets.json` in the project, sources and marking on pictures and prints. Open: \"Embed sheets\" is not built.",
-        "Commit 26b69773, 25 Dec 2026: `node ci/check.mjs --group static`, `--group unit` and `--group gates` ok, all benchmark rows within their budgets. The journey `map-sheets` passed in the packaged application by mouse and by touch, `pack-map`, `print` and `projects` by mouse, without a request to any network.",
+        "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
     },
