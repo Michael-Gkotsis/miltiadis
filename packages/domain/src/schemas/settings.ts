@@ -18,7 +18,10 @@
 import * as z from 'zod/mini';
 import { Sha256Hex } from './primitives.ts';
 
-/** The layer groups of the map, from the bottom of the drawing to the top (M1 plan 7.2). */
+/**
+ * The layer groups of the map, from the bottom of the drawing to the top (M1 plan 7.2): in this order they are
+ * painted, and in this order once more their names lie over all that is painted.
+ */
 export const LAYER_GROUP_IDS = [
   'imagery',
   'landcover',

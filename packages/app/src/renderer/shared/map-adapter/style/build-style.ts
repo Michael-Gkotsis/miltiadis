@@ -12,8 +12,10 @@
  * SECURITY: the style holds no URL of a server: no `glyphs`, no `sprite`, and every tile URL is
  * `pmtiles://`, which only the pack protocol answers. MapLibre draws the glyphs from the bundled font.
  *
- * INVARIANT: the layers of a group lie together, and the groups lie in the order of
- * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. In a pack with a photo the
+ * INVARIANT: names lie over every line and area, so that nothing that is drawn runs through a name: first the
+ * pack, the grid and the drawings, then the words of the pack and of the grid, then the points, the markers
+ * and the words of the drawings. Within each of these the layers of a group lie together, and the
+ * groups lie in the order of `LAYER_GROUP_IDS`. In a pack with a photo the
  * buildings and then the photo lie between the shading and the contours, whether the photo is shown or not,
  * so slope and visibility colours lie over the buildings there. The cover of the ground outside the frame
  * belongs to no group and lies under the labels. Map sheets, the group `sheets`, lie over all of the pack
@@ -86,9 +88,37 @@ export interface StyleGround {
   readonly maxZoom: number;
 }
 
-/** `layers` with those that are painted onto raised ground first, then what stands upright on it. */
-function drapedFirst(layers: readonly LayerSpecification[]): LayerSpecification[] {
-  return [...layers.filter((layer) => !isUpright(layer)), ...layers.filter(isUpright)];
+const isWritten = ({ type }: LayerSpecification): boolean => type === 'symbol';
+
+/** Stands between the pack and the drawings on raised ground, and draws nothing: `inOrder` says why. */
+export const DIVIDER_LAYER = 'ground-divider';
+const divider: LayerSpecification = { id: DIVIDER_LAYER, type: 'symbol', source: 'frame' };
+
+/**
+ * The layers of the pack with the grid, and those of what is drawn on it, from the lowest to the highest.
+ *
+ * For speed on raised ground: MapLibre paints each run of layers between two that stand upright into textures
+ * of its own, one for each tile of the ground, and draws the ground once for each run. So there are two runs:
+ * the pack with the grid, and what is drawn on it, whose every change then leaves the textures of the pack
+ * alone. The names lie over both, so a layer without a feature keeps the two apart. While nothing is drawn,
+ * the second run is not there: its layers sleep.
+ */
+function inOrder(
+  pack: readonly LayerSpecification[],
+  drawn: readonly LayerSpecification[],
+  isRaised: boolean,
+): LayerSpecification[] {
+  const painted = pack.filter((layer) => !isWritten(layer));
+  return [
+    ...painted.filter((layer) => !isUpright(layer)),
+    // Buildings, which stand on the ground under all that is drawn.
+    ...painted.filter(isUpright),
+    ...(isRaised ? [divider] : []),
+    ...drawn.filter((layer) => !isUpright(layer)),
+    ...pack.filter(isWritten),
+    // With the points, which say exactly where something is: a name could hide one whole.
+    ...drawn.filter(isUpright),
+  ];
 }
 
 /** `layer` with its words along lines, heights and road names, turned up to the reader of a tilted map. */
@@ -176,7 +206,11 @@ function groundStyle(
     (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
   );
   const sources = over.map(({ id, data }) => [id, { type: 'geojson' as const, data }] as const);
-  const layers = over.flatMap((overlay) => overlay.layersIn(look.palette));
+  const layers = inOrder(
+    [],
+    over.flatMap((overlay) => overlay.layersIn(look.palette)),
+    false,
+  );
   return {
     version: 8,
     sources: Object.fromEntries(sources),
@@ -266,7 +300,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
           ...sheetLayers(sheets, look.imageryLight ?? 1),
           ...asideFrom(sheets, own.filter(isUpright)),
         ];
-  // The groups of overlays lie over those of the pack.
+  // The groups of overlays lie over those of the pack, but for its names (`inOrder`).
   const layersOf = (of: readonly StyleOverlay[]) =>
     of.flatMap((overlay) =>
       hide(overlay.layersIn(look.palette), (layer) => isRaised && isAsleep(overlay, layer)),
@@ -274,15 +308,13 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   const isGrid = ({ group }: StyleOverlay) => group === 'mgrs-grid';
   const grid = layersOf(overlays.filter(isGrid));
   const drawn = layersOf(overlays.filter((overlay) => !isGrid(overlay)));
-  // For speed: MapLibre paints each run of layers between two upright ones into textures of its own, one for each
-  // tile of the ground, and draws the ground once for each run. So there are two runs in place of some eight:
-  // the pack with the grid, and what is drawn on it, whose every change then leaves the textures of the pack
-  // alone. While nothing is drawn, the second run is not there: its layers sleep.
-  const order = (of: LayerSpecification[]) => (isRaised ? drapedFirst(of) : of).map(standing);
   return {
     version: 8,
     sources,
-    layers: hide([...order([...layers, ...grid]), ...order(drawn)], isIn(options.hidden)),
+    layers: hide(
+      inOrder([...layers, ...grid], drawn, isRaised).map(standing),
+      isIn(options.hidden),
+    ),
     ...(isRaised
       ? {
           terrain: { source: terrain, exaggeration: relief },

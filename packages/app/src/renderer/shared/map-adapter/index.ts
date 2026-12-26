@@ -64,6 +64,7 @@ import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memor
 import {
   boundsOf,
   buildStyle,
+  DIVIDER_LAYER,
   isPhotoShown,
   type BaseOverview,
   type BasePack,
@@ -500,12 +501,14 @@ export function createMapAdapter({
   };
   const analysis = createAnalysisLayer(map, overAnalysis(map), () => isStyleLoaded, palette);
 
-  /** Under the places of the tools and their names, over all that lies on the ground. */
-  const underTools = (on: MapLibreMap) => () =>
-    on.getLayersOrder().find((id) => {
+  /** Under every name and the places of the tools, over all that lies on the ground. */
+  const underNames = (on: MapLibreMap) => () => {
+    const order = on.getLayersOrder();
+    return order.slice(order.indexOf(DIVIDER_LAYER) + 1).find((id) => {
       const layer = on.getLayer(id);
-      return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
+      return layer !== undefined && isUpright(layer);
     });
+  };
   /** How strong `on` draws the photo now, 0 to 1: a video may fade it for itself. */
   const photoStrengthOn = (on: MapLibreMap): number => {
     if (on.getLayer(IMAGERY_LAYER) === undefined) return 0;
@@ -543,7 +546,7 @@ export function createMapAdapter({
     map,
     palette,
     () => (hidden.has('analysis') ? null : relief.get()),
-    underTools(map),
+    underNames(map),
     () => isStyleLoaded,
   );
 
@@ -824,7 +827,7 @@ export function createMapAdapter({
             on,
             () => pictureLook.palette,
             () => (hidden.has('analysis') ? null : raisedBy()),
-            underTools(on),
+            underNames(on),
             () => true,
           );
           air.copyTo(lines);

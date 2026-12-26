@@ -1507,6 +1507,7 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T192 | The panel Drawings: the shared grouped list, menu, find, several at once, moving, and the chosen one below the list (`left-panel.md` section 4) | T190, T191 |
 | T193 | The panel Views; Text moves from the rail into the Draw card; keys as `docs/design/keys.md` gives them | T129, T192 |
 | T194 | Steps in the journey of the drawings by mouse and touch, a window of 1024 px, 1,000 drawings in the list; READMEs and demo step | T193 |
+| T200 | Names of the map lie over drawn lines and areas, in 2D, 3D, print and videos (the owner's pictures of 26 December 2026) | T80 |
 | T201 | The bar of words with cards: tiles, rows, focus, arrows, `Esc`, the pointer (`top-bar.md` section 2) | T194 |
 | T202 | Project, Draw and Measure: their cards, the tool in hand in the bar, commands without a key | T201 |
 | T203 | View, Map data and Export: their cards, the layers as switches | T201 |

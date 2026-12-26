@@ -1,7 +1,7 @@
 import { LAYER_GROUP_IDS, parsePackManifest, type PackManifest } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import manifestText from '../../../../../e2e/fixtures/packs/fixture-tiny.tpack/manifest.json?raw';
-import { buildStyle, type StyleOptions } from './build-style.ts';
+import { buildStyle, DIVIDER_LAYER, type StyleOptions } from './build-style.ts';
 import { forPaper } from './for-paper.ts';
 import { groupOf } from './group.ts';
 import type { MapLook, MapPalette } from './look.ts';
@@ -38,11 +38,14 @@ test(
       elevation: { type: 'raster-dem', encoding: 'terrarium', tileSize: 512, maxzoom: 14 },
     });
 
-    // The groups lie together and in their order.
+    // The groups lie together and in their order: first all that is painted, then all that is written.
     const known: readonly string[] = LAYER_GROUP_IDS;
-    const groups = style.layers.map(groupOf).filter((group) => group !== undefined);
-    expect.soft([...new Set(groups)]).toEqual(groups.filter((g, i) => g !== groups[i - 1]));
-    expect.soft(groups).toEqual([...groups].sort((a, b) => known.indexOf(a) - known.indexOf(b)));
+    const words = style.layers.findIndex(({ type }) => type === 'symbol');
+    for (const part of [style.layers.slice(0, words), style.layers.slice(words)]) {
+      const groups = part.map(groupOf).filter((group) => group !== undefined);
+      expect.soft(groups).toEqual([...groups].sort((a, b) => known.indexOf(a) - known.indexOf(b)));
+    }
+    expect.soft(style.layers.slice(words).every(({ type }) => type === 'symbol')).toBe(true);
     // Only the ground and the cover outside the frame cannot be switched off.
     const fixed = style.layers.filter((layer) => groupOf(layer) === undefined);
     expect.soft(fixed.map(({ id }) => id)).toEqual(['background', 'frame-outside', 'frame-edge']);
@@ -109,8 +112,9 @@ test(
     // What lies on the ground comes before all that stands on it, or every tile would be painted many times.
     const kinds = raised.layers.map(({ type }) => type === 'symbol' || type === 'circle');
     expect.soft(kinds.indexOf(true)).toBe(kinds.lastIndexOf(false) + 1);
-    // They are the same layers, and in both words along lines stand up to the reader when the map is tilted.
-    expect.soft(new Set(raised.layers)).toEqual(new Set(style.layers));
+    // They are the same layers but for the one that keeps drawings apart from the pack, and in both words along lines stand up to the reader when the map is tilted.
+    const shared = raised.layers.filter(({ id }) => id !== DIVIDER_LAYER);
+    expect.soft(new Set(shared)).toEqual(new Set(style.layers));
     const alongLines = ['contour_25-height', 'contour_100-height', 'road-name'];
     const standing = style.layers.filter(
       ({ layout }) =>
@@ -192,7 +196,7 @@ test(
 );
 
 test(
-  'an overlay lies over the pack in the order of its group, and every new style has its latest data',
+  'an overlay lies over the pack and under its names, and every new style has its latest data',
   { tags: ['hot:view'] },
   () => {
     const manifest = fixture();
@@ -213,6 +217,8 @@ test(
     // Added in the other order than their groups lie.
     const measure = overlays.createGeoJsonOverlay('lines', 'measure', (colors) => [
       { id: 'line', type: 'line', paint: { 'line-color': colors['map-drawing'] } },
+      { id: 'line-label', type: 'symbol' },
+      { id: 'corner', type: 'circle' },
     ]);
     const grid = overlays.createGeoJsonOverlay('grid', 'mgrs-grid', [
       { id: 'label', type: 'symbol', layout: { 'text-field': 'x' } },
@@ -232,12 +238,22 @@ test(
       { mountId: '0a', manifest, labelLocale: 'en' },
       { ...OPTIONS, overlays: overlays.all, hidden: new Set(['measure']) },
     );
-    expect.soft(style.layers.slice(-3)).toMatchObject([
-      { id: 'label', source: 'grid', layout: { 'text-font': ['Inter Medium', 'Inter'] } },
-      { id: 'grid-line', source: 'grid' },
-      { id: 'line', source: 'lines', layout: { visibility: 'none' } },
-    ]);
-    expect.soft(style.layers.slice(-2).map(groupOf)).toEqual(['mgrs-grid', 'measure']);
+    // A line that is drawn covers no name of the map; its own words and points lie over those.
+    const names = ['contour_25-height', 'contour_100-height', 'road-name', 'place-name'];
+    const top = style.layers.slice(-names.length - 5);
+    expect
+      .soft(top.map(({ id }) => id))
+      .toEqual(['grid-line', 'line', ...names, 'label', 'line-label', 'corner']);
+    expect
+      .soft([top[0], top[1], top.at(-3)])
+      .toMatchObject([
+        { source: 'grid' },
+        { source: 'lines', layout: { visibility: 'none' } },
+        { source: 'grid', layout: { 'text-font': ['Inter Medium', 'Inter'] } },
+      ]);
+    expect
+      .soft([top[0], top[1]].map((layer) => layer && groupOf(layer)))
+      .toEqual(['mgrs-grid', 'measure']);
     expect.soft(style.sources['grid']).toEqual({ type: 'geojson', data });
 
     // Each style has the colours of its moment.
@@ -247,7 +263,8 @@ test(
     expect.soft(colorNow()).toEqual({ 'line-color': '#0000aa' });
 
     // On raised ground each run of flat layers costs a texture for every tile: the grid is painted with the
-    // pack, and an overlay without a feature sleeps until its first one, and then stays.
+    // pack, and an overlay without a feature sleeps until its first one, and then stays. What is drawn has a
+    // run of its own, so that a change of it does not paint the pack anew.
     const raised = () =>
       buildStyle(
         { mountId: '0a', manifest, labelLocale: 'en' },
@@ -259,6 +276,11 @@ test(
     expect
       .soft(raised().findIndex(({ id }) => id === 'grid-line'))
       .toBeLessThan(raised().findIndex(isUpright));
+    const upright = raised().filter(isUpright);
+    expect.soft(upright[0]?.id).toBe(DIVIDER_LAYER);
+    const ids = raised().map(({ id }) => id);
+    expect.soft(ids[ids.indexOf(DIVIDER_LAYER) + 1]).toBe('line');
+    expect.soft(ids.indexOf('line')).toBeLessThan(ids.indexOf('contour_25-height'));
     measure.setData(data);
     measure.setData({ type: 'FeatureCollection', features: [] });
     expect.soft(woken).toEqual(['grid', 'lines']);

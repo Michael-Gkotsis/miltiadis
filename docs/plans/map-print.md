@@ -53,7 +53,7 @@ An overview and 25 sheets of A3 with a drawing: 286 s before the last improvemen
 ## 5. From the window to the PDF
 
 1. The map at a fixed size comes from the studio (T103), the drawings and seen lines as shapes over it (T104), sharp at any size.
-2. The renderer composes each sheet as one SVG. It sets the look by SVG attributes: the content policy of the hidden window allows no `style`. Its map pictures are JPEG, which the PDF takes over unchanged. The policy lets no address hold a picture, so the small PNGs of patterns and marks go beside the page, each once.
+2. The renderer composes each sheet as one SVG. It sets the look by SVG attributes: the content policy of the hidden window allows no `style`. Its map pictures are JPEG, which the PDF takes over unchanged; with drawings, the names of the map are a clear PNG of their own between the lines and areas and the points and words of the drawings, so that no line runs through a name. The policy lets no address hold a picture, so the small PNGs of patterns and marks go beside the page, each once.
 3. Main lays the sheets out in a hidden window and calls `printToPDF`, or the printer of the system (ADR-0083).
 4. Main shows the save dialog and writes the file. The renderer never sees a path.
 

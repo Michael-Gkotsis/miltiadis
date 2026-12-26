@@ -1714,6 +1714,19 @@
       ]
     },
     {
+      "id": "M02-T200",
+      "title": "Names of the map lie over drawn lines and areas, in 2D, 3D, print and videos (the owner's pictures of 26 December 2026)",
+      "needs": [
+        "M02-T80"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "On ac8e18d1, 26 December 2026: `node ci/check.mjs` ok by groups (static, unit, gates); journeys by mouse 20 of 20. The order of the layers: style/build-style.test.ts; the line in the air: relief/air-layer.test.ts; an SVG picture with slopes: drawings.journey.ts, which fails without the fix (12 % of the dots of the names tinted, 0.2 % with it).",
+        "Looked at on public packs: usual colours, night, day, 3D, a printed PDF and an SVG picture. Independent reviews: 4f745701 and 44206626 not ready (prints and SVG pictures, the line in the air, slopes on the names), all mended; ac8e18d1 ready, no blocking finding. The owner chose \"Names on top of lines\" from pictures, 26 December 2026. Written by claude-opus-5-6."
+      ]
+    },
+    {
       "id": "M02-T201",
       "title": "The bar of words with cards: tiles, rows, focus, arrows, `Esc`, the pointer (`top-bar.md` section 2)",
       "needs": [
@@ -1998,6 +2011,7 @@
         "M02-T192",
         "M02-T193",
         "M02-T194",
+        "M02-T200",
         "M02-T201",
         "M02-T202",
         "M02-T203",

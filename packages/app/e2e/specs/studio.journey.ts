@@ -56,9 +56,11 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
   };
 
   await test.step('a drawn line becomes a video', async () => {
+    // Beside the names of the landmarks, which lie over a line and would hide some of its dots.
+    const beside = ({ x, y }: { x: number; y: number }) => ({ x, y: y - 40 });
     const [alpha, bravo] = [
-      await pointOf(map, LANDMARKS.alpha),
-      await pointOf(map, LANDMARKS.bravo),
+      beside(await pointOf(map, LANDMARKS.alpha)),
+      beside(await pointOf(map, LANDMARKS.bravo)),
     ];
     await page.keyboard.press('d');
     await pressAt(alpha);
