@@ -1,8 +1,8 @@
 # M7 Rehearsal mode: technical plan
 
-**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
-
 **Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
+
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
 
 Written 9 December 2026; headings 1 to 3 reconciled on 10 December 2026 with the finished M0 to M6 plans, whose names, paths and formats are used throughout. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M7). It covers software only. Rehearsal mode plays the planner's own plan on the terrain so that timings can be checked. Nothing is adjudicated and nothing is predicted.
 
