@@ -13,7 +13,8 @@
     "fileMissing": "A file that it lists is missing.",
     "sizeMismatch": "A file has another size than the manifest says. The copy may be incomplete.",
     "notPmtiles": "A file is not a map archive.",
-    "other": "Something went wrong. Try again."
+    "other": "Something went wrong. Try again.",
+    "overview": "This is an overview map. It is in your library now and lies under your packs. Open a pack to work in."
   },
   "zip": {
     "damaged": "The zip is damaged or incomplete. Copy or download it again.",

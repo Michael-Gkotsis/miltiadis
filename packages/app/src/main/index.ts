@@ -71,6 +71,7 @@ import { createSenderCheck } from './ipc/sender.ts';
 import type { BuilderCallDeps } from './pack-builder/builder-call.ts';
 import { createBuilderClient } from './pack-builder/builder-client.ts';
 import { checkGdalFiles } from './pack-builder/gdal-files.ts';
+import { createPackPlace } from './pack-builder/pack-place.ts';
 import { createPackMaker, type PackMaker } from './pack-builder/pack-maker.ts';
 import { createPrintFiles } from './print/print-files.ts';
 import { createPrintFonts } from './print/print-fonts.ts';
@@ -419,6 +420,9 @@ function startPackMakers(
     geoidFile,
     packsFolder,
     folderOf: (rootId: number) => catalogue('library.path', { rootId }),
+    addFolder: async (folder: string) => {
+      await catalogue('library.add', { path: folder, nowMs: Date.now() });
+    },
     addPack: async (folder: string) => {
       if (dirname(folder) === packsFolder) {
         await catalogue('library.add', { path: packsFolder, nowMs: Date.now() });
@@ -427,9 +431,10 @@ function startPackMakers(
     },
     now: Date.now,
   };
-  const make = (purpose: FilesPurpose, folder: string): PackMaker =>
+  const make = (purpose: FilesPurpose, folder: string, turn: { isTaken: boolean }): PackMaker =>
     createPackMaker({
       ...deps,
+      turn,
       filesFolder: join(packsFolder, folder),
       tell: (progress) => {
         sendToWindow(EVENT_NAMES.newPackProgress, { purpose, progress });
@@ -438,9 +443,11 @@ function startPackMakers(
         log('warn', 'main', 'pack.open-failed', { code: `new-${purpose}.${code}` });
       },
     });
+  const library = { isTaken: false };
   const makers = {
-    pack: make('pack', '.new-pack-files'),
-    heights: make('heights', '.added-heights-files'),
+    pack: make('pack', '.new-pack-files', library),
+    join: make('join', '.join-files', library),
+    heights: make('heights', '.added-heights-files', { isTaken: false }),
   };
   return makers;
 }
@@ -592,7 +599,7 @@ function registerIpc(
   const makers = startPackMakers(calls, catalogue, packsFolder);
   const sheets = startSheetMaker(calls, roots);
   stopBuilding = async () => {
-    await Promise.all([makers.pack, makers.heights, sheets].map((maker) => maker.cancel(true)));
+    await Promise.all([...Object.values(makers), sheets].map((maker) => maker.cancel(true)));
   };
   endSheets = () => void sheets.cancel(true);
   registerSheetHandlers(register, {
@@ -605,6 +612,7 @@ function registerIpc(
     makers,
     chooseFiles,
     folderOf: (mountId) => packMounts.folderOf(mountId),
+    placeOf: createPackPlace({ catalogue, addedFolder }),
   });
   registerAddedHeights(register, {
     maker: makers.heights,

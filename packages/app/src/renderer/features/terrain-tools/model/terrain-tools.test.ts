@@ -322,6 +322,19 @@ test(
     expect.soft([profiles.length > asked, state().kept.length]).toEqual([true, 2]);
     tools.remove(1);
     expect.soft(state().kept.map(({ id }) => id)).toEqual([2]);
+
+    // Of the pack beside, the open question is asked again when the way on leads there, and only then.
+    const change = () => {
+      service.store.setState({ status: 'opening' }, true);
+      service.store.setState({ ...ready, manifest: {} } as unknown as TerrainState, true);
+      return Promise.resolve();
+    };
+    tools.from('view', at(80, 80));
+    const { observer } = state().places;
+    await tools.carryOver(change);
+    expect.soft(state().places.observer).toBe(observer);
+    await change();
+    expect.soft(state().places.observer).toBeNull();
   },
 );
 

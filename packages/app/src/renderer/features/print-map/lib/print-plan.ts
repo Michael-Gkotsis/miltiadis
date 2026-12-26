@@ -28,6 +28,7 @@ import {
   type SheetGrid,
   type SheetPlan,
 } from '@miltiadis/domain';
+import { groundSeen, metresPerPixelAt, type SeenGround } from '@/shared/map-adapter/index.ts';
 
 /** The sheets of a map on the ground. */
 export interface PrintPlan {
@@ -91,6 +92,21 @@ export function planOf(settings: PrintSettings, system: ReferenceSystemId): Prin
   const { eastMm, southMm } = last.ground;
   const ground = { westMm, northMm, eastMm, southMm };
   return isInGrid(grid, ground) ? { grid, plan, sheets, ground } : null;
+}
+
+/** UNITS: m. A CSS pixel on paper. */
+const CSS_PX_M = 0.0254 / 96;
+
+/** The ground of all sheets, as pictures of them see it. */
+export function groundOf({ plan, ground }: PrintPlan, centre: Geodetic): SeenGround {
+  const metresPerPx = CSS_PX_M * plan.scale;
+  const zoom = Math.log2(metresPerPixelAt(centre.latDeg, 0) / metresPerPx);
+  const size = {
+    width: (ground.eastMm - ground.westMm) / 1000 / metresPerPx,
+    height: (ground.northMm - ground.southMm) / 1000 / metresPerPx,
+  };
+  const pose = { center: centre, zoom, bearingDeg: 0, pitchDeg: 0, relief: null };
+  return groundSeen(pose, size);
 }
 
 /** The middle of the sheets after a move over the grid; null when it leaves the grid. */

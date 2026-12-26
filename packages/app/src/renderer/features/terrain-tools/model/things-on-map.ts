@@ -47,6 +47,8 @@ export function drawnNow(
   areSeveral: boolean,
   /** What the place of the eye is called while it is on a drawn line; null while it is on none. */
   eyeOnLine: string | null,
+  /** The rest of the circle of the open view, where the pack ends before it. */
+  beyond: NonNullable<Drawn['beyond']>,
 ): readonly Drawn[] {
   const drawn = kept
     .filter((each) => !isOffMap(each) && each.id !== openLine && each.id !== openView)
@@ -67,6 +69,7 @@ export function drawnNow(
       observer:
         viewOpen === undefined ? (eyeOnLine ?? words.observer) : placeNames(viewOpen, words).a,
     },
+    beyond,
     lineLabel: lineOpen?.label ?? '',
     viewLabel: viewOpen?.label ?? '',
   };

@@ -39,6 +39,15 @@ export function buildingHeightsOf({ typicalHeight, floorHeight }: TypedHeights) 
   return typicalMm === null || floorMm === null ? null : { typicalMm, floorMm };
 }
 
+/** Heights that a build took, as they are typed. */
+export const typedHeightsOf = ({
+  typicalMm,
+  floorMm,
+}: NonNullable<ReturnType<typeof buildingHeightsOf>>): TypedHeights => ({
+  typicalHeight: String(typicalMm / 1000),
+  floorHeight: String(floorMm / 1000),
+});
+
 /** What a pack will estimate. */
 export interface Estimates {
   readonly hasBuildings: boolean;

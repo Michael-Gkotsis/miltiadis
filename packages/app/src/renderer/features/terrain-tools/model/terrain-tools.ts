@@ -157,6 +157,8 @@ export interface TerrainTools {
    * was open is open again.
    */
   readonly replaceKept: (kept: readonly Kept[], lastId: number, isAnew: boolean) => void;
+  /** Asks what is asked now of the pack that `open` opens; another pack that is opened starts anew. */
+  readonly carryOver: (open: () => Promise<void>) => Promise<void>;
   /** The tool that the line on the map was made with. */
   readonly lineTool: () => 'sight' | 'profile';
   /** Ends the work on what can be seen; what is on the map stays. */
@@ -627,20 +629,22 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     map.pointer.setMode('draw');
   };
 
-  /** What was asked of a pack that is opened once more, because heights were added to it or removed. */
+  /** What was asked of the pack before: one that is opened once more, with other heights, is asked again. */
   let resting:
     | ({ readonly manifest: PackManifest } & Pick<ToolsState, 'places' | 'openLine' | 'openView'>)
     | null = null;
+  let isCarried = false;
   terrain.store.subscribe((state, before) => {
     if (state.status === 'ready') {
       setLook();
-      if (resting?.manifest === state.manifest) {
+      if (resting !== null && (isCarried || resting.manifest === state.manifest)) {
         const { places, openLine, openView } = resting;
         store.setState({ places, openLine, openView });
         if (resting.places.line !== null) askLine(undefined);
         if (resting.places.observer !== null) askViewAnew('full');
       }
       resting = null;
+      isCarried = false;
       refreshAll();
     } else {
       if (before.status === 'ready') {
@@ -673,6 +677,12 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     settings,
     async settled() {
       await Promise.all([askLine.idle(), askView.idle(), keptWork.settled()]);
+    },
+    async carryOver(open) {
+      isCarried = true;
+      await open();
+      // Nothing was opened: the pack is the one before.
+      if (terrain.store.getState().status === 'ready') isCarried = false;
     },
     choose(tool) {
       if (tool === null) {

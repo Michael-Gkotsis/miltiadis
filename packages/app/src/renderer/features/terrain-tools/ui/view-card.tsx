@@ -22,6 +22,7 @@ import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import { AlongControls, useLineName } from './along-controls.tsx';
 import { BlockSwitch } from './block-switch.tsx';
 import { CardHeader } from './card-header.tsx';
+import { EdgeNotice } from './edge-notice.tsx';
 import { DataLine } from './data-line.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { KeptMenu } from './kept-menu.tsx';
@@ -29,7 +30,7 @@ import { KeptNames } from './kept-names.tsx';
 import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { TerrainToolsProps } from './tool-props.ts';
+import type { AnswerCardProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useNames } from './use-names.ts';
 
@@ -69,7 +70,7 @@ function ViewProgress({ tools }: { readonly tools: TerrainTools }) {
   );
 }
 
-export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
+export function ViewCard({ map, terrain, api, wayOn }: AnswerCardProps) {
   const { t, i18n } = useTranslation('terrain-tools');
   const { t: guide } = useTranslation('guide');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
@@ -183,6 +184,15 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
           <p className={styles['detail']} role="status">
             {status}
           </p>
+          {viewProblem === 'outside' && places.observer !== null && wayOn([places.observer])}
+          {view !== null && places.observer !== null && (
+            <EdgeNotice
+              terrain={terrain}
+              places={[places.observer]}
+              radiusM={radiusM}
+              wayOn={wayOn}
+            />
+          )}
           {view?.tookMs === null && !view.isStopped && tool !== null && (
             <ViewProgress tools={tools} />
           )}

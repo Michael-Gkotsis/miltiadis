@@ -13,10 +13,11 @@
  * of a grid file. Nothing that this list does not hold is opened or served. A damaged tile of a grid
  * file is found where it is read: each has its own CRC-32.
  */
-import { toHex, type PackManifest } from '@miltiadis/domain';
+import { toHex } from '@miltiadis/domain';
 import { PM_HEADER_BYTES } from '@miltiadis/domain/pmtiles';
 import { readAt } from '../protocol/pack-range.ts';
 import type { PackFile } from './pack-file.ts';
+import { isOverview, type AnyManifest } from './any-manifest.ts';
 
 /** One file of a pack. */
 export interface ListedFile {
@@ -36,8 +37,9 @@ export interface ListedFile {
 }
 
 /** Every file that `manifest` lists, the archives of the map first. */
-export function listedFiles(manifest: PackManifest): ListedFile[] {
-  const { layers, analysisGrid } = manifest;
+export function listedFiles(manifest: AnyManifest): ListedFile[] {
+  const { layers } = manifest;
+  const analysisGrid = isOverview(manifest) ? null : manifest.analysisGrid;
   const grids = analysisGrid?.layers ?? [];
   const cellMm = analysisGrid?.frame.cellMm ?? 0;
   return [

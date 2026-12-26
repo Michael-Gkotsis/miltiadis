@@ -26,6 +26,7 @@ export function toPackSummary(pack: PackDetail): PackSummary {
     licence: pack.licence,
     bytes: pack.bytes,
     extent: pack.extent,
+    isOverview: pack.isOverview,
     status: pack.status,
     modifiedAtMs: pack.modifiedAtMs,
   };

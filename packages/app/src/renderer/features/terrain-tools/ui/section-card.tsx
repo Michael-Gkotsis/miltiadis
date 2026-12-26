@@ -26,7 +26,7 @@ import { SectionButtons } from './section-buttons.tsx';
 import { SectionView } from './section-view.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { SectionCardProps } from './tool-props.ts';
+import type { AnswerCardProps, SectionCardProps } from './tool-props.ts';
 import { useDirection } from './use-direction.ts';
 import { useFold } from './use-fold.ts';
 import { useLength, useMetres } from './use-metres.ts';
@@ -116,7 +116,7 @@ function useShown(line: LineAnswer | null, a: string, b: string): ShownSection |
   );
 }
 
-export function SectionCard(props: SectionCardProps) {
+export function SectionCard(props: SectionCardProps & AnswerCardProps) {
   const { map, terrain, api } = props;
   const { t } = useTranslation('terrain-tools');
   const { t: guide } = useTranslation('guide');
@@ -245,6 +245,9 @@ export function SectionCard(props: SectionCardProps) {
               isNaming={naming > 0}
             />
           )}
+          {lineProblem === 'outside' &&
+            places.line !== null &&
+            props.wayOn([places.line.a, ...(places.line.b === null ? [] : [places.line.b])])}
           <div role="status">
             {section === undefined ? (
               <p className={styles['detail']}>{status}</p>

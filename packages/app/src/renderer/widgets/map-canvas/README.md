@@ -19,7 +19,9 @@ label, remove), then "Copy
 MGRS" (in the words of the chosen system, disabled with the reason where it has no reference),
 "Measure from here", "Range rings here" and "Centre here". What was copied is said in a short notice
 at the top of the map. `use-drawn-heights.ts` hands the drawn distances to `features/terrain-tools` and
-their climb and descent back to `features/measure`, since the two may not import each other. A tool's
+their climb and descent back to `features/measure`, since the two may not import each other. `TerrainResults`
+holds the cards along the foot of the map: those of the terrain tools, and that of a neighbouring pack
+(`features/region-packs`), which a tap shows where it hits nothing drawn and no tool has the pointer. A tool's
 key that is held only borrows the tool, in either set (`model/borrow-tool.ts`, ADR-0087). Texts: namespace `map-canvas`.
 
 ## Must not import

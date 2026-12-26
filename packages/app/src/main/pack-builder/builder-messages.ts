@@ -11,11 +11,16 @@
  */
 import type { ErrorFacts, MapSheet } from '@miltiadis/domain';
 import type {
+  AreaCut,
+  AreaPlan,
   Box,
   BuiltSheet,
   FileAnswer,
+  GatheredFiles,
   HeightsFile,
   InspectedFile,
+  JoinEstimate,
+  JoinWishes,
   KeptInPack,
   PackEstimate,
   PackWishes,
@@ -28,6 +33,12 @@ import type {
   SourceText,
 } from '@miltiadis/packs';
 import type { NewPackProgress } from '../../ipc-contract/new-pack.ts';
+
+/** A pack of the library that is joined, with the folders of the better heights that were added to it. */
+export interface PlacedPack {
+  readonly folder: string;
+  readonly patches: readonly string[];
+}
 
 /** What this build of the application brings along to read files with. */
 interface Readers {
@@ -73,9 +84,42 @@ export type BuilderTask = Common &
           readonly width: number;
         } | null;
       }
+    /** Reads the files for the packs of a large area, whose box `wishes` has. They stay in `workDir`. */
+    | {
+        readonly kind: 'gather';
+        readonly wishes: PackWishes;
+        /** Those of its packs. */
+        readonly frames: readonly AreaCut['parts'][number]['frame'][];
+        readonly geoidFile: string;
+      }
     | {
         readonly kind: 'build';
         readonly wishes: PackWishes;
+        /** What `gather` gave; left out, the build reads the files itself. */
+        readonly gathered?: GatheredFiles;
+        readonly outDir: string;
+        readonly kernelsFile: string;
+        readonly geoidFile: string;
+      }
+    /** Makes the overview of a large area from what `gather` gave. */
+    | {
+        readonly kind: 'overview';
+        readonly wishes: PackWishes;
+        readonly gathered: GatheredFiles;
+        readonly area: { readonly id: string; readonly name: string };
+        readonly outDir: string;
+      }
+    | {
+        readonly kind: 'look-at-join';
+        readonly packs: readonly PlacedPack[];
+        readonly area: Box;
+        readonly picture: { readonly box: Box; readonly width: number } | null;
+        readonly kernelsFile: string;
+      }
+    | {
+        readonly kind: 'join';
+        readonly packs: readonly PlacedPack[];
+        readonly wishes: Omit<JoinWishes, 'packs'>;
         readonly outDir: string;
         readonly kernelsFile: string;
         readonly geoidFile: string;
@@ -126,9 +170,19 @@ export type BuilderReply =
   | {
       readonly kind: 'preview';
       readonly size: PackEstimate | null;
+      /** How an area that is no single pack can be cut. */
+      readonly plan: AreaPlan | null;
       readonly picture: Preview | null;
     }
+  | {
+      readonly kind: 'look-at-join';
+      readonly size: JoinEstimate | null;
+      readonly picture: Preview | null;
+    }
+  | { readonly kind: 'gather'; readonly gathered: GatheredFiles }
   | { readonly kind: 'build' }
+  | { readonly kind: 'overview' }
+  | { readonly kind: 'join' }
   | { readonly kind: 'patch' }
   | {
       readonly kind: 'sheet-view';

@@ -43,6 +43,8 @@ interface OpenPatch {
   /** Below the pack's address. */
   readonly path: string;
   readonly file: PackFile;
+  /** The folder that `path` is below: the pack's own, or that of the application. */
+  readonly root: string;
 }
 
 /** The file of the catalogue and of the mount that `patch` has. */
@@ -114,7 +116,7 @@ export async function openPatches(
       const file = await openPackFile(root, listed.path, openPath);
       if (!file.ok) continue;
       if (file.value.bytes === listed.bytes && (await isAsListed(listed, file.value))) {
-        open.push({ patch, path: listed.path, file: file.value });
+        open.push({ patch, path: listed.path, file: file.value, root });
       } else await file.value.handle.close();
     }
     return open;

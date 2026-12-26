@@ -3,36 +3,50 @@
  * things that the planner says, and the build.
  *
  * @remarks
- * Owns: `makePack`, `packDatum`, `sourceTextOf`, the identifier of a pack from its name and the distance of
- * the contours.
+ * Owns: `gatherFiles`, `makePack`, `packDatum`, `sourceTextOf`, the identifier of a pack from its name and the
+ * distance of the contours.
  * Does not own: what a file holds (`inspect.ts`), the steps of the build (`../pipeline.ts`) or how the
  * result reaches the library (the application).
  * Runs in: Node 24 and 26, and an Electron utility process.
+ *
+ * The packs of a large area read the files once: `gatherFiles` brings them into the form that a build takes, and
+ * `makePack` is given that for each pack. Heights along a cut are worked out from the ground on both sides of it,
+ * so the packs beside each other agree there. For the same reason laser points, lines and single heights become
+ * one raster for all packs, although it takes more room.
  */
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { DataError, err, PACK_ATTRIBUTION_MAX, UserError, type Result } from '@miltiadis/domain';
+import {
+  DataError,
+  err,
+  ok,
+  PACK_ATTRIBUTION_MAX,
+  UserError,
+  type PackManifest,
+  type Result,
+} from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
 import { latin } from '../latin.ts';
 import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
-import { frame } from '../steps/frame.ts';
+import { PACK_NO_HEIGHTS } from '../steps/elevation.ts';
+import { frame, type Frame } from '../steps/frame.ts';
 import { leastGridCellMm } from '../steps/grid.ts';
 import type { PackQuality } from '../quality.ts';
 import type { PackError } from '../steps/validate.ts';
 import { convertedErrorMm, EGM96 } from './above-sea.ts';
-import { gatherFeatures, OUTLINES_SQL } from './gather-features.ts';
+import { gatherFeatures, OUTLINES_SQL, type GatheredFeatures } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, plainPictures } from './gather-rasters.ts';
-import { readableHeights } from './height-shapes.ts';
 import { ELLIPSOID } from './file-facts.ts';
+import { readableHeights } from './height-shapes.ts';
 import {
+  partsOf,
   type Box,
   type FeaturesFile,
   type HeightsFile,
   type InspectedFile,
   type PictureFile,
-  partsOf,
   type SingleFile,
 } from './inspect.ts';
 import { unpackPictures } from './packed-pictures.ts';
@@ -79,6 +93,27 @@ export interface PackWishes {
   /** The date of the build, `YYYY-MM-DD`. */
   readonly builtOn: string;
   readonly files: readonly PackFile[];
+  /** For one pack of a large area: which it is, and the zone that it is cut in. The box is that of its frame. */
+  readonly part?: {
+    readonly utmZone: number;
+    readonly area: NonNullable<PackManifest['area']>;
+  };
+}
+
+/** A raster that a build reads, and the parts of the files that it was made of, by their places in `partsIn`. */
+interface GatheredRaster {
+  readonly parts: readonly number[];
+  readonly path: string;
+}
+
+/**
+ * The files as a build reads them, the coarsest raster first; paths in the folder of whoever gathered them, or
+ * the files themselves. Laser points are in `ground` and in `surface`.
+ */
+export interface GatheredFiles extends Readonly<
+  Record<HeightsRole | 'pictures', readonly GatheredRaster[]>
+> {
+  readonly features: GatheredFeatures;
 }
 
 /**
@@ -126,34 +161,190 @@ export function idOf(name: string): string {
 }
 
 /** The contours for heights with cells of `cellMm`: fine data carries lines that lie closer. */
-function contoursFor(cellMm: number): PackBuildConfig['contours'] {
+export function contoursFor(cellMm: number): PackBuildConfig['contours'] {
   if (cellMm <= 6000) return { intervalM: 5, indexEvery: 5, fromCellM: 10 };
   if (cellMm <= 15_000) return { intervalM: 10, indexEvery: 5, fromCellM: 15 };
   return { intervalM: 20, indexEvery: 5, fromCellM: 30 };
 }
 
 /** Texts one after another, each once, cut to what the manifest takes. */
-const together = (texts: readonly string[], most: number): string =>
+export const together = (texts: readonly string[], most: number): string =>
   [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
 
-/** The configuration of `wishes`; the inputs that have to be changed first are written into `workDir`. */
-async function configOf(
+/** Whether two boxes share ground. */
+const meets = (own: Box, other: Box): boolean =>
+  own[0] < other[2] && own[2] > other[0] && own[1] < other[3] && own[3] > other[1];
+
+/** What `files` give to a pack: a drawing gives a part for each sort of thing in it. */
+export const partsIn = (files: readonly PackFile[]): SinglePart[] =>
+  files.flatMap((entry) => partsOf(entry.file).map((file) => ({ ...entry, file })));
+
+type FileOf<K extends SingleFile['kind']> = Extract<SingleFile, { kind: K }>;
+
+/** The parts of one kind. */
+export const ofKind = <K extends SingleFile['kind']>(parts: readonly SinglePart[], kind: K) =>
+  parts.filter((entry): entry is SinglePart & { file: FileOf<K> } => entry.file.kind === kind);
+
+/** The parts with heights that show `role`. */
+const ofRole = (parts: readonly SinglePart[], role: HeightsRole) =>
+  ofKind(parts, 'heights').filter((entry) => (entry.role ?? 'ground') === role);
+
+/** The heights that show `role`, the finest last. */
+const heightsOf = (parts: readonly SinglePart[], role: HeightsRole): HeightsFile[] =>
+  coarsestFirst(ofRole(parts, role).map(({ file }) => file satisfies HeightsFile));
+
+/** Whether the heights of `file` count from the ellipsoid and have to be brought to the sea. */
+const isToSea = (
+  file: HeightsFile,
+  { verticalDatum }: Pick<PackWishes, 'verticalDatum'>,
+): boolean => (file.verticalDatum ?? verticalDatum) === ELLIPSOID;
+
+type GatherContext = Pick<
+  BuildContext,
+  'runner' | 'workDir' | 'geoidFile' | 'decodersFile' | 'signal'
+>;
+
+/**
+ * Brings the files of `wishes` into the form that a build reads. What has to be changed is written into
+ * `context.workDir`; the other files are named as they are.
+ *
+ * @param wishes - What the planner decided; the files are read as far as they reach into the box.
+ * @param context - Where it is written, and with what.
+ * @param frames - Those of the packs of a large area. Left out, the box is that of one pack.
+ */
+export async function gatherFiles(
   wishes: PackWishes,
-  context: BuildContext,
-): Promise<Result<PackBuildConfig, PackError>> {
+  context: GatherContext,
+  frames?: readonly Frame[],
+): Promise<Result<GatheredFiles, PackError>> {
+  return orNoSpace(() => gathered(wishes, context, frames));
+}
+
+async function gathered(
+  { files, box, ...said }: PackWishes,
+  context: GatherContext,
+  frames: readonly Frame[] | undefined,
+): Promise<Result<GatheredFiles, PackError>> {
   const { runner, workDir } = context;
-  const { box, name } = wishes;
-  // A drawing gives a part for each sort of thing in it.
-  const files: readonly SinglePart[] = wishes.files.flatMap((entry) =>
-    partsOf(entry.file).map((file) => ({ ...entry, file })),
-  );
-  const of = <K extends SingleFile['kind']>(kind: K) =>
-    files.filter(
-      (entry): entry is SinglePart & { file: Extract<SingleFile, { kind: K }> } =>
-        entry.file.kind === kind,
+  const parts = partsIn(files);
+  const [ground, surface] = [heightsOf(parts, 'ground'), heightsOf(parts, 'surface')];
+  if (ground.length === 0) {
+    return err(
+      new DataError('pack.input-invalid', { field: 'elevation' }, { message: 'no heights' }),
     );
-  const entryOf = (file: InspectedFile): PackFile =>
-    files.find((entry) => entry.file === file) ?? { file, source: sourceTextOf(file) };
+  }
+  if (!ground.some((file) => meets(file.box, box))) {
+    const message = 'no file has heights in the area';
+    return err(new DataError(PACK_NO_HEIGHTS, { field: 'elevation' }, { message }));
+  }
+  let packs = frames;
+  if (packs === undefined) {
+    const own = framingOf(box, 'auto');
+    if (!own.ok) return own;
+    packs = [own.value.frame];
+  }
+  // Lines and points become cells no smaller than the grid of a pack can have.
+  const detail = { leastCellMm: Math.min(...packs.map(leastGridCellMm)) };
+  const placesOf = (own: readonly SingleFile[]): number[] =>
+    own.map((file) => parts.findIndex((entry) => entry.file === file));
+
+  mkdirSync(workDir, { recursive: true });
+  const grounds = await readableHeights(ground, box, detail, context);
+  if (!grounds.ok) return grounds;
+  const above = await readableHeights(surface, box, detail, context);
+  if (!above.ok) return above;
+  // Laser points give the heights of trees and buildings too.
+  const surfaces = [
+    ...grounds.value.flatMap((one) =>
+      one.surface === undefined ? [] : [{ files: one.files, raster: one.surface }],
+    ),
+    ...above.value.map((one) => ({ files: one.files, raster: one.surface ?? one.raster })),
+  ];
+  const tops = coarsestFirst(surfaces.map(({ raster }) => raster));
+  const rasters = {
+    heights: grounds.value,
+    surface: tops.flatMap((raster) => surfaces.find((one) => one.raster === raster) ?? []),
+    canopy: heightsOf(parts, 'canopy').map((file) => ({ files: [file], raster: file })),
+  };
+  const inMetres = async (
+    name: keyof typeof rasters,
+  ): Promise<Result<GatheredRaster[], PackError>> => {
+    const made: GatheredRaster[] = [];
+    for (const [i, { files: own, raster }] of rasters[name].entries()) {
+      // Trees count from the ground up.
+      const isLow = name !== 'canopy' && isToSea(raster, said);
+      const path = await heightsInMetres(raster, `${name}-${String(i)}`, isLow, context);
+      if (!path.ok) return path;
+      made.push({ parts: placesOf(own), path: path.value });
+    }
+    return ok(made);
+  };
+  const lowest = await inMetres('heights');
+  if (!lowest.ok) return lowest;
+  const highest = await inMetres('surface');
+  if (!highest.ok) return highest;
+  const canopy = await inMetres('canopy');
+  if (!canopy.ok) return canopy;
+
+  const features = await gatherFeatures(
+    ofKind(parts, 'features').map(({ file }) => file satisfies FeaturesFile),
+    box,
+    runner,
+    workDir,
+  );
+  if (!features.ok) return features;
+  const sheets = coarsestFirst(
+    ofKind(parts, 'picture').map(({ file }) => file satisfies PictureFile),
+  );
+  const unpacked = await unpackPictures(sheets, box, context);
+  if (!unpacked.ok) return unpacked;
+  const plain = await plainPictures(sheets, runner, workDir);
+  if (!plain.ok) return plain;
+  return ok({
+    ground: lowest.value,
+    surface: highest.value,
+    canopy: canopy.value,
+    pictures: sheets.map((file, i) => ({
+      parts: placesOf([file]),
+      path: plain.value[i] ?? file.path,
+    })),
+    features: features.value,
+  });
+}
+
+/** The frame of a pack in `box`. */
+function framingOf([minLon, minLat, maxLon, maxLat]: Box, utmZone: number | 'auto') {
+  return frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone });
+}
+
+/** The configuration of `wishes` for files that were gathered. */
+function configOf(
+  wishes: PackWishes,
+  gathered: GatheredFiles,
+  workDir: string,
+): Result<PackBuildConfig, PackError> {
+  const { box, name, part } = wishes;
+  const everyPart = partsIn(wishes.files);
+  // A pack of a large area takes the files that reach into it, and no others are named in it.
+  const isHere = ({ file }: SinglePart): boolean =>
+    part === undefined || (file.kind !== 'unusable' && meets(file.box, box));
+  const files = everyPart.filter(isHere);
+  /** The rasters of files that are here, with those files. */
+  const here = (rasters: readonly GatheredRaster[]) =>
+    rasters.flatMap(({ parts, path }) => {
+      const own = parts.flatMap((at) => everyPart[at] ?? []).filter(isHere);
+      return own.length === 0 ? [] : [{ own, path }];
+    });
+  const heights = heightsOf(files, 'ground');
+  const surfaces = heightsOf(files, 'surface');
+  const canopies = heightsOf(files, 'canopy');
+  const finest = heights.at(-1);
+  if (finest === undefined) {
+    const message = 'no file has heights in the area';
+    return err(new DataError(PACK_NO_HEIGHTS, { field: 'elevation' }, { message }));
+  }
+
+  const [west, south, east, north] = box;
   const joined = (entries: readonly PackFile[], none: string): SourceText => ({
     title:
       together(
@@ -169,113 +360,56 @@ async function configOf(
       PACK_ATTRIBUTION_MAX,
     ),
   });
-  const ofHeights = (role: HeightsRole) =>
-    of('heights').filter((entry) => (entry.role ?? 'ground') === role);
-  const [heights, surfaces, canopies] = (['ground', 'surface', 'canopy'] as const).map((role) =>
-    coarsestFirst(ofHeights(role).map(({ file }) => file satisfies HeightsFile)),
-  ) as [HeightsFile[], HeightsFile[], HeightsFile[]];
-  const finest = heights.at(-1);
-  if (finest === undefined) {
-    return err(
-      new DataError('pack.input-invalid', { field: 'elevation' }, { message: 'no heights' }),
-    );
-  }
-
-  const [west, south, east, north] = box;
-  const meets = ({ box: own }: HeightsFile): boolean =>
-    own[0] < east && own[2] > west && own[1] < north && own[3] > south;
-  if (!heights.some(meets)) {
-    const message = 'no file has heights in the area';
-    return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
-  }
   const verticalDatum = packDatum(heights, wishes.verticalDatum) ?? wishes.verticalDatum;
-  const isToSea = (file: HeightsFile): boolean =>
-    (file.verticalDatum ?? wishes.verticalDatum) === ELLIPSOID;
+  const isFromEllipsoid = (file: HeightsFile): boolean => isToSea(file, wishes);
   const others = [...heights, ...surfaces].filter(
     (file) =>
-      isToSea(file) || (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
+      isFromEllipsoid(file) ||
+      (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
+  const ground = here(gathered.ground);
+  const elevation: PackBuildConfig['elevation'] = ground.map(({ own, path }) => ({
+    ...joined(own, ''),
+    path,
+    verticalDatum,
+    acquiredOn: null,
+    ...(own.some(({ file }) => file.kind === 'heights' && file.points?.isEstimate)
+      ? { isEstimate: true }
+      : {}),
+  }));
+  const featureFiles = ofKind(files, 'features');
+  const pictures = ofKind(files, 'picture');
+  const picturePaths = here(gathered.pictures).map(({ path }) => path);
+  const under = picturePaths.slice(0, -1);
+  const onTop = picturePaths.at(-1);
+
   // Very fine heights over a large area: the grid takes the finest cells that such a pack can have.
   const extent = { minLon: west, minLat: south, maxLon: east, maxLat: north };
-  const framed = frame({ extent, utmZone: 'auto' });
+  const utmZone = part?.utmZone ?? 'auto';
+  const framed = framingOf(box, utmZone);
   if (!framed.ok) return framed;
   const leastMm = leastGridCellMm(framed.value.frame);
-  const detail = { leastCellMm: leastMm };
 
-  const ground = await readableHeights(heights, box, detail, context);
-  if (!ground.ok) return ground;
-  const elevation: PackBuildConfig['elevation'] = [];
-  for (const [i, { files: own, raster }] of ground.value.entries()) {
-    const path = await heightsInMetres(raster, `heights-${String(i)}`, isToSea(raster), context);
-    if (!path.ok) return path;
-    elevation.push({
-      ...joined(own.map(entryOf), ''),
-      path: path.value,
-      verticalDatum,
-      acquiredOn: null,
-      ...(own.some(({ points }) => points?.isEstimate) ? { isEstimate: true } : {}),
-    });
-  }
-
-  const surfacePaths: string[] = [];
-  const above = await readableHeights(surfaces, box, detail, context);
-  if (!above.ok) return above;
-  // Laser points give the heights of trees and buildings too.
-  const withPoints = ofHeights('ground').filter(({ file }) => file.points !== undefined);
-  const withSurface = ground.value.flatMap(({ surface }) =>
-    surface === undefined ? [] : [surface],
-  );
-  const tops = coarsestFirst([
-    ...withSurface,
-    ...above.value.map(({ raster, surface }) => surface ?? raster),
-  ]);
-  for (const [i, raster] of tops.entries()) {
-    const path = await heightsInMetres(raster, `surface-${String(i)}`, isToSea(raster), context);
-    if (!path.ok) return path;
-    surfacePaths.push(path.value);
-  }
-  const treePaths: string[] = [];
-  for (const [i, file] of canopies.entries()) {
-    const path = await heightsInMetres(file, `canopy-${String(i)}`, false, context);
-    if (!path.ok) return path;
-    treePaths.push(path.value);
-  }
-
-  const featureFiles = of('features');
-  const features = await gatherFeatures(
-    featureFiles.map(({ file }) => file satisfies FeaturesFile),
-    box,
-    runner,
-    workDir,
-  );
-  if (!features.ok) return features;
-  const pictures = of('picture');
-  const sheets = coarsestFirst(pictures.map(({ file }) => file satisfies PictureFile));
-  const unpacked = await unpackPictures(sheets, box, context);
-  if (!unpacked.ok) return unpacked;
-  const picture = await plainPictures(sheets, runner, workDir);
-  if (!picture.ok) return picture;
-  const under = picture.value.slice(0, -1);
-  const onTop = picture.value.at(-1);
-
-  /** The rasters at `paths`, from coarse to fine, as one source of the grid; nothing without any. */
-  const rasterOf = (
-    key: 'dsm' | 'canopy',
-    entries: readonly PackFile[],
-    paths: readonly string[],
-  ) =>
-    paths.length === 0
-      ? {}
-      : {
-          [key]: {
-            ...joined(entries, ''),
-            path: paths.at(-1),
-            ...(paths.length > 1 ? { under: paths.slice(0, -1) } : {}),
-          },
-        };
-  const hasOutlines = features.value.layers['building'] !== undefined;
+  /** The rasters that show `role`, from coarse to fine, as one source of the grid; nothing without any. */
+  const rasterOf = (key: 'dsm' | 'canopy', role: 'surface' | 'canopy') => {
+    const rasters = here(gathered[role]);
+    const paths = rasters.map(({ path }) => path);
+    if (paths.length === 0) return {};
+    // In the order of the files, not in that of their cells.
+    const own = files.filter((entry) => rasters.some((raster) => raster.own.includes(entry)));
+    return {
+      [key]: {
+        ...joined(own, ''),
+        path: paths.at(-1),
+        ...(paths.length > 1 ? { under: paths.slice(0, -1) } : {}),
+      },
+    };
+  };
+  const hasOutlines =
+    gathered.features.layers['building'] !== undefined &&
+    featureFiles.some(({ file }) => file.holds.includes('building'));
   // Where a surface was measured none of them is used; the builder finds its gaps.
-  const hasEstimates = hasOutlines || treePaths.length > 0;
+  const hasEstimates = hasOutlines || canopies.length > 0;
   const objects = {
     buildings: hasOutlines
       ? {
@@ -283,7 +417,7 @@ async function configOf(
             featureFiles.filter(({ file }) => file.holds.includes('building')),
             '',
           ),
-          path: features.value.path,
+          path: gathered.features.path,
           sql: OUTLINES_SQL,
         }
       : null,
@@ -320,7 +454,7 @@ async function configOf(
     name,
     description: others
       .map((file) =>
-        isToSea(file)
+        isFromEllipsoid(file)
           ? `Heights of ${file.shownName} were converted from the WGS 84 ellipsoid to the sea with EGM96.`
           : `Heights of ${file.shownName} are measured from ${file.verticalDatum ?? ''}, not from ${verticalDatum}.`,
       )
@@ -330,9 +464,9 @@ async function configOf(
     ...(wishes.quality === undefined ? {} : { quality: wishes.quality }),
     builtOn: wishes.builtOn,
     extent,
-    utmZone: 'auto',
+    utmZone,
     elevation,
-    vector: { ...joined(featureFiles, 'No map features'), ...features.value },
+    vector: { ...joined(featureFiles, 'No map features'), ...gathered.features },
     imagery:
       onTop === undefined
         ? null
@@ -344,13 +478,13 @@ async function configOf(
           },
     contours: contoursFor(finest.cellMm),
     grid: {
-      verticalErrorMm: isToSea(finest)
+      verticalErrorMm: isFromEllipsoid(finest)
         ? convertedErrorMm(wishes.verticalErrorMm)
         : wishes.verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
       ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
-      ...rasterOf('dsm', [...ofHeights('surface'), ...withPoints], surfacePaths),
-      ...rasterOf('canopy', ofHeights('canopy'), treePaths),
+      ...rasterOf('dsm', 'surface'),
+      ...rasterOf('canopy', 'canopy'),
       ...(hasEstimates ? { objects } : {}),
     },
     licence: together(
@@ -360,8 +494,8 @@ async function configOf(
     originals: {
       isKept: wishes.isKeepingFiles ?? false,
       sets: [
-        ...ground.value.flatMap(({ files: own }, i) =>
-          own.map((file) => setOf(`elevation-${String(i + 1)}`, file)),
+        ...ground.flatMap(({ own }, i) =>
+          own.map(({ file }) => setOf(`elevation-${String(i + 1)}`, file)),
         ),
         ...featureFiles.map(({ file }) => setOf('vector', file)),
         ...pictures.map(({ file }) => setOf('imagery', file)),
@@ -373,36 +507,54 @@ async function configOf(
   return parsePackBuildConfig(JSON.stringify(config), workDir);
 }
 
+/** What `work` gives, and `pack.no-space` when the disk is full. */
+export async function orNoSpace<T>(
+  work: () => Promise<Result<T, PackError>>,
+): Promise<Result<T, PackError>> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOSPC') {
+      return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
+    }
+    throw error;
+  }
+}
+
 /**
  * Builds the pack of `wishes` into `context.outDir`.
  *
+ * @param wishes - What the planner decided.
+ * @param context - Where it is built, and with what.
+ * @param gathered - The files when `gatherFiles` was asked before, for a box that holds that of the pack.
  * @returns What was built. After a failure or a cancel nothing is left of the pack; the caller removes
  *   `context.workDir`.
  */
 export async function makePack(
   wishes: PackWishes,
   context: BuildContext,
+  gathered?: GatheredFiles,
 ): Promise<Result<PackBuild, PackError>> {
   const { workDir, outDir, runner } = context;
   mkdirSync(workDir, { recursive: true });
   context.onStep?.('gather');
-  let isWhole = false;
+  let made: Result<PackBuild, PackError> | null = null;
   try {
-    const config = await configOf(wishes, context);
-    if (!config.ok) return config;
-    const built = await buildPack(config.value, {
-      ...context,
-      runner: forLargeAreas(runner),
-      workDir: join(workDir, 'steps'),
+    made = await orNoSpace(async () => {
+      const files = gathered === undefined ? await gatherFiles(wishes, context) : ok(gathered);
+      if (!files.ok) return files;
+      const config = configOf(wishes, files.value, workDir);
+      if (!config.ok) return config;
+      const { part } = wishes;
+      return buildPack(config.value, {
+        ...context,
+        ...(part === undefined ? {} : { origin: { area: part.area } }),
+        runner: forLargeAreas(runner),
+        workDir: join(workDir, 'steps'),
+      });
     });
-    isWhole = built.ok;
-    return built;
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOSPC') {
-      return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
-    }
-    throw error;
+    return made;
   } finally {
-    if (!isWhole) rmSync(outDir, { recursive: true, force: true });
+    if (made?.ok !== true) rmSync(outDir, { recursive: true, force: true });
   }
 }

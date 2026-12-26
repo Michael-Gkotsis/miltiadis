@@ -16,6 +16,7 @@ import { closeSync, lstatSync, openSync, readSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path';
 import type { PackManifest } from '@miltiadis/domain';
 import { isInDataset } from '../file-names.ts';
+import { saysOthers } from '../gdal/names-others.ts';
 import type { BuildContext } from '../pipeline.ts';
 import { extentOf } from '../steps/frame.ts';
 import { hashFile } from '../steps/originals.ts';
@@ -49,7 +50,7 @@ export interface KeptAnswers {
 
 /** What a pack kept: its files, looked at again, and the answers of its planner. */
 export interface KeptInPack {
-  readonly files: readonly (Pick<KeptFile, 'source' | 'role'> & {
+  readonly files: readonly (Pick<KeptFile, 'source' | 'role' | 'originals'> & {
     readonly file: InspectedFile;
   })[];
   readonly answers: KeptAnswers;
@@ -89,9 +90,6 @@ function keptFiles(manifest: PackManifest, folder: string): KeptFile[] {
   });
 }
 
-/** What the start of a file says that names other files: lists of rasters or layers, services, overlays. */
-const NAMES_OTHERS =
-  /<(?:VRTDataset|OGRVRTDataSource|GDALTileIndexDataset|GDAL_WMS|GroundOverlay|NetworkLink)\b|gdal_streamed_alg/i;
 /** Names by which GDAL takes a file for a list of others. */
 const LIST_NAME = /\.(?:vrt|ovf|gti|gdalg\.json)(?:\.[a-z0-9]+)?$|\.kmz$/i;
 const START_BYTES = 1024 * 1024;
@@ -103,7 +101,7 @@ function namesOthers(path: string): boolean {
   const file = openSync(path, 'r');
   try {
     const count = readSync(file, bytes, 0, bytes.length, 0);
-    return NAMES_OTHERS.test(bytes.toString('latin1', 0, count));
+    return saysOthers(bytes.subarray(0, count));
   } finally {
     closeSync(file);
   }
@@ -167,7 +165,7 @@ export async function inspectKept(
     const inspected: InspectedFile = (await isTrusted(originals, folder))
       ? await inspectFile(file, context, file.said)
       : { ...file, kind: 'unusable', reason: 'unreadable', mayBe: [] };
-    files.push({ file: inspected, source, role });
+    files.push({ file: inspected, originals, source, role });
   }
   const ground = files.filter(({ role }) => role === 'ground').map(({ file }) => file);
   return { files, answers: answersOf(manifest, ground) };

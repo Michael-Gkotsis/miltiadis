@@ -69,6 +69,18 @@ export function fitting(box: Box): Box {
   return sized(box, Math.min(widthM, LONGEST_M), Math.min(heightM, LONGEST_M));
 }
 
+/** `box`, or as much of it round `lon`, `lat` as a pack may be, when it is longer. */
+export function fittingRound(box: Box, [lon, lat]: readonly [number, number]): Box {
+  const { widthM, heightM } = sizeOf(box);
+  const [dx, dy] = [
+    Math.min(widthM, LONGEST_M) / metresEast(box) / 2,
+    Math.min(heightM, LONGEST_M) / METRES_PER_DEGREE / 2,
+  ];
+  const x = Math.min(box[2] - dx, Math.max(box[0] + dx, lon));
+  const y = Math.min(box[3] - dy, Math.max(box[1] + dy, lat));
+  return [x - dx, y - dy, x + dx, y + dy];
+}
+
 /** What the picture shows so that `box` stands in it with room round it. */
 export function viewOf(box: Box): Box {
   const { widthM, heightM } = sizeOf(box);

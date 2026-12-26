@@ -64,7 +64,7 @@ const UNSORTED_POINTS = { ...POINTS, seconds: 5e-6 } as const;
 const START_SECONDS = 4;
 
 /** The part of `own` that lies in `area`, from 0 to 1. */
-function shareIn(own: Box, area: Box): number {
+export function shareIn(own: Box, area: Box): number {
   const along = (low: number, high: number): number => {
     const [from, to] = [own[low] ?? 0, own[high] ?? 0];
     const inside = Math.min(to, area[high] ?? 0) - Math.max(from, area[low] ?? 0);
@@ -81,8 +81,12 @@ function squareMmOf({ box }: PictureFile, share: number): number {
   return alongM * (north - south) * metres * share * 1e6;
 }
 
-/** The cell of an exact grid. Heights in the zone of the pack count as lying on its cells. */
-function exactCell(heights: readonly HeightsFile[], utmZone: number, [, south]: Box): number {
+/** The cell of the grid of an exact pack in a zone. Heights in the zone of the pack count as lying on its cells. */
+export function exactCell(
+  heights: readonly HeightsFile[],
+  utmZone: number,
+  [, south]: Box,
+): number {
   const zone = `zone ${String(utmZone)}${south < 0 ? 'S' : 'N'}`;
   const cells = heights.map(({ cellMm, crs }) => {
     const own = GRID_CELL_LADDER_MM.find((cell) => cell === cellMm);
@@ -93,16 +97,18 @@ function exactCell(heights: readonly HeightsFile[], utmZone: number, [, south]: 
 }
 
 /**
- * The estimate for a pack of `files` in `area`, of which `trees` say how high trees stand; `null` when no pack can have this area: it is over 100 km
- * long, or no file has heights in it.
+ * The estimate for a pack of `files` in `area`, of which `trees` say how high trees stand; `null` when no
+ * pack can have this area: it is over 100 km long, or no file has heights in it. `zone` is that of the
+ * pack; left out, that of the middle of the area.
  */
 export function estimatePack(
   files: readonly InspectedFile[],
   area: Box,
   trees: readonly InspectedFile[] = [],
+  zone: number | 'auto' = 'auto',
 ): PackEstimate | null {
   const [minLon, minLat, maxLon, maxLat] = area;
-  const framing = frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone: 'auto' });
+  const framing = frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone: zone });
   if (!framing.ok) return null;
   const { utmZone, widthM, heightM } = framing.value.frame;
   const squareMm = widthM * heightM * 1e6;
@@ -123,8 +129,9 @@ export function estimatePack(
     squareMm,
     pictures.reduce((sum, picture) => sum + picture.squareMm, 0),
   );
+  const treesHere = trees.filter((file) => file.kind !== 'unusable' && shareIn(file.box, area) > 0);
   const hasObjects =
-    trees.length > 0 ||
+    treesHere.length > 0 ||
     shares.some(({ file }) => file.kind === 'features' && file.holds.includes('building'));
   const pixels = pictured / Math.min(...pictures.map(({ file }) => file.cellMm)) ** 2;
   const unpacked = pictures.reduce(
@@ -171,7 +178,7 @@ export function estimatePack(
   };
   // A file that only names others is not kept.
   const used = new Set(
-    [...shares.map(({ file }) => file), ...trees].flatMap((file) =>
+    [...shares.map(({ file }) => file), ...treesHere].flatMap((file) =>
       file.isList ? [] : filesOfSet(file),
     ),
   );

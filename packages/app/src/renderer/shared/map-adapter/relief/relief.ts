@@ -10,8 +10,9 @@
  * Runs in: Electron renderer.
  */
 import { addProtocol, removeProtocol, type GetResourceResponse } from 'maplibre-gl';
-import type { PackProtocol } from '../pmtiles/protocol.ts';
-import { raisedFrom, type BasePack, type StyleGround } from '../style/build-style.ts';
+import { raisedOf, type Archive, type archivesOf } from '../frame-ground.ts';
+import { tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
+import type { StyleGround } from '../style/build-style.ts';
 import {
   createGroundTiles,
   deepestZoom,
@@ -55,62 +56,68 @@ export interface ReliefControl extends Relief {
   };
   /** Another pack is about to be drawn: the better heights of the earlier one are of no use. */
   forgetHeights(): void;
+  /** Other packs lie beside the shown one, so the tiles under the better heights changed. */
+  renew(): void;
   /** Tells the listeners, once that pack is on the map. */
   tell(): void;
   destroy(): void;
 }
 
 /**
- * Makes the part; `redraw` puts the style of now on the map, and `rescale` only raises the raised ground of
- * the map anew.
+ * Makes the part; `archives` has the layers of the packs on the map, `redraw` puts the style of now on it, and
+ * `rescale` only raises the raised ground of the map anew.
  */
 export function createRelief(
-  protocol: Pick<PackProtocol, 'load' | 'tileUrl'>,
-  shown: () => BasePack | null,
+  protocol: Pick<PackProtocol, 'load'>,
+  archives: () => ReturnType<typeof archivesOf>,
   redraw: () => void,
   rescale: (times: number) => void,
 ): ReliefControl {
   const listeners = new Set<() => void>();
   let wanted: number | null = null;
   let isWanted = true;
-  let given: GroundHeights | null = null;
   let ground: StyleGround | null = null;
   let tiles: ReturnType<typeof createGroundTiles> | null = null;
+  let heights: GroundHeights | null = null;
   /** Names the source of each set of better heights, so that no tile of an earlier one is taken for it. */
   let count = 0;
 
-  const archive = () => raisedFrom(shown()?.manifest.layers ?? [], isWanted);
+  const archive = () => raisedOf(archives(), isWanted);
   const get = (): number | null => (archive() === undefined ? null : wanted);
   const forgetHeights = (): void => {
-    given = null;
     ground = null;
     tiles = null;
+    heights = null;
   };
-  /** Lays `better` over the archive that the ground is raised from. */
-  const layOver = (better: GroundHeights): void => {
-    const layer = archive();
-    const pack = shown();
-    if (pack === null || layer === undefined) {
-      forgetHeights();
-      return;
-    }
-    given = better;
-    const { path, minZoom, maxZoom, tileSizePx } = layer;
-    const url = protocol.tileUrl(pack.mountId, path);
+  /** Makes the tiles of `better` over the archive of now, under the name `id`. */
+  const lay = (
+    better: GroundHeights,
+    { key, minZoom, maxZoom, tileSizePx }: Archive,
+    id: string,
+  ): void => {
     const read: GroundArchive['read'] = async (z, x, y, abort) => {
-      const at = url.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
-      return (await protocol.load({ url: at, type: 'image' }, abort)).data;
+      const url = tileAt(tileUrlOf(key), z, x, y);
+      return (await protocol.load({ url, type: 'image' }, abort)).data;
     };
     tiles = createGroundTiles({ tileSizePx: tileSizePx ?? 512, minZoom, maxZoom, read }, better);
-    count += 1;
+    heights = better;
     ground = {
-      id: `ground-${String(count)}`,
-      tileUrl: `ground://${String(count)}/{z}/{x}/{y}`,
+      id: `ground-${id}`,
+      tileUrl: `ground://${id}/{z}/{x}/{y}`,
       maxZoom: deepestZoom(maxZoom, better),
     };
   };
-  const hasObjects = (): boolean =>
-    shown()?.manifest.layers.some(({ key }) => key === 'surface' || key === 'objects') === true;
+  /** Lays `better` over the archive that the ground is raised from, as a new source. */
+  const layOver = (better: GroundHeights): void => {
+    const layer = archive();
+    if (layer === undefined) {
+      forgetHeights();
+      return;
+    }
+    count += 1;
+    lay(better, layer, String(count));
+  };
+  const hasObjects = (): boolean => archives().has('raised') || archives().has('objects');
   const tell = (): void => {
     for (const listener of listeners) listener();
   };
@@ -126,6 +133,10 @@ export function createRelief(
     get,
     forgetHeights,
     tell,
+    renew() {
+      const layer = archive();
+      if (heights !== null && layer !== undefined) lay(heights, layer, String(count));
+    },
     canRaise: () => archive() !== undefined,
     hasObjects,
     areObjectsShown: () => get() !== null && isWanted && hasObjects(),
@@ -142,7 +153,7 @@ export function createRelief(
       if (isShown === isWanted) return;
       isWanted = isShown;
       // Better heights lie over one archive, and a measured surface is another than the ground.
-      if (given !== null) layOver(given);
+      if (heights !== null) layOver(heights);
       if (get() !== null && hasObjects()) redraw();
       tell();
     },

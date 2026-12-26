@@ -4,14 +4,15 @@
  * @remarks
  * Owns: brands, `Result`, errors and what a log may say of one, byte helpers, the `Hasher` port, the
  * exact-`Math` module, the `DeflatePort`, `Settings` and `PackCatalogue` ports, the schemas of the persisted
- * files, the parsers of the terrain pack and terrain patch manifests, the project file and canonical JSON, the
+ * files, the parsers of the terrain pack, overview pack and terrain patch manifests, the project file and canonical JSON, the
  * classes of slope, and geodesy on WGS 84 (`geo/`): projection, references, geodesics, bearings, the magnetic
  * declination, the frame of a terrain pack and its analysis grid, the coordinate reference systems ED50 and
  * Greek Grid TM87 beside WGS 84, the reading of typed coordinates, and the grid lines of the map.
  * Does not own: anything that touches a database, the DOM or Node; formatting for people; test helpers
  * (sub-path `@miltiadis/domain/testing`); files of other map programs (sub-path `@miltiadis/domain/exchange`);
- * the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`); the layout of the kernel memory
- * (sub-path `@miltiadis/domain/layout`); the placing of map sheets (sub-path `@miltiadis/domain/georef`).
+ * the bytes of PMTiles archives (sub-path `@miltiadis/domain/pmtiles`); putting tiles of several packs together
+ * (sub-path `@miltiadis/domain/tiles`); the layout of the kernel memory (sub-path `@miltiadis/domain/layout`);
+ * the placing of map sheets (sub-path `@miltiadis/domain/georef`).
  * Runs in: every runtime (Web Worker, Node, utility process, renderer, main).
  *
  * INVARIANT: this package imports no other workspace package; Zod is its only run-time dependency.
@@ -121,6 +122,8 @@ export {
   TerrainSourceV4,
 } from './schemas/pack-manifest-v4.ts';
 export type { GridLayer, PackLayer, PackManifest } from './schemas/pack-manifest-v4.ts';
+export { OVERVIEW_ZOOM_MAX, OverviewManifestV1 } from './schemas/overview-manifest.ts';
+export type { OverviewManifest } from './schemas/overview-manifest.ts';
 export { SLOPE_BAND_EDGES_V1 } from './terrain-analysis/slope-bands.ts';
 export type {
   BegunStep,
@@ -206,6 +209,7 @@ export {
   writeProjectManifest,
 } from './formats/project.ts';
 export { canonicalJson } from './formats/canonical-json.ts';
+export { parseOverviewManifest } from './formats/overview-manifest.ts';
 export { PACK_MANIFEST_MAX_BYTES, parsePackManifest } from './formats/pack-manifest.ts';
 export type { PackFieldV4 } from './formats/written-manifest.ts';
 export { packFieldsV4, storedPackManifest } from './formats/written-manifest.ts';

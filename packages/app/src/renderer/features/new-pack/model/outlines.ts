@@ -6,12 +6,8 @@
  * Does not own: the overlay (`shared/map-adapter`) or what was added (`entities/terrain-pack`).
  * Runs in: Electron renderer.
  */
-import {
-  geodeticFromGridMm,
-  GeoStatus,
-  type PackFrame,
-  type TerrainPatch,
-} from '@miltiadis/domain';
+import type { PackFrame, TerrainPatch } from '@miltiadis/domain';
+import { gridRing } from '@/entities/terrain-pack/index.ts';
 import type {
   MapAdapter,
   MapPalette,
@@ -37,44 +33,22 @@ export const outlineLayers = (color: MapPalette): readonly OverlayLayerSpec[] =>
   },
 ];
 
-/** Points along each side: a straight side of the grid is bent on the map. */
-const SIDE_STEPS = 8;
-
 /** The corners and sides of a rectangle of added heights, once round. */
-function ringOf(
+const ringOf = (
   frame: PackFrame,
   cellMm: number,
   { footprint: { col0, row0, cols, rows } }: TerrainPatch,
-): [number, number][] {
-  const out = new Float64Array(2);
-  const corners = [
-    [0, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-    [0, 0],
-  ] as const;
-  const ring: [number, number][] = [];
-  for (const [i, [x, y]] of corners.entries()) {
-    const [nextX, nextY] = corners[i + 1] ?? [x, y];
-    const steps = i === corners.length - 1 ? 1 : SIDE_STEPS;
-    for (let step = 0; step < steps; step += 1) {
-      const [u, v] = [x + ((nextX - x) * step) / steps, y + ((nextY - y) * step) / steps];
-      const [xMm, yMm] = [
-        Math.round((col0 + cols * u) * cellMm),
-        Math.round((row0 + rows * v) * cellMm),
-      ];
-      if (geodeticFromGridMm(frame, xMm, yMm, out) === GeoStatus.Ok) {
-        ring.push([out[1] ?? 0, out[0] ?? 0]);
-      }
-    }
-  }
-  return ring;
-}
+) =>
+  gridRing(frame, {
+    westMm: col0 * cellMm,
+    eastMm: (col0 + cols) * cellMm,
+    southMm: row0 * cellMm,
+    northMm: (row0 + rows) * cellMm,
+  });
 
 type Terrain = ReturnType<TerrainClient['store']['getState']>;
 
-const ringsOf = (terrain: Terrain): Map<string, [number, number][]> => {
+const ringsOf = (terrain: Terrain): Map<string, ReturnType<typeof ringOf>> => {
   if (terrain.status !== 'ready') return new Map();
   const { frame, manifest, patches } = terrain;
   const cellMm = manifest.analysisGrid?.frame.cellMm ?? 0;

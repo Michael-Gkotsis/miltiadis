@@ -38,7 +38,8 @@ function fakeMap(first: ViewState) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    frameBox: () => raised.box,
+    frameBoxes: () => (raised.box === null ? [] : [raised.box]),
+    onBasePack: () => () => undefined,
     relief: {
       get: () => raised.times,
       onChange(listener: () => void) {

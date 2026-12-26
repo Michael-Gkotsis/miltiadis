@@ -19,14 +19,17 @@ export const RangeCounter = { Requests: 0, Bytes: 1 } as const;
 export class AppRangeSource implements Source {
   readonly #key: string;
   readonly #counters: Uint32Array;
+  readonly #left: AbortSignal;
 
   /**
    * @param key - `<mountId>/<file>`: the key inside `pmtiles://` URLs.
    * @param counters - Two counters that every source of a page adds to, at `RangeCounter`.
+   * @param left - Aborted when the pack leaves the map: its mount is closed next.
    */
-  constructor(key: string, counters: Uint32Array) {
+  constructor(key: string, counters: Uint32Array, left: AbortSignal) {
     this.#key = key;
     this.#counters = counters;
+    this.#left = left;
   }
 
   getKey(): string {
@@ -43,7 +46,7 @@ export class AppRangeSource implements Source {
   async getBytes(offset: number, length: number, signal?: AbortSignal): Promise<RangeResponse> {
     const response = await fetch(`~pack/${this.#key}`, {
       headers: { Range: `bytes=${String(offset)}-${String(offset + length - 1)}` },
-      ...(signal === undefined ? {} : { signal }),
+      signal: signal === undefined ? this.#left : AbortSignal.any([signal, this.#left]),
     });
     if (response.status !== 206) throw new DataError('pack.range-refused');
     const data = await response.arrayBuffer();

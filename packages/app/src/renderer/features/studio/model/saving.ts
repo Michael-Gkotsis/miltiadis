@@ -15,7 +15,7 @@ import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { writableFormats, type VideoFormat } from '@/shared/video/index.ts';
 import { dotsOf, FRAMES_PER_S, STAGE, type VideoHeight } from '../lib/video-size.ts';
 import { film } from './film.ts';
-import { createFrames, wordsAt, type Scene } from './frames.ts';
+import { createFrames, groundOf, wordsAt, type Scene } from './frames.ts';
 import { saveStepPictures } from './step-pictures.ts';
 import type { Studio } from './studio.ts';
 import { takePicture, type PictureFile } from './take-picture.ts';
@@ -114,6 +114,21 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
   ): Promise<boolean> => {
     await scene.settled();
     signal.throwIfAborted();
+    const letGo = await scene.cover(groundOf(video, scene.placeOn));
+    try {
+      signal.throwIfAborted();
+      return await make(map, video, wish, signal);
+    } finally {
+      letGo();
+    }
+  };
+
+  const make = (
+    map: MapAdapter,
+    video: SavedVideo,
+    wish: SavingWish,
+    signal: AbortSignal,
+  ): Promise<boolean> => {
     const { name, format, heightPx } = wish;
     const makeFrames = () => createFrames(map, scene, video, heightPx, marksOf(video));
     const onProgress = (share: number, leftMs: number | null = null): void => {

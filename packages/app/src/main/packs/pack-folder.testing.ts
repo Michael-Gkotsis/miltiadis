@@ -27,6 +27,7 @@ import {
   frameHashOf,
   gridFrameOf,
   packFrameOf,
+  type OverviewManifest,
   type PackManifest,
   type TerrainPatch,
 } from '@miltiadis/domain';
@@ -54,21 +55,30 @@ export function writeManifest(folder: string, manifest: unknown): void {
   writeFileSync(join(folder, 'manifest.json'), JSON.stringify(manifest));
 }
 
+/** What a test asks of a pack. */
+interface PackChange {
+  readonly contentHash?: string;
+  readonly basemapBytes?: number;
+  readonly manifest?: Partial<PackManifest>;
+}
+
 /** A temporary folder for packs; `remove` deletes it. */
 export function packShelf(): {
   readonly root: string;
   /** A pack of a basemap and an elevation archive under `name`, a path below `root`. */
-  pack(
-    name: string,
-    change?: { contentHash?: string; basemapBytes?: number; manifest?: Partial<PackManifest> },
-  ): PackFolder;
+  pack(name: string, change?: PackChange): PackFolder;
+  /** An overview pack under `name`, with the files of `pack`. */
+  overview(name: string): { readonly folder: string; readonly manifest: OverviewManifest };
   remove(): void;
 } {
   // The native realpath spells a Windows 8.3 short name in full.
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'miltiadis-packs-')));
-  return {
+  const shelf = {
     root,
-    pack(name, { contentHash, basemapBytes = ARCHIVE_BYTES, manifest: fields = {} } = {}) {
+    pack(
+      name: string,
+      { contentHash, basemapBytes = ARCHIVE_BYTES, manifest: fields = {} }: PackChange = {},
+    ) {
       const folder = join(root, `${name}.tpack`);
       mkdirSync(folder, { recursive: true });
       writeFileSync(join(folder, 'basemap.pmtiles'), anArchive(1));
@@ -93,10 +103,50 @@ export function packShelf(): {
       writeManifest(folder, manifest);
       return { folder, manifest };
     },
+    overview(name: string) {
+      const { folder, manifest: pack } = shelf.pack(name);
+      const [basemap, elevation] = pack.layers;
+      if (basemap === undefined || elevation === undefined) throw new Error('the pack has layers');
+      const zooms = { minZoom: 4, maxZoom: 8 };
+      const manifest: OverviewManifest = {
+        kind: 'overview-pack',
+        schemaVersion: 1,
+        id: name,
+        name: `Overview ${name}`,
+        description: pack.description,
+        fictional: true,
+        contentHash: 'e'.repeat(64),
+        builtOn: pack.builtOn,
+        builder: pack.builder,
+        extentE7: pack.extentE7,
+        sources: [
+          {
+            id: 'synthetic',
+            title: 'Generated surface',
+            role: 'elevation',
+            licence: pack.licence,
+            attribution: pack.attribution,
+            acquiredOn: null,
+            fileSha256: pack.inputsHash,
+            fileCount: 1,
+          },
+        ],
+        licence: pack.licence,
+        attribution: pack.attribution,
+        layers: [
+          { ...basemap, ...zooms, key: 'basemap' },
+          { ...elevation, ...zooms, key: 'elevation' },
+        ],
+        area: null,
+      };
+      writeManifest(folder, manifest);
+      return { folder, manifest };
+    },
     remove() {
       rmSync(root, { recursive: true, force: true });
     },
   };
+  return shelf;
 }
 
 /** Adds a made-up grid file to a pack of `packShelf`: `grid/elevation.tgs`, and the manifest that lists it. */

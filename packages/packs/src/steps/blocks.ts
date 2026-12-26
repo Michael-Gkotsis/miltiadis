@@ -24,7 +24,7 @@ import { writeArchive, type VectorArchive } from './pmtiles-archive.ts';
 import type { PackError } from './validate.ts';
 
 /** The zooms of the archive: blocks are for a map seen from near by. */
-const BLOCK_ZOOMS = { min: 14, max: 15 } as const;
+export const BLOCK_ZOOMS = { min: 14, max: 15 } as const;
 
 /** Heights of woods are rounded to this many metres. */
 const WOOD_STEP_M = 4;
