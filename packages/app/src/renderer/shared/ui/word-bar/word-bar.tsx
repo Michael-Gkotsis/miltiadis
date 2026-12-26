@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { Button } from 'react-aria-components/Button';
@@ -47,8 +48,8 @@ const DIRECTIONS: Readonly<Record<string, Direction>> = {
 
 /** A half of a card that has two beside one another carries this. */
 const HALF = '[data-half]';
-/** The list that a choice of a card opens; it hangs elsewhere in the page. */
-const CHOICE_LIST = '[role="listbox"]';
+/** What lies over the card and closes alone: a window or menu, and the list that a choice of the card opens. */
+const OVER_CARD = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 const CAN_FOCUS = 'button:not(:disabled), input:not(:disabled)';
 
 export function WordBar<Id extends string>({ label, words, openId, onOpen }: WordBarProps<Id>) {
@@ -108,9 +109,9 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
   const onEscapeElsewhere = useEffectEvent((event: globalThis.KeyboardEvent) => {
     const { target } = event;
     if (event.key !== 'Escape') return;
-    // The card hears its own, and the open list of a choice in it closes alone.
+    // The card hears its own, and what lies over it closes first.
     const isInCard = target instanceof Node && card.current?.contains(target) === true;
-    if (isInCard || (target instanceof Element && target.closest(CHOICE_LIST) !== null)) return;
+    if (isInCard || (target instanceof Element && target.closest(OVER_CARD) !== null)) return;
     // It closes the card and nothing else: the tool in hand stays.
     event.stopPropagation();
     event.preventDefault();
@@ -180,12 +181,30 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
     else if (direction === 'up') close();
   };
 
+  /**
+   * With a card open, the word that the pointer passes opens its own. Only a movement counts: a pointer at rest
+   * "enters" a word as well when a window that lay over it closes.
+   */
+  const onPass = ({ target, pointerType }: PointerEvent): void => {
+    if (pointerType !== 'mouse' || !(target instanceof Element)) return;
+    const passed = words.find(({ id }) => target.closest('button')?.id === wordId(id))?.id ?? null;
+    if (passed === null) hovered.current = null;
+    else if (openId !== null && passed !== openId) {
+      hovered.current = passed;
+      onOpen(passed);
+    }
+  };
+
   return (
     <div
       ref={root}
       className={styles['root']}
       onPointerDownCapture={() => {
         wasPressHere.current = true;
+      }}
+      onPointerMove={onPass}
+      onPointerLeave={() => {
+        hovered.current = null;
       }}
     >
       <Toolbar aria-label={label} className={styles['words'] ?? ''}>
@@ -202,14 +221,6 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
               hovered.current = null;
               if (isWanted) onOpen(word.id);
               else close();
-            }}
-            onHoverStart={() => {
-              if (openId === null || openId === word.id) return;
-              hovered.current = word.id;
-              onOpen(word.id);
-            }}
-            onHoverEnd={() => {
-              hovered.current = null;
             }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {

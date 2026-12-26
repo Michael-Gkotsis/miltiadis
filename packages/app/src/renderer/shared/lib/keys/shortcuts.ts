@@ -330,7 +330,7 @@ export const textOfOwnKey = (own: string): string => textOfPress(pressOf(own));
 
 /** What has the keyboard to itself while it has focus; a switch takes no letters. */
 const TAKEN =
-  'input:not([type="checkbox"]), textarea, [contenteditable], [role="dialog"], [role="menu"]';
+  'input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable], [role="dialog"], [role="menu"]';
 
 /** The guide, in which only its own key goes on: it closes it, also from its search field. */
 const GUIDE = '[data-guide]';

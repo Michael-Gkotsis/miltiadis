@@ -113,7 +113,16 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
       await page.keyboard.press('ArrowRight');
       await expect(card('Project').getByRole('radio', { name: 'Day' })).toBeFocused();
       await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect(card('Project').getByRole('radio', { name: 'Night' })).toBeFocused();
       await expect(card('Project').getByRole('radio', { name: 'Dark' })).toBeChecked();
+      // A window over the card closes alone, and gives the focus back to it.
+      await page.keyboard.press('Control+o');
+      const projects = page.getByRole('dialog', { name: 'Projects' });
+      await expect(projects).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(projects).toHaveCount(0);
+      await expect(card('Project').getByRole('radio', { name: 'Night' })).toBeFocused();
       // Wherever the focus is, `Esc` closes the card first.
       await page.getByRole('button', { name: /^Lists/ }).focus();
       await page.keyboard.press('Escape');
