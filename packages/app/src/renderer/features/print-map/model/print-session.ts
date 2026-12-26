@@ -68,7 +68,7 @@ export type SettingsChange = Partial<Omit<PrintSettings, 'kind' | 'schemaVersion
 /** All of the view, only whether the ground is raised, or nothing of it. */
 export type GivesBack = 'view' | 'relief' | 'nothing';
 
-/** The names of the packs that the map cannot draw beside the others: on the overview, and on the sheets. */
+/** The names of the packs that the map cannot draw beside the others: on the sheets, and more on the overview. */
 export interface LeftOut {
   readonly overview: readonly string[];
   readonly sheets: readonly string[];
@@ -288,7 +288,8 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     leftOut(plan) {
       const pages = groundsOf(plan).map(deps.leftOut);
       const overview = pages.length > 1 ? pages.shift() : [];
-      return { overview: overview ?? [], sheets: [...new Set(pages.flat())] };
+      const sheets = [...new Set(pages.flat())];
+      return { overview: (overview ?? []).filter((name) => !sheets.includes(name)), sheets };
     },
     onAnalysis(heard) {
       const map = mapNow();
@@ -379,6 +380,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
         const isTogether = await cover(views).then(
           () => true,
           (error: unknown) => {
+            own.signal.throwIfAborted();
             if (error instanceof TooManyPacksError) return false;
             throw error;
           },

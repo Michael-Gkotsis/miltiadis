@@ -178,7 +178,7 @@ function Content({ session, settings, map, mapSettings }: ContentProps) {
                 {t('window.leftOut', { names: named(leftOut.sheets) })}
               </Callout>
             )}
-            {leftOut !== null && leftOut.sheets.length === 0 && leftOut.overview.length > 0 && (
+            {leftOut !== null && leftOut.overview.length > 0 && (
               <Callout tone="warning" role="status">
                 {t('window.leftOutOnOverview', { names: named(leftOut.overview) })}
               </Callout>

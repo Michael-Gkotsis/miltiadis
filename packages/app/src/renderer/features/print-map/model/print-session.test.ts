@@ -78,8 +78,11 @@ function started() {
       covered.push(views);
       return Promise.resolve(() => covered.push([]));
     },
-    // Where the ground reaches farther west than this, a pack has no room.
-    leftOut: ({ west }) => (west < 26.05 ? ['West'] : []),
+    // One pack has no room where the ground reaches far west, another one where it is wide.
+    leftOut: ({ west, east }) => [
+      ...(west < 26.05 ? ['West'] : []),
+      ...(east - west > 0.1 ? ['Wide'] : []),
+    ],
     analysis: () => ({
       explained: () => [],
       subscribe: () => () => undefined,
@@ -163,7 +166,7 @@ test(
     const { settings } = session.store.getState();
     const plan = settings && planOf(settings, session.system());
     if (plan === null) throw new Error('no sheets');
-    expect(session.leftOut(plan)).toEqual({ overview: ['West'], sheets: ['West'] });
+    expect(session.leftOut(plan)).toEqual({ overview: ['Wide'], sheets: ['West'] });
     const pagesCovered = async (most: number) => {
       covered.length = 0;
       takeViews(most);

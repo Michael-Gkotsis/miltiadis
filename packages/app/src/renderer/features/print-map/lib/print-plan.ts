@@ -104,11 +104,16 @@ export function groundsOf({ grid, plan, ground, sheets }: PrintPlan): readonly S
   const own = sheets.map((sheet) => sheet.ground);
   return (own.length === 1 ? own : [ground, ...own]).map((page) => {
     let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const eMm of [page.westMm, page.eastMm]) {
-      for (const nMm of [page.southMm, page.northMm]) {
-        // `planOf` gives no sheets that leave the grid, so each corner has a place.
+    let first: number | null = null;
+    // Between two corners a side bends, the farthest in its middle.
+    for (const eMm of [page.westMm, (page.westMm + page.eastMm) / 2, page.eastMm]) {
+      for (const nMm of [page.southMm, (page.southMm + page.northMm) / 2, page.northMm]) {
+        // `planOf` gives no sheets that leave the grid, so each of these has a place.
         geodeticFromGrid(grid, eMm / 1000, nMm / 1000, place);
-        const [lat = 0, lon = 0] = place;
+        const [lat = 0, own = 0] = place;
+        first ??= own;
+        // The ground of a sheet over the 180th meridian goes on beyond 180 degrees.
+        const lon = own - 360 * Math.round((own - first) / 360);
         [west, south] = [Math.min(west, lon), Math.min(south, lat)];
         [east, north] = [Math.max(east, lon), Math.max(north, lat)];
       }
