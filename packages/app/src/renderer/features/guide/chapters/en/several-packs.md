@@ -7,7 +7,7 @@ Map packs that lie near each other are drawn together, as one map. You work in o
 1. Packs that you made are in your library already. Open one that you were given once, or add a whole folder of packs: {{open-pack:switcher.openLabel}}, then {{open-pack:actions.addLibrary}}
 2. Move the map to where they meet.
 
-There is nothing to switch on. The pack that you work in has a yellow edge, the others a blue one. The status bar says {{status-bar:workingIn}}.
+There is nothing to switch on. The pack that you work in has a yellow edge, the others a blue one. The status bar says {{status-bar:workingIn}} and the name of the pack.
 
 In {{side-panel:pack}}, the list {{region-packs:title}} names all of them. The eye beside a name hides that pack, and shows it again. The pack that you work in cannot be hidden.
 
@@ -62,7 +62,7 @@ The old packs stay as they are. Hide them with the eye in the list, or [delete t
 
 Where two packs cover the same ground, the finer heights count, then the newer pack. [Better heights](#heights/better) that you added are taken in. [Map sheets](#sheets/kept) are not: import them again in the new pack.
 
-Packs that count from different sea levels, such as EGM96 and the Greek one, are joined as they are: where they meet, a step of up to about a metre can stay. To have none, make one of them again with [the same choice](#heights/measured-from). A pack whose heights count from the ellipsoid cannot be joined with one that counts from the sea.
+Packs that count from different sea levels, such as EGM96 and the Greek one, are joined as they are: where they meet, a step of up to about a metre can stay. To have none, make both from files that count from the same sea level. Another answer to [what heights are measured from](#heights/measured-from) does not help: it converts nothing. A pack whose heights count from the ellipsoid cannot be joined with one that counts from the sea.
 
 ## See a whole country behind them {#overview}
 
@@ -85,7 +85,7 @@ Nothing can be calculated in an overview.
 
 ::: Technical details
 - Beside the pack that you work in, at most 12 are drawn at one time: the nearest ones. They are opened and closed by themselves as you move.
-- Where packs overlap, the one that you work in is drawn first, then the one with the finer heights, then the later one.
+- Where packs overlap, the one that you work in lies on top, then the one with the finer heights, then the later one.
 - Along the edge between two grid zones the packs overlap a little, because the grid of each zone leans the other way.
 - A joined pack holds the names of the packs that it was made of. Whoever gets it can read them.
 :::

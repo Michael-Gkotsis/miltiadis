@@ -31,7 +31,7 @@ The names of the map's sources always stand on the picture, because their licenc
 
 {{start:studio}}
 
-{{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several: {{studio:bar.newEmpty}} in the bar at the top begins another, and the list beside it changes between them.
+{{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several: {{studio:bar.newEmpty}} in the bar at the top begins another, and the list in the same bar changes between them.
 
 > A sight line, a profile or a viewshed can have steps of its own once it is kept in the project. One that is only open in its tool is not in the video. Slopes that are switched on stay in the whole video, unless you give them steps under {{studio:list.layers}}.
 
@@ -65,7 +65,7 @@ To see another moment, press on the scale over the bars, or drag along it.
 
 Things that have steps already begin together when you type the same number under {{studio:step.begins}} for each. If a drawing has several steps, such as its line and its name, set each of them.
 
-> {{studio:start.all}} gives every drawing and every kept result a turn of its own, a line three seconds. With many of them the video gets long: 300 drawings make about twelve minutes. Then begin with {{studio:start.empty}} instead, or press {{studio:bar.newEmpty}} if there is a video already, and add them a few at a time.
+> {{studio:start.all}} gives every drawing and every kept result a turn of its own, a line three seconds. With many of them the video gets long: 300 lines make a quarter of an hour. Then begin with {{studio:start.empty}} instead, or press {{studio:bar.newEmpty}} if there is a video already, and add them a few at a time.
 
 ## Choose how it appears {#how}
 

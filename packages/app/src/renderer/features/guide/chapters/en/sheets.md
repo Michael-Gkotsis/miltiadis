@@ -123,7 +123,7 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 
 - **Another project** on the same pack has the sheet in its list, not shown. Switch it on.
 - **Another computer:** the [project file](#projects/file) does not have the sheets in it. There the list says {{map-sheets:row.missing}}. Import the same file there and place it again. Its order and strength you set anew.
-- **With the whole pack:** if you copy the folder of the pack and open that folder, the sheets come along, with their points. A zip of it leaves them out. Not if the pack lies where nothing can be written: then its sheets are in the folder of the application.
+- **With the whole pack:** if you copy the folder of the pack and open that folder, the sheets come along, with their points. If the pack lies where nothing can be written, they do not: its sheets are then in the folder of the application. A zip of the pack always leaves them out.
 - **With several packs on the map:** a sheet belongs to the pack in which you worked when you imported it. When you go on in a neighbouring pack, it stays on the map for as long as its own pack is drawn there. When that is not drawn, the list calls the sheet missing, but it is not lost. To move its points or its margin, work in its own pack.
 - **In a pack that you joined from others** there are no sheets yet. Import the file again there. The old packs keep theirs.
 - **Removing** a sheet removes it for every project on this pack, and cannot be undone. Your own file stays where it is.
