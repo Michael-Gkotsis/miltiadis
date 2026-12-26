@@ -13,8 +13,9 @@
  * are copied without a change. Others are brought onto the new cells once, and the stated error grows by what
  * that changed.
  *
- * INVARIANT: where packs overlap, the one with the finer heights counts, then the one built later, as on the map
- * (`features/region-packs` of the application, but for the pack that is worked in).
+ * INVARIANT: where packs overlap, the one with the finer heights counts, then the one that is given first. The
+ * application gives them in the order of its map (`features/region-packs`), so that the same one counts in both,
+ * but for the pack that is worked in, which lies on top there.
  *
  * SECURITY: a pack may come from another person's machine. Its manifest was parsed, its files are read through the
  * readers that check them, and kept files as `from-files/from-pack.ts` says.
@@ -26,6 +27,7 @@ import {
   err,
   GeoStatus,
   gridMmFromGeodetic,
+  InvariantError,
   geodeticFromGridMm,
   ok,
   PACK_ATTRIBUTION_MAX,
@@ -97,12 +99,9 @@ export const heightCellMm = (pack: JoinedPack): number =>
   (pack.manifest.analysisGrid?.frame.cellMm ?? 0) *
   2 ** (gridLayer(pack, 'elevation')?.nativeLevel ?? 0);
 
-/** The packs in the order in which they count: finer heights first, then the later build. */
+/** The packs in the order in which they count: finer heights first, those that are alike as they were given. */
 export const inOrder = (packs: readonly JoinedPack[]): JoinedPack[] =>
-  [...packs].sort(
-    (a, b) =>
-      heightCellMm(a) - heightCellMm(b) || b.manifest.builtOn.localeCompare(a.manifest.builtOn),
-  );
+  [...packs].sort((a, b) => heightCellMm(a) - heightCellMm(b));
 
 function refuse(code: string, message: string): Result<never, DataError> {
   return err(new DataError(code, { field: 'packs' }, { message }));
@@ -224,20 +223,23 @@ async function fromKeptFiles(
   for (const [i, { manifest, folder }] of packs.entries()) {
     const seen = join(workDir, `kept-${String(i)}`);
     mkdirSync(seen, { recursive: true });
-    const kept = await inspectKept(manifest, folder, runner, seen);
+    const { files: found, answers } = await inspectKept(manifest, folder, runner, seen);
     const hashes = manifest.originals.map(
       ({ path, sha256 }) => [join(folder, path), sha256] as const,
     );
-    for (const { file, source, isSurface } of kept.files) {
+    for (const { file, source, isSurface } of found) {
       if (file.kind === 'unusable') return null;
       // Packs cut from one area hold copies of the same files.
-      const own = hashes.filter(([path]) => path === file.path || path.startsWith(`${file.path}/`));
+      // One whose system was said is read from a copy; the pack has the hash of the file itself.
+      const kept = file.ownPath ?? file.path;
+      const own = hashes.filter(([path]) => path === kept || path.startsWith(`${kept}/`));
+      if (own.length === 0) throw new InvariantError('pack.kept-unknown');
       const key = own.map(([, hash]) => hash).join();
       if (!files.has(key)) files.set(key, { file, source, isSurface });
     }
-    verticalDatum ??= kept.answers.verticalDatum;
-    if (kept.answers.verticalErrorMm !== null) {
-      verticalErrorMm = Math.max(verticalErrorMm, kept.answers.verticalErrorMm);
+    verticalDatum ??= answers.verticalDatum;
+    if (answers.verticalErrorMm !== null) {
+      verticalErrorMm = Math.max(verticalErrorMm, answers.verticalErrorMm);
       isErrorSaid = true;
     }
   }

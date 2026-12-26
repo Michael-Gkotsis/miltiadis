@@ -71,12 +71,15 @@ export function estimateJoin(packs: readonly JoinedPack[], area: Box): JoinEstim
   if (shares.length === 0) return null;
   const used = shares.map(({ pack }) => pack);
   const finestMm = Math.min(...used.map(heightCellMm));
-  const cells =
-    (widthM * heightM * 1e6) / Math.max(finestMm, leastGridCellMm(framing.value.frame)) ** 2;
+  const leastMm = leastGridCellMm(framing.value.frame);
+  const cells = (widthM * heightM * 1e6) / Math.max(finestMm, leastMm) ** 2;
   const isKept = areAllKept(used);
+  // A new pack that is too large for cells of this size averages them.
+  const hasRoom = finestMm >= leastMm;
   const isCopied = used.every((pack) => {
     const grid = pack.manifest.analysisGrid;
     return (
+      hasRoom &&
       grid !== null &&
       heightCellMm(pack) === finestMm &&
       isOnLattice(grid.frame, { utmZone, hemisphere })

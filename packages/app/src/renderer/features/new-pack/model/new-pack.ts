@@ -167,7 +167,7 @@ export interface NewPackState extends FilesState {
   readonly sideM: number | null;
   /** The large areas whose packs are not all built. */
   readonly begun: readonly BegunArea[];
-  /** The one of them that was gone back to. */
+  /** The one of them that was gone back to, for as long as its answers stand. */
   readonly resumed: BegunArea | null;
   /** Of the area as it was last asked; `null` until the first answer. */
   readonly estimate: Estimate | null;
@@ -321,6 +321,10 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
   const set = (change: Partial<NewPackState>): void => {
     store.setState(change);
   };
+  /** What the planner says otherwise: packs of an area that was gone back to are not of this one any more. */
+  const change = (said: Partial<NewPackState>): void => {
+    set({ ...said, resumed: null });
+  };
   /** The files that the answers of the area step were filled in for. */
   let filledFor = '';
   /** The files that are used now, with where they lie and which of them are the ground. */
@@ -432,36 +436,36 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       if (step === 'build') look(false);
     },
     setRole(id, role) {
-      set({ roles: { ...get().roles, [id]: role } });
+      change({ roles: { ...get().roles, [id]: role } });
     },
     setSide(sideM) {
-      set({ sideM });
+      change({ sideM });
     },
     resume: areas.resume,
     forgetArea: areas.forgetArea,
     setQuality(quality) {
-      set({ quality });
+      change({ quality });
     },
     setKeepingFiles(isKeepingFiles) {
-      set({ isKeepingFiles });
+      change({ isKeepingFiles });
     },
     setName(name) {
-      set({ name });
+      change({ name });
     },
     setDatum(datum) {
-      set({ datum });
+      change({ datum });
     },
     setVerticalError(verticalError) {
-      set({ verticalError });
+      change({ verticalError });
     },
     setSource(id, source) {
       const files = get().files.map((file) =>
         file.id === id && file.kind !== 'unusable' ? { ...file, source } : file,
       );
-      set({ files });
+      change({ files });
     },
     setArea(area, isDone) {
-      set({ area });
+      change({ area });
       if (!isDone) return;
       const everything = around(heightsOf(get().files).map(boxOf));
       const view = everything === null ? get().view : keptView(get().view, area, everything);

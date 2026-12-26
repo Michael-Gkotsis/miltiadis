@@ -94,6 +94,7 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
     },
     addHeights: () => Promise.resolve(failure('new-pack.failed')),
     removeHeights: () => Promise.resolve(ok({ patches: [], sheets: [] })),
+    closeBeside: () => Promise.resolve(ok({})),
     close: (mountId) => {
       asked.closed.push(mountId);
       return Promise.resolve(ok({}));

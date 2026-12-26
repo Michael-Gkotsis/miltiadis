@@ -12,6 +12,7 @@ import { aPackLayer } from '@miltiadis/domain/testing';
 import { afterAll, beforeAll, expect, test, vi, type MockInstance } from 'vitest';
 import type { PackErrorCode } from '../../ipc-contract/errors.ts';
 import { NOW_MS, openLibrary } from '../storage/library.testing.ts';
+import { createPackPlace } from '../pack-builder/pack-place.ts';
 import { createPackMounts } from './mounts.ts';
 import { openOverview, openPack } from './open-pack.ts';
 import {
@@ -204,6 +205,11 @@ test(
       ['a file for a folder', 'pack.missing', join(good.folder, 'manifest.json')],
     ] as const;
     const id = good.manifest.contentHash.slice(0, 16);
+    const placeOf = (folder: string) => {
+      const catalogue = () => Promise.resolve({ folder, damaged: false });
+      return createPackPlace({ catalogue: catalogue, addedFolder: '' })(1);
+    };
+    expect.soft(await placeOf(good.folder)).toMatchObject({ patches: [] });
     for (const [label, code, folder] of [...spoilt, ...nowhere]) {
       const mounts = createPackMounts();
       const files = recordingOpen();
@@ -219,6 +225,8 @@ test(
       expect.soft(opened, label).toEqual({ ok: false, error: code });
       expect.soft(mounts.find(id), label).toBeUndefined();
       expect.soft(files.stillOpen(), `${label}: open handles`).toBe(0);
+      // Nor may it be joined with others, which reads its files without a mount.
+      expect.soft(await placeOf(folder), label).toBeNull();
       if (label === 'a manifest of 9 MiB') {
         expect
           .soft(

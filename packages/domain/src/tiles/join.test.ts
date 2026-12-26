@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
-import { round } from '../det-math/exact.ts';
+import { abs, floor, max, round } from '../det-math/exact.ts';
 import { boxOf, boxShape, cut, outsideOf, type Convex } from './convex.ts';
 import { enlargeHeights, fillHeights, layPixels } from './join-pixels.ts';
+import { frameGround, sharesOf } from './ground.ts';
 import { joinVectorTiles } from './join-vector.ts';
 import { eachField, WireWriter } from './wire.ts';
 
@@ -169,8 +170,22 @@ test(
       areas: null,
     } as const;
     expect(() => joinVectorTiles([cutShort])).toThrow('pack.tile-unknown');
+    // And one whose layer has a name longer than a call takes arguments.
+    const [layer, long] = [new WireWriter(), new WireWriter()];
+    layer.part(1, new Uint8Array(200_000));
+    long.part(3, layer.bytes);
+    const named = { ...cutShort, bytes: long.bytes };
+    expect(joinVectorTiles([named])).toHaveLength(0);
   },
 );
+
+const areaOf = (shape: Convex): number =>
+  abs(
+    shape.reduce((sum, [x, y], i) => {
+      const [nextX, nextY] = shape[(i + 1) % shape.length] ?? [x, y];
+      return sum + (x * nextY - nextX * y) / 2;
+    }, 0),
+  );
 
 test(
   'ground is shared out without gap or overlap, and pixels, heights and what lies beyond follow it',
@@ -204,6 +219,25 @@ test(
       for (const [i, value] of laid.entries()) count[i] = (count[i] ?? 0) + value;
     }
     expect(new Set(count)).toEqual(new Set([1]));
+
+    // Packs that share a side of the zone, one of them only a part of it: no strip between them, though the side is
+    // bent on the map by 165 m.
+    const frame = { utmZone: 34, hemisphere: 'N', widthM: 99_840, heightM: 99_840 } as const;
+    const [south, north] = [
+      { ...frame, originEastingM: 700_416, originNorthingM: 4_200_448 },
+      { ...frame, originEastingM: 712_704, originNorthingM: 4_300_288, widthM: 61_440 },
+    ].map((each) => frameGround({ frame: each })(18));
+    if (south === undefined || north === undefined) throw new Error('two frames');
+    const z = 18;
+    const uncovered = north.slice(0, 12).map(([from = [0, 0], to = [0, 0]]) => {
+      const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const;
+      const at = [z, floor(middle[0] * (1 << z)), floor(middle[1] * (1 << z))] as const;
+      const all = sharesOf([south, north], at).flatMap(({ areas }) => areas ?? [boxShape(box)]);
+      return outsideOf(box, all).reduce((sum, piece) => sum + areaOf(piece), 0);
+    });
+    // In shares of a tile that is some 120 m wide. Where only one of them has a corner, half a metre of it.
+    expect(uncovered[0]).toBeLessThan(0.5 / 120);
+    expect(max(...uncovered.slice(1))).toBeLessThan(1e-8);
 
     // 100 m and one metre more with each pixel eastward, in the terrarium code.
     const code = (metres: number): number => {

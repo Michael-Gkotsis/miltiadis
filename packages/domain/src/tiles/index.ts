@@ -17,7 +17,7 @@
 
 export { boxOf, boxShape, cut, meets, outsideOf } from './convex.ts';
 export type { Convex, SquareBox, SquarePoint } from './convex.ts';
-export { boxGround, frameGround, sharesOf } from './ground.ts';
+export { boxGround, frameGround, sharesOf, type Ground } from './ground.ts';
 export type { TileShare } from './ground.ts';
 export { eachField, WireReader } from './wire.ts';
 export { joinVectorTiles, TILE_MARGIN } from './join-vector.ts';

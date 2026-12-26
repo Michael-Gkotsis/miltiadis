@@ -1,11 +1,17 @@
 /**
- * Two packs joined into one, cell for cell and pixel for pixel those of its parts, with a real GDAL. Skipped, with a note, where no GDAL is installed.
+ * Two packs joined into one, cell for cell and pixel for pixel those of its parts, or of two zones and made again
+ * from their files, with a real GDAL. Skipped, with a note, where no GDAL is installed.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { parseTerrainPatch, type PackManifest } from '@miltiadis/domain';
+import {
+  geodeticFromGridMm,
+  packFrameOf,
+  parseTerrainPatch,
+  type PackManifest,
+} from '@miltiadis/domain';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
 import { inspectFile, type InspectedFile } from '../from-files/inspect.ts';
@@ -17,6 +23,7 @@ import { NodeFileSource } from '../pmtiles/node-file-source.ts';
 import { tileRange } from '../raster/mercator.ts';
 import { verifyPack } from '../verify.ts';
 import { joinPacks, type JoinedPack } from './join-packs.ts';
+import { estimateJoin } from './look.ts';
 
 /** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
 function gdalBin(): string | undefined {
@@ -64,6 +71,7 @@ const DATUM = 'EPSG:5716';
 /** Rough ground in whole centimetres, by the place of a cell. */
 const heightCm = (east: number, north: number): number =>
   ((east * 31 + north * 17) % 4001) + 10_000;
+const JOINED = [23.965, 37.999, 23.98, 38.004] as const;
 /** What the ground of the eastern pack lies higher, so that every height says which pack it is of. */
 const STEP_CM = 5000;
 
@@ -98,10 +106,12 @@ test(
 
     /** Ground and photo of 3 by 1.6 km; the pack is the part of them in `box`. */
     const [fromEast, fromNorth, cols, rows] = [759_000, 4_211_400, 1500, 800] as const;
-    const pack = async (name: string, box: PackWishes['box'], step: number) => {
+    const pack = async (name: string, box: PackWishes['box'], stepAt: (east: number) => number) => {
+      const step = stepAt(fromEast);
       const ground = Float32Array.from({ length: cols * rows }, (_, i) => {
         const [x, y] = [i % cols, Math.floor(i / cols)];
-        return (heightCm(fromEast + x * 2, fromNorth - (y + 1) * 2) + step) / 100;
+        const east = fromEast + x * 2;
+        return (heightCm(east, fromNorth - (y + 1) * 2) + stepAt(east)) / 100;
       });
       const colours = [3, 5, 7].map((times) =>
         Uint8Array.from({ length: cols * rows }, (_, i) => ((i * times) >> 3) + step),
@@ -120,7 +130,7 @@ test(
           verticalDatum: DATUM,
           verticalErrorMm: step === 0 ? 100 : 300,
           verticalErrorBasis: 'declared-by-user',
-          builtOn: step === 0 ? '2026-12-25' : '2026-12-24',
+          builtOn: '2026-12-25',
           files: files.map((file) => ({ file, source: sourceTextOf(file) })),
         },
         { runner, workDir: scratch(name), outDir },
@@ -129,8 +139,8 @@ test(
       return { folder: outDir, manifest: built.value.manifest, patches: [] };
     };
     const [left, right] = await Promise.all([
-      pack('left', [23.963, 37.998, 23.972, 38.005], 0),
-      pack('right', [23.973, 37.998, 23.982, 38.005], STEP_CM),
+      pack('left', [23.963, 37.998, 23.972, 38.005], () => 0),
+      pack('right', [23.971, 37.998, 23.982, 38.005], () => STEP_CM),
     ]);
 
     // Better heights that were added to the eastern pack: 100 m square, all at 77 m.
@@ -161,9 +171,9 @@ test(
     const joined = await joinPacks(
       {
         name: 'Joined',
-        box: [23.965, 37.999, 23.98, 38.004],
+        box: JOINED,
         builtOn: '2026-12-25',
-        packs: [patched, left],
+        packs: [left, patched],
       },
       { runner, workDir: scratch('join'), outDir },
     );
@@ -175,7 +185,7 @@ test(
     // Nothing was changed, so the error is the larger of the two and no more.
     expect(manifest.analysisGrid?.layers[0]?.verticalErrorMm).toBe(300);
 
-    // The later pack counts where both have ground.
+    // The first pack counts where both have ground.
     const [own, edgeM] = [
       manifest.frame,
       left.manifest.frame.originEastingM + left.manifest.frame.widthM,
@@ -198,6 +208,31 @@ test(
     }
     expect(wrong.slice(0, 5)).toEqual([]);
     expect([...seen]).toEqual([0, STEP_CM]);
+    // The same ground in one pack from the start: every tile at every level is the same, byte for byte, and so is
+    // every sight line, slope and profile that is worked out from them. Only the joined one says that its heights
+    // come from several sources.
+    const whole = await pack('whole', JOINED, (east) => (east < edgeM ? 0 : STEP_CM));
+    const gridOf = async (of: string): Promise<readonly string[]> => {
+      const file = join(of, 'grid', 'elevation.tgs');
+      const [, ...tiles] = await dumpGrid(file);
+      const cells = tiles.flatMap((line) => /^value (\S+):/.exec(line)?.[1] ?? []);
+      const heights = await Promise.all(cells.map((tile) => dumpGrid(file, tile)));
+      return [...tiles.map((line) => line.replace(' mixedSources', '')), ...heights.flat()];
+    };
+    expect(await gridOf(outDir)).toEqual(await gridOf(whole.folder));
+
+    // The window says beforehand what happens: cells that a much larger pack has no room for are not copied.
+    const { analysisGrid } = left.manifest;
+    if (analysisGrid === null) throw new Error('a pack with heights has a grid');
+    const fine: JoinedPack = {
+      ...left,
+      manifest: {
+        ...left.manifest,
+        analysisGrid: { ...analysisGrid, frame: { ...analysisGrid.frame, cellMm: 500 } },
+      },
+    };
+    expect(estimateJoin([left], JOINED)?.heights).toBe('copied');
+    expect(estimateJoin([fine], [23.2, 37.6, 24.2, 38.4])?.heights).toBe('converted');
 
     // A photo tile that lies in one pack keeps its bytes; at the border every pixel is that of one of the two.
     const [ours, west, east] = [
@@ -256,5 +291,125 @@ test(
       .filter((line) => line.startsWith(`value ${level}/`))
       .map((line) => line.split(/[:,]/)[1]?.trim());
     expect(new Set(heights)).toEqual(new Set(['7700 to 7700']));
+  },
+);
+
+/** Smooth and gentle hills: at the edge of a file, where a cell has no neighbour, a steep one is read less well. */
+const hillsM = (latDeg: number, lonDeg: number): number =>
+  300 + 3 * Math.sin(lonDeg * 1800) + 2 * Math.cos(latDeg * 2200);
+
+test(
+  'packs of two zones are made again from their files, also those whose system was said, or brought into one zone within the error that is stated',
+  { tags: ['format', 'slow'], timeout: 60_000 },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const folder = mkdtempSync(join(tmpdir(), 'join-zones-'));
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+    const runner = createProcessRunner({ binDir, env: process.env });
+    const at = new Float64Array(2);
+
+    /** Ground of 1.9 by 2 km in cells of 10 m from the east of a zone, in a file that does not name the zone. */
+    const pack = async (utmZone: 34 | 35, west: number, box: PackWishes['box']) => {
+      const name = `zone-${String(utmZone)}`;
+      const [cols, rows, south] = [190, 200, 4_209_600];
+      const frame = packFrameOf({
+        frame: {
+          ...{ utmZone, hemisphere: 'N', originEastingM: west, originNorthingM: south },
+          ...{ widthM: cols * 10, heightM: rows * 10 },
+        },
+      });
+      const lines = [`ncols ${String(cols)}`, `nrows ${String(rows)}`, `xllcorner ${String(west)}`];
+      lines.push(`yllcorner ${String(south)}`, 'cellsize 10');
+      for (let row = rows - 1; row >= 0; row -= 1) {
+        const heights = Array.from({ length: cols }, (_, col) => {
+          geodeticFromGridMm(frame, col * 10_000 + 5000, row * 10_000 + 5000, at);
+          return hillsM(at[0] ?? 0, at[1] ?? 0).toFixed(3);
+        });
+        lines.push(heights.join(' '));
+      }
+      const path = join(folder, `${name}.asc`);
+      writeFileSync(path, `${lines.join('\n')}\n`);
+      const seen = join(folder, `${name}-seen`);
+      mkdirSync(seen);
+      const said = { crs: `EPSG:326${String(utmZone)}`, shapes: null };
+      const file = await inspectFile({ path, shownName: basename(path) }, runner, seen, said);
+      const outDir = join(folder, `${name}.tpack`);
+      const built = await makePack(
+        {
+          ...{ name, box, quality: 'exact', verticalDatum: DATUM, builtOn: '2026-12-25' },
+          ...{ verticalErrorMm: 300, verticalErrorBasis: 'declared-by-user', isKeepingFiles: true },
+          files: [{ file, source: sourceTextOf(file) }],
+        },
+        { runner, workDir: join(folder, `${name}-work`), outDir },
+      );
+      if (!built.ok) throw built.error;
+      return { folder: outDir, manifest: built.value.manifest, patches: [] };
+    };
+    const packs: readonly JoinedPack[] = await Promise.all([
+      pack(34, 761_800, [23.988, 37.997, 24.0005, 38.003]),
+      pack(35, 236_400, [23.9995, 37.997, 24.012, 38.003]),
+    ]);
+    const box = [23.99, 37.998, 24.01, 38.002] as const;
+
+    /** The joined pack, and by how much its heights are off the hills at most, in millimetres. */
+    const joined = async (name: string, from: readonly JoinedPack[]) => {
+      const outDir = join(folder, `${name}.tpack`);
+      const made = await joinPacks(
+        { name, box, builtOn: '2026-12-25', packs: from },
+        { runner, workDir: join(folder, `${name}-work`), outDir },
+      );
+      if (!made.ok) throw made.error;
+      const { manifest } = made.value;
+      const frame = packFrameOf(manifest);
+      const layer = manifest.analysisGrid?.layers.find(({ key }) => key === 'elevation');
+      const level = layer?.nativeLevel ?? 0;
+      const cellMm = (manifest.analysisGrid?.frame.cellMm ?? 0) * 2 ** level;
+      let [offMm, blank, count] = [0, 0, 0];
+      const across = Math.ceil((manifest.frame.widthM * 1000) / (cellMm * 512));
+      for (let tile = 0; tile < across; tile += 1) {
+        const lines = await dumpGrid(
+          join(outDir, 'grid', 'elevation.tgs'),
+          `${String(level)}/${String(tile)}/0`,
+        );
+        lines.forEach((line, fromTop) => {
+          line.split(' ').forEach((cm, col) => {
+            const [x, y] = [(tile * 512 + col + 0.5) * cellMm, (511.5 - fromTop) * cellMm];
+            geodeticFromGridMm(frame, x, y, at);
+            const [lat = 0, lon = 0] = at;
+            if (lon < box[0] || lon > box[2] || lat < box[1] || lat > box[3]) return;
+            count += 1;
+            if (cm === '-') blank += 1;
+            else offMm = Math.max(offMm, Math.abs(Number(cm) * 10 - hillsM(lat, lon) * 1000));
+          });
+        });
+      }
+      return { manifest, offMm, blank, count, errorMm: layer?.verticalErrorMm ?? 0 };
+    };
+
+    const again = await joined('again', packs);
+    expect(again.manifest.originals.map(({ name }) => name).sort()).toEqual([
+      'zone-34.asc',
+      'zone-35.asc',
+    ]);
+    expect(again.count).toBeGreaterThan(5000);
+    expect(again.blank).toBe(0);
+    expect(again.offMm).toBeLessThan(again.errorMm);
+
+    const without = packs.map((each) => ({
+      ...each,
+      manifest: { ...each.manifest, originals: [] },
+    }));
+    const converted = await joined('converted', without);
+    expect(converted.blank).toBe(0);
+    // More than either part states, and the heights lie within it.
+    expect(converted.errorMm).toBeGreaterThan(300);
+    expect(converted.offMm).toBeLessThan(converted.errorMm);
+    expect([packs, without].map((from) => estimateJoin(from, box)?.heights)).toEqual([
+      'from-files',
+      'converted',
+    ]);
   },
 );

@@ -15,7 +15,7 @@ import {
   type NewPackProps,
 } from '@/features/new-pack/index.ts';
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
-import { RegionList, regionOf } from '@/features/region-packs/index.ts';
+import { byWorth, RegionList, regionOf } from '@/features/region-packs/index.ts';
 import { createIpcNewPack } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { useCommands } from '@/shared/lib/index.ts';
@@ -87,7 +87,8 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
         const open = packs.store.getState().pack?.item;
         if (open === undefined) return;
         joinPacks.show({
-          packs: region.store.getState().rows.map(({ item, name, extent }) => ({
+          // As on the map: of two that are alike, the first counts.
+          packs: [...region.store.getState().rows].sort(byWorth).map(({ item, name, extent }) => ({
             item,
             name,
             box: [

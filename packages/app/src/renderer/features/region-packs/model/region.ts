@@ -10,7 +10,8 @@
  * Runs in: Electron renderer.
  *
  * INVARIANT: a mount is taken off the map before it is closed, and the mount of the open pack is never
- * closed here.
+ * closed here: only main knows for certain which one that is, so it is asked to close a mount only if that is one
+ * beside.
  * INVARIANT: one pack is opened at a time. A view that moves on meanwhile changes what is opened next.
  */
 import type { Geodetic, ItemId } from '@miltiadis/domain';
@@ -130,7 +131,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
     const far = beside.filter(({ item }) => !rows.some((row) => row.item === item));
     draw(beside, rows);
     if (far.length > 0) {
-      await Promise.all(far.map(({ mountId }) => api.packs.close(mountId)));
+      await Promise.all(far.map(({ mountId }) => api.packs.closeBeside(mountId)));
       return true;
     }
     const missing = rows.find(({ item }) => !beside.some((pack) => pack.item === item));
@@ -143,7 +144,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
     const opened = { item: missing.item, ...reply.value };
     const now = packs.store.getState();
     // The person opened this very pack, or closed all, while it was being opened here.
-    if (now.pack === null) await api.packs.close(opened.mountId);
+    if (now.pack === null) await api.packs.closeBeside(opened.mountId);
     else if (now.pack.mountId !== opened.mountId) draw([...now.beside, opened], wantedWith(opened));
     return true;
   }
@@ -154,12 +155,12 @@ function createRegion({ api, packs }: RegionDeps): Region {
     if (overview?.item === next?.item) return false;
     if (overview !== null) {
       packs.send({ kind: 'overview', overview: null });
-      await api.packs.close(overview.mountId);
+      await api.packs.closeBeside(overview.mountId);
     }
     if (next === null) return true;
     const reply = await api.packs.openOverview(next.item);
     if (!reply.ok) without.add(next.item);
-    else if (packs.store.getState().pack === null) await api.packs.close(reply.value.mountId);
+    else if (packs.store.getState().pack === null) await api.packs.closeBeside(reply.value.mountId);
     else packs.send({ kind: 'overview', overview: { item: next.item, ...reply.value } });
     return true;
   }
@@ -215,6 +216,12 @@ function createRegion({ api, packs }: RegionDeps): Region {
   let working = packs.store.getState().pack;
   packs.store.subscribe(({ pack, beside }, before) => {
     if (pack === working) return;
+    if (pack === null) {
+      // The store let go of all; nothing else knows their mounts.
+      for (const { mountId } of [...before.beside, before.overview ?? []].flat()) {
+        void api.packs.closeBeside(mountId);
+      }
+    }
     const previous = working && { ...working, sheets: before.sheets };
     working = pack;
     // The one that gives way is drawn on, from the mount that it has, and then opened again as one beside.
@@ -232,7 +239,8 @@ function createRegion({ api, packs }: RegionDeps): Region {
     if (!beside.includes(previous)) {
       // It left the map meanwhile, unless it is the open pack again.
       const { pack } = packs.store.getState();
-      if (reply.ok && pack?.mountId !== previous.mountId) await api.packs.close(previous.mountId);
+      if (reply.ok && pack?.mountId !== previous.mountId)
+        await api.packs.closeBeside(previous.mountId);
       return;
     }
     const next = reply.ok ? [{ item: previous.item, ...reply.value }] : [];

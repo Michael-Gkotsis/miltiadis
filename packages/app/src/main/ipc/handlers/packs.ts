@@ -224,8 +224,8 @@ export function registerPackHandlers(register: RegisterChannel, deps: PackHandle
     return Promise.resolve(ok({}));
   });
 
-  register(packsClose, async ({ mountId }) => {
-    await mounts.close(mountId);
+  register(packsClose, async ({ mountId, isBeside }) => {
+    await (isBeside ? mounts.closeBeside(mountId) : mounts.close(mountId));
     log('info', 'main', 'pack.closed', {});
     return ok({});
   });

@@ -181,7 +181,8 @@ export type UnpackProgress = z.infer<typeof packUnpacking.payload>;
 /** `packs:close`. A mount that is not open is not an error. */
 export const packsClose = defineChannel({
   name: CHANNEL_NAMES.packsClose,
-  request: z.strictObject({ mountId: MountId }),
+  /** With `isBeside` only a pack that is drawn beside is closed, not one that was opened to work in. */
+  request: z.strictObject({ mountId: MountId, isBeside: z.boolean() }),
   response: z.strictObject({}),
 });
 

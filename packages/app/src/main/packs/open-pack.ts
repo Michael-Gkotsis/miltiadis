@@ -3,7 +3,7 @@
  * (M1 plan 2.5).
  *
  * @remarks
- * Owns: `openPack` and `openOverview`, the order of the checks and their codes.
+ * Owns: `openPack` and `openOverview`, `hasListedFiles` for a pack that is only read, the order of the checks and their codes.
  * Does not own: which folder is opened (the `packs:*` handlers), reading the manifest
  * (`read-manifest.ts`), the rules of the mount table (`mounts.ts`) or the contents of the tiles,
  * which only the sandboxed renderer parses.
@@ -81,6 +81,20 @@ async function openArchives(
     }
   }
   return null;
+}
+
+/** Whether every file that `manifest` lists lies in the pack folder `realDir` and is as listed. */
+export async function hasListedFiles(
+  realDir: string,
+  manifest: AnyManifest,
+  openPath: OpenFile,
+): Promise<boolean> {
+  const archives = new Map<string, PackFile>();
+  try {
+    return (await openArchives(realDir, manifest, openPath, archives)) === null;
+  } finally {
+    await closeArchives(archives);
+  }
 }
 
 /** The code for a manifest that was not read. */

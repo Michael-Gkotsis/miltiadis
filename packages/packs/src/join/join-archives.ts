@@ -21,12 +21,7 @@ import {
   type Result,
   type UserError,
 } from '@miltiadis/domain';
-import {
-  frameGround,
-  joinVectorTiles,
-  type Convex,
-  type VectorPart,
-} from '@miltiadis/domain/tiles';
+import { frameGround, joinVectorTiles, type VectorPart } from '@miltiadis/domain/tiles';
 import { PMTiles, SharedPromiseCache } from 'pmtiles';
 import { BOUNDARY_LAYER } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
@@ -204,7 +199,7 @@ export async function joinPictures(
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<JoinedPictures | null, UserError>> {
-  const frames: (readonly Convex[])[] = packs.map(({ manifest }) => frameGround(manifest));
+  const frames = packs.map(({ manifest }) => frameGround(manifest));
   return withArchives(packs, 'imagery', async (archives) => {
     const layers = archives.flatMap((archive) => archive?.layer ?? []);
     const finest = layers.reduce<PackLayer | null>(

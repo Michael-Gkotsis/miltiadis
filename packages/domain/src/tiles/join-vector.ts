@@ -15,7 +15,7 @@
  * @see https://github.com/mapbox/vector-tile-spec/tree/master/2.1
  */
 import { max, min, round } from '../det-math/exact.ts';
-import { boxShape, sideOf, turned, type Convex, type SquarePoint } from './convex.ts';
+import { boxOf, boxShape, meets, sideOf, turned, type Convex, type SquarePoint } from './convex.ts';
 import { eachField, WireReader, WireWriter } from './wire.ts';
 
 /** The tile that one pack gives. */
@@ -202,13 +202,14 @@ function addLayer(bytes: Uint8Array, part: VectorPart, into: Map<string, JoinedL
     return true;
   });
   // Only compared: names of the pack builder are plain letters.
-  const key = String.fromCharCode(...name);
+  const key = name.reduce((text, letter) => text + String.fromCharCode(letter), '');
   if (part.without?.has(key) === true) return;
   const joined = into.get(key) ?? { name, extent, version, features: [], keys: [], values: [] };
   into.set(key, joined);
   const [firstKey, firstValue] = [joined.keys.length, joined.values.length];
-  joined.keys.push(...keys);
-  joined.values.push(...values);
+  // One by one: a tile of somebody else may hold more than a call takes.
+  for (const each of keys) joined.keys.push(each);
+  for (const each of values) joined.values.push(each);
 
   const { depth, place, areas } = part;
   const times = 1 << depth;
@@ -237,9 +238,10 @@ function addLayer(bytes: Uint8Array, part: VectorPart, into: Map<string, JoinedL
       const paths = readPaths(packed, at);
       const whole = grounds.some((area) => isIn(paths, area));
       if (!whole) {
-        geometries = grounds.map((area) =>
-          writePaths(clipped(paths, type, area), type, joined.extent),
-        );
+        const box = boxOf(paths.flat());
+        geometries = grounds
+          .filter((area) => type === POINTS || meets(boxOf(area), box))
+          .map((area) => writePaths(clipped(paths, type, area), type, joined.extent));
       } else if (!isSame) geometries = [writePaths(paths, type, joined.extent)];
     }
     for (const geometry of geometries) {

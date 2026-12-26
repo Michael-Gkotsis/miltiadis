@@ -4,15 +4,15 @@ import { expect, test, vi } from 'vitest';
 import { createPackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { ViewState } from '@/shared/map-adapter/index.ts';
-import { MOST_BESIDE } from './near-packs.ts';
+import { isDrawable, MOST_BESIDE, nearPacks } from './near-packs.ts';
 import { regionOf, type Region } from './region.ts';
 
-/** One degree square whose south-west corner is at `lon` and 40 degrees north. */
-const square = (lon: number, size = 1): ExtentE7 => ({
+/** One degree square whose south-west corner is at `lon` and `lat`. */
+const square = (lon: number, size = 1, lat = 40): ExtentE7 => ({
   minLonE7: lon * 1e7,
   maxLonE7: (lon + size) * 1e7,
-  minLatE7: 40e7,
-  maxLatE7: (40 + size) * 1e7,
+  minLatE7: lat * 1e7,
+  maxLatE7: (lat + size) * 1e7,
 });
 
 const aRow = (item: ItemId, extent: ExtentE7, change: Partial<PackSummary> = {}): PackSummary => ({
@@ -59,7 +59,7 @@ function aRegion(rows: readonly PackSummary[]) {
         const { mountId, manifest } = opened(item);
         return Promise.resolve(ok({ mountId, manifest }));
       },
-      close: (mountId: string) => {
+      closeBeside: (mountId: string) => {
         // INVARIANT: off the map before its mount goes.
         const { pack, beside, overview } = packs.store.getState();
         expect([pack, ...beside, overview].map((each) => each?.mountId)).not.toContain(mountId);
@@ -124,7 +124,7 @@ test(
       ...[aRow(1, square(20)), aRow(2, square(21)), aRow(3, square(20.9))],
       // Finer than its neighbours, so it counts before them; then one under it, and one far away.
       aRow(4, square(19), { finestCellMm: 5000 }),
-      ...[aRow(5, square(19.2, 0.5)), aRow(6, square(40))],
+      ...[aRow(5, square(19.2, 0.5, 40.2)), aRow(6, square(40))],
       ...[aRow(7, square(20), { modifiedAtMs: 0 }), aRow(8, square(20.5), { status: 'missing' })],
       // Two overviews; the later one is drawn.
       ...[
@@ -194,6 +194,15 @@ test(
     await at.drawn(6);
     region.failed(rows[5]?.contentHash?.slice(0, 16) ?? '');
     await at.drawn();
+
+    // The open pack goes, and with it the mounts of all that lay beside and under it.
+    at.see({ west: 20.2, east: 20.8 });
+    await at.drawn(4, 3, 1);
+    await isUnder(10);
+    at.packs.send({ kind: 'closed' });
+    await vi.waitFor(() => {
+      expect([...mounted]).toEqual(['02'.repeat(8)]);
+    });
   },
 );
 
@@ -202,6 +211,18 @@ test(
   { tags: ['hot:tiles'] },
   async () => {
     const rows = Array.from({ length: 30 }, (_, i) => aRow(i + 1, square(20 + i / 100, 0.005)));
+    // In the box round the open pack, but beside its leaning side: it is drawn.
+    const beside = nearPacks({
+      rows: [aRow(41, square(23.002, 0.005, 40.99)), aRow(42, square(23.5, 0.005, 40.5))].flatMap(
+        (row) => (isDrawable(row) ? [row] : []),
+      ),
+      views: [{ west: 23, east: 24, south: 40, north: 41, zoom: 10 }],
+      working: aPackManifest({ extentE7: square(23) }),
+      drawn: new Set(),
+      without: new Set(),
+    });
+    expect(beside.map(({ item }) => item)).toEqual([41]);
+
     const at = aRegion(rows);
     at.work(1);
     await vi.waitFor(() => {

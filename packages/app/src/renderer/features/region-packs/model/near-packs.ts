@@ -9,7 +9,7 @@
  * What a pack costs in memory is its tiles, and those follow the screen; an open one costs a handle for each
  * file and a directory for each archive. So the ones that are far away are closed.
  */
-import type { ExtentE7, ItemId, PackSummary } from '@miltiadis/domain';
+import type { ExtentE7, ItemId, PackManifest, PackSummary } from '@miltiadis/domain';
 import type { SeenGround } from '@/shared/map-adapter/index.ts';
 
 /** The most packs beside the open one. The core holds 16 mounts (`main/packs/mounts.ts`). */
@@ -37,21 +37,50 @@ export interface NearRequest {
   /** That of the window, and those of pictures that are being made. */
   readonly views: readonly SeenGround[];
   /** The open pack. */
-  readonly working: { readonly contentHash: string; readonly extentE7: ExtentE7 };
+  readonly working: Pick<PackManifest, 'contentHash' | 'extentE7' | 'frame'>;
   /** Items that are drawn beside it now. */
   readonly drawn: ReadonlySet<ItemId>;
   /** Items that are not to be drawn: a person hid them, or their files do not answer. */
   readonly without: ReadonlySet<ItemId>;
 }
 
-const isWithin = (inner: ExtentE7, outer: ExtentE7): boolean =>
-  inner.minLonE7 >= outer.minLonE7 &&
-  inner.maxLonE7 <= outer.maxLonE7 &&
-  inner.minLatE7 >= outer.minLatE7 &&
-  inner.maxLatE7 <= outer.maxLatE7;
+/** The ground of a pack: a rectangle of its zone, of which the extent is the box around it. */
+interface Lying {
+  readonly extent: ExtentE7;
+  readonly utmZone: number | null;
+}
+
+/**
+ * Whether `inner` lies under `outer` for certain. A frame leans in its extent, by up to 2 degrees, so the corners
+ * of the extent are not its ground: what the lean can take away is left off on every side.
+ */
+function isUnder(inner: Lying, outer: Lying): boolean {
+  const { minLonE7, maxLonE7, minLatE7, maxLatE7 } = outer.extent;
+  const [a, b] = [inner.extent, outer.extent];
+  const isSame =
+    inner.utmZone === outer.utmZone &&
+    (['minLonE7', 'maxLonE7', 'minLatE7', 'maxLatE7'] as const).every(
+      (side) => a[side] === b[side],
+    );
+  if (isSame) return true;
+  if (outer.utmZone === null) return false;
+  const middleE7 = (outer.utmZone * 6 - 183) * 1e7;
+  const offE7 = Math.max(Math.abs(minLonE7 - middleE7), Math.abs(maxLonE7 - middleE7));
+  const radians = Math.PI / 180e7;
+  const highest = Math.max(Math.abs(minLatE7), Math.abs(maxLatE7)) * radians;
+  const lean = offE7 * radians * Math.sin(highest);
+  const lonE7 = ((maxLatE7 - minLatE7) * lean) / Math.cos(highest);
+  const latE7 = (maxLonE7 - minLonE7) * lean;
+  return (
+    a.minLonE7 >= minLonE7 + lonE7 &&
+    a.maxLonE7 <= maxLonE7 - lonE7 &&
+    a.minLatE7 >= minLatE7 + latE7 &&
+    a.maxLatE7 <= maxLatE7 - latE7
+  );
+}
 
 /** The finer heights count first, then the later pack. */
-function byWorth(a: RegionPack, b: RegionPack): number {
+export function byWorth(a: RegionPack, b: RegionPack): number {
   const cell = (row: RegionPack): number => row.finestCellMm ?? Number.MAX_SAFE_INTEGER;
   return cell(a) - cell(b) || b.modifiedAtMs - a.modifiedAtMs || a.item - b.item;
 }
@@ -82,12 +111,11 @@ export function nearPacks({
   };
   const isNear = (row: RegionPack): boolean =>
     awayOf(row) <= NEAR.opened + (drawn.has(row.item) ? NEAR.closed : 0);
+  const open = { extent: working.extentE7, utmZone: working.frame.utmZone };
   const chosen: RegionPack[] = [];
   for (const row of rows.filter((each) => !without.has(each.item) && isNear(each)).sort(byWorth)) {
     // Under a pack that counts more, nothing of it would show; a copy lies under its original.
-    const isHidden = [working.extentE7, ...chosen.map(({ extent }) => extent)].some((extent) =>
-      isWithin(row.extent, extent),
-    );
+    const isHidden = [open, ...chosen].some((above) => isUnder(row, above));
     if (row.contentHash !== working.contentHash && !isHidden) chosen.push(row);
   }
   const nearest = [...chosen].sort((a, b) => awayOf(a) - awayOf(b)).slice(0, MOST_BESIDE);

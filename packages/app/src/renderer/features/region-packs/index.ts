@@ -15,6 +15,7 @@ export {
   type RegionJoin,
   type RegionState,
 } from './model/region.ts';
+export { byWorth } from './model/near-packs.ts';
 export { OUTLINES } from './lib/outlines.ts';
 export { RegionList, type RegionListProps } from './ui/region-list.tsx';
 export { WorkIn, type WorkInProps } from './ui/work-in.tsx';

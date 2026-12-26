@@ -10,8 +10,9 @@
  * GDAL decodes and encodes, and it takes a moment to start. So the tiles go through it as one tall picture,
  * and the runner is called three times for each sheet of tiles instead of for each tile.
  *
- * SECURITY: the bytes of a tile come from another person's machine. Its kind is read from its first bytes, and
- * one that is no picture is a `DataError`.
+ * SECURITY: the bytes of a tile come from another person's machine. One that is no picture by its signature and
+ * length, or that holds words by which GDAL would open other files, is a `DataError` before GDAL sees it.
+ * Test: `picture-tiles.test.ts`.
  */
 import {
   closeSync,
@@ -26,6 +27,7 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { DataError, ok, type Result, type UserError } from '@miltiadis/domain';
 import { layPixels, type Convex } from '@miltiadis/domain/tiles';
+import { saysOthers } from '../gdal/names-others.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { tileFiles } from '../raster/imagery-pack.ts';
 import { mercatorBounds } from '../raster/mercator.ts';
@@ -46,16 +48,26 @@ export interface PicturePart {
 /** The most tiles on one sheet: 64 MiB of pixels. No sheet is taller than the world at the first zoom. */
 export const SHEET_TILES = 256;
 
+const PNG_SIGNATURE = '\u0089PNG\r\n\u001a\n';
+
+const noPicture = (): DataError =>
+  new DataError('pack.input-invalid', { field: 'imagery' }, { message: 'a tile is no picture' });
+
 /** The bands of an encoded picture, as GDAL reads them: grey, a table of colours, or red, green and blue. */
 function bandsOf(bytes: Uint8Array): 'grey' | 'grey-alpha' | 'table' | 'rgb' | 'rgba' {
   const text = (from: number, to: number): string =>
     String.fromCharCode(...bytes.subarray(from, to));
-  if (text(1, 4) === 'PNG') {
+  if (saysOthers(bytes)) throw noPicture();
+  if (text(0, 8) === PNG_SIGNATURE) {
     const kinds = { 0: 'grey', 2: 'rgb', 3: 'table', 4: 'grey-alpha', 6: 'rgba' } as const;
     const kind = kinds[bytes[25] as keyof typeof kinds] as (typeof kinds)[0] | undefined;
     if (kind !== undefined) return kind;
   }
-  if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') {
+  const riffBytes = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  // The length counts what follows it; a chunk of an odd length may lack its last, empty byte.
+  const isWhole =
+    bytes.length > 12 && Math.abs(riffBytes.getUint32(4, true) + 8 - bytes.length) < 2;
+  if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP' && isWhole) {
     const chunk = text(12, 16);
     if (chunk === 'VP8 ') return 'rgb';
     if (chunk === 'VP8X') return ((bytes[20] ?? 0) & 0x10) === 0 ? 'rgb' : 'rgba';
@@ -69,11 +81,7 @@ function bandsOf(bytes: Uint8Array): 'grey' | 'grey-alpha' | 'table' | 'rgb' | '
       at += 2 + ((bytes[at + 2] ?? 0) << 8) + (bytes[at + 3] ?? 0);
     }
   }
-  throw new DataError(
-    'pack.input-invalid',
-    { field: 'imagery' },
-    { message: 'a tile is no picture' },
-  );
+  throw noPicture();
 }
 
 /** One picture of all `parts`, one below the other, in the four bands of `band`. */

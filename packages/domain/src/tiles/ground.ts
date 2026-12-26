@@ -3,21 +3,24 @@
  * (M16 plan T03, T04, T10).
  *
  * @remarks
- * Owns: the frame as convex pieces in the square of the world, the box of an overview pack there, and the ground of a tile that is left to each
- * pack by those before it.
+ * Owns: the frame as convex pieces in the square of the world, the box of an overview pack there, and the ground of
+ * a tile that is left to each pack by those before it.
  * Does not own: cutting ground (`convex.ts`), the order of the packs or their layers (the caller).
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * A frame is a rectangle of its UTM zone, and on the map its sides are bent: by about 165 m in the middle of a
  * side of 100 km. Two packs that touch would show a blank strip of that width between straight sides. So a
- * frame is a few pieces side by side, each as good as straight.
+ * frame is cut into pieces at round coordinates of its zone: two packs that share a side have the same corners on
+ * it, and nothing shows between them. Where only one has a corner, because the other goes on, the strip is less
+ * than a pixel wide. Further out a pixel is more ground, so there are fewer corners: thousands of pieces would
+ * else be cut out of one coarse tile.
  *
  * INVARIANT: a place belongs to the first pack whose frame holds it. So nothing is drawn twice, and heights,
  * roads and photo of one place come from one pack.
  *
  * UNITS: the square of the world, 0 to 1 eastward and southward, or that of one tile.
  */
-import { abs, ceil, max, min, round, sqrt } from '../det-math/exact.ts';
+import { floor, max } from '../det-math/exact.ts';
 import { log } from '../det-math/exp-log.ts';
 import { sin } from '../det-math/trig.ts';
 import { InvariantError } from '../core/errors.ts';
@@ -28,10 +31,16 @@ import type { PackManifest } from '../schemas/pack-manifest-v4.ts';
 import { boxShape, cut, type Convex, type SquarePoint } from './convex.ts';
 import { TILE_MARGIN } from './join-vector.ts';
 
-/** UNITS: metres that a side may differ from its bent line. */
-const NEAR_ENOUGH_M = 2;
-/** Of 100 km, the longest side, some nine are needed. */
-const MOST_PIECES = 16;
+/** The ground of a pack in the square of the world, as exact as a tile of the zoom `z` shows it. */
+export type Ground = (z: number) => readonly Convex[];
+
+/**
+ * UNITS: metres of the zone between two corners, at zoom 18 and beyond; twice as many for each two zooms further
+ * out, where a pixel is four times as wide. A side that runs east lies some 165 m off a straight line on
+ * 100 km, one that runs north less than 20 m, and on a part of it by the square of that part less.
+ */
+const CORNERS_EVERY = { east: 5000, north: 16_000 } as const;
+const FINEST_ZOOM = 18;
 const PI = 3.141592653589793;
 
 type Framed = Pick<PackManifest, 'frame'>;
@@ -42,61 +51,57 @@ function onMap(lon: number, lat: number): SquarePoint {
   return [(lon + 180) / 360, 0.5 - log((1 + up) / (1 - up)) / (4 * PI)];
 }
 
-/** The place on the map of a point of the frame, given in shares of its width and height from the south-west. */
-function placer(manifest: Framed): (east: number, north: number) => SquarePoint {
+/** Where a side of `lengthM` from the coordinate `originM` has its corners, in metres from its start. */
+function cornersOf(originM: number, lengthM: number, everyM: number): readonly number[] {
+  const corners = [0];
+  for (let at = (floor(originM / everyM) + 1) * everyM - originM; at < lengthM; at += everyM) {
+    corners.push(at);
+  }
+  return [...corners, lengthM];
+}
+
+/** The frame of a pack as ground. */
+export function frameGround(manifest: Framed): Ground {
+  const known = new Map<number, readonly Convex[]>();
+  return (z) => {
+    const times = 1 << floor(max(0, FINEST_ZOOM - z) / 2);
+    const pieces = known.get(times) ?? piecesOf(manifest, times);
+    known.set(times, pieces);
+    return pieces;
+  };
+}
+
+/** The frame in pieces, with corners `times` as far apart as the nearest. */
+function piecesOf(manifest: Framed, times: number): readonly Convex[] {
   const frame = packFrameOf(manifest);
+  const { originEastingM, originNorthingM, widthM, heightM } = manifest.frame;
   const at = new Float64Array(2);
-  return (east, north) => {
-    const xMm = round(east * frame.widthM * 1000);
-    const yMm = round(north * frame.heightM * 1000);
+  const place = (eastM: number, northM: number): SquarePoint => {
     // A parsed frame lies in its zone, so a failure here is a bug.
-    if (geodeticFromGridMm(frame, xMm, yMm, at) !== GeoStatus.Ok) {
+    if (geodeticFromGridMm(frame, eastM * 1000, northM * 1000, at) !== GeoStatus.Ok) {
       throw new InvariantError('map.frame-corner');
     }
     return onMap(at[1] ?? 0, at[0] ?? 0);
   };
-}
-
-/** Pieces that a side needs, from how far its middle lies off the straight line. */
-function piecesFor(
-  [from, middle, to]: readonly [SquarePoint, SquarePoint, SquarePoint],
-  sideM: number,
-): number {
-  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-  const squared = dx * dx + dy * dy;
-  const off = abs(dx * (middle[1] - from[1]) - dy * (middle[0] - from[0])) / squared;
-  // Half as long a piece is a quarter as far off.
-  return min(MOST_PIECES, max(1, ceil(sqrt((off * sideM) / NEAR_ENOUGH_M))));
-}
-
-/** The frame of a pack in the square of the world. */
-export function frameGround(manifest: Framed): readonly Convex[] {
-  const place = placer(manifest);
-  const { widthM, heightM } = manifest.frame;
-  const columns = max(
-    piecesFor([place(0, 0), place(0.5, 0), place(1, 0)], widthM),
-    piecesFor([place(0, 1), place(0.5, 1), place(1, 1)], widthM),
+  const columns = cornersOf(originEastingM, widthM, CORNERS_EVERY.east * times);
+  const rows = cornersOf(originNorthingM, heightM, CORNERS_EVERY.north * times).map((northM) =>
+    columns.map((eastM) => place(eastM, northM)),
   );
-  const rows = max(
-    piecesFor([place(0, 0), place(0, 0.5), place(0, 1)], heightM),
-    piecesFor([place(1, 0), place(1, 0.5), place(1, 1)], heightM),
-  );
-  const pieces: Convex[] = [];
-  for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
-      const [west, east] = [column / columns, (column + 1) / columns];
-      const [south, north] = [row / rows, (row + 1) / rows];
-      pieces.push([place(west, south), place(east, south), place(east, north), place(west, north)]);
-    }
-  }
-  return pieces;
+  return rows.slice(1).flatMap((north, i) => {
+    const south = rows[i] ?? north;
+    return north.slice(1).map((northEast, j): Convex => {
+      const [southWest = northEast, southEast = northEast] = south.slice(j, j + 2);
+      return [southWest, southEast, northEast, north[j] ?? northEast];
+    });
+  });
 }
 
 /** The box of an overview pack in the square of the world: its sides are straight on this map. */
-export function boxGround({ minLonE7, minLatE7, maxLonE7, maxLatE7 }: ExtentE7): readonly Convex[] {
+export function boxGround({ minLonE7, minLatE7, maxLonE7, maxLatE7 }: ExtentE7): Ground {
   const [west, south] = onMap(minLonE7 / 1e7, minLatE7 / 1e7);
   const [east, north] = onMap(maxLonE7 / 1e7, maxLatE7 / 1e7);
-  return [boxShape({ west, north, east, south })];
+  const box = [boxShape({ west, north, east, south })];
+  return () => box;
 }
 
 /** A tile with what is drawn over its edges. */
@@ -116,7 +121,7 @@ export interface TileShare {
   readonly areas: readonly Convex[] | null;
 }
 
-/** The packs that have ground in the tile z/x/y; `frames` in the order in which they count. */
+/** The packs that have ground in the tile z/x/y; `frames`, their ground at one zoom, in the order in which they count. */
 export function sharesOf(
   frames: readonly (readonly Convex[])[],
   [z, x, y]: readonly [z: number, x: number, y: number],

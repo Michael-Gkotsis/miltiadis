@@ -73,7 +73,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'probe:finish': { rendererPart: aRendererProbePart() },
   'packs:open': { item: 7, isBeside: false },
   'packs:openOverview': { item: 7 },
-  'packs:close': { mountId: '0123456789abcdef' },
+  'packs:close': { mountId: '0123456789abcdef', isBeside: false },
   'packs:delete': { item: 7 },
   'packs:addHeights': HEIGHTS,
   'packs:removeHeights': { mountId: '0123456789abcdef', patchId: 'p0001' },
@@ -167,7 +167,11 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   ],
   'packs:removeHeights': [{ mountId: '0123456789abcdef', patchId: '../p0001' }, {}],
   'packs:openOverview': [{ item: 0 }, { item: 7, folder: '/x' }, {}],
-  'packs:close': [{ mountId: '0123456789ABCDEF' }, { mountId: '../0123456789abc' }, {}],
+  'packs:close': [
+    { mountId: '0123456789ABCDEF', isBeside: false },
+    { mountId: '../0123456789abc', isBeside: false },
+    { mountId: '0123456789abcdef' },
+  ],
   'packs:delete': [{ item: 0 }, { item: '../x' }, { item: 7, folder: '/x' }, {}],
   'packs:list': [
     { sort: 'name; DROP TABLE item', limit: 1 },

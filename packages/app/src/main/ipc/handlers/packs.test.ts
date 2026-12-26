@@ -49,7 +49,7 @@ function harness(folders: readonly string[]) {
     files,
     replies,
     open: (item: number, isBeside = false) => call('packs:open', { item, isBeside }),
-    close: (mountId: string) => call('packs:close', { mountId }),
+    close: (mountId: string, isBeside = false) => call('packs:close', { mountId, isBeside }),
   };
 }
 
@@ -116,6 +116,9 @@ test(
       mounted(idA, idB, idC);
       expect.soft(await open(2, true)).toMatchObject({ ok: false });
       expect.soft(await open(2)).toMatchObject({ ok: true });
+      mounted(idA, idB);
+      // It is the one to work in now, so a late request to close the pack beside does not reach it.
+      expect.soft(await close(idA, true)).toMatchObject({ ok: true });
       mounted(idA, idB);
 
       // Quitting closes everything, and a pack that was still being opened is not kept.

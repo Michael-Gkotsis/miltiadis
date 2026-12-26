@@ -114,6 +114,8 @@ export const isPhotoShown = (
 
 /** All ground: beside several packs, so that no source changes its bounds when one more is opened. */
 const EVERYWHERE = [-180, -85, 180, 85] as const;
+/** The cover is one for all zooms, so its edge is as exact as the deepest tiles are. */
+const COVER_ZOOM = 18;
 
 /** The source of a layer of `packs`. */
 function sourceOf(layer: Archive, packs: readonly GroundOnMap[]): SourceSpecification {
@@ -197,7 +199,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     frame:
       packs.length === 1
         ? frameSource(manifest)
-        : coverSource(packs.flatMap((each) => tilePackOf(each).frame)),
+        : coverSource(packs.flatMap((each) => tilePackOf(each).frame(COVER_ZOOM))),
   };
   for (const [key, layer] of archives) {
     // The flat map shows neither the raised heights nor blocks; the raised one has a source of its own below.

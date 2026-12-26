@@ -80,7 +80,7 @@ function pack(
     mountId,
     opening: {},
     layers: layers as unknown as PackLayer[],
-    frame: [boxShape({ west: west / 2, east: east / 2, north: 0, south: 1 })],
+    frame: () => [boxShape({ west: west / 2, east: east / 2, north: 0, south: 1 })],
     hasMixedPhotos: false,
     isOverview: false,
   };
@@ -248,12 +248,15 @@ test(
     ]);
     const reads = serve(files);
     const asked: TileJoinRequest[] = [];
+    const told: string[] = [];
+    let damaged = 0;
     const joined = new ArrayBuffer(3);
     const protocol = createPackProtocol(
-      () => undefined,
+      (_, mountId) => told.push(mountId),
       (request) => {
         asked.push(request);
-        return Promise.resolve(joined);
+        const isDamaged = request.parts.some(({ bytes }) => bytes[0] === damaged);
+        return isDamaged ? Promise.reject(new Error('damaged')) : Promise.resolve(joined);
       },
     );
     const load = async (at: string) =>
@@ -277,6 +280,14 @@ test(
     const boxes = asked[0]?.parts.map(({ areas }) => areas?.map(boxOf));
     expect(boxes?.[0]).toMatchObject([{ east: 0.5 }]);
     expect(boxes?.[1]).toMatchObject([{ west: 0.5 }]);
+
+    // A tile of the neighbour that cannot be read takes only the neighbour's ground, and it is told of.
+    damaged = 2;
+    expect(await load('1/0/0')).toBe(joined);
+    expect(asked.pop()?.parts).toMatchObject([{ bytes: west }]);
+    expect(told).toEqual(['0b']);
+    damaged = 0;
+    asked.splice(1);
 
     // Deeper than the archives go: the part of the tile above it.
     await load('3/3/1');

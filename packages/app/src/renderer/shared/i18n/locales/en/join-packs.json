@@ -19,7 +19,7 @@
   "heights": {
     "copied": "copied without a change",
     "converted": "brought into one grid",
-    "fromFiles": "made again from the original files"
+    "fromFiles": "made again from the original files, or from the packs if one cannot be read"
   },
   "error": {
     "same": "{value} m",

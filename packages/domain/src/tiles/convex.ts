@@ -133,7 +133,25 @@ function cutByOne(ground: readonly Convex[], shape: Convex): Cut {
   return { inside, outside };
 }
 
+/** Shapes that are cut out of one box at once: each cut splits what is left, so many cost far more than few. */
+const MOST_AT_ONCE = 8;
+/** How often a box is quartered: of the world, down to some 600 m. */
+const MOST_QUARTERINGS = 16;
+
 /** The ground of `box` that no shape covers. */
-export function outsideOf(box: SquareBox, shapes: readonly Convex[]): readonly Convex[] {
-  return cut([boxShape(box)], shapes).outside;
+export function outsideOf(
+  box: SquareBox,
+  shapes: readonly Convex[],
+  quarterings: number = MOST_QUARTERINGS,
+): readonly Convex[] {
+  const near = shapes.filter((shape) => meets(boxOf(shape), box));
+  if (near.length <= MOST_AT_ONCE || quarterings === 0) return cut([boxShape(box)], near).outside;
+  const { west, north, east, south } = box;
+  const [x, y] = [(west + east) / 2, (north + south) / 2];
+  return [
+    { west, north, east: x, south: y },
+    { west: x, north, east, south: y },
+    { west, north: y, east: x, south },
+    { west: x, north: y, east, south },
+  ].flatMap((quarter) => outsideOf(quarter, near, quarterings - 1));
 }

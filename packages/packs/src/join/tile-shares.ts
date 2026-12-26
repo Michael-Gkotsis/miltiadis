@@ -9,7 +9,7 @@
  */
 import type { PackManifest } from '@miltiadis/domain';
 import { tileIdFromZxy } from '@miltiadis/domain/pmtiles';
-import { sharesOf, type Convex, type TileShare } from '@miltiadis/domain/tiles';
+import { sharesOf, type Ground, type TileShare } from '@miltiadis/domain/tiles';
 import { RASTER_MIN_ZOOM, tileRange } from '../raster/mercator.ts';
 
 /** A tile of the joined archive. */
@@ -20,16 +20,18 @@ export interface SharedTile {
 }
 
 /**
- * The tiles of zoom `z` in `extent` that some pack has ground in, by ascending id; `frames` in the order in
+ * The tiles of zoom `z` in `extent` that some pack has ground in, by ascending id; `grounds` in the order in
  * which the packs count. A coarse tile that lies whole in one pack says so for all below it, so only those at
  * a border are cut.
  */
 export function tilesOf(
-  frames: readonly (readonly Convex[])[],
+  grounds: readonly Ground[],
   extent: PackManifest['extentE7'],
   z: number,
 ): readonly SharedTile[] {
   const range = tileRange(extent, z);
+  // As exact as this zoom needs, also for the coarser tiles that are asked on the way.
+  const frames = grounds.map((ground) => ground(z));
   const found: SharedTile[] = [];
   const visit = (at: SharedTile['at'], known: readonly TileShare[] | null): void => {
     const [level, x, y] = at;

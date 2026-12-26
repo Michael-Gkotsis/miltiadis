@@ -29,7 +29,7 @@
  */
 import { DataError } from '@miltiadis/domain';
 import { PMTiles, SharedPromiseCache } from 'pmtiles';
-import type { TileJoiner } from '../../worker-client/index.ts';
+import type { TileJoiner, TileJoinRequest } from '../../worker-client/index.ts';
 import { AppRangeSource } from './app-range-source.ts';
 import { layerOf, partsOf, type GroundPack, type TileLayer, type TilePart } from './pack-ground.ts';
 import { createTileShelf, type TileBytes } from './tile-shelf.ts';
@@ -121,6 +121,12 @@ interface OpenPack extends TilePack {
   hasFailed: boolean;
 }
 
+/** What a pack gives to a tile, ready to be put together. */
+interface HeldPart {
+  readonly pack: OpenPack;
+  readonly part: TileJoinRequest['parts'][number] & { readonly bytes: Uint8Array<ArrayBuffer> };
+}
+
 /** A map sheet on the map; its reader ends with the sheet as that of a pack ends with the pack. */
 interface OpenSheet extends SheetFile {
   readonly reader: PMTiles;
@@ -174,6 +180,13 @@ export function createPackProtocol(
     }
   }
 
+  /** Tells, once for each opening, that the files of `pack` do not answer or are damaged. */
+  function tell(pack: OpenPack, error: unknown): void {
+    if (!packs.includes(pack) || pack.hasFailed) return;
+    pack.hasFailed = true;
+    onReadFailure(error, pack.mountId);
+  }
+
   /** The bytes that one pack gives to a tile, and telling when it cannot. */
   async function bytesOf(
     { pack, layer, at }: TilePart<OpenPack>,
@@ -184,11 +197,30 @@ export function createPackProtocol(
     } catch (error) {
       // One that was read ahead is told of when the map itself asks for the tile.
       if (signal === undefined || isAborted(error, signal)) throw error;
-      if (packs.includes(pack) && !pack.hasFailed) {
-        pack.hasFailed = true;
-        onReadFailure(error, pack.mountId);
-      }
+      tell(pack, error);
       throw error;
+    }
+  }
+
+  /**
+   * One tile from `parts`. A damaged part takes only its own ground off the map: it is looked for once the whole
+   * failed, its pack is told of, and the others are put together without it.
+   */
+  async function joined(kind: TileJoinRequest['kind'], parts: readonly HeldPart[]) {
+    try {
+      return await join({ kind, parts: parts.map(({ part }) => part) });
+    } catch (error) {
+      const whole: HeldPart['part'][] = [];
+      for (const { pack, part } of parts) {
+        try {
+          await join({ kind, parts: [part] });
+          whole.push(part);
+        } catch (fault) {
+          tell(pack, fault);
+        }
+      }
+      if (whole.length === 0 || whole.length === parts.length) throw error;
+      return join({ kind, parts: whole });
     }
   }
 
@@ -225,18 +257,18 @@ export function createPackProtocol(
     }
     const parts = partsOf(from, key, [z, x, y]);
     const read = await Promise.all(parts.map((part) => heldOf(part, signal)));
-    const held = parts.flatMap(({ areas }, i) => {
+    const held = parts.flatMap(({ pack, areas }, i): HeldPart[] => {
       const own = read[i] ?? null;
       if (own === null) return [];
       const { bytes, depth } = own;
       const place = [x % 2 ** depth, y % 2 ** depth] as const;
-      return [{ bytes: new Uint8Array(bytes), depth, place, areas }];
+      return [{ pack, part: { bytes: new Uint8Array(bytes), depth, place, areas } }];
     });
-    const [first] = held;
+    const first = held[0]?.part;
     if (first === undefined) return null;
     if (first.depth === 0 && first.areas === null) return first.bytes.buffer;
     signal?.throwIfAborted();
-    return join({ kind: KINDS[key], parts: held });
+    return joined(KINDS[key], held);
   }
 
   /** The tile as it is now; read again when the packs changed meanwhile, also after a read that failed. */

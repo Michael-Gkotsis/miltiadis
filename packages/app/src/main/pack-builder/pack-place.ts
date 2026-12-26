@@ -7,12 +7,14 @@
  * Runs in: Electron main.
  *
  * SECURITY: a pack folder comes from another person's machine. The builder gets only folders whose manifest this
- * version shows, and added heights whose files are what they say and lie where they should.
+ * version shows, and files and added heights that are what they say and lie where they should: a link that leads
+ * out of the pack is refused, as when it is opened.
  */
 import { realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ItemId } from '@miltiadis/domain';
 import { shelfRoots } from '../packs/beside-pack.ts';
+import { hasListedFiles } from '../packs/open-pack.ts';
 import { openPatches } from '../packs/patches.ts';
 import { isAbsent, openFile } from '../packs/pack-file.ts';
 import { readPackManifest } from '../packs/read-manifest.ts';
@@ -42,7 +44,7 @@ export function createPackPlace({
       throw error;
     }
     const read = await readPackManifest(folder, openFile);
-    if (!read.ok) return null;
+    if (!read.ok || !(await hasListedFiles(folder, read.value, openFile))) return null;
     const roots = shelfRoots(folder, read.value, addedFolder);
     const added = await openPatches(roots, read.value, openFile);
     await Promise.all(added.map(({ file }) => file.handle.close()));

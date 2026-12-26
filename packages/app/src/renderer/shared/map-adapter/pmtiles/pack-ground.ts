@@ -16,13 +16,13 @@
  * UNITS: the square of the world, 0 to 1 eastward and southward, or that of one tile.
  */
 import type { PackLayer } from '@miltiadis/domain';
-import { sharesOf, type Convex } from '@miltiadis/domain/tiles';
+import { sharesOf, type Convex, type Ground } from '@miltiadis/domain/tiles';
 
 /** A pack as its tiles are read. */
 export interface GroundPack {
   readonly mountId: string;
   /** The frame in the square of the world. */
-  readonly frame: readonly Convex[];
+  readonly frame: Ground;
   readonly layers: readonly PackLayer[];
   /** Joined from packs whose photos end at different zooms: where a photo tile is missing, a coarser one may be there. */
   readonly hasMixedPhotos: boolean;
@@ -62,7 +62,7 @@ export function partsOf<P extends GroundPack>(
   [z, x, y]: TilePart['at'],
 ): readonly TilePart<P>[] {
   const drawn = packs.filter(({ layers }) => layers.some(({ minZoom }) => minZoom <= z));
-  const frames = drawn.map(({ frame }) => frame);
+  const frames = drawn.map(({ frame }) => frame(z));
   return sharesOf(frames, [z, x, y]).flatMap(({ index, areas }): TilePart<P>[] => {
     const pack = drawn[index];
     const layer = pack && layerOf(pack.layers, key);

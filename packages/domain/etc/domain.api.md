@@ -3488,6 +3488,7 @@ export declare function toPackSummary(pack: PackDetail): PackSummary;
 
 ```ts
 export type Convex = readonly SquarePoint[];
+export type Ground = (z: number) => readonly Convex[];
 export interface SquareBox {
     readonly west: number;
     readonly north: number;
@@ -3529,18 +3530,18 @@ export declare class WireReader {
     skip(wire: number): void;
     take(length: number): Uint8Array;
 }
-export declare function boxGround({ minLonE7, minLatE7, maxLonE7, maxLatE7 }: ExtentE7): readonly Convex[];
+export declare function boxGround({ minLonE7, minLatE7, maxLonE7, maxLatE7 }: ExtentE7): Ground;
 export declare function boxOf(shape: Convex): SquareBox;
 export declare function boxShape({ west, north, east, south }: SquareBox): Convex;
 export declare function cut(ground: readonly Convex[], shapes: readonly Convex[]): Cut;
 export declare function eachField(bytes: Uint8Array, onField: (field: number, message: WireReader) => boolean): void;
 export declare function enlargeHeights(from: Uint32Array, sidePx: number, { depth, place }: TilePlace): Uint32Array<ArrayBuffer>;
 export declare function fillHeights(pixels: Uint32Array, sidePx: number): void;
-export declare function frameGround(manifest: Framed): readonly Convex[];
+export declare function frameGround(manifest: Framed): Ground;
 export declare function joinVectorTiles(parts: readonly VectorPart[]): Uint8Array<ArrayBuffer>;
 export declare function layPixels(out: Uint32Array, from: Uint32Array, sidePx: number, areas: readonly Convex[] | null): void;
 export declare function meets(a: SquareBox, b: SquareBox): boolean;
-export declare function outsideOf(box: SquareBox, shapes: readonly Convex[]): readonly Convex[];
+export declare function outsideOf(box: SquareBox, shapes: readonly Convex[], quarterings?: number): readonly Convex[];
 export declare function sharesOf(frames: readonly (readonly Convex[])[], [z, x, y]: readonly [
     z: number,
     x: number,

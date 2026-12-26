@@ -54,6 +54,8 @@ export interface PackMounts extends PackArchives {
   renew(folder: string, mount: PackMount): Promise<boolean>;
   /** Closes a mount and its handles; an id that is not mounted is ignored. */
   close(mountId: string): Promise<void>;
+  /** The same for a mount that is only drawn beside; that of a pack that was opened to work in stays. */
+  closeBeside(mountId: string): Promise<void>;
   /** Closes the mounts of the pack folder `realDir`, so that no handle holds its files. */
   closeFolder(realDir: string): Promise<void>;
   /** Closes every mount and refuses later ones: the application is quitting. */
@@ -123,6 +125,9 @@ export function createPackMounts(): PackMounts {
       return true;
     },
     close,
+    async closeBeside(mountId) {
+      if (table.get(mountId)?.isBeside === true) await close(mountId);
+    },
     async closeFolder(realDir) {
       const held = [...table.values()].filter((mount) => mount.realDir === realDir);
       await Promise.all(held.map(({ mountId }) => close(mountId)));

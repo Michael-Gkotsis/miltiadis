@@ -20,7 +20,7 @@ Option (b).
 - Packs that all kept their files are built again from those: the best that can be had.
 - Cells of one grid are copied without a change of any height. The cuts of a split area lie on such lines.
 - Everything else is resampled once into the zone of the new pack. The heights are then held against those of the parts, and the window says how far they are apart.
-- Where parts overlap, finer heights count, then the later build. Added heights are taken in. Ground that no part has stays blank and is shown before building.
+- Where parts overlap, finer heights count, then the pack that counts first on the map, which is the later one. Added heights are taken in. Ground that no part has stays blank and is shown before building.
 - The pack names its parts (`joinedFrom`): the owner's choice of 25 December 2026, 22:42 UTC.
 
 ### Consequences
@@ -29,4 +29,4 @@ Option (b).
 - Bad, because whoever is given a pack can read the names of its parts.
 
 ### Confirmation
-`join-packs.parity.test.ts` compares a joined pack with one built at once, and one over two zones with its parts.
+`join-packs.parity.test.ts`: the grid file of a joined pack equals, byte for byte, that of a pack built over the same ground at once; packs of two zones are made again from their kept files, and without those their joined heights lie within the larger error that is stated.
