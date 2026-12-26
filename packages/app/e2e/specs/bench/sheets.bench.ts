@@ -14,7 +14,15 @@
 import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Shell } from '../../fixtures/app.ts';
-import { choose, handOver, openPack, PACK, packOf, resize } from '../../fixtures/bench.ts';
+import {
+  choose,
+  forgetPack,
+  handOver,
+  openPack,
+  PACK,
+  packOf,
+  resize,
+} from '../../fixtures/bench.ts';
 import { writeLargePdf, writeLargePng } from '../../fixtures/large-sheets.ts';
 import { showPanel } from '../../fixtures/pack.ts';
 
@@ -94,7 +102,8 @@ test('bench sheet-import: a large page and a large picture come onto the map @ex
   const { frame } = packOf(PACK);
   const runs = [];
   for (let run = 0; run < LAUNCHES; run += 1) {
-    const shell = await launch();
+    // The project of the run before opens its pack again.
+    const shell = await launch({ reopensPack: run > 0 });
     const files = join(shell.userData, '..');
     // Sheets are kept beside their pack, so the bench has one of its own.
     const own = join(files, `bench-${String(run)}.tpack`);
