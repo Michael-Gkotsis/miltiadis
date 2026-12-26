@@ -21,6 +21,7 @@ In {{side-panel:layers}}, at the left edge, each switch shows or hides one thing
 - {{toggle-layers:contours.label}} are the lines of equal height. Every fifth one is heavier and says its height.
 - {{toggle-layers:mgrsGrid.label}} draws the grid of the coordinate system that you chose. Its lines stand 100 m to 100 km apart, by zoom.
 - {{toggle-layers:imagery.label}} is there only when the pack has a picture of the ground. It lies over land cover, shading and buildings, and the contours go off with it; switch them on again to see both. {{toggle-layers:imagery.strength}} makes it fainter.
+- {{toggle-layers:objects.label}} is there when the pack knows them, and changes only the map in 3D. See [buildings and trees](#relief/objects).
 - {{terrain-tools:slope.label}} colours the steep ground. See [slopes](#terrain/slopes).
 
 > A switch that changes nothing means that the pack does not hold that thing. A pack made from heights alone has hills and contours, and no roads or names.
