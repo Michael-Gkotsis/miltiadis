@@ -41,7 +41,7 @@ export async function closeCard({ page, press }: Hand): Promise<void> {
 
 /** The button of the tool in hand, or of the one that was in hand last. */
 export const toolChip = (page: Page, name: string): Locator =>
-  page.getByRole('button', { name: `Tool: ${name}` });
+  page.getByRole('button', { name: `Tool: ${name}`, exact: true });
 
 /** Waits until the ground can be asked. */
 export async function terrainToolsReady(hand: Hand): Promise<void> {

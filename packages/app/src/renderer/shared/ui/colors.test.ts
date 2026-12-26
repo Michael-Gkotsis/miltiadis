@@ -40,7 +40,7 @@ test(
       // 4.5 to 1 for words, 3 to 1 for what has to be seen but not read (WCAG 2.2, 1.4.3 and 1.4.11).
       expect.soft(tooLow(WORDS, PANELS, 4.5)).toEqual([]);
       expect.soft(tooLow(['on-accent'], ['accent'], 4.5)).toEqual([]);
-      // What is chosen, such as an icon of the strip with its word.
+      // What is chosen, such as a tool of a card with its word.
       expect.soft(tooLow(['accent', 'ink'], ['selected'], 4.5)).toEqual([]);
       expect.soft(tooLow(['line-control'], ['surface', 'control'], 3)).toEqual([]);
       // The graph of heights: its line on the panel and on the ground, and the name of a snow field.

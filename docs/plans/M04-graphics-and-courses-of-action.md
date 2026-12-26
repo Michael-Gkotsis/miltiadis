@@ -833,6 +833,7 @@ No channel takes a path. The exchange worker protocol is `{ kind: 'parse'; forma
 
 ### 8.1 Screens (approved mock-ups "Plan: graphics, phases, sync matrix" and "Courses of action side by side", `mockups-generator/s_plan.py`, `s_coas.py`)
 
+- **Where functions stand:** the palette and the tools of these screens are the card "Plan" of the bar at the top; lists stay at the left ([top-bar.md](top-bar.md), 26 December 2026, which wins over the places named here).
 - **Plan.** Left: the graphics palette (the 16 approved tools as 44-pixel buttons, "More" for the rest of the catalogue) and the phases list ("+ Phase"; numeral, name, window). Centre: the map with the tool rail (Select, Draw graphic, Measure) and the hint bar ("Drawing phase line · click to add points, double-click to finish, Esc to cancel", or the touch wording); the synchronisation matrix docked below (rows units and functions, columns phases, a branch filter) and a static plan timeline strip (phase bands, DP markers). Right: the selection's detail: graphic properties with the vertex list, or the decision point form of the mock-up (COA, trigger "all must be true", if true, if false at a time with its branch, information needed, "Edit branch", "Show on timeline"). The route tool (M5) and matrix printing (M6) are absent.
 - **Courses of action.** "New COA", "Duplicate", "Compare"; a grid of friendly cards (title, status badge, thumbnail, main effort, support, risk). Compare shows COA columns with counts, phase timeline strips, and planner criteria with weights and 0 to 10 scores; the integer weighted sum is labelled "planner's scoring". Enemy cards (M11) and wargame results (M13) are absent.
 - **Import and export dialogs.** Import preview: counts by type, a mapping choice for foreign features (annotation, or a catalogue type with the same draw rule), numbered issues, target scope. Export: scope, format, mode, banner preview.
@@ -1118,7 +1119,7 @@ The mil-sym-ts-web multipoint entry point, its output format, its point limits a
 ### 13.4 From M1 as it was built (24 December 2026; T00 folds these in)
 
 - Drawing and editing follow shared decisions 6.3. M1 has the same steps in `features/measure` (`model/tool-machine.ts`, `lib/shape.ts`, `lib/under-pointer.ts`); T00 decides what moves to `shared` so that they are not written twice, because a feature may not import another.
-- The rail holds six M1 tools (Select, Distance, Bearing, Area, Range rings, Text), not the one "Measure" of section 8.1. The hint bar stands at an edge of the map.
+- There is no tool rail: the tools stand under the words Draw and Measure of the bar at the top ([top-bar.md](top-bar.md)). The hint bar stands at an edge of the map.
 - The code for lines along roads (`features/measure/lib/roads`, ADR-0058), for curves (`lib/course.ts`) and the label style live in M1's feature. Snapping here and the annotations of M12 want them, so T00 moves them to `shared` with their tests.
 - "Turn into graphic" takes the course that is shown, thinned to the point limit of the graphic, and says how many points it made; the drawing itself is untouched until then.
 - M1's Text tool and its coloured areas do nearly what the three annotation types do. T00 says in the interface which is which.

@@ -5,7 +5,7 @@ to a version, and saving to a `.miltiadis` file. The design is `docs/plans/map-p
 
 - `model/project-windows.ts`: the one model. It runs one action at a time, holds the reason of a refusal, and
   keeps the application open until the last change is on the disk.
-- `ui/`: the menu under the name of the project, the windows, the versions at the right of the map, the mark
+- `ui/`: the rows of the card Project, the name of the project in the bar, the windows, the versions at the right of the map, the mark
   that says whether the last change is saved, and the messages over the map.
 - `lib/when.ts`: "today", "yesterday" and dates.
 
@@ -13,7 +13,7 @@ A copy of a project is made by main out of a version, so that entries this appli
 copied too.
 
 ## Public interface
-`createProjectWindows(projects, project)`, `ProjectMenu`, `ProjectWindow`, `VersionsPanel`, `SaveMark`,
+`createProjectWindows(projects, project)`, `ProjectRows`, `ProjectName`, `ProjectWindow`, `VersionsPanel`, `SaveMark`,
 `ProjectMessages`.
 
 ## Must not import

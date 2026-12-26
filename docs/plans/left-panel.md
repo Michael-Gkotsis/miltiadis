@@ -1,6 +1,6 @@
 # The left side of the map: icon strip, side panel and groups
 
-Written 25 December 2026. Binding on M2 to M14 for where things stand at the left of the map. Where it and an earlier plan differ, this page wins.
+Written 25 December 2026. **Sections 1 and 2 and the first two sentences of section 5 are replaced by [top-bar.md](top-bar.md)** (the owner's card, 26 December 2026): the strip and the tool rail are gone, and the panels are tabs of one panel. Sections 3 and 4, on groups and rows, are binding on M2 to M14.
 
 **The owner's words, 25 December 2026.** "The layers and the lines and how they are grouped, different groups, we should pay attention to that now that we have many stuff going on" (14:19 UTC). "Open, close, view them, remove them, edit them, group them, name them, do all the stuff we want to do, but perfectly well" (14:20 UTC). Of three pictures on a card he chose the strip of icons at the edge, with a side panel "closable or extendable", that can "close and hide itself" (14:25 UTC).
 
@@ -55,7 +55,7 @@ The icon of Drawings is a list, not the pencil of the Draw tool, because the str
 
 ## 5. The tactical part
 
-With the switch on, the Drawings panel has a section "Plan" above "My drawings", with groups of the same kind for each course of action and for the opposing force as known. Each later panel of the map part gets an icon; forces and events stay in the right column, as approved. With the panel open or closed, the rail holds twelve buttons in a window 720 px high.
+With the switch on, the Drawings panel has a section "Plan" above "My drawings", with groups of the same kind for each course of action and for the opposing force as known. Each later list of the map part gets a tab; forces and events stay in the right column, as approved.
 
 ## 6. In the code
 

@@ -169,7 +169,7 @@ The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the qu
 
 ### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
 
-By the owner's word of 25 December 2026, 14:25 UTC, on a card with pictures: a strip of icons at the edge, a side panel that closes and widens, and drawings in named groups. The design is [left-panel.md](left-panel.md), which is binding. Tasks T190 to T194, after saving and before the screen of the studio, Greek and the second part of the guide.
+By the owner's word of 25 December 2026, 14:25 UTC, on a card with pictures: a strip of icons at the edge, a side panel that closes and widens, and drawings in named groups. The design is [left-panel.md](left-panel.md), which is binding for groups and rows; the strip was replaced on 26 December (1.12). Tasks T190 to T194, after saving and before the screen of the studio, Greek and the second part of the guide.
 
 ### 1.11 The studio (added 25 December 2026; ADR-0080)
 
@@ -196,6 +196,10 @@ The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by car
 **How it fits.** The studio's entry in the project file is `studio.json`: integers only, outside the content hash, under the same undo and autosave. It refers to things by id and copies none; a step whose thing is gone is shown as missing. Its version is 2 only where something kept changes (owner's card, 26 December 2026, 02:14 UTC); every other project still opens in the test versions made before that. The features of a drawing at a share from 0 to 1 come from the drawing tools, the view of the 3D map is set and frozen through the map adapter, and each frame waits until the map is at rest. What is worked out for a view, such as slopes, is held for all views of a video at once, and no file is saved when it, or the answer of a line on its way, could not be worked out.
 
 ---
+
+### 1.12 The bar at the top (added 26 December 2026; ADR-0101)
+
+The owner asked for every function in categories in one bar at the top (26 December 2026, 11:46 UTC) and chose by card words that open cards, built inside M2 before its review (12:57 UTC). The design is [top-bar.md](top-bar.md), which is binding. Tasks T201 to T209, after everything else that changes the window.
 
 ## 2. Architecture
 
@@ -1503,6 +1507,15 @@ One branch `milestone/m2`, one pull request, then the owner's review (build plan
 | T192 | The panel Drawings: the shared grouped list, menu, find, several at once, moving, and the chosen one below the list (`left-panel.md` section 4) | T190, T191 |
 | T193 | The panel Views; Text moves from the rail into the Draw card; keys as `docs/design/keys.md` gives them | T129, T192 |
 | T194 | Steps in the journey of the drawings by mouse and touch, a window of 1024 px, 1,000 drawings in the list; READMEs and demo step | T193 |
+| T201 | The bar of words with cards: tiles, rows, focus, arrows, `Esc`, the pointer (`top-bar.md` section 2) | T194 |
+| T202 | Project, Draw and Measure: their cards, the tool in hand in the bar, commands without a key | T201 |
+| T203 | View, Map data and Export: their cards, the layers as switches | T201 |
+| T204 | The lists as tabs of one panel, without the icon strip; the tools without the rail (`top-bar.md` section 3) | T202, T203 |
+| T205 | The guide in English and Greek: where every function stands, the picture of the window | T204 |
+| T206 | The journeys and benchmarks take their tools from the cards; tests of the bar | T204 |
+| T207 | Documents: `top-bar.md`, ADR-0101, keys, the plans of later milestones, READMEs, demo | T204 |
+| T208 | Every row of `M2-final-check.md` reached by mouse, keys and touch, in English and Greek, at 1280 by 720 and larger | T205, T206 |
+| T209 | Speed of the changed parts against before; pictures before and after; independent review | T208 |
 | **Stop B** | The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own | T29 |
 | T26 | "New pack from files" (owner's card, 23 December 2026; ADR-0044): a screen in the app that builds a terrain pack for a new area from the planner's own files, by running M1's builder steps with the GDAL that ships in the application (owner's card, 24 December 2026; ADR-0057); it runs GDAL with no shell, a reduced environment and a timeout (the rules of IMPT-72), and shows progress and errors in words. Mockup approved first. Proof: a pack for a new area on a machine with no repository and no GDAL installed | T03, T16, StopA |
 | T28 | Open a zipped pack, chosen or dropped on the window (owner, 24 December 2026; ADR-0057; section 1.6): guarded streaming reader `main/storage/zip.ts`, unpacking into a library folder, digests, progress and cancel. Proof: a zipped sample pack opens by mouse and by touch; `../`, links, a false size, a full disk and a cancel leave nothing behind | T03 |

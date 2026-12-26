@@ -30,9 +30,9 @@ A and B are the summits of the M1 demo: **A** is Φονικό 733, left of the m
 
 ## Step 1: open a zipped pack
 
-1. Press **Open…** in the **Pack** panel, the third button of the strip at the left edge, then choose `sample-public-01.tpack.zip` as it is,
+1. Press **Map data** in the bar at the top, then **Open a pack…**, and choose `sample-public-01.tpack.zip` as it is,
    without unzipping it. Or drop it on the window.
-2. It is unpacked once and opens. The three buttons under the drawing tools become active: **Line of
+2. It is unpacked once and opens. Under **Measure** the terrain tools become active: **Line of
    sight** (`W`), **Elevation profile** (`P`) and **Viewshed** (`S`).
 
 ## Step 2: is B seen from A?
@@ -148,11 +148,11 @@ exist, in the Greek Grid and with cells of 5 m.
    neighbours share 20 mm of paper.
 4. Press **Print…** to send the same pages to your printer.
 
-## Step 12: the panels at the left, and groups
+## Step 12: the lists at the left, and groups
 
-1. Press the four buttons at the left edge in turn: **Drawings**, **Layers**, **Pack**, **Views**. Press the open one
-   again and the panel is gone; the map has the whole window and the ground stays in its place. `Ctrl+B` does the same.
-2. Pull the edge of the panel to make it wider, and pull it all the way to the strip to close it.
+1. Press the four tabs of the panel at the left in turn: **Drawings**, **Layers**, **Pack**, **Views**. Press **Lists**,
+   the first button of the bar, and the panel is gone; the map has the whole window and the ground stays in its place. `Ctrl+B` does the same.
+2. Pull the edge of the panel to make it wider, and pull it all the way to the edge of the window to close it.
 3. In **Drawings** press **Choose several**, tick two drawings and a kept sight line, and press **Make a group**. Type a
    name. Drag another row into it.
 4. Press the eye of the group, then of a row in it: the group is hidden, then shown again. Lock the group and try to

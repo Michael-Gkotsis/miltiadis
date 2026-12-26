@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the words of the answer.
  * Does not own: the chart and its readout (`section-view.tsx`) or the line on the map
- * (`terrain-toolbar.tsx`).
+ * (`terrain-tiles.tsx`).
  * Runs in: Electron renderer.
  */
 import { useMemo, useState, useSyncExternalStore } from 'react';

@@ -22,8 +22,8 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | A1 | Installing, first start, start again, quitting | The installed file on each system; time until the map can be used | | | | |
 | A2 | A second start, a crash, a restart after a fault | Work is there again; no second window | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A3 | Welcome without a pack, recent packs | Says what to do first | ok, [measured](../performance/whole-app-M2.md) | | | |
-| A4 | Left panel: strip, open, close, width, groups | Each group; a narrow and a wide window | ok, [measured](../performance/whole-app-M2.md) | | | |
-| A5 | Project bar and its menus | Name, undo, redo, Display, panels | ok, [measured](../performance/whole-app-M2.md) | | | |
+| A4 | Panel with the lists: button, tabs, open, close, width, groups | Each group; a narrow and a wide window | ok, [measured](../performance/whole-app-M2.md) | | | |
+| A5 | Bar at the top: six words with their cards, the tool in hand | Every row and tile; name, saved, undo, redo, find; by mouse, touch and arrows | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A6 | Status bar | Position, scale, ground, slope, system, north | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A7 | Looks: Day, Dark, Night | Every panel, window, card and the map itself; contrast | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A8 | Every shortcut, changing one, borrowing a tool | The help says what the key does | ok, [measured](../performance/whole-app-M2.md) | | | |

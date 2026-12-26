@@ -25,7 +25,7 @@
     cursor: not-allowed;
   }
 
-  /* The design system's chosen state, as of the active tool of a `ToolRail`. */
+  /* The design system's chosen state, as of a panel that is open. */
   .button[data-selected] {
     border-color: var(--line-selected);
     background: var(--selected);

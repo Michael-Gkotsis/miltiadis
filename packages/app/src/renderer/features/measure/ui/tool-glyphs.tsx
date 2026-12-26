@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Tool } from '../model/tool-machine.ts';
 
-/** The glyphs of the tools, those of the mock-ups: the rail (`s_main.py`) and the drawing standard. */
+/** The glyphs of the tools, those of the mock-ups (`s_main.py`) and the drawing standard. */
 export const GLYPHS: Readonly<Record<Tool, ReactNode>> = {
   select: <path d="M5 3l14 8-6 1.5L10 19z" />,
   distance: (

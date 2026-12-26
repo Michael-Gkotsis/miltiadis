@@ -40,7 +40,7 @@ interface Inset {
   readonly bottom: number;
 }
 
-/** How far inside the edges the labels stand, in pixels: at the sides, clear of the tool rail and the map controls. */
+/** How far inside the edges the labels stand, in pixels: at the sides, clear of the map controls and as far in on the left. */
 const INSET: Inset = { left: 76, top: 14, right: 76, bottom: 24 };
 /** The corner at the bottom right that the scale bar covers: a label there would peek from under it. */
 const SCALE_CORNER: Corner = { width: 200, height: 56 };

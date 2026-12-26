@@ -395,7 +395,6 @@ export const COMPONENT_SIZE = {
   'size-progress-track': 6,
   'size-message': 520,
   'size-dialog': 560,
-  'size-strip': 64,
   'size-side-panel': 320,
   'size-side-panel-min': 280,
   'size-dialog-wide': 720,

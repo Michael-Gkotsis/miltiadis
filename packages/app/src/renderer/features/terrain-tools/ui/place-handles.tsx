@@ -4,7 +4,7 @@
  *
  * @remarks
  * Owns: a button over each place, and its keys.
- * Does not own: drawing the places (`terrain-toolbar.tsx`) or the pointer on them
+ * Does not own: drawing the places (`terrain-tiles.tsx`) or the pointer on them
  * (`use-tools-input.ts`): the buttons let every pointer through to the map.
  * Runs in: Electron renderer.
  */

@@ -22,7 +22,7 @@ What stays ours: the fit, its residuals and the point that does not fit (`domain
 
 | Old design | Now |
 |---|---|
-| "Map sheets" in the layers panel, a wizard of six steps | A group in the Layers panel of the icon strip (`left-panel.md`), and two steps: the sheet, and placing it. The third is the map itself |
+| "Map sheets" in the layers panel, a wizard of six steps | A group in the Layers panel (a tab of the lists; `top-bar.md`), and two steps: the sheet, and placing it. The third is the map itself |
 | Models named affine, projective, polynomial | "Paper: flat, photographed at an angle, folded or bent". Bent paper takes order 2. The spline of M4's T29 is not offered: it fits every point, so no error could be named |
 | Every point is typed | After two points on a printed grid the application suggests the crossing under the pointer |
 | Residual and leave-one-out in two columns | One figure, "Off by": the distance of a point from where the fit puts it, and one sentence that names a point that does not fit; the fit is then that of the others |

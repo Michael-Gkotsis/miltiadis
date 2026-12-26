@@ -6,6 +6,8 @@ source: owner's card of 25 December 2026, 14:25 UTC; docs/plans/left-panel.md
 ---
 # An icon strip with one panel at the left of the map, and groups of drawings in the project
 
+> The icon strip and its places are replaced by [ADR-0101](0101-every-function-under-a-word-in-a-bar-at-the-top.md) (26 December 2026). The panel, the groups and their format stay.
+
 ## Context and Problem Statement
 Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls. The owner asked for groups that can be opened, closed, shown, hidden, named, edited and removed, and for a panel that closes and widens.
 

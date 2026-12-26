@@ -1714,6 +1714,98 @@
       ]
     },
     {
+      "id": "M02-T201",
+      "title": "The bar of words with cards: tiles, rows, focus, arrows, `Esc`, the pointer (`top-bar.md` section 2)",
+      "needs": [
+        "M02-T194"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T202",
+      "title": "Project, Draw and Measure: their cards, the tool in hand in the bar, commands without a key",
+      "needs": [
+        "M02-T201"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T203",
+      "title": "View, Map data and Export: their cards, the layers as switches",
+      "needs": [
+        "M02-T201"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T204",
+      "title": "The lists as tabs of one panel, without the icon strip; the tools without the rail (`top-bar.md` section 3)",
+      "needs": [
+        "M02-T202",
+        "M02-T203"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T205",
+      "title": "The guide in English and Greek: where every function stands, the picture of the window",
+      "needs": [
+        "M02-T204"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T206",
+      "title": "The journeys and benchmarks take their tools from the cards; tests of the bar",
+      "needs": [
+        "M02-T204"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T207",
+      "title": "Documents: `top-bar.md`, ADR-0101, keys, the plans of later milestones, READMEs, demo",
+      "needs": [
+        "M02-T204"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T208",
+      "title": "Every row of `M2-final-check.md` reached by mouse, keys and touch, in English and Greek, at 1280 by 720 and larger",
+      "needs": [
+        "M02-T205",
+        "M02-T206"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M02-T209",
+      "title": "Speed of the changed parts against before; pictures before and after; independent review",
+      "needs": [
+        "M02-T208"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1869,6 +1961,15 @@
         "M02-T192",
         "M02-T193",
         "M02-T194",
+        "M02-T201",
+        "M02-T202",
+        "M02-T203",
+        "M02-T204",
+        "M02-T205",
+        "M02-T206",
+        "M02-T207",
+        "M02-T208",
+        "M02-T209",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

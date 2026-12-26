@@ -1,5 +1,5 @@
 /**
- * The left side of the Map workspace: the icon strip and the panel it opens (`docs/plans/left-panel.md`).
+ * The lists at the left of the Map workspace, in one panel with tabs (`docs/plans/top-bar.md`).
  *
  * @remarks
  * Owns: the public API of the `side-panel` slice: `SidePanel`, with the panels Drawings, Layers, Pack and
