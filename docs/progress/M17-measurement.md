@@ -127,6 +127,19 @@ On the evening of the same day (T07) the application itself answered: two packs 
 - The same sight lines were worked out by another program, which shares no code with the application and made its own raster of blocks. Both say the same for 99.9 % of the lines in the dense city and 99.3 % in the mountain town; where the line clears or misses by more than 1 m, for 99.96 and 99.66 %.
 - A viewshed takes about twice as long with estimates, since it is worked out over the ground alone as well: 66 to 73 ms in place of 30 to 44 ms for a range of 2.5 km, and some 400 in place of 190 ms for 8 km, cut by the edge of the pack, on this machine with three threads and cells of 4 m. A pack with a measured surface takes no longer.
 
+### A made-up town with known heights
+
+A made-up hilly town of 4 by 4 km, with 2,291 houses of known height, floors or neither and with 120 woods drawn at random (many overlap), went through the builder and the service. Another program, written from [the assumptions](../assumptions/terrain.md) alone and in floating point, worked out the same from the heights that the town was made of.
+
+| What | Compared | Same side |
+|---|---|---|
+| Sight lines, with houses and woods and over the ground alone | 40,000 lines each | all; the smallest gaps differ by at most 1.5 mm |
+| Class of those lines, "probably hidden" among them | 40,000 | all but one, which lies at the limit of the margin |
+| Viewsheds with a line to each cell | 4 places, about 1.6 million cells, twice | at least 99.998 %; all where the gap is over 0.1 m |
+| Viewsheds as the application makes them, by rays | the same | 99.74 to 100 %, as `TER-R2-OWNER-V1` says |
+
+The comparison on the real packs above took the nearest cell in place of a height between two cells; on this town that accounts for all of its difference.
+
 ### Time and memory
 
 Made-up packs of 30 by 30 km, and for the two longest ranges of 43 by 43 km, in cells of 4 m with 3,600 houses, an eye in the middle, and three threads (two for the longest). The memory is that of the smallest setting, 256 MB of working memory; the larger settings took as long and counted the same cells.
