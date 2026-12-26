@@ -3,9 +3,13 @@
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { DataError } from '@miltiadis/domain';
 import { expect, onTestFinished, test } from 'vitest';
+import { openDecoders } from '../decoders.ts';
 import { createProcessRunner } from '../gdal/process-runner.ts';
+import { withFile } from '../open-file.ts';
+import { openLas, pointsOf } from '../point-cloud/las.ts';
 import { gdalBin } from '../testing.ts';
 import { readableHeights } from './height-shapes.ts';
 import { inspectFile } from './inspect.ts';
@@ -17,10 +21,20 @@ const CLASS = { unsorted: 1, ground: 2, house: 6, noise: 7, wire: 14 } as const;
 const slope = (x: number, y: number): number => 300 + x / 10 + y / 20;
 const inHouse = (x: number, y: number): boolean => x >= 20 && x < 32 && y >= 20 && y < 30;
 
-/** A LAS 1.2 file with the tags of a GeoTIFF for EPSG:32634, points every 0.5 m, in order from the south. */
-function lasOf(points: readonly (readonly [number, number, number, number])[]): Buffer {
+/** Written once by laspy with LASzip: LAS 1.4, the points of `plainSlope` marked as ground, EPSG:32634. */
+const PACKED = resolve(import.meta.dirname, '../../fixtures/slope.laz');
+
+/** The keys of a GeoTIFF for a system, and with it for the vertical one of NAVD88 in US survey feet. */
+const ONLY_UTM = [1, 1, 0, 2, 1024, 0, 1, 1, 3072, 0, 1, 32_634];
+const WITH_FEET = [1, 1, 0, 4, ...ONLY_UTM.slice(4), 4096, 0, 1, 6360, 4099, 0, 1, 9003];
+
+/** A LAS 1.2 file with the tags of a GeoTIFF, points every 0.5 m, in order from the south. */
+function lasOf(
+  points: readonly (readonly [number, number, number, number])[],
+  tags = ONLY_UTM,
+): Buffer {
   const [headerBytes, noteBytes, recordBytes] = [227, 54, 20];
-  const keys = Uint16Array.from([1, 1, 0, 2, 1024, 0, 1, 1, 3072, 0, 1, 32_634]);
+  const keys = Uint16Array.from(tags);
   const start = headerBytes + noteBytes + keys.byteLength;
   const file = Buffer.alloc(start + points.length * recordBytes);
   file.write('LASF', 0, 'latin1');
@@ -124,5 +138,83 @@ test.for([
       expect(Math.abs((ground[i] ?? 0) - slope(x, y))).toBeLessThan(isHouse ? 0.3 : 0.05);
       expect(Math.abs((surface[i] ?? 0) - (isHouse ? 320 : slope(x, y)))).toBeLessThan(0.1);
     }
+  },
+);
+
+test(
+  'packed points read as plain ones, with the unit that the file states, and damaged files are refused',
+  { tags: ['security', 'slow'], timeout: 60_000 },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const folder = mkdtempSync(join(tmpdir(), 'point-files-'));
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+    const workDir = join(folder, 'work');
+    mkdirSync(workDir);
+    const context = { runner: createProcessRunner({ binDir, env: process.env }), workDir };
+    const look = async (bytes: Buffer) => {
+      const path = join(folder, 'points.las');
+      writeFileSync(path, bytes);
+      return inspectFile({ path, shownName: '' }, context);
+    };
+    const steps = Array.from({ length: 120 }, (_, i) => 0.1 + i / 2);
+    const plainSlope = steps.flatMap((y) =>
+      steps.map((x) => [x, y, slope(x, y), CLASS.ground] as const),
+    );
+    const plain = lasOf(plainSlope);
+    const packed = readFileSync(PACKED);
+
+    const files = [await look(plain), await look(packed)];
+    for (const file of files) {
+      expect(file).toMatchObject({ kind: 'heights', cellMm: 500, minM: 300, maxM: 309 });
+      expect(file).toMatchObject({ points: { count: 14_400, isEstimate: false } });
+    }
+    const [first, second] = files.map((file) =>
+      file.kind === 'heights' ? readFileSync(file.points?.sample.path ?? '') : null,
+    );
+    expect(second?.equals(first ?? Buffer.alloc(0))).toBe(true);
+
+    // The header states a box somewhere else, 300 km wide.
+    const lying = Buffer.from(plain);
+    lying.writeDoubleLE(WEST + 300_000, 179);
+    lying.writeDoubleLE(WEST + 100, 187);
+    expect(await look(lying)).toMatchObject({ kind: 'heights', cellMm: 500 });
+
+    // 300 to 309 feet; a planner who is not asked would see them as metres.
+    const inFeet = await look(lasOf(plainSlope, WITH_FEET));
+    expect(inFeet).toMatchObject({ minM: 91, maxM: 94, verticalDatum: 'EPSG:6360' });
+
+    for (const whole of [plain, packed]) {
+      for (const share of [0.02, 0.5, 0.98]) {
+        const cut = await look(whole.subarray(0, Math.floor(whole.length * share)));
+        expect(cut).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
+      }
+    }
+    // Read as a build does, without GDAL: any change gives points or an error of the file.
+    const decoders = await openDecoders();
+    const outcomes = { refused: 0, read: 0 };
+    for (let i = 0; i < 150; i += 1) {
+      const changed = Buffer.from(packed);
+      changed[(i * 7919) % packed.length] = (i * 101 + 255) % 256;
+      const path = join(folder, 'changed.laz');
+      writeFileSync(path, changed);
+      const isRead = await withFile(path, (file) => {
+        const las = openLas(file);
+        if (las === null) return false;
+        try {
+          const reader = pointsOf(file, las, decoders);
+          for (let run = reader.next(); run !== null; run = reader.next()) run.classOf(0);
+          return true;
+        } catch (error) {
+          if (error instanceof DataError) return false;
+          throw error;
+        }
+      });
+      outcomes[isRead ? 'read' : 'refused'] += 1;
+    }
+    expect(outcomes.refused).toBeGreaterThan(5);
+    expect(outcomes.read).toBeGreaterThan(5);
   },
 );

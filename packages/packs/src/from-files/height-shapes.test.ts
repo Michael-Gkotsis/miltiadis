@@ -89,3 +89,58 @@ test(
     expect(heightLayerOf(peaks)).toBeNull();
   },
 );
+
+/** New York Long Island, in US survey feet. */
+const IN_FEET = 'EPSG:2263';
+
+test(
+  'heights count in the unit that the file or its system names, and what was not measured does not count',
+  { tags: ['format', 'slow'], timeout: 30_000 },
+  async ({ skip }) => {
+    const binDir = gdalBin();
+    if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
+    const folder = mkdtempSync(join(tmpdir(), 'height-units-'));
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+    const workDir = join(folder, 'work');
+    mkdirSync(workDir);
+    const context = { runner: createProcessRunner({ binDir, env: process.env }), workDir };
+    /** 100 points, 20 units apart, that rise by 10 to the north from row to row, from 1,000 on. */
+    const look = async (crs: string, column: string, written: (height: number) => string) => {
+      const path = join(folder, 'points.csv');
+      const [east, north] = crs === IN_FEET ? [1_000_000, 200_000] : [600_000, 4_400_000];
+      const rows = Array.from({ length: 100 }, (_, i) => {
+        const [col, row] = [i % 10, Math.floor(i / 10)];
+        const place = `${String(east + 20 * col)};${String(north + 20 * row)}`;
+        return `${place};${i === 55 ? '-9999' : written(1000 + 10 * row)}`;
+      });
+      writeFileSync(path, `x;y;${column}\n${rows.join('\n')}\n`);
+      const file = await inspectFile({ path, shownName: '' }, context, { crs, shapes: null });
+      if (file.kind !== 'heights') throw new Error(file.kind);
+      return file;
+    };
+    const metres = await look('EPSG:32634', 'z', (height) => `${String(height)},5`);
+    expect(metres).toMatchObject({ minM: 1001, maxM: 1091 });
+    const parted = (height: number): string =>
+      height.toLocaleString('en-US', { minimumFractionDigits: 1 });
+    expect(await look('EPSG:32634', 'z', parted)).toMatchObject({ minM: 1000, maxM: 1090 });
+    // The column names feet; then only the system does; then the column says otherwise.
+    const plain = String;
+    expect(await look('EPSG:32634', 'elev_ft', plain)).toMatchObject({ minM: 305, maxM: 332 });
+    expect(await look(IN_FEET, 'z', plain)).toMatchObject({ minM: 305, maxM: 332 });
+    expect(await look(IN_FEET, 'z_m', plain)).toMatchObject({ minM: 1000, maxM: 1090 });
+
+    // The north of the raster is the north of the points.
+    const read = await readableHeights([metres], metres.box, { leastCellMm: 1000 }, context);
+    if (!read.ok) throw read.error;
+    const raw = join(workDir, 'rows.bin');
+    const warped = await context.runner.run('gdalwarp', [
+      ...['-q', '-of', 'ENVI', '-r', 'bilinear', '-ts', '1', '5'],
+      ...['-te', '600080', '4400020', '600100', '4400120', read.value[0]?.raster.path ?? '', raw],
+    ]);
+    if (!warped.ok) throw warped.error;
+    const heights = [...new Float32Array(new Uint8Array(readFileSync(raw)).buffer)];
+    for (const [i, height] of heights.entries()) expect(height).toBeCloseTo(1055.5 - 10 * i, 0);
+  },
+);

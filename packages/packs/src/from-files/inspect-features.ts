@@ -190,7 +190,7 @@ export async function inspectFeatures(
   const holds = new Set<FeatureKind>();
   const leftOut: string[] = [];
   const boxes: Box[] = [];
-  const heights: { readonly layer: HeightLayer; readonly box: Box }[] = [];
+  const heights: { readonly layer: Pick<HeightLayer, 'name' | 'field'>; readonly box: Box }[] = [];
   const counts: (BuildingCounts | null)[] = [];
   // A table of points is a list of places unless something says otherwise.
   const isTable = /\.csv$/i.test(file.ownPath ?? '');
@@ -232,7 +232,7 @@ export async function inspectFeatures(
     const wkt = layers[0]?.geometryFields[0]?.coordinateSystem?.wkt ?? '';
     const own = heights.map((one) => one.layer);
     const source = { path: file.path, openWith };
-    const found = await inspectShapes(source, own, heightBox, runner, workDir);
+    const found = await inspectShapes(source, own, { wkt, box: heightBox }, runner, workDir);
     if (!found.ok) return unusable('unreadable');
     if (found.value === null) return unusable('empty');
     return {

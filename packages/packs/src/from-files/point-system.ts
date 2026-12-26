@@ -1,8 +1,8 @@
 /**
- * The coordinate system that a file with laser points states, and the units of its numbers.
+ * The coordinate system that a file with laser points states.
  *
  * @remarks
- * Owns: the way of the system from the file to GDAL, and the units.
+ * Owns: the way of the system from the file to GDAL.
  * Does not own: a system that the planner says (`frames.ts`) or where the file keeps its own (`../point-cloud/las.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  */
@@ -69,20 +69,4 @@ export async function systemOf(
   const path = join(workDir, `${randomUUID().slice(0, 8)}.tif`);
   writeFileSync(path, tiffOf(las.geoTags));
   return (await positionOf(path, runner, 'GTiff'))?.crs ?? null;
-}
-
-/** Metres for each unit of the coordinates and of the heights. */
-export interface Units {
-  readonly across: number;
-  readonly up: number;
-}
-
-const FOOT = 0.3048;
-
-/** The units of the system `wkt`, as GDAL writes it: metres, or feet of any kind. */
-export function unitsOf(wkt: string): Units {
-  const unit = (text: string): number => (/"[^"]*\b(?:foot|feet)\b[^"]*"/i.test(text) ? FOOT : 1);
-  // A system for heights of its own comes last.
-  const [across = '', up] = wkt.split(/VERT(?:CRS|ICALCRS|_CS)\[/);
-  return { across: unit(across), up: unit(up ?? across) };
 }

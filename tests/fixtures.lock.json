@@ -426,6 +426,14 @@
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
+    },
+    {
+      "path": "packages/packs/fixtures/slope.laz",
+      "bytes": 1831,
+      "sha256": "bafa22b89a78967f73bf74a8e3e6f211baf2466094363b6a3fabaccb648a5204",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
     }
   ]
 }

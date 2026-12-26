@@ -43,8 +43,8 @@ type Context = Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile' | 'signa
 const PASS_CELLS = 16_000_000;
 /** How far the ground goes on without a point of its own, in metres: under a hall or a wood. */
 export const GROUND_REACH_M = 100;
-/** Side of the squares, in the units of the file, in which any point has to lie for ground to be claimed. */
-const COVER_SIDE = 25;
+/** Side of the squares in which any point has to lie for ground to be claimed: metres, or cells if more. */
+const COVER = { sideM: 25, cells: 4 } as const;
 /** Runs of points between two looks for a stop. */
 const RUNS_AT_ONCE = 50;
 /** Gaps in the surface that are filled, in cells. */
@@ -139,7 +139,8 @@ export async function rastersOfPoints(
   ] as [number, number, number, number];
   const cells = cellsIn(all, cell);
 
-  const cover = new Cover(all, [COVER_SIDE, COVER_SIDE]);
+  const side = Math.max(COVER.sideM / first.points.units.across, COVER.cells * cell);
+  const cover = new Cover(all, [side, side]);
   const grounds: string[] = [];
   const surfaces: string[] = [];
   try {

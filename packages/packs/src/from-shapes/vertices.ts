@@ -23,6 +23,8 @@ export interface HeightLayer {
   readonly name: string;
   /** The column with the height; null when every vertex carries its own. */
   readonly field: string | null;
+  /** What a height is multiplied by to give metres. */
+  readonly toMetres: number;
   /** The points beside the lines are labels and carry no height. */
   readonly isLinesOnly?: boolean;
   /** A height of exactly 0 was never entered. */
@@ -34,8 +36,6 @@ export interface ShapesFile {
   readonly path: string;
   readonly openWith: readonly string[];
   readonly layers: readonly HeightLayer[];
-  /** What a height is multiplied by to give metres. */
-  readonly toMetres: number;
 }
 
 /** What the vertices of a file have in common. */
@@ -114,9 +114,19 @@ export function readVertices(
   }
 }
 
-/** The number that a cell of a table holds, also with a decimal comma; NaN without one. */
-const numberIn = (text: string): number =>
-  /\d/.test(text) ? Number(text.replaceAll('"', '').trim().replace(',', '.')) : NaN;
+/** Numbers that programs write where nothing was measured. */
+const UNMEASURED = new Set([-9999, -32_767, -32_768, -99_999]);
+
+/**
+ * The number that a cell of a table holds; NaN without one. A comma is a decimal comma, unless the number has a
+ * point or a second comma too: then commas part its thousands.
+ */
+function numberIn(text: string): number {
+  if (!/\d/.test(text)) return NaN;
+  const plain = text.replaceAll('"', '').trim();
+  const hasThousands = plain.includes('.') || plain.indexOf(',') !== plain.lastIndexOf(',');
+  return Number(hasThousands ? plain.replaceAll(',', '') : plain.replace(',', '.'));
+}
 
 /** The parts of a geometry as text: the coordinates between each pair of innermost brackets. */
 const PARTS = /\(([^()]+)\)/g;
@@ -142,12 +152,14 @@ export async function writeVertices(
   let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
   let [minM, maxM] = [Infinity, -Infinity];
 
-  const addPart = (part: string, isLine: boolean, own: number, unset: number): void => {
+  const addPart = (part: string, isLine: boolean, own: number, layer: HeightLayer): void => {
     let [lastX, lastY, inPiece] = [NaN, NaN, 0];
     for (const vertex of part.split(',')) {
       const [x = NaN, y = NaN, z = NaN] = vertex.trim().split(' ').map(Number);
-      const height = (Number.isNaN(own) ? z : own) * source.toMetres;
-      if (!Number.isFinite(x + y + height) || height === unset) continue;
+      const stated = Number.isNaN(own) ? z : own;
+      if (UNMEASURED.has(stated) || (layer.isZeroUnset === true && stated === 0)) continue;
+      const height = stated * layer.toMetres;
+      if (!Number.isFinite(x + y + height)) continue;
       if (!isLine || inPiece === PIECE_VERTICES || Number.isNaN(lastX)) {
         pieces += 1;
         inPiece = 0;
@@ -165,8 +177,8 @@ export async function writeVertices(
   };
 
   try {
-    for (const { name, field, isLinesOnly = false, isZeroUnset = false } of source.layers) {
-      const unset = isZeroUnset ? 0 : NaN;
+    for (const layer of source.layers) {
+      const { name, field, isLinesOnly = false } = layer;
       const run = await runner.run('ogr2ogr', [
         ...['-q', '-f', 'CSV', '-t_srs', crs, '-lco', 'GEOMETRY=AS_WKT', '-lco', 'SEPARATOR=TAB'],
         ...['-select', field ?? '', ...source.openWith, table, source.path, name],
@@ -180,7 +192,7 @@ export async function writeVertices(
         const own = field === null ? NaN : numberIn(cell);
         // A shape without a number in its column has no height, whatever its vertices say.
         if (field !== null && Number.isNaN(own)) continue;
-        for (const [, part = ''] of shape.matchAll(PARTS)) addPart(part, isLine, own, unset);
+        for (const [, part = ''] of shape.matchAll(PARTS)) addPart(part, isLine, own, layer);
       }
       rmSync(table, { force: true });
     }

@@ -108,6 +108,14 @@ test(
       changed[i < 75 ? (i * 31) % 2400 : at] = (i * 101 + 255) % 256;
       await tryIt(changed);
     }
+    // A description of the position that a pattern would search for hours, before the good one.
+    const gml = Buffer.from(`<RectifiedGrid>${'<pos'.repeat(1_000_000)}</RectifiedGrid>`);
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(gml.length + 8);
+    head.write('xml ', 4, 'latin1');
+    writeFileSync(path, Buffer.concat([whole.subarray(0, 12), head, gml, whole.subarray(12)]));
+    expect(await withFile(path, openJpeg2000)).toMatchObject({ gml: { crs: 'EPSG:32634' } });
+
     expect(outcomes.refused).toBeGreaterThan(100);
     expect(outcomes.decoded).toBeGreaterThan(0);
   },

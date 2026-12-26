@@ -13,7 +13,15 @@
  * its model space counts: a printed sheet has coordinates of its own. An entity that GDAL cannot read is left
  * out and the rest is read.
  */
-import { closeSync, createReadStream, openSync, readSync, rmSync } from 'node:fs';
+import {
+  closeSync,
+  createReadStream,
+  fstatSync,
+  openSync,
+  readSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -76,6 +84,22 @@ function lettersOf(path: string): string[] {
     const head = bytes.toString('latin1', 0, readSync(file, bytes, 0, bytes.length, 0));
     const version = /\$ACADVER\s+1\s+AC(\d{4})/.exec(head)?.[1];
     return Number(version ?? 0) >= FIRST_UTF8_VERSION ? ['-oo', 'ENCODING=UTF-8'] : [];
+  } finally {
+    closeSync(file);
+  }
+}
+
+/** The last lines of a drawing lie in so many bytes of its end. */
+const TAIL_BYTES = 1024;
+
+/** Whether the drawing at `path` has its last line. One that was cut off would only lack some of its shapes. */
+function isWhole(path: string): boolean {
+  const file = openSync(path, 'r');
+  try {
+    const { size } = fstatSync(file);
+    const tail = Buffer.alloc(Math.min(TAIL_BYTES, size));
+    readSync(file, tail, 0, tail.length, size - tail.length);
+    return /^\s*EOF\s*$/m.test(tail.toString('latin1'));
   } finally {
     closeSync(file);
   }
@@ -173,8 +197,10 @@ const MOST_ARE_NUMBERS = 8;
 /** Beside heights that all lie above this, in metres, a height of 0 was never entered. */
 const NEAR_THE_SEA_M = 20;
 
+type DrawnHeights = Omit<HeightLayer, 'toMetres'>;
+
 /** Where the heights of a layer are; null when it has none. */
-function heightsOf(name: string, counted: Counted): HeightLayer | null {
+function heightsOf(name: string, counted: Counted): DrawnHeights | null {
   const { hasLineHeights, hasPointHeights, leastHeight, numbers, points } = counted;
   if (hasLineHeights || hasPointHeights) {
     const isZeroUnset = leastHeight > NEAR_THE_SEA_M;
@@ -252,9 +278,12 @@ async function extract(
   const whole = await wholeCopy(from, hasAreas ? 'areas' : 'lines');
   if (!whole.ok) return whole;
   const where = `Layer IN (${names.map(quoted).join(', ')}) AND coalesce(PaperSpace, 0) = 0`;
+  // In a file: the names of all layers are longer than a command may be.
+  const selection = `${to}-${as}.sql`;
+  writeFileSync(selection, `SELECT geom, Text AS ${field} FROM entities WHERE ${where}`);
   return from.runner.run('ogr2ogr', [
     ...['-q', '-f', 'GPKG', '-lco', 'FID=gpkg_fid', '-nln', as, ...more],
-    ...['-sql', `SELECT geom, Text AS ${field} FROM entities WHERE ${where}`, to, whole.value],
+    ...['-sql', `@${selection}`, to, whole.value],
   ]);
 }
 
@@ -285,11 +314,11 @@ async function placedIn(
 /** The heights that `layers` of the drawing `file` give, or why there are none. */
 async function heightsPart(
   file: PlannerFile,
-  layers: readonly HeightLayer[],
+  layers: readonly DrawnHeights[],
   from: Extraction,
 ): Promise<HeightsFile | UnusableFile> {
   const to = newCopy(from);
-  const own: HeightLayer[] = [];
+  const own: DrawnHeights[] = [];
   for (const [i, layer] of layers.entries()) {
     const as = `heights_${String(i)}`;
     const more = ['-nlt', 'GEOMETRYZ', ...(i === 0 ? [] : ['-update'])];
@@ -299,9 +328,10 @@ async function heightsPart(
   }
   const placed = await placedIn(to, from);
   if (placed === null) return unusableFor(file, 'no-system');
+  // As every value of a drawing, a height has the unit of the system, also where it is a text.
   const { wkt, box } = placed;
   const source = { path: to, openWith: [] };
-  const found = await inspectShapes(source, own, box, from.runner, from.workDir);
+  const found = await inspectShapes(source, own, { wkt, box }, from.runner, from.workDir);
   if (!found.ok) return unusableFor(file, 'unreadable');
   if (found.value === null) return unusableFor(file, 'empty');
   return {
@@ -326,6 +356,7 @@ export async function inspectDrawing(
   workDir: string,
 ): Promise<DrawingFile | UnusableFile> {
   const { path } = file;
+  if (!isWhole(path)) return unusableFor(file, 'unreadable');
   const openWith = lettersOf(path);
   const counted = await countLayers(path, openWith, runner, workDir);
   if (!counted.ok) return unusableFor(file, 'unreadable');
@@ -333,9 +364,12 @@ export async function inspectDrawing(
   const crs = answer.crs ?? prjBeside(path);
   if (crs === null) return unusableFor(file, 'no-system');
   const named = [...counted.value].filter(([name]) => name.length <= NAME_MAX);
-  const layers = named
-    .slice(0, DRAWING_LAYERS_MAX)
-    .map(([name, one]) => describeLayer(name, one, answer.layers ?? {}));
+  const all = named.map(([name, one]) => describeLayer(name, one, answer.layers ?? {}));
+  // Of more layers than a manifest takes, those that show something stay.
+  const isOver = all.length > DRAWING_LAYERS_MAX;
+  const layers = (
+    isOver ? all.toSorted((a, b) => Number(b.shapes !== null) - Number(a.shapes !== null)) : all
+  ).slice(0, DRAWING_LAYERS_MAX);
   const from: Extraction = { path, crs, openWith, runner, workDir, copies: {} };
   const parts: (FeaturesFile | HeightsFile)[] = [];
   for (const shapes of SHAPE_ANSWERS) {

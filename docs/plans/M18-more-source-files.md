@@ -38,7 +38,7 @@ One branch `milestone/m18`, one pull request, then the owner's review.
 
 - The two crates are young or small projects. A doubtful check means that the format waits, and the owner is told.
 - A point cloud of a town can hold billions of points: it is read in pieces, and size and time are shown before the build.
-- **Tests.** `test-strategy.md` section 7 has no row for this milestone; its allowance is asked for with those of M15 to M17 (M2 plan, Q9).
+- **Tests.** 16 tests and 1 journey (owner's card, 25 December 2026), in the row of M2 in `test-strategy.md` section 7.
 
 ## 14. Exit checklist
 

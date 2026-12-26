@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import * as z from 'zod/mini';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { SAYS_HEIGHTS } from './file-facts.ts';
 import type { UnusableReason } from './inspect.ts';
 import type { FileAnswer } from './planner-files.ts';
 import { prjBeside } from './position.ts';
@@ -52,7 +53,7 @@ export async function positionOf(
   runner: GdalRunner,
   format: 'GTiff' | 'VRT',
 ): Promise<Position | null> {
-  const run = await runner.run('gdalinfo', ['-json', '-if', format, path]);
+  const run = await runner.run('gdalinfo', ['-json', ...SAYS_HEIGHTS, '-if', format, path]);
   if (!run.ok) return null;
   const said = Placed.safeParse(JSON.parse(run.value.stdout));
   if (!said.success) return null;

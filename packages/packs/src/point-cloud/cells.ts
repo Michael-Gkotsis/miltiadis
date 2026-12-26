@@ -11,8 +11,11 @@ import { NO_DATA } from '../grid/raw-raster.ts';
 import { estimateGround } from './ground-filter.ts';
 import type { PointRun } from './las.ts';
 
-/** Classes after ASPRS that are the ground: bare earth, key points of it in old files, rails and roads. */
-const GROUND = new Set([2, 8, 10, 11]);
+/**
+ * Classes after ASPRS that are the ground: bare earth, key points of it in old files, water, rails and roads. A
+ * lake is as high as its water, as in the height files that agencies make of such points.
+ */
+const GROUND = new Set([2, 8, 9, 10, 11]);
 /** Wires: a sight line passes them. */
 const WIRES = new Set([13, 14, 16]);
 
@@ -62,8 +65,11 @@ export class Cover {
     return inside(row, this.#rows) * this.#cols + inside(col, this.#cols);
   }
 
-  add(x: number, y: number): void {
-    this.#marked[this.#at(x, y)] = 1;
+  /** Marks the square around a point, and returns its number. */
+  add(x: number, y: number): number {
+    const at = this.#at(x, y);
+    this.#marked[at] = 1;
+    return at;
   }
 
   holds(x: number, y: number): boolean {

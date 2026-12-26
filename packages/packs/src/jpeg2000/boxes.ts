@@ -36,6 +36,8 @@ const TIFF_STARTS = [Buffer.from('49492a00', 'hex'), Buffer.from('4d4d002a', 'he
 /** More text or tags than this around a picture is a damaged file. */
 const MOST_BOX_BYTES = 16 * 1024 * 1024;
 const MOST_BOXES = 10_000;
+/** The longest description of a grid; real ones take about a thousand letters. */
+const MOST_GRID_TEXT = 10_000;
 
 /** Whether the file at `path` is a JPEG 2000 picture, by its first bytes. A folder is none. */
 export function isJpeg2000(path: string): boolean {
@@ -87,8 +89,11 @@ function numbersOf(gml: string, name: string, index = 0): number[] {
 function positionIn(text: string): Jpeg2000['gml'] {
   const from = text.search(/<(?:\w+:)?RectifiedGrid\b/);
   if (from < 0) return null;
-  const rest = text.slice(from);
-  const grid = rest.slice(0, rest.search(/<\/(?:\w+:)?RectifiedGrid>/));
+  // Searched in a short text only: the patterns below take the square of its length.
+  const rest = text.slice(from, from + MOST_GRID_TEXT);
+  const end = rest.search(/<\/(?:\w+:)?RectifiedGrid>/);
+  if (end < 0) return null;
+  const grid = rest.slice(0, end);
   const code = /srsName="[^"]*EPSG[^"\d]*(?:[\d.]*[:/])?(\d{4,6})"/.exec(grid)?.[1];
   const [x, y] = numbersOf(grid, grid.includes('coordinates>') ? 'coordinates' : 'pos');
   const [xc, yc] = numbersOf(grid, 'offsetVector', 0);

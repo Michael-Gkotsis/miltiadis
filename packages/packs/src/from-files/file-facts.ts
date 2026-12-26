@@ -28,14 +28,59 @@ export const crsName = (wkt: string): string =>
 /** The part of a compound system that says from where heights are measured. */
 export const verticalPart = (wkt: string): string => /VERTCRS\[[^]*/.exec(wkt)?.[0] ?? '';
 
+/**
+ * The EPSG number of the vertical part at the start of `wkt`, else that of the compound system around it, which
+ * GDAL names instead when it knows both. Numbers further in belong to a unit or a datum.
+ */
+function codeOf(wkt: string): string | undefined {
+  let depth = 0;
+  for (const [part, id] of wkt.matchAll(/ID\["EPSG",(\d+)\]|"[^"]*"|\[|\]/g)) {
+    if (id !== undefined && depth <= 1) return id;
+    if (part === '[') depth += 1;
+    if (part === ']') depth -= 1;
+  }
+  return undefined;
+}
+
 /** The vertical reference that the system `wkt` names, or null. */
 export function statedDatum(wkt: string): string | null {
   const vertical = verticalPart(wkt);
   // Three axes on the ellipsoid: heights as a satellite receiver gives them.
   if (wkt.includes('ellipsoidal,3]') || /ellipsoid/i.test(crsName(vertical))) return ELLIPSOID;
-  const code = [...vertical.matchAll(/ID\["EPSG",(\d+)\]/g)].at(-1)?.[1];
+  const code = codeOf(vertical);
   return code === undefined ? null : `EPSG:${code}`;
 }
+
+const METRES_PER_FOOT = 0.3048;
+/** The United States survey foot. */
+const METRES_PER_SURVEY_FOOT = 1200 / 3937;
+
+/** Metres for the unit that `text` names: feet of either kind, else metres. */
+export function metresPer(text: string): number {
+  if (/survey|us-ft|ftus/i.test(text)) return METRES_PER_SURVEY_FOOT;
+  return /\b(?:ft|foot|feet)\b/i.test(text) ? METRES_PER_FOOT : 1;
+}
+
+/** Metres for each unit of the coordinates and of the heights. */
+export interface Units {
+  readonly across: number;
+  readonly up: number;
+}
+
+/**
+ * The units of the system `wkt`, as GDAL writes it. Where it says nothing of heights, they have the unit of
+ * the coordinates.
+ */
+export function unitsOf(wkt: string): Units {
+  const vertical = verticalPart(wkt);
+  const lengthIn = (text: string): number =>
+    metresPer([...text.matchAll(/LENGTHUNIT\["([^"]*)"/g)].at(-1)?.[1] ?? '');
+  const across = lengthIn(wkt.slice(0, wkt.length - vertical.length));
+  return { across, up: vertical === '' ? across : lengthIn(vertical) };
+}
+
+/** GDAL keeps the vertical part of a system in older GeoTIFF tags to itself unless it is asked for it. */
+export const SAYS_HEIGHTS = ['--config', 'GTIFF_REPORT_COMPD_CS', 'YES'] as const;
 
 /** The JSON that GDAL says about a file, or null when it cannot read it. */
 export async function described<T extends z.ZodMiniType>(
@@ -44,7 +89,7 @@ export async function described<T extends z.ZodMiniType>(
   args: readonly string[],
   schema: T,
 ): Promise<z.infer<T> | null> {
-  const run = await runner.run(program, ['-json', ...args]);
+  const run = await runner.run(program, ['-json', ...SAYS_HEIGHTS, ...args]);
   if (!run.ok) return null;
   try {
     const parsed = schema.safeParse(JSON.parse(run.value.stdout));

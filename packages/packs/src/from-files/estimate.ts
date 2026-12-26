@@ -58,6 +58,9 @@ const EXACT_PICTURE = { packBytes: 4.2, workBytes: 3, seconds: 4e-6 } as const;
 const FEATURES = { packBytes: 0.5, workBytes: 3, seconds: 0.2e-6 } as const;
 /** The same for each pixel of a picture that is unpacked first: its file of plain pixels is made whole. */
 const UNPACKED = { packBytes: 0, workBytes: 6, seconds: 0.5e-6 } as const;
+/** The same for each laser point; points that nobody sorted are read three times more. */
+const POINTS = { packBytes: 0, workBytes: 0, seconds: 1.5e-6 } as const;
+const UNSORTED_POINTS = { ...POINTS, seconds: 5e-6 } as const;
 const START_SECONDS = 4;
 
 /** The part of `own` that lies in `area`, from 0 to 1. */
@@ -134,6 +137,12 @@ export function estimatePack(
     0,
   );
 
+  const pointsOf = (isEstimate: boolean): number =>
+    heights.reduce(
+      (sum, { points }) => sum + (points?.isEstimate === isEstimate ? points.count : 0),
+      0,
+    );
+
   const costOf = (quality: PackQuality): PackCost => {
     const isExact = quality === 'exact';
     // The map of heights of a smaller pack has no cells below a metre (`../steps/dem-utm.ts`), its grid does.
@@ -148,6 +157,8 @@ export function estimatePack(
       [isExact ? EXACT_PICTURE : PICTURE, pixels],
       [UNPACKED, unpacked],
       [FEATURES, featureBytes],
+      [POINTS, pointsOf(false)],
+      [UNSORTED_POINTS, pointsOf(true)],
     ] as const;
     const sum = (key: keyof typeof GROUND): number =>
       parts.reduce((total, [cost, amount]) => total + cost[key] * amount, 0);

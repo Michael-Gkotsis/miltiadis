@@ -11,6 +11,7 @@
 *.tif binary
 *.tiff binary
 *.jp2 binary
+*.laz binary
 *.woff2 binary
 *.wasm binary
 *.db binary

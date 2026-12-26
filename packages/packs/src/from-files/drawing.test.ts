@@ -86,14 +86,24 @@ test(
     ];
     const section = (name: string, body: string): string =>
       codes([0, 'SECTION'], [2, name]) + body + codes([0, 'ENDSEC']);
-    writeFileSync(
-      path,
-      section('HEADER', header) + section('ENTITIES', entities.join('')) + codes([0, 'EOF']),
+    // Together their names are longer than the arguments of a program may be.
+    const others = Array.from({ length: 1000 }, (_, i) =>
+      line(`XREF-${String(i)}`.padEnd(150, '-'), across(i)),
     );
+    const drawn = (own: readonly string[]): string =>
+      section('HEADER', header) + section('ENTITIES', own.join('')) + codes([0, 'EOF']);
 
     const context = { runner: createProcessRunner({ binDir, env: process.env }), workDir };
     const look = (crs: string | null, layers = {}) =>
       inspectFile({ path, shownName: 'village.dxf' }, context, { crs, shapes: null, layers });
+    writeFileSync(path, drawn(others));
+    expect(await look('EPSG:32634')).toMatchObject({ kind: 'drawing', gives: [] });
+    // Its first half alone would be a drawing with fewer lines.
+    const whole = drawn(entities);
+    writeFileSync(path, whole.slice(0, whole.length / 2));
+    expect(await look('EPSG:32634')).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
+
+    writeFileSync(path, whole);
     expect(await look(null)).toMatchObject({ kind: 'unusable', reason: 'no-system' });
     // Metres are no degrees.
     expect(await look('EPSG:4326')).toMatchObject({ kind: 'unusable', reason: 'no-system' });

@@ -23,7 +23,7 @@ A height file is mostly a grid in which each cell holds a height. Laser points a
 
 At least one height file is needed. Give several when they lie side by side, or when a small one is finer: the finest one counts where they overlap. Heights of the ground and heights with roofs and trees [go together](#heights/which).
 
-> The heights must be numbers, not colours. A picture of heights, painted in colours or in greys of 0 to 255, is taken for a picture of the ground. The other way round, one band of a satellite picture with 16 bits is taken for heights: leave such a file out.
+> The heights must be numbers, not colours. A picture of heights, painted in colours or in greys of 0 to 255, is taken for a picture of the ground. The other way round, one band of a satellite picture as a GeoTIFF with 16 bits is taken for heights: leave such a file out.
 
 ## Laser points {#points}
 
@@ -126,11 +126,12 @@ QGIS is a free map program that can do most of this. It works without the intern
 
 ::: Technical details
 - GeoTIFF may be compressed with Deflate, LZW, PackBits, JPEG, WebP, LERC or Zstandard. LZMA and JPEG XL are not read.
-- A file with one band that is not 8 bits deep is taken for heights. Several bands, 8 bits, or a palette make it a picture.
-- Laser points: LAS 1.0 to 1.4, plain or as LAZ. Points marked as noise, withheld or wires count for nothing.
-- DXF: every version that is text. Greek letters are read by the version and the code page of the drawing. Only the model space counts, and printed sheets are left out. A height of exactly 0 among lines that all lie above 20 m counts as not entered.
+- A file with one band that is not 8 bits deep is taken for heights. Several bands, 8 bits, or a palette make it a picture, and so does JPEG 2000.
+- Laser points: LAS 1.0 to 1.4, plain or as LAZ. Points marked as noise, withheld or wires count for nothing. Water counts as ground.
+- DXF: every version that is text. Greek letters are read by the version and the code page of the drawing. Only the model space counts, and printed sheets are left out. A height of exactly 0 among lines that all lie above 20 m counts as not entered. A drawing that was cut off is refused. What the application cannot read in it, such as some curves, is left out.
 - Every coordinate system that states its EPSG code or its full definition is converted.
-- Heights in international or US survey feet, and scaled heights, are converted to metres when the file says so.
+- Heights in international or US survey feet, and scaled heights, are converted to metres when the file says so. Laser points, contour lines, spot heights and drawings without a unit for their heights have that of their coordinate system, unless a column names one, such as `elev_ft` or `z_m`. Look at the lowest and highest height in the list.
+- A comma in a number is a decimal comma: write 1200 without one. The numbers −9999, −32767, −32768 and −99999 count as not measured.
 - Heights must lie between −1,000 and 9,000 m.
 - Greek letters in old Shapefiles are found out even without a `.cpg` file.
 - A zip may hold up to 10,000 files. It is unpacked only while 512 MB of the disk stay free.

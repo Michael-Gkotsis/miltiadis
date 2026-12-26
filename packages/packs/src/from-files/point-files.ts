@@ -27,19 +27,20 @@ import { withFile } from '../open-file.ts';
 import type { BuildContext } from '../pipeline.ts';
 import {
   cellsIn,
-  Cover,
   isMarked,
   LowestPoints,
   transformOf,
   type Bounds,
   type Cells,
 } from '../point-cloud/cells.ts';
+import { Coverage } from '../point-cloud/coverage.ts';
 import { openLas, pointsOf, type Las, type PointRun } from '../point-cloud/las.ts';
 import { positionOf, writeFrame } from './frames.ts';
+import { unitsOf, type Units } from './file-facts.ts';
 import type { HeightsFile, UnusableReason } from './inspect.ts';
 import type { FileAnswer, PlannerFile } from './planner-files.ts';
 import { GROUND_REACH_M, rasterFile } from './point-rasters.ts';
-import { systemOf, unitsOf, type Units } from './point-system.ts';
+import { systemOf } from './point-system.ts';
 
 export { isLas } from '../point-cloud/las.ts';
 
@@ -49,12 +50,15 @@ const SAMPLE = { points: 2_000_000, places: 100 } as const;
 const ERROR_POINTS = 25_000;
 /** The least share of ground among the points of a file that somebody sorted. */
 const LEAST_GROUND = 0.005;
-/** Squares along each side of the box, by which the ground that the points cover is counted. */
-const COVER_SQUARES = 64;
 /** The smallest cell, in the units of the file: laser heights are not surer than that. */
 const LEAST_CELL = 0.1;
 /** The error of an estimated ground that is stated at least, in millimetres; measured in ADR-0096. */
 const ESTIMATE_ERROR_MM = 500;
+/**
+ * The same of a ground that somebody marked. The points left out only say how well the ones beside them give a
+ * height; how well the flight was measured, and the filled ground under houses, they do not show (ADR-0096).
+ */
+const MARKED_ERROR_MM = 100;
 
 /** What a build needs to know of a file with laser points. */
 export interface PointFacts {
@@ -69,6 +73,8 @@ export interface PointFacts {
   readonly units: Units;
   /** Nobody marked the ground: it is an estimate (`../point-cloud/ground-filter.ts`). */
   readonly isEstimate: boolean;
+  /** All points of the file. */
+  readonly count: number;
 }
 
 /** What a look at a file found. */
@@ -100,6 +106,39 @@ async function sample(
   });
 }
 
+/** Where points lie, in the units of their file. */
+interface PointBox {
+  readonly bounds: Bounds;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/** The box of the points: as the header states it, or of a small file by its points, since headers can be wrong. */
+async function boxOfPoints(
+  path: string,
+  las: Las,
+  decodersFile: string | undefined,
+): Promise<PointBox> {
+  const [low, high] = [[...las.min], [...las.max]];
+  if (las.count <= SAMPLE.points) {
+    low.fill(Infinity);
+    high.fill(-Infinity);
+    await sample(path, las, decodersFile, (run) => {
+      for (let i = 0; i < run.count; i += 1) {
+        if (run.classOf(i) < 0) continue;
+        for (const axis of [0, 1, 2] as const) {
+          const value = run.coordinate(i, axis);
+          low[axis] = Math.min(low[axis] ?? value, value);
+          high[axis] = Math.max(high[axis] ?? value, value);
+        }
+      }
+    });
+  }
+  const [west = 0, south = 0, minZ = 0] = low;
+  const [east = 0, north = 0, maxZ = 0] = high;
+  return { bounds: [west, south, east, north], minZ, maxZ };
+}
+
 /** The usual side of a cell for points that lie `distance` apart. */
 const cellFor = (distance: number): number => Math.max(LEAST_CELL, Number(distance.toPrecision(2)));
 
@@ -116,11 +155,19 @@ export async function lookAtPoints(
   const las = await withFile(file.path, openLas);
   if (las === null) return 'unreadable';
   if (las.count === 0) return 'empty';
-  const [[west, south, minZ], [east, north, maxZ]] = [las.min, las.max];
-  const bounds = [west, south, east, north] as const;
+  let box: PointBox;
+  try {
+    box = await boxOfPoints(file.path, las, decodersFile);
+  } catch (error) {
+    if (error instanceof DataError) return 'unreadable';
+    throw error;
+  }
+  const { bounds, minZ, maxZ } = box;
+  const [west, south, east, north] = bounds;
   const isSmall = Math.max(...bounds.map(Math.abs)) <= 360;
   // Degrees are no lengths: nothing can be measured between such points.
-  if (isSmall || west >= east || south >= north) return 'unreadable';
+  if (isSmall) return 'no-position';
+  if (west >= east || south >= north) return 'unreadable';
   const frameWith = (cells: Cells, crs: string | null) =>
     writeFrame(
       file.path,
@@ -143,7 +190,9 @@ export async function lookAtPoints(
     if (error instanceof DataError) return 'unreadable';
     throw error;
   }
-  const { count, share, covered, isEstimate, path } = found;
+  const { count, share, covered, isEstimate, isOutside, path } = found;
+  // Points beside the box of the header would be left out without a word.
+  if (isOutside) return 'unreadable';
   if (count < 3) return 'empty';
   const area = (east - west) * (north - south) * covered;
   const cell = cellFor(Math.sqrt(area / (las.count * share)));
@@ -156,12 +205,12 @@ export async function lookAtPoints(
     blockPoints: ERROR_POINTS,
   });
   const between = measured.ok && measured.value !== null ? measured.value * units.up : null;
-  const errorMm = isEstimate ? Math.max(ESTIMATE_ERROR_MM, between ?? 0) : between;
+  const least = isEstimate ? ESTIMATE_ERROR_MM : MARKED_ERROR_MM;
   return {
     file: { ...file, path: frame.path, ownPath: file.path, packed: 'points' },
     points: {
-      ...{ cell, sample: own, bounds, units, isEstimate },
-      errorMm: errorMm === null ? null : Math.ceil(errorMm),
+      ...{ cell, sample: own, bounds, units, isEstimate, count: las.count },
+      errorMm: isEstimate || between !== null ? Math.ceil(Math.max(least, between ?? 0)) : null,
     },
     ...{ minZ, maxZ },
   };
@@ -175,6 +224,8 @@ interface SampledGround {
   readonly share: number;
   readonly covered: number;
   readonly isEstimate: boolean;
+  /** A point lies beside the box that the header states. */
+  readonly isOutside: boolean;
 }
 
 /** Writes the ground points of a sample: as their maker marked them, or as they are estimated. */
@@ -194,18 +245,23 @@ async function groundInSample(
   },
 ): Promise<SampledGround> {
   const [west, south, east, north] = bounds;
-  const squares = [(east - west) / COVER_SQUARES, (north - south) / COVER_SQUARES] as const;
-  const cover = new Cover(bounds, squares);
-  let [seen, marked] = [0, 0];
+  const cover = new Coverage(bounds, las.count);
+  let [seen, marked, isOutside] = [0, 0, false];
+  const spare = 1 / units.across;
+  const holds = (x: number, y: number): boolean =>
+    x > west - spare && x < east + spare && y > south - spare && y < north + spare;
   await sample(file, las, decodersFile, (run) => {
+    cover.add(run);
+    seen += run.count;
     for (let i = 0; i < run.count; i += 1) {
-      seen += 1;
-      cover.add(run.coordinate(i, 0), run.coordinate(i, 1));
       if (isMarked(run, i)) marked += 1;
+      if (run.classOf(i) >= 0 && !holds(run.coordinate(i, 0), run.coordinate(i, 1)))
+        isOutside = true;
     }
   });
   const covered = cover.share;
   const isEstimate = marked < seen * LEAST_GROUND;
+  if (isOutside) return { path: '', count: 0, share: 0, covered, isEstimate, isOutside };
   let isGround = isMarked;
   if (isEstimate) {
     // Cells wide enough to hold a few points each, so that the lowest of them is likely on the ground.
@@ -230,7 +286,7 @@ async function groundInSample(
   } finally {
     writer.close();
   }
-  return { path, count, share: count / Math.max(1, seen), covered, isEstimate };
+  return { path, count, share: count / Math.max(1, seen), covered, isEstimate, isOutside };
 }
 
 const rasterIn = ({ cell, col0, row0, cols, rows }: Cells, crs: string): TriangleRaster => ({

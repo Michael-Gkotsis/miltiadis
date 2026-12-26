@@ -32,6 +32,7 @@ import type { GdalRunner } from '../gdal/runner.ts';
 import { boundsIn, utmEpsg } from '../steps/frame.ts';
 import { plain, type LayerFacts } from './feature-rules.ts';
 import type { BuildContext } from '../pipeline.ts';
+import { metresPer, unitsOf } from './file-facts.ts';
 import type { Box, HeightsFile } from './inspect.ts';
 import { sampledGround } from './point-files.ts';
 import { rastersOfPoints } from './point-rasters.ts';
@@ -50,6 +51,7 @@ export interface HeightShapes extends ShapesFile {
 const HEIGHT_FIELD =
   /^(?:elev(?:ation|atio)?|contour(?:_?elev?)?|ele|height|hgt|alt(?:itude)?|z(?:_?(?:value|coord))?|point_z|ypsos|ypsometro|υψοσ|υψομετρο)(?:_?(?:m|ft|feet|metres?|meters?))?$/;
 const FEET_FIELD = /(?:ft|feet)$/;
+const METRES_FIELD = /(?:m|metres?|meters?)$/;
 const LINE_WORDS = /contour|isoline|isohypse|hypso|isoyps|ισουψ|υψομετρ|ypsometr/;
 const POINT_WORDS = /spot|height|elevation|levels|survey|trig|υψομετρ|ypsometr/;
 /** The columns of a bare table of points: coordinates, a height and a number for each row. */
@@ -64,7 +66,10 @@ export const isNamedHeights = (name: string, isLines: boolean): boolean =>
  * Where the heights of `layer` are, or null when it does not call any number a height. With `isSaid` the planner
  * says that the shapes are heights, and only the number is looked for.
  */
-export function heightLayerOf(layer: LayerFacts, isSaid = false): HeightLayer | null {
+export function heightLayerOf(
+  layer: LayerFacts,
+  isSaid = false,
+): Pick<HeightLayer, 'name' | 'field'> | null {
   const type = layer.geometry.toUpperCase();
   const fields = layer.fields.map((name) => ({ name, said: plain(name) }));
   const field = fields.find(({ said }) => HEIGHT_FIELD.test(said))?.name ?? null;
@@ -124,22 +129,30 @@ function cellsAround(box: VertexFacts['box'], crs: string, cellM: number): Trian
 
 /**
  * Reads the heights of `layers` in a file that lies in `box`, and measures how well they give the ground
- * between them.
+ * between them. A column that names no unit has that of the system `wkt`.
  *
  * @returns What is known of the heights, or null when no shape has one.
  */
 export async function inspectShapes(
   { path, openWith }: Pick<ShapesFile, 'path' | 'openWith'>,
-  layers: readonly HeightLayer[],
-  box: Box,
+  layers: readonly Omit<HeightLayer, 'toMetres'>[],
+  { wkt, box }: { readonly wkt: string; readonly box: Box },
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<ShapesFound | null, UserError | DataError>> {
   const place = placeOf(box);
   if (!place.ok) return place;
   const { crs } = place.value;
-  const isInFeet = layers.some(({ field }) => field !== null && FEET_FIELD.test(plain(field)));
-  const file: ShapesFile = { path, openWith, layers, toMetres: isInFeet ? 0.3048 : 1 };
+  const { up } = unitsOf(wkt);
+  const unitOf = (field: string): number =>
+    FEET_FIELD.test(plain(field)) ? metresPer('ft') : METRES_FIELD.test(plain(field)) ? 1 : up;
+  const file: ShapesFile = {
+    ...{ path, openWith },
+    layers: layers.map((layer) => ({
+      ...layer,
+      toMetres: layer.field === null ? up : unitOf(layer.field),
+    })),
+  };
   const written = join(workDir, `points-${randomUUID().slice(0, 8)}.bin`);
   const facts = await writeVertices(file, crs, written, runner);
   if (!facts.ok) return facts;

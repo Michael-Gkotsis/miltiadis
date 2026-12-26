@@ -23,6 +23,7 @@ import {
   Crs,
   crsName,
   described,
+  metresPer,
   Point,
   setOf,
   statedDatum,
@@ -180,9 +181,6 @@ const Raster = z.object({
 });
 
 const METRES_PER_DEGREE = 111_195;
-const METRES_PER_FOOT = 0.3048;
-/** The United States survey foot. */
-const METRES_PER_SURVEY_FOOT = 1200 / 3937;
 
 /** What the publisher says of an elevation model that is known by the name of its files. */
 function knownSource(file: string, driver: string): (KnownSource & { datum: string }) | null {
@@ -288,13 +286,8 @@ async function inspectRaster(
   }
 
   const vertical = verticalPart(wkt);
-  const unit =
-    `${band.unit ?? ''} ${/LENGTHUNIT\["([^"]*)"/.exec(vertical)?.[1] ?? ''}`.toLowerCase();
-  const perUnit = /survey|us-ft|ftus/.test(unit)
-    ? METRES_PER_SURVEY_FOOT
-    : /\b(?:ft|foot|feet)\b/.test(unit)
-      ? METRES_PER_FOOT
-      : 1;
+  const unit = `${band.unit ?? ''} ${/LENGTHUNIT\["([^"]*)"/.exec(vertical)?.[1] ?? ''}`;
+  const perUnit = metresPer(unit);
   const scale = band.scale ?? 1;
   const shown = (value: number | undefined): number =>
     Math.round(((value ?? 0) * scale + (band.offset ?? 0)) * perUnit);
@@ -334,9 +327,7 @@ async function inspectPoints(
   if (frame?.kind !== 'heights') {
     return frame?.kind === 'unusable' ? frame : unusableFor(file, 'unreadable');
   }
-  // Heights have the unit of the coordinates unless the file says otherwise.
-  const isSilent = frame.toMetres === 1 && frame.verticalDatum === null;
-  const toMetres = isSilent ? points.units.up : frame.toMetres;
+  const toMetres = points.units.up;
   const [minM, maxM] = [Math.round(minZ * toMetres), Math.round(maxZ * toMetres)];
   return { ...frame, points, toMetres, minM, maxM };
 }
@@ -367,8 +358,8 @@ export async function inspectFile(
     if (typeof framed === 'string') return unusableFor(own, framed);
     return (await inspectRaster(framed, asked, runner, workDir)) ?? unusableFor(own, 'unreadable');
   }
-  return (
-    (await inspectRaster(own, asked, runner, workDir)) ??
-    inspectFeatures(own, asked, runner, workDir)
-  );
+  // GDAL takes a table in even rows for a raster, whatever its columns are called and however its numbers are written.
+  const isTable = /\.csv$/i.test(file.path);
+  const raster = isTable ? null : await inspectRaster(own, asked, runner, workDir);
+  return raster ?? inspectFeatures(own, asked, runner, workDir);
 }
