@@ -18,7 +18,7 @@ export { roundedRise } from './number/rise.ts';
 export { measureTargets } from './measure-targets.ts';
 export { newestOnly } from './newest-only.ts';
 export { denominatorOf, scaleLengthOf } from './number/scale.ts';
-export { degreesText, positionCopyText, positionText } from './position-text.ts';
+export { degreesText, positionCopyText, positionText, systemName } from './position-text.ts';
 export { svg, type SvgNode } from './svg/svg.ts';
 export {
   offerCommands,

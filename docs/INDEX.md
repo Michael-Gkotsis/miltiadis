@@ -102,6 +102,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Print sheets that are rectangles of the chosen grid, and fit the map picture to them](decisions/0082-printed-sheets-are-rectangles-of-the-grid.md): A printed map must be true to its scale, so that a ruler and a protractor work on it.
 - [Lay printed pages out in a hidden window without script, from M2 on](decisions/0083-print-through-a-hidden-window.md): M6 planned a hidden window that turns documents into a PDF.
 - [Three looks from one set of colour names, and a map that is drawn again in the chosen one](decisions/0084-three-looks-from-one-set-of-colour-names.md): The application had one look: dark panels and a light map.
+- [Greek for every text of the map part, held whole by the type check and by the journeys](decisions/0085-greek-is-whole-or-does-not-build.md): Until now a few windows had Greek and the rest showed English.
 - [Keep the guide inside the application, as Markdown that takes labels and keys from the application](decisions/0086-a-guide-inside-the-application.md): The owner wants a guide inside the application, opened by buttons, that teaches all of it and says in full how to make map packs: files, formats, heights, drone surveys.
 - [Give keys in families that a planner can change, and show them on the buttons](decisions/0087-keys-in-families-that-a-planner-can-change.md): The owner asked for shortcuts for everything, for the studio too, now and later: "productivity, speed, and correctness".
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
@@ -116,6 +117,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Work out the place of a map sheet ourselves, and let GDAL put it there](decisions/0097-map-sheets-placed-by-our-fit-and-built-by-gdal.md): A planner lays a map that was made in CorelDRAW or LibreOffice Draw, or scanned, over the pack, by a few known points.
 - [Read PDF files with pdf.js in a hidden window that can reach nothing](decisions/0098-a-closed-window-that-reads-pdf-files.md): CorelDRAW and LibreOffice Draw save a map as PDF.
 - [Keep map sheets beside their pack, and how they are shown in the project](decisions/0099-map-sheets-beside-the-pack-shown-by-the-project.md): A sheet takes from some to several hundred megabytes and is the same for every project on its pack.
+- [Raise the ground to woods and stand measured buildings upright, made in the tile worker from what a pack holds](decisions/0100-woods-and-measured-buildings-made-by-the-tile-worker.md): In 3D, a measured surface raised the ground to its roofs (ADR-0089): every wall was a slope with the photo smeared down it, and the slope colours and paths ran over the roofs.
 
 ## Decision sources
 

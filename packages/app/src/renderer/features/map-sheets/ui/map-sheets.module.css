@@ -114,8 +114,14 @@
     text-overflow: ellipsis;
   }
 
-  .status > strong {
+  /* It stays when the name of the sheet has no room: the start of a marking is always to be seen, and the
+   * whole of it stands in the list of the sheets. */
+  .statusMarking {
+    flex-shrink: 0;
+    max-width: 24ch;
+    overflow: hidden;
     color: var(--accent);
+    text-overflow: ellipsis;
   }
 
   /* The window. */

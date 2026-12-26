@@ -5,11 +5,7 @@ import { codePointsOfWoff2 } from './woff2-cmap.ts';
 
 const root = new URL('../../../../', import.meta.url);
 const styles = new URL('packages/app/src/renderer/app/styles/', root);
-/** The product's messages and the test-only ones. */
-const LOCALE_FOLDERS = [
-  'packages/app/src/renderer/shared/i18n/locales/',
-  'packages/app/e2e/fixtures/locales/',
-];
+const LOCALES = 'packages/app/src/renderer/shared/i18n/locales/';
 
 const json = (url: URL): unknown => JSON.parse(readFileSync(url, 'utf8'));
 const texts = (tree: unknown): string[] =>
@@ -56,11 +52,9 @@ test(
     expect(sans.$value[0]).toBe('Inter');
     expect(mono.$value.slice(0, 2)).toEqual(['JetBrains Mono', 'Inter']);
 
-    const files = LOCALE_FOLDERS.flatMap((folder) =>
-      readdirSync(new URL(folder, root), { recursive: true, encoding: 'utf8' })
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => folder + name.replaceAll('\\', '/')),
-    );
+    const files = readdirSync(new URL(LOCALES, root), { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => LOCALES + name.replaceAll('\\', '/'));
     expect(files.length).toBeGreaterThan(0);
     let missing: string | undefined;
     for (const file of files) {

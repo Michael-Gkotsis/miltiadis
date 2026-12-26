@@ -56,3 +56,31 @@ tactical,Tactical (the switch),Τακτικά,owner
 look-day,Day,Ημέρα,owner
 look-dark,Dark,Σκούρο,owner
 look-night,Night,Νύχτα,owner
+drone-survey,Drone survey,Αποτύπωση με drone,provisional
+ground-point,Ground point (of a survey),Φωτοσταθερό,provisional
+ground-model,Ground model (heights of the bare ground),Μοντέλο εδάφους,provisional
+surface-model,Surface model (heights with roofs and trees),Μοντέλο επιφάνειας,provisional
+spot-height,Spot height,Υψομετρικό σημείο,provisional
+laser-points,Laser points,Σημεία λέιζερ,provisional
+ellipsoid,Ellipsoid,Ελλειψοειδές,provisional
+world-file,World file,Αρχείο θέσης,provisional
+overview-pack,Overview (a rough map under the packs),Γενικός χάρτης,provisional
+map-sheet,Map sheet,Φύλλο χάρτη,provisional
+blocks-3d,Blocks (buildings and woods in 3D),Όγκοι,provisional
+named-view,View (of the map),Άποψη,provisional
+look,Look (colours of the application),Όψη,provisional
+graph,Graph (of a profile),Διάγραμμα,provisional
+marker,Marker,Σημάδι,provisional
+marking,Marking (who may see it),Σήμανση,provisional
+video-step,Step (of a video),Βήμα,provisional
+time-line,Time line,Γραμμή χρόνου,provisional
+status-bar,Status bar,Γραμμή κατάστασης,provisional
+panel,Panel,Πλαίσιο,provisional
+legend,Legend,Υπόμνημα,provisional
+probably-hidden,Probably hidden,Μάλλον αθέατο,provisional
+corridor,Corridor,Διάδρομος,provisional
+freehand,Freehand,Ελεύθερο σχέδιο,provisional
+group,Group (of drawings),Ομάδα,provisional
+print-overview,Overview (page of a print in several sheets),Επισκόπηση,provisional
+map-tilt,Tilt (of the map),Κλίση χάρτη,provisional
+vertical-datum,Vertical datum,Κατακόρυφη αναφορά,provisional

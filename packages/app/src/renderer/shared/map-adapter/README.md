@@ -54,7 +54,8 @@ lays it flat (ADR-0073). The same style is drawn, with a source of the ground an
 workspace. What differs:
 
 - **Which heights.** The archive `surface` (ground with trees and buildings) when the pack has it, else `elevation`
-  (`raised` in `pmtiles/pack-ground.ts`; ADR-0089). Added heights lie over either. The hillshade is always that of `elevation`.
+  (`raised` in `pmtiles/pack-ground.ts`; ADR-0089). `relief` is made of it: with estimated woods, and from zoom 13 on without
+  the measured buildings that are bodies (ADR-0100). Added heights lie over either. The hillshade is always that of `elevation`.
 - **On the ground.** MapLibre paints lines, fills and the rasters of the analysis into textures, one for each
   tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
   points) after what lies flat, once for the pack with the grid and once for the
@@ -68,7 +69,9 @@ workspace. What differs:
   and wraps `acquireRTT` of MapLibre's painter where it does not. Look at it at every update of MapLibre.
 - **In the air.** `air` (`relief/air-layer.ts`) draws lines with a height, faint where a hill hides them.
 - **Buildings and trees.** `relief.setObjects(isShown)` shows them on raised ground or leaves the ground bare: a
-  measured surface raises the ground itself, estimates stand on it as blocks (`style/fragments/blocks.ts`).
+  measured surface and woods raise the ground itself, estimated buildings stand on it as blocks (`style/fragments/blocks.ts`),
+  and measured ones with an outline as bodies (`relief/roof-layer.ts`). `relief/roof-tiles.ts` puts bodies only on ground
+  that is without them, so look at it at every update of MapLibre.
   `blockAt` says which block is at a place in the window.
 - **Added heights.** `relief.setHeights` gives the ground the better heights that lie over the pack:
   `relief/ground-tiles.ts` writes them into the tiles of the archive and goes deeper than it does.

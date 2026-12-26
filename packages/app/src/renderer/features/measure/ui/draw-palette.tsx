@@ -106,7 +106,7 @@ function OpenPalette({ map, session }: DrawPaletteProps) {
       onKeyDown={onKeyDown}
     >
       {groups.map(({ title, kinds }) => (
-        <div key={title} role="group" aria-label={title}>
+        <div key={kinds[0]} role="group" aria-label={title}>
           <h3 className={styles['title']}>{title}</h3>
           <div className={styles['tools']}>
             {kinds.map((kind) => {

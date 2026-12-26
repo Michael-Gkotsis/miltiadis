@@ -139,9 +139,9 @@ async function overlayDone(page: Page): Promise<void> {
     (window as unknown as { bridge: Bridge }).bridge.settings.get('dev.overlay.visible'),
   );
   if (JSON.stringify(setting) !== JSON.stringify({ ok: true, value: { value: true } })) return;
-  await expect(page.getByRole('region', { name: 'Performance overlay' })).toContainText(
-    /self-test (pass|fail)/,
-  );
+  await expect(
+    page.getByRole('region', { name: /^(Performance overlay|Ένδειξη επιδόσεων)$/ }),
+  ).toContainText(/self-test (pass|fail)|έλεγχος (εντάξει|απέτυχε)/);
 }
 
 /**

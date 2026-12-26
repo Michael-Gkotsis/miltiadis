@@ -3521,6 +3521,10 @@ export type SquarePoint = readonly [
     y: number
 ];
 export declare const TILE_MARGIN: number;
+export interface TileArea {
+    readonly rings: readonly (readonly SquarePoint[])[];
+    readonly value: number | null;
+}
 export interface TilePlace {
     readonly depth: number;
     readonly place: readonly [
@@ -3563,6 +3567,7 @@ export declare function joinVectorTiles(parts: readonly VectorPart[]): Uint8Arra
 export declare function layPixels(out: Uint32Array, from: Uint32Array, sidePx: number, areas: readonly Convex[] | null): void;
 export declare function meets(a: SquareBox, b: SquareBox): boolean;
 export declare function outsideOf(box: SquareBox, shapes: readonly Convex[], quarterings?: number): readonly Convex[];
+export declare function readAreas(bytes: Uint8Array, name: string, attribute?: string): TileArea[];
 export declare function sharesOf(frames: readonly (readonly Convex[])[], [z, x, y]: readonly [
     z: number,
     x: number,

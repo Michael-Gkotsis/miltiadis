@@ -32,6 +32,10 @@ export const WORLD_PX = 512;
 export const metresPerPixelAt = (latDeg: number, zoom: number): number =>
   (EQUATOR_M * Math.cos((latDeg * Math.PI) / 180)) / (WORLD_PX * 2 ** zoom);
 
+/** Ground metres along a side of the map tile z/x/y, at its middle. */
+export const tileSideM = ([z, , y]: readonly [z: number, x: number, y: number]): number =>
+  EQUATOR_M / 2 ** z / Math.cosh(Math.PI * (1 - (2 * (y + 0.5)) / 2 ** z));
+
 /** What a picture shows of the ground, roughly. */
 export type SeenGround = Pick<ViewState, 'west' | 'south' | 'east' | 'north' | 'zoom'>;
 

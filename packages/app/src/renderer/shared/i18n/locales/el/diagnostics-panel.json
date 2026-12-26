@@ -1,0 +1,85 @@
+{
+  "title": "Πληροφορίες και διαγνωστικά",
+  "close": "Κλείσιμο",
+  "shortcut": "Ctrl+Alt+D",
+  "about": {
+    "label": "Έκδοση και υπολογιστής",
+    "version": "Έκδοση",
+    "versionValue": "{version} · build {commit}",
+    "runtime": "Electron · Chromium · Node",
+    "runtimeValue": "{electron} · {chromium} · {node}",
+    "kernels": "Πυρήνες υπολογισμού",
+    "kernelsValue": "wasm, hash {hash} · {selfTest, select, pass {ο αυτοέλεγχος πέτυχε} fail {ο αυτοέλεγχος απέτυχε} other {ο αυτοέλεγχος εκτελείται}}",
+    "database": "Βάση δεδομένων",
+    "databaseValue": "κατάλογος v{version} · SQLite {sqlite}",
+    "databaseClosed": "ο κατάλογος δεν είναι ανοιχτός · SQLite {sqlite}",
+    "fuses": "Διακόπτες ασφαλείας",
+    "fusesValue": "{on} ενεργοί · {off} ανενεργοί",
+    "dataFolder": "Φάκελος δεδομένων",
+    "machine": "Υπολογιστής",
+    "machineValue": "{cores, plural, one {# λογικός πυρήνας} other {# λογικοί πυρήνες}} · όριο 8 GB"
+  },
+  "overlay": {
+    "label": "Ένδειξη επιδόσεων",
+    "description": "Και με Ctrl+Alt+P"
+  },
+  "privacy": "Τα διαγνωστικά μένουν σε αυτόν τον υπολογιστή. Η εξαγωγή δεν περιέχει τίποτα από τα σενάρια: μόνο εκδόσεις, την αναφορά του ελέγχου και το αρχείο καταγραφής.",
+  "probe": {
+    "workers": "{count, plural, one {# νήμα εργασίας} other {# νήματα εργασίας}}",
+    "graphics": "{graphicsClass, select, hardware {Γραφικά με κάρτα} software {Γραφικά με λογισμικό} other {Χωρίς γραφικά}}",
+    "readSpeed": "{mibPerSecond, number} MiB/s",
+    "heading": "Έλεγχος υπολογιστή",
+    "headingFull": "Έλεγχος υπολογιστή · πλήρης",
+    "headingQuick": "Έλεγχος υπολογιστή · γρήγορος",
+    "onMains": "Στο ρεύμα",
+    "onBattery": "Με μπαταρία",
+    "intro": "Μετρά μνήμη, νήματα, ανάγνωση αρχείων, γραφικά και ταχύτητα σε αυτόν τον υπολογιστή. Ο πλήρης έλεγχος διαρκεί περίπου 8 λεπτά και χρειάζεται ρεύμα για τη συνεχή δοκιμή του. Ο γρήγορος διαρκεί περίπου ένα λεπτό.",
+    "cancelled": "Ο έλεγχος ακυρώθηκε.",
+    "needsGraphics": "Ο έλεγχος χρειάζεται τον χάρτη, που αυτός ο υπολογιστής δεν μπορεί να σχεδιάσει.",
+    "needsMap": "Ο έλεγχος μπορεί να ξεκινήσει μόλις φορτώσει ο χάρτης.",
+    "timeLeft": "Απομένουν περίπου {time}",
+    "timeLeftPlugged": "Απομένουν περίπου {time} · κρατήστε τον φορητό στο ρεύμα",
+    "finishing": "Ολοκληρώνεται",
+    "finished": "Ολοκληρώθηκε · το προφίλ είναι στον φάκελο δεδομένων",
+    "failedAt": "Ο έλεγχος σταμάτησε στο βήμα: {step}. Ο λόγος είναι στο αρχείο καταγραφής.",
+    "announceRunning": "Ο έλεγχος υπολογιστή εκτελείται: {step}",
+    "announceDone": "Ο έλεγχος υπολογιστή ολοκληρώθηκε."
+  },
+  "steps": {
+    "isolation": "Απομόνωση προέλευσης",
+    "buffers": "Όριο κοινής μνήμης",
+    "scaling": "Κλιμάκωση νημάτων",
+    "rangedRead": "Αναγνώσεις τμημάτων",
+    "graphics": "Γραφικά και WebGPU",
+    "loops": "Δοκιμές πυρήνων υπολογισμού",
+    "sustained": "Συνεχής δοκιμή, 3 νήματα",
+    "single": "Μέτρηση αναφοράς με ένα νήμα",
+    "stateDone": "έτοιμο",
+    "stateRunning": "εκτελείται",
+    "stateToDo": "εκκρεμεί",
+    "stateFailed": "απέτυχε"
+  },
+  "values": {
+    "isolation": "{isolated, select, true {ναι} other {όχι}}",
+    "gib": "{value} GiB",
+    "knee": "κάμψη στα {knee}",
+    "p95": "p95 {ms} ms",
+    "graphicsClass": "{graphicsClass, select, hardware {κάρτα} software {λογισμικό} other {καμία}}",
+    "ofTotal": "{done} από {total}",
+    "time": "{minutes}:{seconds}",
+    "roundsPerS": "{rate} γύροι/s",
+    "quickProbe": "όχι σε γρήγορο έλεγχο",
+    "onBattery": "παραλείφθηκε: με μπαταρία",
+    "cancelled": "ακυρώθηκε"
+  },
+  "actions": {
+    "full": "Πλήρης έλεγχος υπολογιστή",
+    "quick": "Γρήγορος έλεγχος",
+    "cancel": "Ακύρωση ελέγχου",
+    "export": "Εξαγωγή διαγνωστικών"
+  },
+  "export": {
+    "saved": "Έγινε εξαγωγή των διαγνωστικών.",
+    "failed": "Δεν έγινε εξαγωγή των διαγνωστικών."
+  }
+}

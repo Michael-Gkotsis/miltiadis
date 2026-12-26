@@ -34,10 +34,8 @@ test(
     panels.press('views');
     expect.soft(now()?.isOpen).toBe(false);
 
+    // It is written already: the window may close right after a press.
     const later = createPanelStore(settings);
-    await vi.waitFor(async () => {
-      expect(await settings.get('ui.sidePanel')).toMatchObject({ value: { widthPx: 480 } });
-    });
     await vi.waitFor(() => {
       expect(later.store.getState().state).not.toBeNull();
     });

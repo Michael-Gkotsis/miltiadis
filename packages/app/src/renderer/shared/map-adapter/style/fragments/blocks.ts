@@ -1,18 +1,22 @@
 /**
- * Style fragment of the estimated buildings and trees on raised ground: plain blocks, which nobody takes for
- * a survey (ADR-0094).
+ * Style fragment of the estimated buildings and trees on raised ground: plain blocks and a tint on the ground that
+ * the trees raise, which nobody takes for a survey (ADR-0094, ADR-0100).
  *
  * @remarks
- * Owns: the look of the blocks, the names of their source and layers, and which one is at a point.
- * Does not own: when they are drawn (`../build-style.ts`) or their heights (the pack builder).
+ * Owns: the look of blocks and woods, the names of their source and layers, and which one is at a point.
+ * Does not own: when they are drawn (`../build-style.ts`), their heights (the pack builder) or raising the ground
+ * to the tops of the trees (`../../pmtiles/protocol.ts`).
  * Runs in: Electron renderer.
  *
- * The blocks are a group of their own (`../group.ts`), so that they can fade in a video: the switch "Buildings and trees in 3D" is theirs. MapLibre puts each
- * at the height of the ground under its middle and lets its walls reach 10 m into the ground.
+ * They are a group of their own (`../group.ts`), so that they can fade in a video: the switch "Buildings and
+ * trees in 3D" is theirs. Of a wood only the tint fades. MapLibre puts each block at the height of the ground under
+ * its middle and lets its walls reach 10 m into the ground.
  */
 import type {
   ExpressionSpecification,
   FillExtrusionLayerSpecification,
+  FillLayerSpecification,
+  LayerSpecification,
   Map as MapLibreMap,
 } from 'maplibre-gl';
 import { inGroup } from '../group.ts';
@@ -35,8 +39,8 @@ export interface Block {
 
 /** From the bottom to the top. Trees let the ground through, so that a path in a wood can be followed. */
 const LOOKS = [
-  { kind: 'trees', tiles: 'woods', color: 'map-block-trees', opacity: 0.55 },
-  { kind: 'building', tiles: 'buildings', color: 'map-block-building', opacity: 1 },
+  { kind: 'trees', tiles: 'woods' },
+  { kind: 'building', tiles: 'buildings' },
 ] as const satisfies readonly { kind: BlockKind; [name: string]: unknown }[];
 
 const idOf = (kind: BlockKind): string => `block-${kind}`;
@@ -67,7 +71,8 @@ export function raiseBlocks(map: MapLibreMap, times: number | null): void {
     const id = idOf(kind);
     if (map.getLayer(id) === undefined) continue;
     map.setLayoutProperty(id, 'visibility', times === null ? 'none' : 'visible');
-    if (times === null) continue;
+    // Woods are part of the ground, which is raised already.
+    if (times === null || kind === 'trees') continue;
     // At once: MapLibre would come to it only after a while, and a picture is of this moment.
     map.setPaintProperty(id, 'fill-extrusion-height-transition', { duration: 0, delay: 0 });
     map.setPaintProperty(id, 'fill-extrusion-height', heightAt(times));
@@ -79,19 +84,31 @@ export function blockLayers(
   palette: MapPalette,
   inTiles: readonly string[],
   times: number,
-): FillExtrusionLayerSpecification[] {
-  const layers = LOOKS.filter(({ tiles }) => inTiles.includes(tiles)).map(
-    ({ kind, tiles, color, opacity }): FillExtrusionLayerSpecification => ({
-      id: idOf(kind),
-      type: 'fill-extrusion',
-      source: BLOCK_SOURCE,
-      'source-layer': tiles,
-      paint: {
-        'fill-extrusion-color': palette[color],
-        'fill-extrusion-opacity': opacity,
-        'fill-extrusion-height': heightAt(times),
-      },
-    }),
-  );
-  return inGroup('blocks', layers);
+): LayerSpecification[] {
+  const woods: FillLayerSpecification = {
+    id: idOf('trees'),
+    type: 'fill',
+    source: BLOCK_SOURCE,
+    'source-layer': 'woods',
+    paint: {
+      'fill-color': palette['map-block-trees'],
+      'fill-opacity': 0.45,
+      // The pieces of a wood lie edge to edge, and smooth edges would draw a line between them.
+      'fill-antialias': false,
+    },
+  };
+  const buildings: FillExtrusionLayerSpecification = {
+    id: idOf('building'),
+    type: 'fill-extrusion',
+    source: BLOCK_SOURCE,
+    'source-layer': 'buildings',
+    paint: {
+      'fill-extrusion-color': palette['map-block-building'],
+      'fill-extrusion-opacity': 1,
+      'fill-extrusion-height': heightAt(times),
+    },
+  };
+  const isThere = (layer: LayerSpecification): boolean =>
+    'source-layer' in layer && inTiles.includes(layer['source-layer'] ?? '');
+  return inGroup('blocks', [woods, buildings].filter(isThere));
 }

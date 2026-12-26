@@ -239,8 +239,14 @@ export function GroupRow(props: GroupRowProps) {
           aria-pressed={isSelected}
           onClick={onPress}
         >
-          <span className={styles['name']}>{label}</span>
-          {detail !== '' && <span className={styles['detail']}>{detail}</span>}
+          <span className={styles['name']} title={label}>
+            {label}
+          </span>
+          {detail !== '' && (
+            <span className={styles['detail']} title={detail}>
+              {detail}
+            </span>
+          )}
         </button>
       ) : (
         <NameField {...renaming} />

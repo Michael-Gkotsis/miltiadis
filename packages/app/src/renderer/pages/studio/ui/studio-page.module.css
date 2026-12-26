@@ -2,7 +2,7 @@
   /* The bar, the map between the list and the card, and the time line under all. */
   .page {
     display: grid;
-    grid-template-rows: var(--size-topbar) minmax(0, 1fr) auto;
+    grid-template-rows: minmax(var(--size-topbar), auto) minmax(0, 1fr) auto;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     width: 100%;
     height: 100%;

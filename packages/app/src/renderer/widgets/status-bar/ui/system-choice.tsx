@@ -1,4 +1,5 @@
 import { REFERENCE_SYSTEMS } from '@miltiadis/domain';
+import { systemName } from '@/shared/lib/index.ts';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components/Button';
@@ -11,7 +12,7 @@ import styles from './status-bar.module.css';
  * change it: each choice says what it is for.
  */
 export function SystemChoice({ settings }: { readonly settings: MapSettingsStore }) {
-  const { t } = useTranslation('status-bar');
+  const { t, i18n } = useTranslation('status-bar');
   const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
   // The accuracy is the one of the registry, not one that is written into the text.
   const accuracyOf = (id: 'ed50-mgrs' | 'ggrs87-tm87'): number => REFERENCE_SYSTEMS[id].accuracyM;
@@ -23,7 +24,7 @@ export function SystemChoice({ settings }: { readonly settings: MapSettingsStore
         <AriaButton className={styles['button'] ?? ''}>
           <span className={styles['face']}>
             <VisuallyHidden>{t('systems.label')}: </VisuallyHidden>
-            {REFERENCE_SYSTEMS[system].name}
+            {systemName(system, i18n.language)}
             <svg className={styles['chevron']} viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 15l6-6 6 6" />
             </svg>

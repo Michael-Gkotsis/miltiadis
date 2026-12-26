@@ -7,8 +7,10 @@ calls them estimated wherever it uses them.
 
 ## Step 1: see them in 3D
 
-1. Open the pack of the mountain town and turn on **3D**. Buildings and woods stand on the ground as plain
-   blocks once you are near enough, about the scale of a district.
+1. Open the pack of the mountain town and turn on **3D**. Buildings stand on the ground as plain blocks
+   and woods as one smooth surface once you are near enough, about the scale of a district. In a pack whose
+   heights were measured with the buildings on, houses have upright walls and their own roofs, with the photo on
+   them when the pack has one.
 2. Press a building with no tool in hand. The line at the lower edge says how high it is and where that
    height came from. Press a wood as well.
 3. In the layers, turn **Buildings and trees in 3D** off: bare ground. Turn it on again.

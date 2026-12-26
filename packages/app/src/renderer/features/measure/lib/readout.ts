@@ -26,6 +26,7 @@ import {
   isLong,
   roundedRise,
   type Bearing,
+  systemName,
 } from '@/shared/lib/index.ts';
 import type { Rise } from '../model/measure-state.ts';
 import type { Measurement, Strip } from '../model/measurement.ts';
@@ -85,9 +86,8 @@ function areaText({ t, locale }: Wording, squareMetres: number): string {
 }
 
 /** The name of the grid where it is not that of WGS 84, or `null`. */
-function namedGridOf({ system }: Wording): string | null {
-  const { datum, name } = REFERENCE_SYSTEMS[system];
-  return datum === 'wgs84' ? null : name;
+function namedGridOf({ system, locale }: Wording): string | null {
+  return REFERENCE_SYSTEMS[system].datum === 'wgs84' ? null : systemName(system, locale);
 }
 
 /** The words of each north; a key is written out where it is used. */
@@ -108,9 +108,13 @@ function degreesText(words: Wording, { degrees, reference }: Bearing): string {
 }
 
 /** Outside the area of its system there is no grid to count from: that is said, not left out. */
-function missingGridOf({ t, reference, system }: Wording, a: Geodetic, b: Geodetic): string | null {
+function missingGridOf(
+  { t, locale, reference, system }: Wording,
+  a: Geodetic,
+  b: Geodetic,
+): string | null {
   if (reference !== 'grid' || referenceGridLeg(system, a, b).ok) return null;
-  return t('noGrid', { system: REFERENCE_SYSTEMS[system].name });
+  return t('noGrid', { system: systemName(system, locale) });
 }
 
 /** What only sometimes needs saying of a length and a bearing. */

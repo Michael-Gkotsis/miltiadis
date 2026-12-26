@@ -210,7 +210,7 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
   await test.step('after a restart the setting is still there', async () => {
     const shell = await launch();
     expect(await shell.page.evaluate(readSetting)).toEqual({ ok: true, value: { value: true } });
-    await expect(shell.page.getByRole('region', { name: 'Performance overlay' })).toBeVisible();
+    await expect(shell.page.getByRole('region', { name: 'Ένδειξη επιδόσεων' })).toBeVisible();
     await expect(shell.page.locator('html')).toHaveAttribute('lang', 'el');
     expect(await shell.problems()).toEqual(NOTHING);
     await shell.quit();

@@ -79,7 +79,9 @@ export function ProjectMenu({ windows, more = [] }: ProjectMenuProps) {
           setAt({ x: left, y: bottom, pointer: BY_KEY });
         }}
       >
-        <span className={styles['name']}>{name}</span>
+        <span className={styles['name']} title={name}>
+          {name}
+        </span>
         <svg className={styles['more']} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7 10l5 5 5-5" />
         </svg>

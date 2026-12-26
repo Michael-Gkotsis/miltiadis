@@ -31,16 +31,21 @@ export interface GroundPack {
 }
 
 /**
- * What a source of the map draws: a layer of the packs, or `raised`, the heights to which the map in 3D raises
- * the ground. Those are with trees and buildings where a pack has them (its layer `surface`), for a photo over
- * the bare ground lets roofs run down the slope, and the bare ground of the next pack beside it.
+ * What a source of the map draws: a layer of the packs, or one of two that are made of several:
+ *
+ * - `raised`: heights with trees and buildings where a survey measured them (the layer `surface` of a pack), and
+ *   the bare ground of the next pack beside it.
+ * - `relief`: the ground of the map in 3D: `raised` with woods of estimated height on it, and without the buildings
+ *   that are drawn as bodies.
  */
-export type TileLayer = Exclude<PackLayer['key'], 'surface'> | 'raised';
+export type TileLayer = Exclude<PackLayer['key'], 'surface'> | 'raised' | 'relief';
 
 /** The layer of a pack that gives the tiles of `key`. */
 export const layerOf = (layers: readonly PackLayer[], key: TileLayer): PackLayer | undefined => {
   const named = (name: PackLayer['key']) => layers.find((each) => each.key === name);
-  return key === 'raised' ? (named('surface') ?? named('elevation')) : named(key);
+  return key === 'raised' || key === 'relief'
+    ? (named('surface') ?? named('elevation'))
+    : named(key);
 };
 
 /** What one pack gives to a tile. */

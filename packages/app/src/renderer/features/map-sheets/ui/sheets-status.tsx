@@ -15,9 +15,15 @@ export function SheetsStatus({ sheets }: { readonly sheets: MapSheets }) {
   const text = others.length === 0 ? sheet : t('status.more', { sheet, count: others.length });
   const markings = wordsOf([first, ...others], 'marking').join(' · ');
   return (
-    <span className={styles['status']} title={text}>
-      {markings !== '' && <strong>{markings} </strong>}
-      {text}
-    </span>
+    <>
+      {markings !== '' && (
+        <strong className={styles['statusMarking']} title={markings}>
+          {markings}
+        </strong>
+      )}
+      <span className={styles['status']} title={text}>
+        {text}
+      </span>
+    </>
   );
 }
