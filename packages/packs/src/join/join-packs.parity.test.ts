@@ -309,7 +309,13 @@ test(
       ]);
       const lines = await dumpGrid(join(withLeft.outDir, 'grid', 'surface.tgs'), '1/0/0');
       const quarters = lines.flatMap((line) => line.split(' ').filter((cell) => cell !== '-'));
+      // The same surface as the map in 3D shows it, in metres.
+      const surface = join(folder, 'work', 'join-woods-first', 'steps', 'dem_surface.tif');
+      const info = await runner.run('gdalinfo', ['-json', '-stats', surface]);
+      if (!info.ok) throw info.error;
+      const { bands } = JSON.parse(info.value.stdout) as { bands: { maximum: number }[] };
       return {
+        highestM: bands[0]?.maximum ?? NaN,
         estimated: alone.sources.filter(({ isEstimate }) => isEstimate).map(({ id }) => id),
         onLowerGround: new Set(quarters),
       };
@@ -337,7 +343,7 @@ test(
       return built.value.manifest.sources.find(({ id }) => id === 'elevation-1')?.isEstimate;
     };
     expect(await Promise.all([true, false].map(pointGround))).toEqual([true, false]);
-    const [whole, { estimated, onLowerGround }] = await Promise.all([
+    const [whole, { estimated, onLowerGround, highestM }] = await Promise.all([
       pack('whole', JOINED, (east) => (east < edgeM ? 0 : STEP_CM)),
       woodsOnly(),
     ]);
@@ -345,6 +351,9 @@ test(
     // The survey of the western pack has gaps, and its ground lies 50 m above that of the woods, which counts here.
     // That is no obstacle: what stands there is as high as in its own pack.
     expect(onLowerGround).toEqual(new Set(['0', '20', '32']));
+    // The ground of the woods lies from 50 to 90 m, and the house is 8 m high.
+    expect(highestM).toBeGreaterThan(91);
+    expect(highestM).toBeLessThan(98.1);
     const gridOf = async (of: string): Promise<readonly string[]> => {
       const file = join(of, 'grid', 'elevation.tgs');
       const [, ...tiles] = await dumpGrid(file);

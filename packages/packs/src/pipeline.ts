@@ -203,10 +203,21 @@ export async function buildPack(
   if (tiles?.ok === false) return tiles;
   const native = analysis.value?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0;
   const gridCellMm = analysis.value === null ? null : analysis.value.frame.cellMm << native;
+  // In packs whose survey left gaps, only what stands on their ground counts, and not that ground.
+  const estimates = joined?.estimates ?? null;
+  const { dsm = null } = config.grid ?? {};
+  const raised = analysis.value?.raised ?? null;
+  const surfaces =
+    estimates !== null && estimates.mixed.length > 0
+      ? [...(raised === null ? [] : [raised]), ...estimates.surveys]
+      : dsm === null
+        ? []
+        : [...(dsm.under ?? []), dsm.path];
   const heights = await step('elevation', () =>
     elevation(
       ...([config, validated, framing.value, dem.value] as const),
       gridCellMm,
+      surfaces,
       ...([runner, workDir, outDir] as const),
     ),
   );
