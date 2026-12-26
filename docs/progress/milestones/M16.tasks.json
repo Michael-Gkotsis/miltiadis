@@ -216,7 +216,8 @@
         "Checked again whole on 6078c998, the merge with buildings and woods (M17), by group: static ok (22 of 31 steps), unit ok (5 of 31), gates ok (4 of 31). All 19 journeys pass by mouse (9.0 min), `region`, `large-area` and `new-pack` also by touch.",
         "ad084bfb, with milestone/m2 of 26 December in it: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31); `pnpm test:e2e --project=mouse region large-area new-pack drawing-pack map-sheets`: 5 passed, no finding in the network logs. By touch `region`, `large-area`, `new-pack` and `drawing-pack` passed on fd43a646.",
         "01d9d4a1: `check.mjs --group static` (22 of 31 steps ok) and `--group unit` (5 of 31); `region`, `large-area`, `new-pack` and `drawing-pack` passed by mouse. After the merge e546f734, which brought documents and guide texts, static ok again. The gates were last run on ad084bfb.",
-        "The last independent review, of 01d9d4a1: ready, no high or medium finding. Open and small: between two contour sheets of which only one counts, a strip of about one line spacing can stay without heights; a block of contour points that all lie on one straight line stops a build."
+        "The last independent review, of 01d9d4a1: ready, no high or medium finding. Open and small: between two contour sheets of which only one counts, a strip of about one line spacing can stay without heights; a block of contour points that all lie on one straight line stops a build.",
+        "Pull request 53 went in with 130f9e11. The mended state, 01d9d4a1 above, followed in a pull request of its own as 6d12ae51, with the same content of `packages/packs`; static ok (22 of 31) and unit ok (5 of 31) on it."
       ]
     },
     {
