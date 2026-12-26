@@ -1,7 +1,7 @@
 # The chapters of the guide
 
-One Markdown file for each chapter, in a folder for each language. English has all; a chapter that another
-language does not have is shown in English. The chapters and their order are in
+One Markdown file for each chapter, in a folder for each language. Every chapter is in English and in
+Greek, with the same sections: `guide.test.ts` fails when one is missing, so change both together. The chapters and their order are in
 `shared/guide-door/guide-door.ts`, the groups in `../config/contents.ts`.
 
 ## How to write one
@@ -12,6 +12,8 @@ language does not have is shown in English. The chapters and their order are in
 - What only some readers need goes into a fold.
 - Never write the name of a button or a key by hand: use a mark. Then the guide says what the application says,
   in every language, also after a change.
+- In Greek: the words of `docs/glossary/el-terms.csv`, and no sentence that leans on the gender or number of
+  a mark: «Πατήστε {{…}}», «το κουμπί {{…}}».
 - Describe only what the application does today. No real place, unit or capability value: the repository is public.
 
 ## The marks
