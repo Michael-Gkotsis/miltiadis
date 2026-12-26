@@ -17,7 +17,11 @@ test(
       message((out) => {
         out.part(
           2,
-          message((list) => { tags.forEach((tag) => { list.varint(tag); }); }),
+          message((list) => {
+            tags.forEach((tag) => {
+              list.varint(tag);
+            });
+          }),
         );
         out.number(3, type);
         out.part(
@@ -28,14 +32,17 @@ test(
               geometry.signed(x);
               geometry.signed(y);
               geometry.varint((others.length / 2) * 8 + 2);
-              others.forEach((step) => { geometry.signed(step); });
+              others.forEach((step) => {
+                geometry.signed(step);
+              });
               geometry.varint(15);
             }
           }),
         );
       });
     const layer = (name: string, features: readonly Uint8Array[]) =>
-      message((out) => { out.part(
+      message((out) => {
+        out.part(
           3,
           message((of) => {
             of.part(1, text(name));
@@ -43,16 +50,20 @@ test(
             for (const key of ['basis', 'height_m']) of.part(3, text(key));
             of.part(
               4,
-              message((value) => { value.part(1, text('withFloors')); }),
+              message((value) => {
+                value.part(1, text('withFloors'));
+              }),
             );
             of.part(
               4,
-              message((value) => { value.number(5, 12); }),
+              message((value) => {
+                value.number(5, 12);
+              }),
             );
             of.number(5, 100);
           }),
-        ); },
-      );
+        );
+      });
     const house = area(
       3,
       [0, 0, 1, 1],

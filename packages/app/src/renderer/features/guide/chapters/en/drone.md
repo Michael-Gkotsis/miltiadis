@@ -190,7 +190,7 @@ OpenDroneMap calculated these files with the options above, for an area of 630 b
 | The ground is shaped like a bowl or a dome | Too few ground points or too little overlap. Add points in the middle and a second flight across |
 | Steps along the edge with other heights | The two are measured from different heights, or the survey has no ground points |
 | Nothing is seen past the first trees | That is what the surface model says. To see as if nothing stood there, switch {{terrain-tools:block.label}} off in the card. The switch is missing if you gave only `dsm.tif`: then build a pack with `dtm.tif` too |
-| Walls look smeared in 3D | Heights have no walls, and the photographs were taken from above. This is normal |
+| A building looks smeared in 3D | The base map has no outline of it. Give the pack a file of [building outlines](#pack-files/objects), and its walls stand upright |
 | Stripes along the edge | Too few photographs overlap there. Fly farther beyond the edge, or pull the area in |
 | The calculation takes very long or fills the disk | Give it fewer photographs or a smaller area |
 | The pack is too large | The picture takes most of it. Choose {{new-pack:quality.smaller}}, switch {{new-pack:quality.keep}} off, or calculate the picture with pixels of 10 cm |
