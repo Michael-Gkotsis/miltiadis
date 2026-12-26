@@ -16,7 +16,8 @@ import {
 } from '@/shared/map-adapter/index.ts';
 import { dataAddressOf, svg } from '@/shared/lib/index.ts';
 import { marksAsSvg, measureText, paintMarks } from '../lib/draw-marks.ts';
-import { dotsToUnit, frameMarks, type Frame, type Mark } from '../lib/frame-marks.ts';
+import { dotsToUnit, frameMarks, type Frame } from '../lib/frame-marks.ts';
+import type { Mark } from '../lib/mark.ts';
 
 /** `clear` has the drawings alone, on nothing. */
 export type PictureFile = 'png' | 'clear' | 'svg';
@@ -32,7 +33,7 @@ export interface PictureWish {
   readonly widthPx: number;
   readonly heightPx: number;
   /** What stands on it; the scale is worked out here. */
-  readonly marks: Pick<Frame, 'title' | 'marking' | 'credits' | 'words'> & {
+  readonly marks: Pick<Frame, 'title' | 'marking' | 'credits' | 'words' | 'chart'> & {
     readonly scale: Omit<NonNullable<Frame['scale']>, 'metresPerDot' | 'bearingDeg'> | null;
   };
 }

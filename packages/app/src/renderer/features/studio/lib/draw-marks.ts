@@ -7,10 +7,9 @@
  * Runs in: Electron renderer.
  */
 import { svg, type SvgNode } from '@/shared/lib/index.ts';
-import type { Mark, Measure } from './frame-marks.ts';
+import type { Mark, Measure } from './mark.ts';
 
 const LINE_PX = 3;
-const LINE_COLOR = '#ffffff';
 const STRONG = 600;
 const PLAIN = 500;
 
@@ -45,17 +44,19 @@ export function paintMarks(context: Context, marks: readonly Mark[], unit: numbe
       context.fillText(mark.text, mark.x, mark.y);
       context.globalAlpha = 1;
     } else {
+      context.globalAlpha = mark.strength;
       context.beginPath();
       for (const [x, y] of mark.points) context.lineTo(x, y);
       if (mark.kind === 'shape') {
         context.closePath();
-        context.fillStyle = LINE_COLOR;
+        context.fillStyle = mark.color;
         context.fill();
       } else {
         context.lineWidth = LINE_PX;
-        context.strokeStyle = LINE_COLOR;
+        context.strokeStyle = mark.color;
         context.stroke();
       }
+      context.globalAlpha = 1;
     }
   }
   context.restore();
@@ -88,9 +89,16 @@ export function marksAsSvg(marks: readonly Mark[], scale: number): SvgNode {
       case 'line':
       case 'shape': {
         const points = mark.points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+        const { color, strength: opacity } = mark;
         return mark.kind === 'shape'
-          ? svg('polygon', { points, fill: LINE_COLOR })
-          : svg('polyline', { points, fill: 'none', stroke: LINE_COLOR, 'stroke-width': LINE_PX });
+          ? svg('polygon', { points, fill: color, opacity })
+          : svg('polyline', {
+              points,
+              fill: 'none',
+              stroke: color,
+              'stroke-width': LINE_PX,
+              opacity,
+            });
       }
     }
   });
