@@ -9,6 +9,7 @@
  * (`inspect-features.ts`, `drawing.ts`), or the pack that is made of them (`make-pack.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  */
+import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import * as z from 'zod/mini';
 import { stemOf } from '../file-names.ts';
@@ -264,8 +265,15 @@ const NO_ANSWER: FileAnswer = { crs: null, shapes: null };
 
 /** Up to this many cells a file is read whole for its lowest and highest height, in about a second. */
 const MOST_READ_CELLS = 64_000_000;
+/** A file of up to this many bytes is read whole at once, without a look at its size in cells first. */
+const SMALL_BYTES = 1_000_000;
 
-const cellsOf = ({ size: [across, down] }: z.infer<typeof Raster>): number => across * down;
+const isSmall = ({ path }: PlannerFile): boolean =>
+  (statSync(path, { throwIfNoEntry: false })?.size ?? Infinity) <= SMALL_BYTES;
+
+/** Whether the range of `file` comes from a sample of its cells. */
+const isSampled = (file: PlannerFile, { size: [across, down] }: z.infer<typeof Raster>): boolean =>
+  !isSmall(file) && across * down > MOST_READ_CELLS;
 
 /** What GDAL says of the raster `file`, with the range of its values where they can be heights. */
 async function describedRaster(
@@ -274,12 +282,13 @@ async function describedRaster(
 ): Promise<z.infer<typeof Raster> | null> {
   const say = (...how: readonly string[]) =>
     described(runner, 'gdalinfo', [...how, file.path], Raster);
+  if (file.packed === undefined && isSmall(file)) return say('-stats');
   const raster = await say();
   const [band] = raster?.bands ?? [];
   const isPicture = band === undefined || raster?.bands.length !== 1 || isEightBits(band);
   if (raster === null || file.packed !== undefined || isPicture) return raster;
   // A sample reads a few blocks and can miss every hill of a file.
-  return say(cellsOf(raster) > MOST_READ_CELLS ? '-approx_stats' : '-stats');
+  return say(isSampled(file, raster) ? '-approx_stats' : '-stats');
 }
 
 async function inspectRaster(
@@ -351,7 +360,7 @@ async function inspectRaster(
     kind: 'heights',
     minM: shown(band.minimum ?? band.min),
     maxM: shown(band.maximum ?? band.max),
-    ...(cellsOf(raster) > MOST_READ_CELLS && { isSampled: true as const }),
+    ...(isSampled(file, raster) && { isSampled: true as const }),
     verticalDatum:
       statedDatum(wkt) ?? known?.datum ?? DATUM_OF_FORMAT[raster.driverShortName] ?? null,
     toMetres: perUnit,
