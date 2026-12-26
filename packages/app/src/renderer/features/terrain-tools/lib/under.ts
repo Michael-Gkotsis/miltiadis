@@ -2,13 +2,14 @@
  * Which kept line or view is under the pointer (M2 plan, T31).
  *
  * @remarks
- * Owns: `keptUnder`.
+ * Owns: `keptUnder` and `isBareAt`.
  * Does not own: what a tap on it does (`../ui/use-tools-input.ts`).
  * Runs in: Electron renderer.
  */
 import type { Geodetic } from '@miltiadis/domain';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { isOffMap, type Kept } from '../model/kept.ts';
+import type { ToolsState } from '../model/terrain-tools.ts';
 
 type Pixel = readonly [number, number];
 
@@ -47,4 +48,25 @@ export function keptUnder(
     }
   }
   return nearest;
+}
+
+/** UNITS: CSS pixels. As far as a finger may miss what it means. */
+const REACH_PX = 22;
+
+/** Whether a tap at `at` means nothing to the terrain tools: none has the pointer, and nothing of theirs is there. */
+export function isBareAt(
+  map: Pick<MapAdapter, 'camera'>,
+  { tool, isPicking, places: { line, observer }, kept }: ToolsState,
+  at: Geodetic,
+): boolean {
+  if (tool !== null || isPicking) return false;
+  const out = new Float64Array(2);
+  const pixelOf = ({ lonDeg, latDeg }: Geodetic): Pixel => {
+    map.camera.project(lonDeg, latDeg, out);
+    return [out[0] ?? 0, out[1] ?? 0];
+  };
+  const p = pixelOf(at);
+  const isNear = (place: Geodetic | null | undefined): boolean =>
+    place != null && distanceToPiece(p, pixelOf(place), pixelOf(place)) <= REACH_PX;
+  return ![line?.a, line?.b, observer].some(isNear) && keptUnder(map, kept, at, REACH_PX) === null;
 }

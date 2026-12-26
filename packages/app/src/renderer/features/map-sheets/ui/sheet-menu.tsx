@@ -31,12 +31,16 @@ interface SheetMenuProps {
 export function SheetMenu(props: SheetMenuProps) {
   const { sheets, placing, row, at, onClose, onAsk, onSavePoints } = props;
   const { t } = useTranslation('map-sheets');
-  const { shown, sheet } = row;
+  const { shown, sheet, beside } = row;
   const { sheetId, isShown, hidesMap, name } = shown;
   const why = (isIt: boolean, description: string) =>
     isIt ? { isDisabled: true, description } : {};
   const ofSheet = (it: MapSheet): readonly ContextMenuItem[] => {
-    const notKept = why(!it.file.isKept, t('menu.notKept'));
+    // Sheets are placed in the open pack.
+    const notKept =
+      beside === null
+        ? why(!it.file.isKept, t('menu.notKept'))
+        : why(true, t('menu.otherPack', { name: beside.manifest.name }));
     const byFile = why(it.placed.by === 'file', t('menu.noPoints'));
     return [
       {

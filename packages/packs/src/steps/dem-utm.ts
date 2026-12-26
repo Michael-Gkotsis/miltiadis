@@ -14,7 +14,7 @@ import { ok, type Result } from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { EXACT_PLACES, NO_DATA } from '../grid/raw-raster.ts';
-import { utmEpsg, type Frame } from './frame.ts';
+import { LATTICE_M, utmEpsg, type Frame } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
 
 /** A cell that no input covers holds this; it stays no data (M1 plan 3.5). */
@@ -27,25 +27,49 @@ export interface UtmDem {
   readonly cellM: number;
 }
 
-/** Warps every elevation input into the frame, in the order given: a later one lies on top. */
+/** How far the working raster of a pack with neighbours reaches beyond its frame, in metres. */
+const BEYOND_M = LATTICE_M;
+
+/**
+ * Warps every elevation input into the frame, in the order given: a later one lies on top. With `isCut` the pack
+ * has others of one area beside it. The raster then reaches a little beyond the frame, so that contours meet at
+ * the edge, and every cell is placed by itself, so that both packs work out the same height for it.
+ */
 export async function demUtm(
   config: PackBuildConfig,
   validated: Validated,
   frame: Frame,
   runner: GdalRunner,
   workDir: string,
+  isCut = false,
 ): Promise<Result<UtmDem, PackError>> {
   // Whole metres, so that the cells of a pack lie on a lattice that M2 can count in.
   const cellM = Math.max(1, Math.round(validated.finestCellMm / 1000));
   const inputs = config.elevation.map((input) => input.path);
-  const shape = { cellM, isExact: config.quality === 'exact' };
-  return demOf(inputs, shape, frame, runner, join(workDir, 'dem_utm.tif'));
+  const shape = { cellM, isExact: config.quality === 'exact', isPlaced: isCut };
+  const beyond = isCut ? BEYOND_M : 0;
+  const reach = {
+    ...frame,
+    originEastingM: frame.originEastingM - beyond,
+    originNorthingM: frame.originNorthingM - beyond,
+    widthM: frame.widthM + 2 * beyond,
+    heightM: frame.heightM + 2 * beyond,
+  };
+  return demOf(inputs, shape, reach, runner, join(workDir, 'dem_utm.tif'));
+}
+
+/** How a raster of heights is made. */
+interface DemShape {
+  readonly cellM: number;
+  readonly isExact: boolean;
+  /** Works out the place of every cell in a pack that is not exact, too. */
+  readonly isPlaced?: boolean;
 }
 
 /** Warps `inputs` into the frame as the file `path`: a later one lies on top. */
 export async function demOf(
   inputs: readonly string[],
-  { cellM, isExact }: { readonly cellM: number; readonly isExact: boolean },
+  { cellM, isExact, isPlaced = isExact }: DemShape,
   frame: Frame,
   runner: GdalRunner,
   path: string,
@@ -63,7 +87,8 @@ export async function demOf(
     '-tap',
     '-te',
     ...[west, south, west + widthM, south + heightM].map(String),
-    ...(isExact ? ['-r', 'cubic', ...EXACT_PLACES] : ['-r', 'bilinear']),
+    ...['-r', isExact ? 'cubic' : 'bilinear'],
+    ...(isExact || isPlaced ? EXACT_PLACES : []),
     '-ot',
     'Float32',
     '-dstnodata',

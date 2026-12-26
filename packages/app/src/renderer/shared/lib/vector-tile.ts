@@ -10,12 +10,13 @@
  * The map library reads the same tiles in its worker, but gives back only what the present zoom shows,
  * simplified, and nothing of a layer that is switched off. What needs the data itself reads it here.
  *
- * SECURITY: a tile is data of a pack that somebody else may have made. Every read stays in its bytes,
- * and one that would not is an error of the pack.
+ * SECURITY: a tile is data of a pack that somebody else may have made: `WireReader` keeps every read in its
+ * bytes, and one that would not is an error of the pack.
  *
  * @see https://github.com/mapbox/vector-tile-spec/tree/master/2.1
  */
-import { DataError, type Geodetic } from '@miltiadis/domain';
+import type { Geodetic } from '@miltiadis/domain';
+import { eachField, WireReader } from '@miltiadis/domain/tiles';
 
 /** The units of a tile's side in what is read here, whatever the tile itself counts in. */
 export const TILE_UNITS = 4096;
@@ -69,64 +70,9 @@ const zigzag = (value: number): number => (value % 2 === 0 ? value / 2 : -(value
 /** A 64-bit number whose highest bit is its sign. */
 const signed = (value: number): number => (value < 2 ** 63 ? value : value - 2 ** 64);
 
-/** Reads the fields of one message. */
-class Message {
-  readonly #bytes: Uint8Array;
-  #at = 0;
-
-  constructor(bytes: Uint8Array) {
-    this.#bytes = bytes;
-  }
-
-  get isMore(): boolean {
-    return this.#at < this.#bytes.length;
-  }
-
-  varint(): number {
-    let value = 0;
-    // Ten bytes at most, which is what a negative whole number takes.
-    for (let scale = 1; scale < 2 ** 70; scale *= 128) {
-      const byte = this.#bytes[this.#at];
-      if (byte === undefined) break;
-      this.#at += 1;
-      value += (byte & 0x7f) * scale;
-      if (byte < 0x80) return value;
-    }
-    throw new DataError('pack.tile-unknown');
-  }
-
-  /** The next `length` bytes. */
-  take(length: number): Uint8Array {
-    const start = this.#at;
-    this.#at += length;
-    if (this.#at > this.#bytes.length) throw new DataError('pack.tile-unknown');
-    return this.#bytes.subarray(start, this.#at);
-  }
-
-  part(): Uint8Array {
-    return this.take(this.varint());
-  }
-
-  /** Passes over a field of the wire type `wire`. */
-  skip(wire: number): void {
-    if (wire === 0) this.varint();
-    else if (wire === 2) this.part();
-    else this.take(wire === 1 ? 8 : 4);
-  }
-}
-
-/** Calls `onField` with each field of `bytes`; it reads the field or answers false to pass over it. */
-function eachField(bytes: Uint8Array, onField: (field: number, message: Message) => boolean): void {
-  const message = new Message(bytes);
-  while (message.isMore) {
-    const key = message.varint();
-    if (!onField(key >>> 3, message)) message.skip(key & 7);
-  }
-}
-
 function pathsOf(packed: Uint8Array, scale: number): TilePoint[][] {
   const paths: TilePoint[][] = [];
-  const commands = new Message(packed);
+  const commands = new WireReader(packed);
   let [x, y] = [0, 0];
   while (commands.isMore) {
     const command = commands.varint();
@@ -176,7 +122,7 @@ function featureOf(bytes: Uint8Array, { keys, values, scale }: Layer): TileFeatu
     if (field === FEATURE.type) type = message.varint();
     else if (field === FEATURE.geometry) paths = pathsOf(message.part(), scale);
     else if (field === FEATURE.tags) {
-      const tags = new Message(message.part());
+      const tags = new WireReader(message.part());
       while (tags.isMore) {
         const key = keys[tags.varint()];
         const value = values[tags.varint()];

@@ -1,23 +1,32 @@
 /**
- * The map sheets of a project held against those that lie beside the open pack (M15-T12).
+ * The map sheets of a project held against those that lie beside the packs on the map (M15-T12, M16).
  *
  * @remarks
- * Owns: `sheetRows`: which sheet of the pack each entry of the project means, and which are missing; and
+ * Owns: `sheetRows`: which sheet of the packs each entry of the project means, and which are missing; and
  * which of them the map shows, with their sources and markings.
  * Does not own: the entries (`../model/sheets-part.ts`) or the sheets (`entities/terrain-pack`).
  * Runs in: Electron renderer, without the DOM.
  *
  * A pack numbers its sheets itself. On another computer the same file can therefore have another number,
  * and the number of the project can be that of another sheet: the SHA-256 of the file says what is meant.
+ *
+ * A sheet beside another pack than the open one is listed only when the project names it: those packs come and
+ * go with the view.
  */
 import type { MapSheet, ShownSheet } from '@miltiadis/domain';
+import type { BesidePack } from '@/entities/terrain-pack/index.ts';
 
 /** A line of the list. */
 export interface SheetRow {
-  /** How the project shows it, with the number that the sheet has beside this pack. */
+  /**
+   * How the project shows it. Its number stands for the row: it is that of the sheet if that lies beside the open
+   * pack.
+   */
   readonly shown: ShownSheet;
-  /** Null for one that is missing beside the open pack. */
+  /** Null for one that lies beside no pack on the map. */
   readonly sheet: MapSheet | null;
+  /** The other pack that it lies beside; null for the open one. */
+  readonly beside: BesidePack | null;
 }
 
 /** How a sheet is listed that the project says nothing of. */
@@ -31,10 +40,13 @@ export const newEntry = (sheet: MapSheet, isShown: boolean): ShownSheet => ({
   hidesMap: !sheet.isWhiteClear,
 });
 
-/** The entries of the project, topmost first, and after them the sheets of the pack that it does not name. */
+/**
+ * The entries of the project, topmost first, and after them the `sheets` of the open pack that it does not name.
+ */
 export function sheetRows(
   entries: readonly ShownSheet[],
   sheets: readonly MapSheet[],
+  others: readonly BesidePack[] = [],
 ): readonly SheetRow[] {
   const free = new Set(sheets);
   const take = (isMeant: (sheet: MapSheet) => boolean): MapSheet | null => {
@@ -52,7 +64,7 @@ export function sheetRows(
 
   const numbers = new Set(sheets.map(({ sheetId }) => sheetId));
   let last = 10_000;
-  /** The number of a missing sheet: its own, unless this pack gave it to another one. */
+  /** The number of any other sheet: its own, unless the open pack gave it to another one. */
   const numberOf = (own: string): string => {
     let number = own;
     while (numbers.has(number)) {
@@ -64,11 +76,18 @@ export function sheetRows(
   };
   return [
     ...entries.map((entry, i): SheetRow => {
-      const sheet = found[i] ?? null;
-      const { sheetId, name } = sheet ?? { sheetId: numberOf(entry.sheetId), name: entry.name };
-      return { shown: { ...entry, sheetId, name }, sheet };
+      const own = found[i] ?? null;
+      if (own !== null) {
+        const { sheetId, name } = own;
+        return { shown: { ...entry, sheetId, name }, sheet: own, beside: null };
+      }
+      const isMeant = ({ file }: MapSheet): boolean => file.sha256 === entry.sha256;
+      const beside = others.find((pack) => pack.sheets.some(isMeant)) ?? null;
+      const sheet = beside?.sheets.find(isMeant) ?? null;
+      const name = sheet?.name ?? entry.name;
+      return { shown: { ...entry, sheetId: numberOf(entry.sheetId), name }, sheet, beside };
     }),
-    ...[...free].map((sheet): SheetRow => ({ shown: newEntry(sheet, false), sheet })),
+    ...[...free].map((sheet): SheetRow => ({ shown: newEntry(sheet, false), sheet, beside: null })),
   ];
 }
 

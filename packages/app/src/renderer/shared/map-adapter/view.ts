@@ -2,8 +2,8 @@
  * What the map looks at, as plain numbers (M1 plan 7.2).
  *
  * @remarks
- * Owns: `ViewState`, read from the map or worked out for a view that no map shows yet (`viewFrom`), and the size
- * of the world in metres and pixels.
+ * Owns: `ViewState`, read from the map or worked out for a view that no map shows yet (`viewFrom`), roughly the
+ * ground of a picture that need not be exact (`groundSeen`), and the size of the world in metres and pixels.
  * Does not own: moving the view (`camera.ts`).
  * Runs in: Electron renderer.
  */
@@ -31,6 +31,37 @@ export const WORLD_PX = 512;
 /** Ground metres across one CSS pixel at a latitude. */
 export const metresPerPixelAt = (latDeg: number, zoom: number): number =>
   (EQUATOR_M * Math.cos((latDeg * Math.PI) / 180)) / (WORLD_PX * 2 ** zoom);
+
+/** What a picture shows of the ground, roughly. */
+export type SeenGround = Pick<ViewState, 'west' | 'south' | 'east' | 'north' | 'zoom'>;
+
+/** How many times as far as straight down a tilted camera sees, at the pitches that the map takes. */
+const TILTED_REACH = 4;
+
+/**
+ * The box of what a camera at `pose` sees in a picture of `size`, however it is turned; never too small.
+ *
+ * UNITS: `size` in CSS pixels.
+ */
+export function groundSeen(
+  { center, zoom, pitchDeg }: CameraPose,
+  { width, height }: { readonly width: number; readonly height: number },
+): SeenGround {
+  const { latDeg, lonDeg } = center;
+  const reachM =
+    (Math.hypot(width, height) / 2) *
+    metresPerPixelAt(latDeg, zoom) *
+    (pitchDeg === 0 ? 1 : TILTED_REACH);
+  const northDeg = (reachM / EQUATOR_M) * 360;
+  const eastDeg = northDeg / Math.cos((latDeg * Math.PI) / 180);
+  return {
+    west: lonDeg - eastDeg,
+    south: latDeg - northDeg,
+    east: lonDeg + eastDeg,
+    north: latDeg + northDeg,
+    zoom,
+  };
+}
 
 export function viewOf(map: MapLibreMap): ViewState {
   const bounds = map.getBounds();

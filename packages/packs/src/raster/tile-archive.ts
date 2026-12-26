@@ -20,11 +20,14 @@ import { packTiles, tileFiles } from './imagery-pack.ts';
 export const TILE_PX = 256;
 
 /** The GDAL name and the file extension of each format. */
-const FORMATS = {
+export const FORMATS = {
   png: { driver: 'PNG', extension: 'png' },
   webp: { driver: 'WEBP', extension: 'webp' },
   jpeg: { driver: 'JPEG', extension: 'jpg' },
 } as const;
+
+/** How the tiles of a photo are written. */
+export type ImageryFormat = keyof typeof FORMATS;
 
 /** What is cut and what the archive says of itself. */
 export interface TileArchive {
@@ -34,7 +37,7 @@ export interface TileArchive {
   readonly folder: string;
   readonly path: string;
   readonly name: string;
-  readonly format: keyof typeof FORMATS;
+  readonly format: ImageryFormat;
   /** For WebP: whether every pixel stays as it is. */
   readonly isLossless: boolean;
   readonly resampling: 'near' | 'bilinear' | 'cubic';

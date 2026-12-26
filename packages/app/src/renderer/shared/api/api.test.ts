@@ -82,6 +82,7 @@ const aPackDetail = (item: number, name: string, east: number): PackDetail => {
     licence: 'CC0-1.0',
     bytes: 8192,
     extent: { ...extentE7, minLonE7: extentE7.minLonE7 + east, maxLonE7: extentE7.maxLonE7 + east },
+    isOverview: false,
     status: 'ok',
     modifiedAtMs: 1_000 + (item % 2),
     layers: [

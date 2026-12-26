@@ -12,6 +12,7 @@ source gives; those under the ground are left out. So is what no layer of a pack
 
 It writes into the data folder:
   dem/<tile>.tif              the Copernicus GLO-30 tiles, as published; a tile is fetched once
+  dem90/<tile>.tif            the same in cells of 90 m, for an overview
   cover/<tile>.tif            the ESA WorldCover 2021 tiles, likewise
   canopy/<quadkey>.tif        the tiles of the canopy height map of Meta and WRI, likewise
   <area>/osm.geojsonl         the features of the area, one a line, in a fixed order
@@ -50,6 +51,8 @@ spec.loader.exec_module(sample)
 # Land cover of 2021 in cells of 10 m, CC BY 4.0: https://esa-worldcover.org/en/data-access
 COVER = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map'
 COVER_DEGREES = 3
+# An overview is drawn with 230 m of ground for a pixel, so cells of 90 m are fine enough.
+DEM_90 = 'https://copernicus-dem-90m.s3.amazonaws.com'
 # Heights of trees above ground in whole metres and cells of 1.2 m or less, version 2 of 2026, CC BY 4.0:
 # https://registry.opendata.aws/dataforgood-fb-forestsv2/. A tile is one of the web map at this zoom.
 CANOPY = 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm'
@@ -70,6 +73,11 @@ DRAWN = {
     'division': {'locality'},
 }
 ORDER = list(sample.TYPES)
+# What an overview shows: classes of roads and places, and water at least this many degrees across.
+OVERVIEW_ROADS = {'motorway', 'trunk', 'primary'}
+OVERVIEW_PLACES = {'city', 'town'}
+OVERVIEW_WATER = {'ocean', 'river', 'lake', 'reservoir', 'water'}
+OVERVIEW_DEGREES = 0.005
 
 
 def rules():
@@ -142,7 +150,17 @@ def is_drawn(kind, row):
     return DRAWN[kind] is None or row['subtype'] in DRAWN[kind]
 
 
-def read_group(job, folder):
+def is_in_overview(kind, row):
+    if kind == 'segment':
+        return row['class'] in OVERVIEW_ROADS
+    if kind == 'division':
+        return row['class'] in OVERVIEW_PLACES
+    box = row['bbox']
+    across = max(box['xmax'] - box['xmin'], box['ymax'] - box['ymin'])
+    return row['subtype'] in OVERVIEW_WATER and across >= OVERVIEW_DEGREES
+
+
+def read_group(job, folder, overviews):
     """Writes the features of one row group, by area, and counts what was left out."""
     kind, key, size, group, boxes = job
     file = parquet(key, size)
@@ -166,7 +184,7 @@ def read_group(job, folder):
                     left_out[f'military: {kind}'] += 1
                 elif row.get('is_underground'):
                     left_out[f'under the ground: {kind}'] += 1
-                elif is_drawn(kind, row):
+                elif is_drawn(kind, row) and (area not in overviews or is_in_overview(kind, row)):
                     for part, feature in enumerate(sample.features_of(kind, row)):
                         feature['properties'].update({to: row.get(of) for to, of in HEIGHTS.items()})
                         order = (ORDER.index(kind), -sample.area(feature['geometry']), row['id'], part)
@@ -178,11 +196,12 @@ def read_group(job, folder):
     return left_out
 
 
-def tile_names(box):
+def tile_names(box, cells=10):
+    """The elevation tiles, whose names say the size of the cells: 10 for 30 m, 30 for 90 m."""
     for lat in range(math.floor(box[1]), math.floor(box[3]) + 1):
         for lon in range(math.floor(box[0]), math.floor(box[2]) + 1):
             north, east = 'N' if lat >= 0 else 'S', 'E' if lon >= 0 else 'W'
-            yield f'Copernicus_DSM_COG_10_{north}{abs(lat):02d}_00_{east}{abs(lon):03d}_00_DEM'
+            yield f'Copernicus_DSM_COG_{cells}_{north}{abs(lat):02d}_00_{east}{abs(lon):03d}_00_DEM'
 
 
 def cover_names(box):
@@ -252,15 +271,21 @@ def main(areas_file, folder, *names):
     if not todo:
         return
     which = release()
+    overviews = {name for name in todo if areas[name].get('isOverview')}
 
-    def named(names_of):
-        return sorted({tile for box in todo.values() for tile in names_of(box)})
+    def dem_names(name):
+        return list(tile_names(todo[name], 30 if name in overviews else 10))
 
-    exists = fetch_tiles('dem', folder, named(tile_names), lambda name: f'{sample.DEM}/{name}/{name}.tif')
-    covered = fetch_tiles('cover', folder, named(cover_names), lambda name: f'{COVER}/{name}.tif')
-    treed = fetch_tiles('canopy', folder, named(canopy_names), lambda name: f'{CANOPY}/{name}.tif')
-    for name, box in todo.items():
-        if not any(exists[tile] for tile in tile_names(box)):
+    def named(names_of, of):
+        return sorted({tile for name in of for tile in names_of(name)})
+
+    packs = [name for name in todo if name not in overviews]
+    exists = fetch_tiles('dem', folder, named(dem_names, packs), lambda name: f'{sample.DEM}/{name}/{name}.tif')
+    exists |= fetch_tiles('dem90', folder, named(dem_names, overviews), lambda name: f'{DEM_90}/{name}/{name}.tif')
+    covered = fetch_tiles('cover', folder, named(lambda name: cover_names(todo[name]), packs), lambda name: f'{COVER}/{name}.tif')
+    treed = fetch_tiles('canopy', folder, named(lambda name: canopy_names(todo[name]), packs), lambda name: f'{CANOPY}/{name}.tif')
+    for name in todo:
+        if not any(exists[tile] for tile in dem_names(name)):
             raise SystemExit(f'{name}: no elevation tile: the area is all sea')
         marker = os.path.join(folder, name, 'inputs.json')
         if os.path.exists(marker):
@@ -271,14 +296,21 @@ def main(areas_file, folder, *names):
             shutil.rmtree(parts)
         os.makedirs(parts)
 
-    objects = [(k, o, todo) for k, p in sample.TYPES.items() for o in sample.objects(f'release/{which}/{p}/')]
+    # Nothing else is read for an overview.
+    boxes = {
+        kind: {name: box for name, box in todo.items() if name not in overviews or kind in ('water', 'segment', 'division')}
+        for kind in sample.TYPES
+    }
+    objects = [
+        (k, o, boxes[k]) for k, p in sample.TYPES.items() if boxes[k] for o in sample.objects(f'release/{which}/{p}/')
+    ]
     with futures.ThreadPoolExecutor(16) as pool:
         jobs = [job for found in pool.map(groups_of, objects) for job in found]
     print(f'fetch: map features of {which}: {len(jobs)} blocks to read', flush=True)
     left_out = collections.Counter()
     # The network is what takes the time. Each process holds a block in memory: WORKERS lowers their number.
     with futures.ProcessPoolExecutor(int(os.environ.get('WORKERS', '8'))) as pool:
-        for i, done in enumerate(futures.as_completed([pool.submit(read_group, job, folder) for job in jobs]), 1):
+        for i, done in enumerate(futures.as_completed([pool.submit(read_group, job, folder, overviews) for job in jobs]), 1):
             left_out += done.result()
             if i % 25 == 0:
                 print(f'fetch: {i} of {len(jobs)} blocks', flush=True)
@@ -293,9 +325,9 @@ def main(areas_file, folder, *names):
         with open(os.path.join(folder, name, 'osm.geojsonl'), 'w', encoding='utf-8', newline='\n') as out:
             out.writelines(line + '\n' for _, line in features)
         held = {
-            'dem': [tile for tile in tile_names(todo[name]) if exists[tile]],
-            'cover': [tile for tile in cover_names(todo[name]) if covered[tile]],
-            'canopy': [tile for tile in canopy_names(todo[name]) if treed[tile]],
+            'dem': [tile for tile in dem_names(name) if exists[tile]],
+            'cover': [] if name in overviews else [tile for tile in cover_names(todo[name]) if covered[tile]],
+            'canopy': [] if name in overviews else [tile for tile in canopy_names(todo[name]) if treed[tile]],
         }
         marker = os.path.join(folder, name, 'inputs.json')
         with open(marker + '.part', 'w', encoding='utf-8') as out:

@@ -487,7 +487,7 @@ test(
     const context = { runner: own.runner, workDir: join(own.folder, 'work', 'b'), outDir };
     const outside = { ...wishes, box: [25, 38, 25.01, 38.01] as const };
     expect(await makePack(outside, context)).toMatchObject({
-      error: { code: 'pack.input-invalid' },
+      error: { code: 'pack.no-heights' },
     });
     expect(existsSync(outDir)).toBe(false);
 

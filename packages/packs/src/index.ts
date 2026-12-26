@@ -1,5 +1,5 @@
 /**
- * The terrain pack builder: a map pack from elevation, map features and pictures.
+ * The terrain pack builder: a map pack from elevation, map features and pictures, and the overview of a region.
  *
  * @remarks
  * Owns: the entry point of the package.
@@ -14,7 +14,7 @@ export { parsePackBuildConfig, type PackBuildConfig } from './config.ts';
 export { datacard } from './datacard.ts';
 export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';
 export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
-export { estimatePack, type PackEstimate } from './from-files/estimate.ts';
+export { estimatePack, type PackCost, type PackEstimate } from './from-files/estimate.ts';
 export type { FeatureKind, ShapeAnswer } from './from-files/feature-rules.ts';
 export type { DrawingFile } from './from-files/drawing.ts';
 export { ELLIPSOID } from './from-files/file-facts.ts';
@@ -29,14 +29,17 @@ export {
   type UnusableFile,
 } from './from-files/inspect.ts';
 export {
+  gatherFiles,
   makePack,
   packDatum,
   sourceTextOf,
+  type GatheredFiles,
   type HeightsRole,
   type PackFile,
   type PackWishes,
   type SourceText,
 } from './from-files/make-pack.ts';
+export { makeAreaOverview } from './from-files/area-overview.ts';
 export { inspectKept, type KeptInPack } from './from-files/from-pack.ts';
 export {
   listPlannerFiles,
@@ -44,10 +47,23 @@ export {
   type FileAnswer,
   type PlannerFile,
 } from './from-files/planner-files.ts';
+export { planArea, type AreaCut, type AreaPlan } from './from-files/plan-area.ts';
 export { previewHeights, type Preview } from './from-files/preview.ts';
 export { GridFile } from './grid/grid-file.ts';
 export { builtGridKernels, dumpGrid } from './grid/read-layer.ts';
 export { writeGridLayer, type GridLayerFile, type NativeTile } from './grid/write-layer.ts';
+export {
+  joinPacks,
+  type JoinedPack,
+  type JoinedPatch,
+  type JoinWishes,
+} from './join/join-packs.ts';
+export { estimateJoin, pictureOfPacks, type JoinEstimate } from './join/look.ts';
+export {
+  makeOverview,
+  type OverviewSource,
+  type OverviewWishes,
+} from './overview/make-overview.ts';
 export type { PackQuality } from './quality.ts';
 export { sha256NodeFactory } from './hash/sha256-node.ts';
 export { forLargeAreas } from './large-areas.ts';

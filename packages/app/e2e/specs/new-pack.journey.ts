@@ -12,27 +12,10 @@ import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 import { drawn } from '../fixtures/pack.ts';
+import { dropFiles, writeHeights } from '../fixtures/planner-files.ts';
 
 /** Cells of each grid along each side: at 0.0003 degrees each, about 4 km by 5 km in all. */
-const SIDE = 160;
-
-/** Hills of up to 300 m as an ESRI text grid in WGS 84 degrees, with its south-west corner at `corner`. */
-function heights(corner: readonly [number, number], cellDeg: number): string {
-  const rows = Array.from({ length: SIDE }, (_, y) =>
-    Array.from({ length: SIDE }, (_, x) =>
-      (150 + 100 * Math.sin(x / 12) + 50 * Math.cos(y / 9)).toFixed(1),
-    ).join(' '),
-  );
-  const head = [
-    `ncols ${String(SIDE)}`,
-    `nrows ${String(SIDE)}`,
-    `xllcorner ${String(corner[0])}`,
-    `yllcorner ${String(corner[1])}`,
-    `cellsize ${String(cellDeg)}`,
-    'NODATA_value -9999',
-  ];
-  return [...head, ...rows].join('\n');
-}
+const SIDE = { cols: 160, rows: 160 } as const;
 
 const ROAD = JSON.stringify({
   type: 'FeatureCollection',
@@ -74,42 +57,28 @@ const HOUSE = JSON.stringify({
   ],
 });
 
-const WGS_84 =
-  'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]]';
-
 test('new-pack: a pack is made from files dropped on the window @journey @touch', async ({
   launch,
 }) => {
   const shell = await launch();
   const { page, press, drag } = shell;
   const place = join(shell.userData, '..');
-  const files = [
-    ['invented_hills.asc', heights([24, 38], 0.0003)],
+  const written = [
     ['roads.geojson', ROAD],
     ['houses.geojson', HOUSE],
     ['letter.xyz', 'no map file'],
-    ['mound_survey.asc', heights([24.01, 38.01], 0.00005)],
   ].map(([name = '', text = '']) => {
     writeFileSync(join(place, name), text);
     return join(place, name);
   });
-  const [survey = ''] = files.splice(4);
-  // A text grid does not say where it lies: the file beside it does.
-  for (const name of ['invented_hills.prj', 'mound_survey.prj']) {
-    writeFileSync(join(place, name), WGS_84);
-  }
-  const drop = async (paths: readonly string[]): Promise<void> => {
-    const session = await page.context().newCDPSession(page);
-    const data = { items: [], files: [...paths], dragOperationsMask: 1 };
-    for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {
-      await session.send('Input.dispatchDragEvent', { type, x: 600, y: 400, data });
-    }
-    await session.detach();
-  };
+  const hills = { ...SIDE, corner: [24, 38], cellDeg: 0.0003 } as const;
+  const mound = { ...SIDE, corner: [24.01, 38.01], cellDeg: 0.00005 } as const;
+  const files = [writeHeights(place, 'invented_hills', hills), ...written];
+  const survey = writeHeights(place, 'mound_survey', mound);
   const dialog = page.getByRole('dialog', { name: 'New pack from files' });
 
   await test.step('the dropped files are sorted, and one that is no map is left out', async () => {
-    await drop(files);
+    await dropFiles(page, files);
     await expect(dialog).toContainText('3 of 4 files will be used');
     await expect(dialog.getByRole('list', { name: 'Heights' })).toContainText('invented_hills.asc');
     await expect(dialog.getByRole('list', { name: 'Cannot be used' })).toContainText('letter.xyz');
@@ -172,7 +141,7 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
         .getByRole('region', { name: 'Terrain pack' })
         .getByRole('button', { name: 'Add better heights…' }),
     );
-    await drop([survey]);
+    await dropFiles(page, [survey]);
     await expect(heightsDialog.getByRole('list', { name: 'Heights' })).toContainText(
       'mound_survey.asc',
     );

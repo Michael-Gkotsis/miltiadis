@@ -16,6 +16,7 @@ import { formatMeasure } from '@/shared/lib/index.ts';
 import type { AirLine, MapAdapter, OverlayData, ShareOf } from '@/shared/map-adapter/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { airLinesOf, hitOf } from '../lib/air.ts';
+import { arcsBeyond } from '../lib/edge.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { nameWordsOf } from '../lib/names.ts';
 import { featuresOf, toolLayers, type Drawn } from '../lib/overlay.ts';
@@ -153,6 +154,12 @@ export function followTools(
     const t = i18n.getFixedT(null, 'terrain-tools');
     return lengthText(t, i18n.language, (found.section.lengthMm * open.part) / 1000);
   };
+  /** What the edge of the open pack leaves out of the view that shows. */
+  const beyondEdge = ({ places, view }: ReturnType<typeof tools.store.getState>) => {
+    const ground = terrain.store.getState();
+    if (places.observer === null || view === null || ground.status !== 'ready') return [];
+    return arcsBeyond(ground.frame, places.observer, tools.settings.store.getState().radiusM);
+  };
   const draw = (): void => {
     const { moment } = at.getState();
     const isRaised = map.relief.get() !== null;
@@ -173,7 +180,8 @@ export function followTools(
     }
     const areSeveral = overview.store.getState().open?.kind === 'several';
     const words = nameWordsOf(i18n.getFixedT(null, 'terrain-tools'));
-    const drawn = drawnNow(tools.store.getState(), words, areSeveral, eyeOnLine());
+    const state = tools.store.getState();
+    const drawn = drawnNow(state, words, areSeveral, eyeOnLine(), beyondEdge(state));
     const all = isRaised ? drawn.map((each) => withHit(each, settings, i18n)) : drawn;
     overlay.setData(featuresOf(all));
     map.air.setLines(isRaised ? all.flatMap(airLinesOf) : []);

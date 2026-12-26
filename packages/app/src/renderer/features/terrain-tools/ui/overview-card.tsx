@@ -15,17 +15,19 @@ import { titleOf } from '../lib/names.ts';
 import { areasOf } from '../model/areas.ts';
 import { overviewRowsOf } from '../model/analysis-words.ts';
 import { isOffMap } from '../model/kept.ts';
+import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
 import type { Overview, OverviewState } from '../model/overview.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { AlongControls, useLineName } from './along-controls.tsx';
 import { BlockSwitch } from './block-switch.tsx';
 import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
+import { EdgeNotice } from './edge-notice.tsx';
 import { HeightFields } from './height-fields.tsx';
 import { StrengthSlider } from './strength-slider.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { TerrainToolsProps } from './tool-props.ts';
+import type { AnswerCardProps, TerrainToolsProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
@@ -98,17 +100,23 @@ function PlaceChoice({
   );
 }
 
+/** Where the eyes along a drawn line stand; null while its answer is not worked out. */
+function placesAlong(terrain: TerrainToolsProps['terrain'], line: OpenPath) {
+  const found = drawnLinesOf(terrain).store.getState().answers.get(line.id)?.[line.path];
+  return typeof found === 'object' ? found.places : null;
+}
+
 function Card({
   state,
   open,
   ...props
-}: TerrainToolsProps & { readonly state: OverviewState; readonly open: Overview }) {
-  const { map, terrain, api } = props;
+}: AnswerCardProps & { readonly state: OverviewState; readonly open: Overview }) {
+  const { map, terrain, api, wayOn } = props;
   const { t, i18n } = useTranslation('terrain-tools');
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const { answer, problem, isWorking } = state;
-  const { showDeadGround, blockMode } = useSyncExternalStore(
+  const { radiusM, showDeadGround, blockMode } = useSyncExternalStore(
     tools.settings.store.subscribe,
     tools.settings.store.getState,
   );
@@ -118,6 +126,12 @@ function Card({
   const fold = useFold(map, 'overview', true, open.kind);
   const rows = overviewRowsOf(t, state);
   const all = rows.reduce((sum, { count }) => sum + count, 0);
+  const places =
+    open.kind === 'several'
+      ? tools.store
+          .getState()
+          .kept.flatMap(({ id, kind, a }) => (kind === 'view' && open.ids.includes(id) ? [a] : []))
+      : (placesAlong(terrain, open.line) ?? []);
   const share = (count: number): string =>
     all === 0 ? '' : t('share', { percent: formatMeasure(i18n.language, (100 * count) / all, 1) });
   const title = open.kind === 'several' ? t('several.title') : t('along.title', { name: lineName });
@@ -191,6 +205,9 @@ function Card({
               {t('overview.cells', { metres: metres(answer.cellMm, answer.cellMm < 1000 ? 1 : 0) })}
             </p>
           )}
+          {answer !== null && (
+            <EdgeNotice terrain={terrain} places={places} radiusM={radiusM} wayOn={wayOn} />
+          )}
           {answer !== null && <DataLine terrain={terrain} blockMode={blockMode} />}
           <div className={styles['fields']}>
             <HeightFields settings={tools.settings} hasEye={open.kind === 'along'} />
@@ -216,7 +233,7 @@ function Card({
 }
 
 /** The card of several places, or of a whole line; nothing while one place of a line is shown. */
-export function OverviewCard(props: TerrainToolsProps) {
+export function OverviewCard(props: AnswerCardProps) {
   const { map, terrain, api } = props;
   const [{ overview }] = useState(() => areasOf(map, terrain, api.settings));
   const state = useSyncExternalStore(overview.store.subscribe, overview.store.getState);

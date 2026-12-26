@@ -170,6 +170,15 @@
     content: '⚠ ' / '';
   }
 
+  .begun {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--space-8);
+    align-items: center;
+    padding: var(--space-6) 0;
+    border-bottom: var(--size-border) solid var(--line);
+  }
+
   .answers {
     display: flex;
     flex-direction: column;
@@ -267,6 +276,29 @@
     fill: none;
     stroke: var(--map-friendly);
     stroke-width: 2.6;
+  }
+
+  .cut,
+  .cutHalo {
+    fill: none;
+    stroke: var(--map-friendly);
+    stroke-width: 1.6;
+  }
+
+  .cutHalo {
+    stroke: var(--map-halo);
+    stroke-width: 4;
+  }
+
+  .cutNumber {
+    fill: var(--map-friendly);
+    stroke: var(--map-halo);
+    stroke-width: 4;
+    font-size: var(--type-title-font-size);
+    font-weight: var(--type-title-font-weight);
+    text-anchor: middle;
+    dominant-baseline: central;
+    paint-order: stroke;
   }
 
   /* A finger that pulls a corner does not scroll the dialog. */

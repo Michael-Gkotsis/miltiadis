@@ -18,7 +18,6 @@ const PALETTE = new Proxy({} as MapLook['palette'], { get: (_, name) => String(n
 const OPTIONS: StyleOptions = {
   look: { palette: PALETTE, textPx: { large: 13, medium: 12, small: 11, line: 10 } },
   hidden: new Set(),
-  tileUrl: (mountId, file) => `pmtiles://${mountId}/${file}/{z}/{x}/{y}`,
 };
 
 test(
@@ -33,7 +32,7 @@ test(
     expect.soft(style).not.toHaveProperty('sprite');
     expect.soft(JSON.stringify(style)).not.toMatch(/https?:/);
     expect.soft(style.sources).toMatchObject({
-      basemap: { type: 'vector', tiles: ['pmtiles://0a/basemap.pmtiles/{z}/{x}/{y}'] },
+      basemap: { type: 'vector', tiles: ['pmtiles://map/basemap/{z}/{x}/{y}'] },
       contours: { type: 'vector', minzoom: 11, maxzoom: 15 },
       elevation: { type: 'raster-dem', encoding: 'terrarium', tileSize: 512, maxzoom: 14 },
     });
@@ -89,7 +88,7 @@ test(
     const built = { ...pack, manifest: { ...manifest, layers: [...manifest.layers, surface] } };
     expect.soft(buildStyle(built, OPTIONS)).toEqual(style);
     expect.soft(buildStyle(built, { ...OPTIONS, relief: 1 }).sources['terrain']).toMatchObject({
-      tiles: ['pmtiles://0a/surface.pmtiles/{z}/{x}/{y}'],
+      tiles: ['pmtiles://map/raised/{z}/{x}/{y}'],
     });
     // Unless the bare ground is wanted.
     const bared = buildStyle(built, { ...OPTIONS, relief: 1, hasObjects: false });
@@ -274,6 +273,7 @@ test(
       [24, 38],
     ] as const;
     const sheet = {
+      mountId: '0a',
       minZoom: 10,
       maxZoom: 16,
       outline,

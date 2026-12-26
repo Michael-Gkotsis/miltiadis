@@ -99,7 +99,7 @@ test(
     await put('c');
     expect(shelf.bytes()).toBe(20);
     expect(await shelf.take('a')).toBeUndefined();
-    expect((await shelf.take('b'))?.byteLength).toBe(10);
+    expect(await shelf.take('b')).toHaveProperty('byteLength', 10);
     expect(await shelf.take('b')).toBeUndefined();
     await shelf.put('d', () => Promise.reject(new Error('gone')));
     expect(await shelf.take('d')).toBeUndefined();

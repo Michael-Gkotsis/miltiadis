@@ -63,6 +63,18 @@ export const toolLayers = (color: MapPalette): readonly OverlayLayerSpec[] => [
     },
   },
   {
+    id: 'terrain-beyond-edge',
+    type: 'line',
+    filter: ['==', ['get', 'role'], 'beyond'],
+    paint: { 'line-color': color['map-halo'], 'line-width': 5, 'line-opacity': 0.8 },
+  },
+  {
+    id: 'terrain-beyond',
+    type: 'line',
+    filter: ['==', ['get', 'role'], 'beyond'],
+    paint: { 'line-color': color['map-viewshed'], 'line-width': 2.5, 'line-dasharray': [3, 2] },
+  },
+  {
     id: 'terrain-place',
     type: 'circle',
     filter: ['==', ['get', 'role'], 'place'],
@@ -187,6 +199,8 @@ export interface Drawn {
   /** Along the line, and under the place of a view; empty for none. */
   readonly lineLabel: string;
   readonly viewLabel: string;
+  /** What the edge of the pack leaves out of the circle of a view. */
+  readonly beyond?: readonly (readonly Geodetic[])[];
   /** In 3D: what the place says where the line meets the ground, and under B. */
   readonly hitLabel?: string;
   readonly mastLabel?: string;
@@ -265,6 +279,14 @@ export function featuresOf(drawn: readonly Drawn[]): OverlayData {
         if (to >= 1) place(b, names.b, held === 'b', opacity);
       }
       if (from <= 0) place(a, names.a, held === 'a', opacity);
+    }
+    for (const arc of each.beyond ?? []) {
+      const coordinates = arc.map(({ lonDeg, latDeg }) => [lonDeg, latDeg] as const);
+      lines.push({
+        type: 'Feature',
+        properties: { role: 'beyond' },
+        geometry: { type: 'LineString', coordinates },
+      });
     }
     if (observer !== null) {
       place(observer, names.observer, held === 'observer', opacity);

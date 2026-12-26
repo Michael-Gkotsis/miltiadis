@@ -15,13 +15,26 @@ import {
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
+  newPackForgetArea,
+  newPackJoin,
+  newPackLookAtJoin,
   newPackPreview,
   newPackProgress,
+  newPackResume,
+  newPackUnfinished,
   type FilesPurpose,
   type NewPackProgress,
 } from '../../../ipc-contract/new-pack.ts';
 import type { Bridge } from '../../../preload/bridge.ts';
 import { receive } from './receive.ts';
+
+/** What the window asks while a planner joins packs of the library. */
+export interface JoinPacks {
+  readonly lookAtJoin: (
+    request: RequestOf<typeof newPackLookAtJoin>,
+  ) => Promise<IpcReply<typeof newPackLookAtJoin>>;
+  readonly join: (request: RequestOf<typeof newPackJoin>) => Promise<IpcReply<typeof newPackJoin>>;
+}
 
 /** What the window asks while a planner makes a pack, or chooses files with better heights for one. */
 export interface NewPack {
@@ -42,6 +55,11 @@ export interface NewPack {
   readonly build: (
     request: RequestOf<typeof newPackBuild>,
   ) => Promise<IpcReply<typeof newPackBuild>>;
+  /** The large areas whose packs are not all built. */
+  readonly unfinished: () => Promise<IpcReply<typeof newPackUnfinished>>;
+  /** Reads the files of such an area again; those of before are forgotten. */
+  readonly resume: (id: string) => Promise<IpcReply<typeof newPackResume>>;
+  readonly forgetArea: (id: string) => Promise<IpcReply<typeof newPackForgetArea>>;
   /** Stops what is under way for `purpose`; with `forget` main forgets the files too. */
   readonly cancel: (
     purpose: FilesPurpose,
@@ -58,7 +76,7 @@ export interface NewPack {
  * Makes the calls that talk to main through `bridge`. The widget with the pack makes them, not `createApi`:
  * the start of the application need not load them.
  */
-export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack {
+export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack & JoinPacks {
   return {
     chooseFiles: (purpose) =>
       receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose)),
@@ -68,6 +86,11 @@ export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack {
     answer: (request) => receive(newPackAnswer, () => bridge.newPack.answer(request)),
     preview: (request) => receive(newPackPreview, () => bridge.newPack.preview(request)),
     build: (request) => receive(newPackBuild, () => bridge.newPack.build(request)),
+    lookAtJoin: (request) => receive(newPackLookAtJoin, () => bridge.newPack.lookAtJoin(request)),
+    join: (request) => receive(newPackJoin, () => bridge.newPack.join(request)),
+    unfinished: () => receive(newPackUnfinished, () => bridge.newPack.unfinished()),
+    resume: (id) => receive(newPackResume, () => bridge.newPack.resume(id)),
+    forgetArea: (id) => receive(newPackForgetArea, () => bridge.newPack.forgetArea(id)),
     cancel: (purpose, forget) =>
       receive(newPackCancel, () => bridge.newPack.cancel(purpose, forget)),
     onProgress: (purpose, listener) =>

@@ -24,12 +24,13 @@
 import { createHash } from 'node:crypto';
 import { readdir, realpath, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { catalogueSources, type PackManifest, type PackStatus } from '@miltiadis/domain';
+import { catalogueSources, type PackStatus } from '@miltiadis/domain';
 import { foldText } from '../../../common/text-fold.ts';
 import { isAsListed, listedFiles, type ListedFile } from '../../packs/listed-files.ts';
 import { openFile, openPackFile, type OpenFile } from '../../packs/pack-file.ts';
 import { openPatches, patchFile, PATCHES } from '../../packs/patches.ts';
-import { readPackManifest } from '../../packs/read-manifest.ts';
+import { readAnyManifest } from '../../packs/read-manifest.ts';
+import { isOverview, type AnyManifest } from '../../packs/any-manifest.ts';
 import type { SqlDriver } from '../driver.ts';
 import { bindQuery } from '../queries/define-query.ts';
 import { deleteProblem, selectProblem, selectRoots, upsertProblem } from '../queries/library.ts';
@@ -184,7 +185,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
   };
 
   /** The first archive that is not there, or not of the listed size. */
-  const archiveFault = async (realDir: string, manifest: PackManifest): Promise<Fault | null> => {
+  const archiveFault = async (realDir: string, manifest: AnyManifest): Promise<Fault | null> => {
     for (const layer of listedFiles(manifest)) {
       const file = await openPackFile(realDir, layer.path, openPath);
       if (!file.ok) return { code: 'io', message: 'file' };
@@ -203,7 +204,8 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
   };
 
   /** The better heights that lie in the pack folder. Those in the application's own folder are not listed. */
-  const patchesOf = async (realDir: string, manifest: PackManifest): Promise<ListedFile[]> => {
+  const patchesOf = async (realDir: string, manifest: AnyManifest): Promise<ListedFile[]> => {
+    if (isOverview(manifest)) return [];
     const cellMm = manifest.analysisGrid?.frame.cellMm ?? 0;
     const found = await openPatches([realDir], manifest, openPath);
     await Promise.all(found.map(({ file }) => file.handle.close()));
@@ -214,7 +216,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
   const writeItem = (
     spot: PackSpot,
     pack: {
-      readonly manifest: PackManifest | null;
+      readonly manifest: AnyManifest | null;
       readonly patches?: readonly ListedFile[];
       readonly schemaVersion: number;
       readonly status: PackStatus;
@@ -258,7 +260,8 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
     dropPack.run(item);
     const titles = manifest?.sources.map((source) => source.title) ?? [];
     addSearch.run(item, foldText(name), foldText([description, ...titles].join(' ')));
-    if (manifest === null) return item;
+    // An overview has no zone and no datum, so no row of a terrain pack: that is how the list tells it apart.
+    if (manifest === null || isOverview(manifest)) return item;
     addPack.run(
       item,
       manifest.frame.utmZone,
@@ -310,7 +313,7 @@ export function createPackIndexer(driver: SqlDriver, deps: IndexerDeps) {
       if (settled) return { kind: 'unchanged' };
     }
 
-    const read = await readPackManifest(realDir, openPath);
+    const read = await readAnyManifest(realDir, openPath);
     if (!read.ok) {
       const { code, data } = read.error;
       if (code === 'pack.missing') return { kind: 'absent' };

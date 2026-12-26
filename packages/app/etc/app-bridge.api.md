@@ -19,13 +19,14 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.packs.list`: invoke `packs:list` with `{ sort, after, limit }`
 - `bridge.packs.get`: invoke `packs:get` with `{ item }`
 - `bridge.packs.recent`: invoke `packs:recent` with `{ limit }`
-- `bridge.packs.open`: invoke `packs:open` with `{ item }`
+- `bridge.packs.open`: invoke `packs:open` with `{ item, isBeside }`
+- `bridge.packs.openOverview`: invoke `packs:openOverview` with `{ item }`
 - `bridge.packs.openFolder`: invoke `packs:openFolder` with `{}`
 - `bridge.packs.openZip`: invoke `packs:openZip` with `{}`
 - `bridge.packs.openDropped`: invoke `packs:openDropped` with `{ path }`
 - `bridge.packs.cancelUnpack`: invoke `packs:cancelUnpack` with `{}`
 - `bridge.packs.onUnpacking`: listen to `packs:unpacking`
-- `bridge.packs.close`: invoke `packs:close` with `{ mountId }`
+- `bridge.packs.close`: invoke `packs:close` with `{ mountId, isBeside }`
 - `bridge.packs.delete`: invoke `packs:delete` with `{ item }`
 - `bridge.packs.addHeights`: invoke `packs:addHeights` with `{ 0 }`
 - `bridge.packs.removeHeights`: invoke `packs:removeHeights` with `{ mountId, patchId }`
@@ -36,6 +37,11 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.newPack.preview`: invoke `newPack:preview` with `{ 0 }`
 - `bridge.newPack.build`: invoke `newPack:build` with `{ 0 }`
 - `bridge.newPack.cancel`: invoke `newPack:cancel` with `{ purpose, forget }`
+- `bridge.newPack.lookAtJoin`: invoke `newPack:lookAtJoin` with `{ 0 }`
+- `bridge.newPack.join`: invoke `newPack:join` with `{ 0 }`
+- `bridge.newPack.unfinished`: invoke `newPack:unfinished` with `{}`
+- `bridge.newPack.resume`: invoke `newPack:resume` with `{ id }`
+- `bridge.newPack.forgetArea`: invoke `newPack:forgetArea` with `{ id }`
 - `bridge.newPack.onProgress`: listen to `newPack:progress`
 - `bridge.library.listRoots`: invoke `library:listRoots` with `{}`
 - `bridge.library.addRoot`: invoke `library:addRoot` with `{}`

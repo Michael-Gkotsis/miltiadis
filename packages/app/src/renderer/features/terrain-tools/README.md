@@ -44,6 +44,10 @@ along a line, what can be seen from a place (viewshed), and slopes.
   says what is in the way.
 - `lib/section-picture.ts`, `lib/section-csv.ts`: the chart as a PNG with its figures and the pack's credits, and every
   station as CSV. The page hands bytes and a name to main (`export:saveFile`); main asks where to save.
+- `lib/edge.ts`, `ui/edge-notice.tsx`: a view that reaches over the edge of the open pack says which sides are cut off
+  and how much is missing, and the rest of its circle is dashed on the map (M16 plan). A place off the pack has no
+  answer; the card then shows what `wayOn` offers, and `terrainToolsOf(…).carryOver(open)` asks the same question of
+  the pack that is opened.
 - `ui/use-direction.ts`: the bearing from A to B, from the chosen north, and the angle up or down to the target.
 - `model/things-on-map.ts`, `model/follow-tools.ts`, `lib/overlay.ts`, `lib/pieces.ts`: what the tools draw: the lines, the
   places and what is kept, on raised ground also in the air (`lib/air.ts`). `app/` starts it once for a map, so it
@@ -69,7 +73,7 @@ Keys: `W` sight line, `P` profile, `S` viewshed; `Enter` puts a place at the cen
 go of what was made, then of the tool. `Tab` reaches the places on the map: arrows move the one that has
 the focus by a cell of the heights, `Shift` by ten, and `Enter` picks it up. What a tool made stays on the map until its card is closed, or
 for good with "Keep on map"; a tap on a kept one opens its card again, and with no tool in use a drag moves
-its places. Kept ones are saved with the project. Another pack takes away what is not kept; heights that are added to the pack or removed have it worked out anew.
+its places. Kept ones are saved with the project. Another pack takes away what is not kept, unless the way on led there; heights that are added to the pack or removed have it worked out anew.
 
 A class is told by a pattern as well as by its colour. "Uncertain" is a gap within half the vertical
 error that the pack states (ADR-0064).

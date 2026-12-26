@@ -36,6 +36,8 @@ import {
   type LayerGroupId,
   type PackManifest,
 } from '@miltiadis/domain';
+import { createTileJoiner } from '../worker-client/index.ts';
+import { fitSources } from './fit-sources.ts';
 import { holdGround } from './hold-ground.ts';
 import styles from './map-adapter.module.css';
 import { createCamera, type MapCamera } from './camera.ts';
@@ -49,12 +51,21 @@ import type { PointPath, PointPathOptions } from './points/point-path.ts';
 import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPictureMap, type PictureMap, type PictureOptions } from './picture-map.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
-import { createPackProtocol } from './pmtiles/protocol.ts';
+import { archivesOf, tilePackOf, type GroundOnMap } from './frame-ground.ts';
+import {
+  createPackProtocol,
+  packTileUrlOf,
+  tileAt,
+  tileUrlOf,
+  type SheetFile,
+} from './pmtiles/protocol.ts';
+import type { WorldBox } from './pmtiles/read-ahead.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
 import {
   boundsOf,
   buildStyle,
   isPhotoShown,
+  type BaseOverview,
   type BasePack,
   type MapLook,
 } from './style/build-style.ts';
@@ -107,7 +118,7 @@ export type {
   PointTick,
 } from './points/point-path.ts';
 export type { PointPathKind } from './points/point-paths.ts';
-export type { BasePack, MapLook } from './style/build-style.ts';
+export type { BaseOverview, BasePack, MapLook } from './style/build-style.ts';
 export type { MapSheetLayer } from './style/fragments/sheets.ts';
 export type { InColors, MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type {
@@ -119,12 +130,12 @@ export type {
   OverlayPictures,
 } from './style/overlay.ts';
 export { flatCamera } from './flat-camera.ts';
-export { metresPerPixelAt, viewFrom } from './view.ts';
+export { groundSeen, metresPerPixelAt, viewFrom } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
 export type { Relief } from './relief/relief.ts';
 export type { GroupShares } from './style/group-shares.ts';
-export type { ViewState } from './view.ts';
+export type { SeenGround, ViewState } from './view.ts';
 
 /** The vector tiles of the pack on the map, at their largest zoom, where nothing is simplified. */
 export interface BasemapTiles {
@@ -153,11 +164,11 @@ export interface MapAdapter {
   /** Calls `listener` each time a movement of the view ends, by input or by call; returns the stop. */
   onMoveEnd(listener: (view: ViewState) => void): () => void;
   /**
-   * Calls `listener` with the first read of the shown pack that fails, once for each opening, when
+   * Calls `listener` with the first read of a pack on the map that fails, once for each opening, when
    * its files stop answering; an aborted read and a pack that was replaced say nothing. Returns the
    * stop.
    */
-  onPackReadFailure(listener: (error: unknown) => void): () => void;
+  onPackReadFailure(listener: (error: unknown, mountId: string) => void): () => void;
   /** The estimated building or trees drawn in 3D at a place in the window, in CSS pixels; null for none. */
   blockAt(clientX: number, clientY: number): Block | null;
   /** The view, moved by call. */
@@ -174,8 +185,8 @@ export interface MapAdapter {
   readonly air: AirLayer;
   /** Whether the ground is raised to its heights, and from which. */
   readonly relief: Relief;
-  /** The box of the pack on the map in degrees: west, south, east, north; null for none. */
-  frameBox(): readonly [number, number, number, number] | null;
+  /** The boxes of the packs on the map in degrees: west, south, east, north. */
+  frameBoxes(): readonly (readonly [number, number, number, number])[];
   /** Gives the canvas the keyboard. */
   focus(): void;
   /** Where the map stands in the window, in CSS pixels. */
@@ -194,16 +205,27 @@ export interface MapAdapter {
    * @remarks
    * Every new manifest object is an opening: its archives are read with empty caches, and a mount
    * other than the one on the map is brought into view. Call it before the earlier mount is closed.
+   *
+   * `beside` are packs drawn beside it, in the order in which they count where they share ground; `pack` counts
+   * before all. When they change, or when one of them becomes `pack`, the view stays, and so does what is on
+   * the screen until the new tiles are there. `overview` lies under them all.
    */
-  setBasePack(pack: BasePack | null): Promise<void>;
+  setBasePack(
+    pack: BasePack | null,
+    beside?: readonly BasePack[],
+    overview?: BaseOverview | null,
+  ): Promise<void>;
   /**
-   * Lays `sheets` over the pack of the mount `mountId`, the lowest first, in place of those of before. They
-   * are shown while that mount is on the map.
+   * Lays `sheets` over the packs, the lowest first, in place of those of before. Each is shown while the mount
+   * that it lies in is on the map.
    */
-  setSheets(mountId: string, sheets: readonly MapSheetLayer[]): void;
-  /** Calls `listener` once another pack, or none, is on the map; returns the stop. */
+  setSheets(sheets: readonly MapSheetLayer[]): void;
+  /** Calls `listener` once other packs, or none, are on the map; returns the stop. */
   onBasePack(listener: () => void): () => void;
-  /** The vector tiles of the pack on the map, or `null` if it has none; new at each opening. */
+  /**
+   * The vector tiles of the packs on the map, or `null` if the shown one has none; new at each opening of
+   * that one.
+   */
   basemapTiles(): BasemapTiles | null;
   /** Shows or hides one layer group, of the pack on the map and of every later one. */
   setGroupVisible(group: LayerGroupId, visible: boolean): void;
@@ -289,10 +311,11 @@ export function createMapAdapter({
 }): MapAdapter {
   setWorkerUrl(workerUrl.href);
   setWorkerCount(1); // M0 plan 2.4
-  const readFailureListeners = new Set<(error: unknown) => void>();
-  const protocol = createPackProtocol((error) => {
-    for (const listener of readFailureListeners) listener(error);
-  });
+  const readFailureListeners = new Set<(error: unknown, mountId: string) => void>();
+  const joiner = createTileJoiner();
+  const protocol = createPackProtocol((error, mountId) => {
+    for (const listener of readFailureListeners) listener(error, mountId);
+  }, joiner.join);
   // SAFETY: MapLibre's type has no `null`, which it takes for a picture that does not exist.
   addProtocol(
     'pmtiles',
@@ -304,10 +327,23 @@ export function createMapAdapter({
   const hidden = new Set<MapGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
-  let laid: { readonly mountId: string; readonly sheets: readonly MapSheetLayer[] } | null = null;
-  /** The sheets of the pack that is shown. */
-  const sheetsShown = (): readonly MapSheetLayer[] =>
-    laid !== null && laid.mountId === shown?.mountId ? laid.sheets : [];
+  let beside: readonly BasePack[] = [];
+  let overview: BaseOverview | null = null;
+  const packsOnMap = (): readonly BasePack[] => (shown === null ? [] : [shown, ...beside]);
+  const groundOnMap = (): readonly GroundOnMap[] =>
+    overview === null ? packsOnMap() : [...packsOnMap(), overview];
+  let laid: readonly MapSheetLayer[] = [];
+  /** The sheets of the packs that are shown. */
+  const sheetsShown = (): readonly MapSheetLayer[] => {
+    const mounts = new Set(packsOnMap().map(({ mountId }) => mountId));
+    return laid.filter(({ mountId }) => mounts.has(mountId));
+  };
+  const sheetFiles = (): readonly SheetFile[] =>
+    packsOnMap().flatMap(({ mountId, manifest: opening }) =>
+      laid
+        .filter((sheet) => sheet.mountId === mountId)
+        .map(({ key, path }) => ({ key, mountId, path, opening })),
+    );
   const style = (
     pack = shown,
     { inLook = look, times = relief.get(), over = overlays.all }: StyleChoice = {},
@@ -317,45 +353,71 @@ export function createMapAdapter({
       hidden,
       imageryOpacity,
       sheets: sheetsShown(),
-      tileUrl: protocol.tileUrl,
       overlays: over,
+      beside,
+      overview,
       ...relief.style(),
       relief: times,
     });
   let tiles: BasemapTiles | null = null;
   const packListeners = new Set<() => void>();
-  const tilesOf = ({ manifest, mountId }: BasePack): BasemapTiles | null => {
+  const tilesOf = ({ manifest }: BasePack): BasemapTiles | null => {
     const layer = manifest.layers.find(({ key }) => key === 'basemap');
     if (layer === undefined) return null;
-    const { maxZoom, path, vectorLayers } = layer;
-    const url = protocol.tileUrl(mountId, path);
+    const { maxZoom, vectorLayers } = layer;
     return {
       zoom: maxZoom,
       hasRoads: vectorLayers.includes('road'),
       async read(x, y, zoom = maxZoom) {
-        const at = url
-          .replace('{z}', String(zoom))
-          .replace('{x}', String(x))
-          .replace('{y}', String(y));
-        const { data } = await protocol.load({ url: at }, new AbortController());
-        return data ?? new ArrayBuffer(0);
+        const url = tileAt(packTileUrlOf('basemap'), zoom, x, y);
+        const { data } = await protocol.load({ url }, new AbortController());
+        return data instanceof ArrayBuffer ? data : new ArrayBuffer(0);
       },
     };
   };
-  /** The archives of `pack` and the ground that it covers, for reading ahead. */
-  const sourcesOf = (pack: BasePack | null): Parameters<TileMemory['show']> => {
-    if (pack === null) return [[], { west: 0, north: 0, east: 0, south: 0 }];
-    const { manifest, mountId } = pack;
+  /** The ground that a pack covers, as a box of the world. */
+  const worldBoxOf = ({ manifest }: GroundOnMap): WorldBox => {
     const [west, south, east, north] = boundsOf(manifest);
     const corner = MercatorCoordinate.fromLngLat([west, north]);
     const opposite = MercatorCoordinate.fromLngLat([east, south]);
-    const sources = manifest.layers.map((layer) => {
-      const url = protocol.tileUrl(mountId, layer.path);
-      const tileUrl = (z: number, x: number, y: number): string =>
-        url.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
-      return { layer, tileUrl };
-    });
-    return [sources, { west: corner.x, north: corner.y, east: opposite.x, south: opposite.y }];
+    return { west: corner.x, north: corner.y, east: opposite.x, south: opposite.y };
+  };
+  /** The layers of the packs on the map and the ground that they cover, for reading ahead. */
+  const sourcesOnMap = (): Parameters<TileMemory['show']> => {
+    const boxes = groundOnMap().map(worldBoxOf);
+    const sources = [...archivesOf(groundOnMap()).values()].map((layer) => ({
+      layer,
+      tileUrl: (z: number, x: number, y: number) => tileAt(tileUrlOf(layer.key), z, x, y),
+    }));
+    // Of no pack there is no source, so its endless box is never read.
+    return [
+      sources,
+      {
+        west: Math.min(...boxes.map(({ west }) => west)),
+        north: Math.min(...boxes.map(({ north }) => north)),
+        east: Math.max(...boxes.map(({ east }) => east)),
+        south: Math.max(...boxes.map(({ south }) => south)),
+      },
+    ];
+  };
+  /** The ground that another pack gives than `before`. */
+  const changedGround = (before: readonly GroundOnMap[]): readonly WorldBox[] => {
+    const after = groundOnMap();
+    const idsOf = (on: readonly GroundOnMap[]): readonly string[] =>
+      on.map(({ mountId }) => mountId);
+    const isIn = (on: readonly GroundOnMap[], { mountId }: GroundOnMap): boolean =>
+      idsOf(on).includes(mountId);
+    const changed = [
+      ...before.filter((pack) => !isIn(after, pack)),
+      ...after.filter((pack) => !isIn(before, pack)),
+    ];
+    // In another order, ground that two of them share changes hands.
+    const isReordered = changed.length === 0 && idsOf(before).join() !== idsOf(after).join();
+    return (isReordered ? after : changed).map(worldBoxOf);
+  };
+  const isInView = ({ manifest }: BasePack): boolean => {
+    const [west, south, east, north] = boundsOf(manifest);
+    return map.getBounds().intersects([west, south, east, north]);
   };
   let isStyleLoaded = false;
   // A style that is still loading cannot be compared with, so it is replaced.
@@ -370,7 +432,7 @@ export function createMapAdapter({
   };
   const relief = createRelief(
     protocol,
-    () => shown,
+    () => archivesOf(groundOnMap()),
     () => {
       restyle();
     },
@@ -472,7 +534,7 @@ export function createMapAdapter({
   /** Draws the roads of the pack as they are with a photo under them, or without one. */
   const paintRoads = (): void => {
     if (shown === null) return;
-    for (const { id, paint } of roadLayers(look.palette, isPhotoShown(shown.manifest, hidden))) {
+    for (const { id, paint } of roadLayers(look.palette, isPhotoShown(packsOnMap(), hidden))) {
       if (map.getLayer(id) === undefined) continue;
       for (const [name, value] of Object.entries(paint ?? {})) {
         // SAFETY: names and values come together from the style's own layer.
@@ -533,7 +595,7 @@ export function createMapAdapter({
     analysis,
     air,
     relief,
-    frameBox,
+    frameBoxes: () => packsOnMap().map(({ manifest }) => boundsOf(manifest)),
     blockAt(clientX, clientY) {
       const { left, top } = map.getContainer().getBoundingClientRect();
       return blockAt(map, [clientX - left, clientY - top]);
@@ -587,25 +649,35 @@ export function createMapAdapter({
     getZoomMilli() {
       return Math.round(map.getZoom() * 1000);
     },
-    setBasePack(pack) {
+    setBasePack(pack, others = [], under = null) {
+      const before = groundOnMap();
       const isOpening = pack?.manifest !== shown?.manifest || pack?.mountId !== shown?.mountId;
-      const isElsewhere = pack !== null && pack.mountId !== shown?.mountId;
+      const isOther = pack !== null && pack.mountId !== shown?.mountId;
+      // One that was drawn beside the earlier pack is on the map already.
+      const isNew = isOpening && !(isOther && before.some((each) => each.mountId === pack.mountId));
+      const isMoved = others.some((each, i) => each.manifest !== beside[i]?.manifest);
+      const isOtherUnder = under?.manifest !== overview?.manifest;
+      const isChange = isOpening || isMoved || isOtherUnder || others.length !== beside.length;
       shown = pack;
-      if (isOpening) {
-        relief.forgetHeights();
-        const files = pack?.manifest.layers.map((layer) => layer.path) ?? [];
-        if (pack === null) protocol.clear();
-        else protocol.show(pack.mountId, files);
-        if (pack !== null) protocol.showBeside(pack.mountId, sheetsShown());
-        tiles = pack === null ? null : tilesOf(pack);
-        memory.show(...sourcesOf(pack));
+      beside = pack === null ? [] : others;
+      overview = pack === null ? null : under;
+      if (isChange) {
+        protocol.show(groundOnMap().map(tilePackOf));
+        protocol.showSheets(sheetFiles());
+        memory.show(...sourcesOnMap());
+        if (isOpening) {
+          relief.forgetHeights();
+          tiles = pack === null ? null : tilesOf(pack);
+        } else relief.renew();
+        // A pack that is new here loads every source again; with other packs beside it the sources stay.
+        if (isNew) isStyleLoaded = false;
+        else if (isStyleLoaded) fitSources(map, style().sources, changedGround(before));
         for (const listener of packListeners) listener();
       }
-      // A new opening loads every source again; another language only changes the names.
-      if (isOpening) isStyleLoaded = false;
-      restyle(!isOpening);
-      if (isOpening) relief.tell();
-      if (isElsewhere) map.fitBounds(boundsOf(pack.manifest), { animate: false });
+      restyle(!isNew);
+      if (isChange) relief.tell();
+      if (isOther && (isNew || !isInView(pack)))
+        map.fitBounds(boundsOf(pack.manifest), { animate: false });
       return new Promise((resolve) => {
         void map.once('idle', () => {
           resolve();
@@ -613,9 +685,9 @@ export function createMapAdapter({
         map.triggerRepaint(); // so that `idle` comes when the style did not change
       });
     },
-    setSheets(mountId, sheets) {
+    setSheets(sheets) {
       const before = sheetsShown();
-      laid = { mountId, sheets };
+      laid = sheets;
       const now = sheetsShown();
       if (shown === null || (before.length === 0 && now.length === 0)) return;
       const isOnlyFainter =
@@ -627,7 +699,7 @@ export function createMapAdapter({
             JSON.stringify(sheet) === JSON.stringify({ ...before[i], strength: sheet.strength }),
         );
       if (!isOnlyFainter) {
-        protocol.showBeside(shown.mountId, now);
+        protocol.showSheets(sheetFiles());
         restyle();
         return;
       }
@@ -752,6 +824,7 @@ export function createMapAdapter({
       map.remove();
       host.remove();
       removeProtocol('pmtiles');
+      joiner.close();
       relief.destroy();
     },
   };

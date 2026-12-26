@@ -1,0 +1,54 @@
+{
+  "title": "Join packs",
+  "close": "Close",
+  "hint": "Pull the corners over the ground you need, up to 100 × 100 km. The packs you have stay as they are.",
+  "picture": "The ground of your packs, seen from above",
+  "name": "Name",
+  "nameMissing": "Give the pack a name.",
+  "two": "{first} and {second}",
+  "more": "{first}, {second} and {count} more",
+  "fact": {
+    "from": "From",
+    "area": "Area",
+    "heights": "Heights",
+    "error": "Stated error",
+    "blank": "Without heights",
+    "size": "Pack size",
+    "time": "Time"
+  },
+  "heights": {
+    "copied": "copied without a change",
+    "converted": "brought into one grid",
+    "fromFiles": "made again from the original files, or from the packs if one cannot be read"
+  },
+  "error": {
+    "same": "{value} m",
+    "converted": "{value} m, and what the new grid changes"
+  },
+  "blank": {
+    "none": "none",
+    "little": "less than 1 %",
+    "share": "about {percent} %"
+  },
+  "order": "Where two packs cover the same ground, the one with finer heights is used, then the newer one.",
+  "blankWarning": "No pack has heights in part of this area. It stays empty in the new pack, and no view can be worked out there.",
+  "one": "The area touches only one pack. Pull it over the edge to a second one.",
+  "tooLarge": "A pack can be at most 100 km long. Make the area smaller.",
+  "free": "Free on disk: {size}",
+  "cancel": "Cancel",
+  "join": "Join",
+  "built": {
+    "text": "It is in your library, and the packs it was joined from are unchanged.",
+    "size": "Pack size",
+    "heights": "Heights",
+    "same": "the same, to the centimetre",
+    "within": "usually within {usual} of the packs, {most} at most"
+  },
+  "failed": {
+    "noSpace": "The disk is full. The pack needs about {need} while it is built, and {free} are free.",
+    "noSpaceShort": "The disk is full.",
+    "noHeights": "No pack has heights in this area.",
+    "datumsApart": "These packs do not count their heights from the same zero, so they cannot be joined.",
+    "kept": "Your packs are unchanged, and nothing half-finished is left behind."
+  }
+}
