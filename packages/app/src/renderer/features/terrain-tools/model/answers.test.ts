@@ -56,6 +56,22 @@ test(
     expect(gap).toMatchObject({
       section: { groundMm: [1000, null, 6000], lineMm: [3000, 5000, 7000] },
     });
+
+    // A line that the service does not take is called too long or too short, not a fault.
+    const wide = { ...frame, widthM: 40_000 };
+    const refused = (eastM: number) => {
+      const far = placeOf(wide, { xMm: eastM * 1000, yMm: 0 });
+      if (far === null) throw new Error('not on the grid');
+      const error = { code: 'terrain.request' };
+      // SAFETY: as above.
+      const terrain = {
+        store: { getState: () => ({ status: 'opening' }) },
+        lineOfSight: () => Promise.resolve({ ok: false, error }),
+      } as unknown as Service;
+      const how = { observerMm: 2000, targetMm: 1000, blockMode: 'surface', isCurved: true };
+      return answerLine(terrain, wide, { kind: 'sight', a, b: far, ...how } as never);
+    };
+    expect(await Promise.all([refused(31_000), refused(3)])).toEqual(['far', 'near']);
   },
 );
 

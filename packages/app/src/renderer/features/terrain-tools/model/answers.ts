@@ -28,8 +28,11 @@ type Sight = Extract<
   { readonly ok: true }
 >['value'];
 
-/** Why there is no answer. */
-export type Problem = 'outside' | 'failed' | 'memory';
+/** A sight line and a viewshed reach no farther: the engine counts the curve of the earth up to here. */
+export const MOST_REACH_M = 30_000;
+
+/** Why there is no answer. `far`: over `MOST_REACH_M`; `near`: both ends lie in one cell of the heights. */
+export type Problem = 'outside' | 'failed' | 'memory' | 'far' | 'near';
 
 /** What is known of the line. */
 export interface LineAnswer {
@@ -189,12 +192,17 @@ export async function askLine(
   };
 }
 
-/** `askLine` for the cards, which say the same of a line that is unfit as of one that failed. */
+/** `askLine` for the cards, which say of an unfit line whether it is too long or too short. */
 export async function answerLine(
-  ...asked: Parameters<typeof askLine>
+  terrain: Service,
+  frame: PackFrame,
+  question: LineQuestion,
 ): Promise<LineAnswer | Problem> {
-  const found = await askLine(...asked);
-  return found === 'unfit' ? 'failed' : found;
+  const found = await askLine(terrain, frame, question);
+  if (found !== 'unfit') return found;
+  const measured = geodesicInverse(question.a, question.b);
+  // Half of the reach tells the two apart: lengths on the grid differ a little from those on the ground.
+  return measured.ok && measured.value.distanceM > MOST_REACH_M / 2 ? 'far' : 'near';
 }
 
 /** How far a part reaches from `place`; it may be cut at the edge of the grid on some sides. */
