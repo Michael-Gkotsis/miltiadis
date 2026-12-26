@@ -1388,7 +1388,9 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "25 Dec 2026: the owner approved the terms (13:14 UTC); they are in docs/glossary/el-terms.csv with the status owner. The Greek texts themselves follow the last English text of M2."
+        "25 Dec 2026: the owner approved the terms (13:14 UTC); they are in docs/glossary/el-terms.csv with the status owner. The Greek texts themselves follow the last English text of M2.",
+        "26 Dec 2026: Greek for every namespace but the guide, whose Greek comes with its chapters (docs/decisions/0085-greek-is-whole-or-does-not-build.md). The language is chosen in the Display menu. New words are in docs/glossary/el-terms.csv as provisional. A missing key does not compile; i18n.test.ts holds the keys both ways and the arguments of each message. No new test: three test files changed and the test-only Greek file is gone.",
+        "26 Dec 2026: the walker for cut-off texts (packages/app/e2e/fixtures/clipped.ts) runs in expectAccessible, so on each screen of the 20 journeys, in both languages, at 1280 by 800; 30 screens were also looked at by hand at 1280 by 720. It found, and these are mended: the choice at the top of a full card had no height, the marking of a map sheet had no room in the status bar, words of the printed sheet ran into each other in Greek, and the bar of the studio left the window by touch. A list whose key was a translated text forgot what it was doing when the language changed."
       ]
     },
     {
