@@ -155,8 +155,8 @@ and `setAir` (lines in the air) say what this map alone shows from the next `dra
 `isHeightHeld` keeps the middle of the view at `centerHeightM`, so that a flight over hills does not go up and
 down with them.
 
-`drawShapes(pose, prefix)` gives the same view in two parts for SVG: the ground as a picture, and all
-overlays as SVG nodes over it (`shapes/`). It asks MapLibre what it drew and with which values, so the
+`drawShapes(pose, prefix)` gives the same view in two parts for SVG: the ground as a picture, with the rasters
+and without names, and over it all overlays as SVG nodes (`shapes/`), with the names as a clear picture among them. It asks MapLibre what it drew and with which values, so the
 shapes look as on the map, and a label that gave way is left out there too. Only for a view from straight above. A label
 repeated along a line may stand elsewhere on the line than on the map.
 

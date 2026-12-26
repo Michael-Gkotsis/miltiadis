@@ -214,6 +214,7 @@ const OPACITIES = {
   circle: ['circle-opacity', 'circle-stroke-opacity'],
   symbol: ['text-opacity', 'icon-opacity'],
 } as const;
+type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
 
 /**
  * The opacities of the layers of the overlays, with the values that they have on `map`. At 0 a layer is
@@ -247,7 +248,6 @@ const namesOf = (
       ? [layer.id]
       : [],
   );
-type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
 
 /** The map in `host`, which goes again where no map can be made. */
 function mapIn(host: HTMLElement, options: Omit<MapOptions, 'container'>): MapLibreMap {
@@ -382,10 +382,11 @@ export function createPictureMap(
   /**
    * Draws until all of the view at the pose is there. Without a graphics card a drawing of every dot takes
    * seconds, and tiles and names need several. So `rough` draws few dots and no rasters until the rest is there.
+   * `styled` draws every dot, and leaves out what `addOwn` adds where it is not on the map yet.
    */
   const settle = async (
     pose: CameraPose,
-    detail: 'rough' | 'whole',
+    detail: 'rough' | 'styled' | 'whole',
     signal?: AbortSignal,
   ): Promise<void> => {
     const { center, zoom, bearingDeg, pitchDeg, relief } = pose;
@@ -415,7 +416,7 @@ export function createPictureMap(
       // On raised ground the camera stands on the height of the middle, which came with the last tile.
       const isAtRest = map.getCenterElevation() === heightBefore;
       if (isIdle && isAtRest) {
-        if (isRough) return;
+        if (detail !== 'whole') return;
         if (own === null) {
           own = addOwn(map, () => raisedBy);
           if (wanted.shareOf !== undefined) own.setShares(wanted.shareOf);
@@ -445,11 +446,15 @@ export function createPictureMap(
   };
 
   let isFirst = true;
-  const draw: PictureMap['draw'] = async (pose, signal) => {
+  const drawn = async (
+    pose: CameraPose,
+    detail: 'styled' | 'whole',
+    signal?: AbortSignal,
+  ): Promise<OffscreenCanvas> => {
     // The next frames of a video have most of what they need already.
     if (isFirst) await settle(pose, 'rough', signal);
     isFirst = false;
-    await settle(pose, 'whole', signal);
+    await settle(pose, detail, signal);
     if (canvas.width !== dots[0] || canvas.height !== dots[1] || context === null) {
       throw new GraphicsLimitError(TOO_LARGE);
     }
@@ -480,7 +485,7 @@ export function createPictureMap(
       wanted.air = lines;
       own?.setAir(lines);
     },
-    draw,
+    draw: (pose, signal) => drawn(pose, 'whole', signal),
     async drawShapes(pose, prefix, signal) {
       if (pose.pitchDeg !== 0) throw new Error('picture: a tilted view has no shapes');
       await settle(pose, 'rough', signal);
@@ -507,21 +512,27 @@ export function createPictureMap(
       let showAgain: () => void = () => undefined;
       try {
         // Without some of its layers it is drawn a few times again until it is still, so with few dots first.
-        const drawnWithout = (isLeftOut: (id: string) => boolean): Promise<OffscreenCanvas> => {
+        const drawnWithout = (
+          isLeftOut: (id: string) => boolean,
+          detail: 'styled' | 'whole',
+        ): Promise<OffscreenCanvas> => {
           showAgain();
           showAgain = hideLayers(isLeftOut);
           isFirst = true;
-          return draw(pose, signal);
+          return drawn(pose, detail, signal);
         };
         const nodes = [...flat];
         if (names.size > 0) {
-          // The words of the overlays stay, unseen, and keep their places.
+          // The words of the overlays stay, unseen, and keep their places. The rasters come with the ground:
+          // on the names they would lie over the shapes, and be there twice.
           const isNoWord = (id: string): boolean => map.getLayer(id)?.type !== 'symbol';
-          const href = await dataAddressOf(await drawnWithout(isNoWord), { type: 'image/png' });
+          const href = await dataAddressOf(await drawnWithout(isNoWord, 'styled'), {
+            type: 'image/png',
+          });
           nodes.push(svg('image', { id: `${prefix}names`, href, width, height }));
         }
         nodes.push(...upright);
-        const ground = await drawnWithout((id) => names.has(id));
+        const ground = await drawnWithout((id) => names.has(id), 'whole');
         return { ground, nodes, width, height };
       } finally {
         showAgain();
