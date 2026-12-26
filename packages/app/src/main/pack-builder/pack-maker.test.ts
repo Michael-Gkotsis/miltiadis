@@ -46,11 +46,13 @@ function harness(
   });
   const reported: string[] = [];
   const added: string[] = [];
+  const lookedFor: (readonly string[] | null)[] = [];
   const disk = { free: 1e12 };
   const maker = createPackMaker({
     ask: async (request, _tell, signal) => {
       switch (request.kind) {
         case 'inspect':
+          lookedFor.push(request.only);
           mkdirSync(request.workDir, { recursive: true });
           return {
             kind: 'inspect',
@@ -145,7 +147,7 @@ function harness(
     });
   };
   const left = (): string[] => readdirSync(packsFolder).filter((name) => !name.endsWith('files'));
-  return { maker, build, left, added, reported, disk, packsFolder };
+  return { maker, build, left, added, lookedFor, reported, disk, packsFolder };
 }
 
 test(
@@ -292,6 +294,8 @@ test(
     const { areas } = await second.maker.unfinished();
     expect(areas).toMatchObject([{ name: 'North', built: 1, parts: 3 }]);
     const resumed = await second.maker.resume(areas[0]?.id ?? '');
+    // Only its own files are looked for: others that were chosen and taken off again take no place.
+    expect(second.lookedFor).toEqual([['/home/a planner/maps/north.tif']]);
     expect(resumed).toMatchObject({
       value: {
         files: [{ role: 'ground', layers: [{ name: 'FRAME', shapes: 'wood' }] }],
