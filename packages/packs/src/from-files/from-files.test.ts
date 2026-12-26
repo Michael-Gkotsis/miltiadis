@@ -31,7 +31,7 @@ import { plainPictures } from './gather-rasters.ts';
 import { crsName, ELLIPSOID } from './file-facts.ts';
 import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
-import { idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
+import { contoursFor, idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
 import { isPlaceIn } from './position.ts';
 import { previewHeights } from './preview.ts';
@@ -567,6 +567,10 @@ test(
     };
     expect(sizes(3)).toEqual([1, 1, 1, 1]);
     expect(sizes(1000)).toEqual([1, 1000]);
+    // Lines of every metre only where all heights are finer than that; the others keep theirs.
+    const metres = (finest: number, coarsest = finest) => contoursFor(finest, coarsest).intervalM;
+    expect([metres(100), metres(999), metres(1000), metres(100, 30_000)]).toEqual([1, 1, 5, 5]);
+    expect([metres(10_000), metres(30_000)]).toEqual([10, 20]);
     const geoid = createHash('sha256').update(readFileSync(GEOID_FILE)).digest('hex');
     expect(geoid).toBe('db493027562c9b004d7220fa881f5603adada4e1c5029b933fa7de4547b0e78d');
     expect(idOf('Ω')).toMatch(/^pack-[0-9a-f]{12}$/);
