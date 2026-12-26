@@ -18,7 +18,8 @@
       "evidence": [
         "25 Dec 2026, spike outside the repository: hayro-jpeg2000 0.6.0 decodes one tile at a time when each tile is handed to it as a small picture of its own; two whole Sentinel-2 pictures (10980 by 10980, 8 and 16 bits, 121 tiles each) equal GDAL with OpenJPEG in all 482,241,600 samples, 168 MB at most (the file itself included), 0.33 s a tile; as WebAssembly 0.34 s and 35 MB for a tile",
         "25 Dec 2026, spike: laz 0.14.0 reads 32,316,721 points of a drone survey (LAS 1.4, format 7) as a stream in 11.7 s with 13 MB; count, bounds and returns equal the header, and so do three public samples of format 1. 22,674 damaged point files and 301 damaged pictures: refused or read, no panic, no hang (0.58 s at most)",
-        "25 Dec 2026: supply-chain check in docs/security/audit-2026-12-11.md; the owner chose \"Add both readers\" (22:09 UTC): hayro-jpeg2000 0.6.0, laz 0.14.0, byteorder 1.5.0"
+        "25 Dec 2026: supply-chain check in docs/security/audit-2026-12-11.md; the owner chose \"Add both readers\" (22:09 UTC): hayro-jpeg2000 0.6.0, laz 0.14.0, byteorder 1.5.0",
+        "Commit 55de1427; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps"
       ]
     },
     {
@@ -32,7 +33,8 @@
       "evidence": [
         "25 Dec 2026: built as a WebAssembly module inside the builder's process instead of a program (ADR-0095): decoders/, `pnpm kernels:build` builds and checks it, memory ends at 2 GB, a module for each file. 27,393 JPEG 2000 files with random damage: none broke or held up the builder, 0.16 s at most; 300 of them in packed-pictures.test.ts",
         "26 Dec 2026, after the independent review: text that a pattern would search for hours is cut to 10,000 letters (packed-pictures.test.ts); a file packed by LASzip reads as the plain one, cut and changed ones are refused or harmless (point-files.test.ts, fixture slope.laz)",
-        "26 Dec 2026, after the second review: every pattern over the text of a JPEG 2000 file passes it once: the slowest made-up files take 1 to 14 ms, before 12 s"
+        "26 Dec 2026, after the second review: every pattern over the text of a JPEG 2000 file passes it once: the slowest made-up files take 1 to 14 ms, before 12 s",
+        "Commit a6775eb6; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps"
       ]
     },
     {
@@ -44,7 +46,8 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "25 Dec 2026: two whole Sentinel-2 pictures, 482,241,600 values, none different from OpenJPEG, 220 MB; position from GeoJP2, GMLJP2 or a world file; vitest packed-pictures.test.ts 2 of 2; a Sentinel pack opened in the application"
+        "25 Dec 2026: two whole Sentinel-2 pictures, 482,241,600 values, none different from OpenJPEG, 220 MB; position from GeoJP2, GMLJP2 or a world file; vitest packed-pictures.test.ts 2 of 2; a Sentinel pack opened in the application",
+        "Commit a6775eb6; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps"
       ]
     },
     {
@@ -59,7 +62,8 @@
         "25 Dec 2026: USGS town, 21 million sorted points in 20 s: ground against the publisher's 0.5 m heights half within 0.004 m, 95 of 100 within 0.10 m, 0.07 m root mean square. Drone quarry, 32 million points in 155 s, against OpenDroneMap: ground 0.17 m, surface 0.27 m root mean square. Exact pack of the town with its file 116 MB in 2 min, `pack verify` ok, opened by packs/look.sh. vitest point-files.test.ts",
         "Trees are part of the surface; a canopy layer of their own is not made",
         "26 Dec 2026, after the independent review: units and vertical reference of older tags are read, water is ground, thin points leave no holes, blocks of points get the right cell (24 million points 1 m apart: 1.0 m, before 0.49 m), wrong headers are seen. The town measured again: ground unchanged, 0.073 m root mean square",
-        "26 Dec 2026, after the second review: units come from the file's own system, by their number, also where it is bound to another one; samples lie at uneven places"
+        "26 Dec 2026, after the second review: units come from the file's own system, by their number, also where it is bound to another one; samples lie at uneven places",
+        "Commit 607ef4dd; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps"
       ]
     },
     {
@@ -73,7 +77,8 @@
       "evidence": [
         "25 Dec 2026: built on the branch, was approved by the owner. Town 0.39 m, steep forest 0.19 m root mean square; 95 of 100 within 0.31 and 0.22 m; largest 7.8 and 11.3 m (ADR-0096)",
         "Owner: \"Estimate it, marked as estimate\", decision card, 25 Dec 2026, 23:46 UTC",
-        "26 Dec 2026, after the independent review: town measured again: 0.39 m root mean square, unchanged. A patch says it in the title of its source"
+        "26 Dec 2026, after the independent review: town measured again: 0.39 m root mean square, unchanged. A patch says it in the title of its source",
+        "Commit a05fe193; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps"
       ]
     },
     {
@@ -89,7 +94,9 @@
         "Open: the planner's own answer for a file that is not recognised (`height` in version 4 of the manifest, written by M17), and what the window says of the error and of the comparison with the files (T07): today it compares the pack with the raster, not with the lines",
         "25 Dec 2026: the planner's own answer `height` and what the window says of the error are in; the comparison after a build is still with the raster and not with the lines",
         "26 Dec 2026, after the independent review: heights in the unit of the system or of the column, thousands and -9999 read right, tables in even rows no longer read as rasters (height-shapes.test.ts)",
-        "26 Dec 2026, after the second review: each layer has the unit of its own system; a column decides together what its commas mean"
+        "26 Dec 2026, after the second review: each layer has the unit of its own system; a column decides together what its commas mean",
+        "Commit 0e4f0a58; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps",
+        "26 Dec 2026, after the third and fourth review: numbers that read one way only decide what the commas of a column mean, each column by itself (height-shapes.test.ts)"
       ]
     },
     {
@@ -103,7 +110,8 @@
       "evidence": [
         "25 Dec 2026: a drawing of 11 layers (roads, houses as closed lines, blocks and hatches, a spline, contour lines, spot heights as texts, a printed sheet, Greek names) became an exact pack, with contours and labels as heights. vitest drawing.test.ts 1 of 1. The mockup was approved by the owner",
         "Owner: \"Build it like this\", decision card, 25 Dec 2026, 23:46 UTC",
-        "26 Dec 2026, after the independent review: cut-off drawings are refused, 1,000 layers with long names are read, of over 1,024 layers the named ones stay (drawing.test.ts)"
+        "26 Dec 2026, after the independent review: cut-off drawings are refused, 1,000 layers with long names are read, of over 1,024 layers the named ones stay (drawing.test.ts)",
+        "Commit 0ab63b31; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps"
       ]
     },
     {
@@ -120,7 +128,8 @@
       "evidence": [
         "25 Dec 2026: window as in the mockup, texts in English and Greek; the guide's chapters on files in English, as its other chapters; journey drawing-pack passes by mouse with 0 findings in its network log and none of axe-core. The mockup was approved by the owner",
         "Owner: \"Build it like this\", decision card, 25 Dec 2026, 23:46 UTC",
-        "The Greek guide comes with that of all other chapters, once the English is final"
+        "The Greek guide comes with that of all other chapters, once the English is final",
+        "Commit 0ab63b31 and 85e491a0; with all mends of four reviews and joined with map sheets, buildings and woods: `pnpm check:full check` at 639310d8: ok, 31 of 31 steps"
       ]
     },
     {
@@ -180,7 +189,8 @@
       "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
       "passes": true,
       "evidence": [
-        "25 Dec 2026: at 10b8c611: `pnpm test:e2e --project=mouse --project=touch drawing-pack new-pack own-packs`: 6 passed, network logs scanned, 0 findings, axe-core in each"
+        "25 Dec 2026: at 10b8c611: `pnpm test:e2e --project=mouse --project=touch drawing-pack new-pack own-packs`: 6 passed, network logs scanned, 0 findings, axe-core in each",
+        "26 Dec 2026: at 7c84bffe: drawing-pack, map-sheets, new-pack and own-packs by mouse and touch: 8 passed, 10 network logs, 0 findings"
       ]
     }
   ],
