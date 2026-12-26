@@ -62,7 +62,7 @@ The old packs stay as they are. Hide them with the eye in the list, or [delete t
 
 Where two packs cover the same ground, the finer heights count, then the newer pack. [Better heights](#heights/better) that you added are taken in. [Map sheets](#sheets/kept) are not: import them again in the new pack.
 
-Packs that count from different sea levels, such as EGM96 and the Greek one, are joined as they are: where they meet, a step of up to about a metre can stay. To have none, make both from files that count from the same sea level. Another answer to [what heights are measured from](#heights/measured-from) does not help: it converts nothing. A pack whose heights count from the ellipsoid cannot be joined with one that counts from the sea.
+Packs that count from different sea levels, such as EGM96 and the Greek one, are joined as they are: where they meet, a step of up to about a metre can stay. To have none, make both from files that count from the same sea level. Choosing another sea level for [what heights are measured from](#heights/measured-from) does not help: it changes only the name, not the heights. A pack whose heights count from the ellipsoid cannot be joined with one that counts from the sea.
 
 ## See a whole country behind them {#overview}
 
