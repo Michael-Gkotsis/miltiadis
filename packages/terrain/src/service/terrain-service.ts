@@ -920,7 +920,16 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     const { cells } = plan;
     const room = layers.allocate(workBytesOf(barePlan) + 4 * cells, HEAP_OWNER.work);
     // The widest bands fill the heap: the first layer steps out of it while the second one is made.
-    const aside = room === undefined ? u32At(memory, first.lease.offset, cells).slice() : undefined;
+    let aside: Uint32Array | undefined;
+    if (room === undefined) {
+      try {
+        aside = u32At(memory, first.lease.offset, cells).slice();
+      } catch {
+        // The computer has no memory left for the copy either.
+        layers.release(plan.key);
+        return err({ code: 'terrain.heap-full' });
+      }
+    }
     if (room !== undefined) layers.free(room);
     if (aside !== undefined) layers.release(plan.key);
     const under = isOver()

@@ -657,6 +657,19 @@ test(
     await service.openPack(packOf('flat'));
     expect(service.ledger().find(({ id }) => id === 'terrain.heap')?.usedBytes).toBe(0);
     await service.dispose();
+
+    // The two runs take 33 pages side by side: in 28 the first layer steps out while the second is made.
+    const { service: tight } = await serviceOf('ridge', 100, 28);
+    await tight.openPack({ ...measured, hasEstimates: true });
+    let counts: ViewshedLayer['counts'] | null = null;
+    const run = tight.viewshed(VIEW, (layer) => {
+      ({ counts } = layer);
+      layer.release();
+    });
+    expect([await run.done, counts]).toEqual([ok(undefined), wanted]);
+    await tight.openPack(packOf('flat'));
+    expect(tight.ledger().find(({ id }) => id === 'terrain.heap')?.usedBytes).toBe(0);
+    await tight.dispose();
   },
 );
 
