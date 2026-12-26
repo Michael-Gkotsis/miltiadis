@@ -14,7 +14,7 @@ The studio makes a video of what you drew: a route fills along its way, rings gr
 | File | What is in it |
 |---|---|
 | {{studio:picture.png}} | The map with everything that you see on it, also sight lines and viewsheds |
-| {{studio:picture.clear}} | Only the drawings, on a clear ground, to lay over something else |
+| {{studio:picture.clear}} | The drawings and sight lines on a clear ground, without the map, slopes and viewsheds, to lay over something else. The grid is in it while it is switched on |
 | {{studio:picture.svg}} | The map as a picture, with the drawings as shapes that a drawing program can change |
 
 If {{studio:picture.svg}} is grey, the map is tilted: put it flat, as an SVG is only made from straight above.
@@ -25,13 +25,13 @@ The names of the map's sources always stand on the picture, because their licenc
 
 1. Draw on the map what the video should show.
 2. Press {{key:studio}}, or {{tool:studio}} in the bar at the top.
-3. Press {{studio:start.all}}. Every drawing that is shown on the map gets its turn, in the order in which you drew them. A marker on a line comes when the line reaches it.
+3. Press {{studio:start.all}}. Every drawing that is shown on the map gets its turn, in the order in which you drew them, and after them the sight lines, profiles and viewsheds that you kept. A marker on a line comes when the line reaches it.
 4. Press {{studio:time.play}} and watch.
 5. Press {{studio:bar.film}}, choose the size, and press {{studio:save.go}}.
 
 {{start:studio}}
 
-{{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several.
+{{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several: {{studio:bar.newEmpty}} in the bar at the top begins another, and the list in the same bar changes between them.
 
 > A sight line, a profile or a viewshed can have steps of its own once it is kept in the project. One that is only open in its tool is not in the video. Slopes that are switched on stay in the whole video, unless you give them steps under {{studio:list.layers}}.
 
@@ -52,11 +52,20 @@ A **step** is one thing that happens: a line appears, a name changes, the view m
 1. Press its bar in the time line.
 2. Drag the bar to move it. Drag one of its ends to let it begin or end elsewhere.
 
-A bar catches at the ends of other bars and at the moment that is shown. Hold Alt to put one anywhere. Hold Shift while you move a bar, and every later step comes along.
+A bar catches at the ends of other bars and at the moment that is shown. Hold Alt to put one anywhere. Hold Shift while you move a bar, and every step that begins after its end comes along.
 
 For exact times, type them in the card: {{studio:step.begins}} and {{studio:step.takes}}. {{studio:step.pace}} says whether it runs evenly or starts and ends softly.
 
 To see another moment, press on the scale over the bars, or drag along it.
+
+**To let several things appear together**, give them the same moment:
+
+1. Choose the moment on the scale over the bars.
+2. In {{studio:list.label}}, press the plus beside each thing. All of them begin there.
+
+Things that have steps already begin together when you type the same number under {{studio:step.begins}} for each. If a drawing has several steps, such as its line and its name, set each of them.
+
+> {{studio:start.all}} gives every drawing and every kept result a turn of its own, a line three seconds. With many of them the video gets long: 300 lines make a quarter of an hour. Then begin with {{studio:start.empty}} instead, or press {{studio:bar.newEmpty}} if there is a video already, and add them a few at a time.
 
 ## Choose how it appears {#how}
 
@@ -76,7 +85,7 @@ A line that fills along its way can do more:
 |---|---|
 | {{studio:step.from}}, {{studio:step.to}} | Fills only a part of the line |
 | {{studio:step.direction}} | Runs from the other end |
-| {{studio:step.follow}} | The map moves along with the tip of the line |
+| {{studio:step.follow}} | The map moves along with the tip of a line that you drew |
 | {{studio:step.rest}} | Shows the whole line faintly before it fills |
 | {{studio:step.tip}} | Writes at the tip how long the line is up to there |
 
@@ -90,7 +99,7 @@ A profile that you kept also stands beside the map, at the upper right of the pi
 2. Choose the thing.
 3. In the card, press {{studio:kinds.changes}} or {{studio:kinds.leaves}}.
 4. If {{studio:parts.label}} is there, choose {{studio:parts.all}} to let the whole drawing change or leave. Else only the line, the fill or the label does.
-5. For a change, set what becomes different: colour, kind of line, width, fill, words, size, radius or place. What you leave alone stays as it is.
+5. For a change, set what becomes different: colour, kind of line, width, fill, words, size, radius or place. What you leave alone stays as it is. The card shows only what this part can change. For the radius, choose one ring under {{studio:parts.label}}; to move the rings, choose {{studio:parts.all}}.
 
 This changes only the video. The drawing on the map stays as it was.
 
@@ -129,7 +138,7 @@ A sight line or a viewshed can also change on the way:
 
 These words stand on the picture, not on the ground: they stay in place when the map moves. For a word that belongs to a place, [write it on the map](#draw/text).
 
-{{studio:bar.more}} at the top has the name of the video with a switch to show it, {{studio:bar.scale}}, the shape of the picture and the length. A video can be up to an hour long.
+{{studio:bar.more}} at the top has the name of the video with a switch to show it, {{studio:bar.scale}}, the shape of the picture and the length. A video can be up to an hour long, and is never shorter than its last step: if {{studio:bar.length}} jumps back to a larger number, make the last steps earlier or shorter first.
 
 ## Save the video {#save}
 
@@ -161,6 +170,7 @@ A slow computer needs longer, but the video is just as smooth. Try the smallest 
 | A line appears all at once | Its step takes 0 seconds. Choose another way under {{studio:ways.label}} |
 | The view jumps | Its step is very short. Pull its bar longer |
 | It was not saved | Free some space, or take a smaller size |
+| It shows too many packs | [Join the packs](#several-packs/join), or make a video for each part |
 
 ## Every key of the studio {#keys}
 
