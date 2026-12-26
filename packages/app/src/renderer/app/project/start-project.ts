@@ -265,6 +265,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
             ...NO_OUTLINES,
           ]),
     cover: region.cover,
+    leftOut: (view) => region.leftOut(view).map(({ name }) => name),
     analysis: (map) => analysisOnMap(map, terrain, api.settings),
     onOtherProject: (heard) => {
       project.store.subscribe(({ openings }, before) => {

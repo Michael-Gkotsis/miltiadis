@@ -28,7 +28,7 @@ import {
   type SheetGrid,
   type SheetPlan,
 } from '@miltiadis/domain';
-import { groundSeen, metresPerPixelAt, type SeenGround } from '@/shared/map-adapter/index.ts';
+import { metresPerPixelAt, type SeenGround } from '@/shared/map-adapter/index.ts';
 
 /** The sheets of a map on the ground. */
 export interface PrintPlan {
@@ -97,16 +97,25 @@ export function planOf(settings: PrintSettings, system: ReferenceSystemId): Prin
 /** UNITS: m. A CSS pixel on paper. */
 const CSS_PX_M = 0.0254 / 96;
 
-/** The ground of all sheets, as pictures of them see it. */
-export function groundOf({ plan, ground }: PrintPlan, centre: Geodetic): SeenGround {
+/** The ground of each page, in their order, as a picture of it sees it: several sheets have an overview before them. */
+export function groundsOf({ grid, plan, ground, sheets }: PrintPlan): readonly SeenGround[] {
   const metresPerPx = CSS_PX_M * plan.scale;
-  const zoom = Math.log2(metresPerPixelAt(centre.latDeg, 0) / metresPerPx);
-  const size = {
-    width: (ground.eastMm - ground.westMm) / 1000 / metresPerPx,
-    height: (ground.northMm - ground.southMm) / 1000 / metresPerPx,
-  };
-  const pose = { center: centre, zoom, bearingDeg: 0, pitchDeg: 0, relief: null };
-  return groundSeen(pose, size);
+  const place = new Float64Array(2);
+  const own = sheets.map((sheet) => sheet.ground);
+  return (own.length === 1 ? own : [ground, ...own]).map((page) => {
+    let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const eMm of [page.westMm, page.eastMm]) {
+      for (const nMm of [page.southMm, page.northMm]) {
+        // `planOf` gives no sheets that leave the grid, so each corner has a place.
+        geodeticFromGrid(grid, eMm / 1000, nMm / 1000, place);
+        const [lat = 0, lon = 0] = place;
+        [west, south] = [Math.min(west, lon), Math.min(south, lat)];
+        [east, north] = [Math.max(east, lon), Math.max(north, lat)];
+      }
+    }
+    const zoom = Math.log2(metresPerPixelAt((south + north) / 2, 0) / metresPerPx);
+    return { west, south, east, north, zoom };
+  });
 }
 
 /** The middle of the sheets after a move over the grid; null when it leaves the grid. */

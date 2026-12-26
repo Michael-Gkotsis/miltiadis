@@ -81,6 +81,10 @@ function Failure({ failure }: { readonly failure: PrintFailure }) {
   );
 }
 
+const MOST_NAMED = 5;
+const named = (names: readonly string[]): string =>
+  names.slice(0, MOST_NAMED).join(', ') + (names.length > MOST_NAMED ? ', …' : '');
+
 interface ContentProps {
   readonly session: PrintSession;
   readonly settings: PrintSettings;
@@ -101,6 +105,7 @@ function Content({ session, settings, map, mapSettings }: ContentProps) {
     const source = session.source(i18n);
     return plan === null || source === null ? null : blankPage(source, settings, plan);
   }, [session, i18n, settings, plan]);
+  const leftOut = useMemo(() => plan && session.leftOut(plan), [session, plan]);
   const { paper, turn, scale, across, down } = settings;
   const sheets = across * down;
   const count = sheets === 1 ? 1 : sheets + 1;
@@ -166,11 +171,23 @@ function Content({ session, settings, map, mapSettings }: ContentProps) {
           />
         )}
         {failure !== null && <Failure failure={failure} />}
-        {failure === null && job === null && coarseDpi !== null && (
+        {failure === null && job === null && (
           <div className={styles['failure']}>
-            <Callout tone="warning" role="status">
-              {t('window.coarse', { dpi: coarseDpi })}
-            </Callout>
+            {leftOut !== null && leftOut.sheets.length > 0 && (
+              <Callout tone="warning" role="status">
+                {t('window.leftOut', { names: named(leftOut.sheets) })}
+              </Callout>
+            )}
+            {leftOut !== null && leftOut.sheets.length === 0 && leftOut.overview.length > 0 && (
+              <Callout tone="warning" role="status">
+                {t('window.leftOutOnOverview', { names: named(leftOut.overview) })}
+              </Callout>
+            )}
+            {coarseDpi !== null && (
+              <Callout tone="warning" role="status">
+                {t('window.coarse', { dpi: coarseDpi })}
+              </Callout>
+            )}
           </div>
         )}
         {job !== null && <Progress job={job} onStop={session.stop} />}
