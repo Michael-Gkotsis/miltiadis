@@ -1,6 +1,6 @@
 /**
  * Buildings with measured heights as bodies: a roof of the measured shape and upright walls along the outline
- * (M17; ADR-0099).
+ * (M17; ADR-0100).
  *
  * @remarks
  * Owns: which outlines stand, the smoothed height of a roof, and the triangles of one tile.
@@ -25,7 +25,7 @@ const INSIDE_M = 0.8;
 /** UNITS: m. The reach of the median that takes chimneys, birds and noise off a roof, and its most cells. */
 const MEDIAN_M = 1.7;
 const MEDIAN_CELLS = 2;
-/** UNITS: m. How far a wall goes into the ground, which is drawn more coarsely than it is known. */
+/** UNITS: m. How far a wall goes below the lowest ground of its building, since the ground is drawn more coarsely. */
 const FOOT_M = 5;
 /** UNITS: m. How far a roof hangs down at the edge of a tile. */
 const HEM_M = 1.5;
@@ -61,8 +61,14 @@ function middleOf(of: Float32Array, count: number): number {
   return part[count >> 1] ?? 0;
 }
 
-/** Heights of roofs for every pixel in and beside an outline; NaN elsewhere. */
-function roofHeights(parts: RoofParts, areas: readonly TileArea[]): Float32Array {
+/**
+ * Heights of roofs for every pixel in and beside an outline, NaN elsewhere; and for each area the lowest ground under
+ * its roof. The ground beside it may be none: at the edge of a pack the heights end.
+ */
+function roofHeights(
+  parts: RoofParts,
+  areas: readonly TileArea[],
+): { readonly roofs: Float32Array; readonly feet: readonly number[] } {
   const { surface, bare, sidePx, pixelM } = parts;
   const owners = new Int32Array(sidePx * sidePx);
   fillAreas({ sidePx, marginPx: 0 }, areas, (area, first, end) => {
@@ -111,11 +117,13 @@ function roofHeights(parts: RoofParts, areas: readonly TileArea[]): Float32Array
     return next;
   };
   let sure: number[] = [];
+  const feet = areas.map(() => NaN);
   const list = new Float32Array(Math.max(1, ...pixels.map(({ length }) => length)));
   for (const [area, own] of pixels.entries()) {
     own.forEach((i, at) => (list[at] = above(i)));
     if (own.length === 0 || middleOf(list, own.length) < STANDS_FROM_M) continue;
     const high = own.filter((i) => above(i) >= STANDS_FROM_M);
+    feet[area] = high.reduce((lowest, i) => Math.min(lowest, bare[i] ?? 0), Infinity);
     const inside = high.filter((i) => isInside(i, area + 1));
     const kept = inside.length * 5 >= own.length ? inside : high;
     for (const i of kept) roofs[i] = surface[i] ?? 0;
@@ -146,27 +154,26 @@ function roofHeights(parts: RoofParts, areas: readonly TileArea[]): Float32Array
   // Two pixels further, for the heights between the middles of pixels.
   let edge = pixels.flat().filter((i) => !Number.isNaN(roofs[i]));
   for (let ring = 0; ring < 2; ring += 1) edge = spread(edge, () => true);
-  return roofs;
+  return { roofs, feet };
 }
 
 /** The height at a place of the tile, between the middles of pixels. */
 function heightAt({ sidePx, times, from }: RoofParts, heights: Float32Array, x: number, y: number) {
-  const along = (part: number): readonly [number, number] => {
-    const at = Math.min(sidePx - 1, Math.max(0, part * sidePx - 0.5));
-    const before = Math.min(sidePx - 2, Math.floor(at));
-    return [before, at - before];
-  };
-  const [left, u] = along((x + from[0]) / times);
-  const [top, v] = along((y + from[1]) / times);
-  let [sum, weight] = [0, 0];
-  for (const [at, share] of [
-    [top * sidePx + left, (1 - u) * (1 - v)],
-    [top * sidePx + left + 1, u * (1 - v)],
-    [(top + 1) * sidePx + left, (1 - u) * v],
-    [(top + 1) * sidePx + left + 1, u * v],
-  ] as const) {
-    const height = heights[at] ?? NaN;
+  const atX = Math.min(sidePx - 1, Math.max(0, ((x + from[0]) / times) * sidePx - 0.5));
+  const atY = Math.min(sidePx - 1, Math.max(0, ((y + from[1]) / times) * sidePx - 0.5));
+  const [left, top] = [
+    Math.min(sidePx - 2, Math.floor(atX)),
+    Math.min(sidePx - 2, Math.floor(atY)),
+  ];
+  const [u, v] = [atX - left, atY - top];
+  let sum = 0;
+  let weight = 0;
+  // Hot: every corner of every triangle asks here.
+  for (let i = 0; i < 4; i += 1) {
+    const [right, down] = [i & 1, i >> 1];
+    const height = heights[(top + down) * sidePx + left + right] ?? NaN;
     if (Number.isNaN(height)) continue;
+    const share = (right === 1 ? u : 1 - u) * (down === 1 ? v : 1 - v);
     sum += height * share;
     weight += share;
   }
@@ -185,7 +192,10 @@ class Corners {
       larger.set(this.#data);
       this.#data = larger;
     }
-    this.#data.set([x, y, z, light], this.#length);
+    this.#data[this.#length] = x;
+    this.#data[this.#length + 1] = y;
+    this.#data[this.#length + 2] = z;
+    this.#data[this.#length + 3] = light;
     this.#length += ROOF_FLOATS;
   }
 
@@ -216,7 +226,7 @@ const lightOn = (x: number, y: number, z: number): number =>
 
 /** The bodies of the buildings of one tile; null when none stands there. */
 export function roofMesh(parts: RoofParts): RoofMesh | null {
-  const { times, from, sidePx, pixelM, bare } = parts;
+  const { times, from, sidePx, pixelM } = parts;
   // The heights are read as they were written, so a tile finds the same roof as its neighbours.
   const inHeights = parts.outlines.map(({ rings, value }) => ({
     value,
@@ -224,10 +234,9 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
       ring.map(([x, y]) => [(x + from[0]) / times, (y + from[1]) / times] as const),
     ),
   }));
-  const roofs = roofHeights(parts, inHeights);
+  const { roofs, feet } = roofHeights(parts, inHeights);
   const corners = new Corners();
   const roofAt = (x: number, y: number): number => heightAt(parts, roofs, x, y);
-  const footAt = (x: number, y: number): number => heightAt(parts, bare, x, y) - FOOT_M;
   const sideM = (sidePx * pixelM) / times;
 
   const roof = (a: SquarePoint, b: SquarePoint, c: SquarePoint): void => {
@@ -247,12 +256,12 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
   const curtain = (
     a: SquarePoint,
     b: SquarePoint,
-    drop: (at: SquarePoint, height: number) => number,
+    drop: (height: number) => number,
     light: number,
   ): void => {
     const [za, zb] = [roofAt(...a), roofAt(...b)];
     if (Number.isNaN(za + zb)) return;
-    const [fa, fb] = [drop(a, za), drop(b, zb)];
+    const [fa, fb] = [drop(za), drop(zb)];
     for (const [at, z] of [
       [a, fa],
       [b, fb],
@@ -264,10 +273,11 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
       corners.add(...at, z, light);
   };
   const hem = (a: SquarePoint, b: SquarePoint): void => {
-    curtain(a, b, (_, height) => height - HEM_M, -lightOn(0, 0, 1));
+    curtain(a, b, (height) => height - HEM_M, -lightOn(0, 0, 1));
   };
 
-  for (const { rings } of parts.outlines) {
+  for (const [area, { rings }] of parts.outlines.entries()) {
+    const foot = (feet[area] ?? NaN) - FOOT_M;
     addRoof(rings, roof, hem);
     // The rings of a tile keep the building on their right, those of its courtyards too.
     for (const ring of rings) {
@@ -283,7 +293,7 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
           const [x, y] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
           // What lies in the margin of the tile belongs to its neighbour, also the line that cut it there.
           if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
-          curtain(p, q, ([px, py]) => footAt(px, py), light);
+          curtain(p, q, () => foot, light);
         }
       }
     }

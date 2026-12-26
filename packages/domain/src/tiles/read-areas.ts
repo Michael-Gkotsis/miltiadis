@@ -1,5 +1,5 @@
 /**
- * The areas of one layer of a vector tile, for who works on their shapes (M17; ADR-0099).
+ * The areas of one layer of a vector tile, for who works on their shapes (M17; ADR-0100).
  *
  * @remarks
  * Owns: `readAreas`: the rings of every area and one number of its attributes.

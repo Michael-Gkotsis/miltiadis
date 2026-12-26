@@ -1,6 +1,6 @@
 /**
  * The ground of the map in 3D with what stands on it: woods of estimated height as one smooth surface, and none
- * of the buildings that are drawn as bodies of their own (M17; ADR-0099).
+ * of the buildings that are drawn as bodies of their own (M17; ADR-0100).
  *
  * @remarks
  * Owns: how the pieces of a wood become one surface, and taking the measured buildings with an outline out of a

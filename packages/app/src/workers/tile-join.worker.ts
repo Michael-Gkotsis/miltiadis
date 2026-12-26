@@ -134,11 +134,13 @@ async function groundTile(request: GroundRequest): Promise<ImageBitmap> {
     blocks: areasIn(request.objects, 'buildings'),
     measured: bare && { outlines: areasIn(request.outlines, 'building'), bare: bare.heights },
   });
-  const image = new ImageData(sidePx, sidePx);
+  // Hot: a tile has 262,144 pixels. Red, the highest part of the number, is the lowest byte of a pixel.
+  const pixels = new Uint32Array(heights.length);
   for (let i = 0; i < heights.length; i += 1) {
     const code = Math.round(((heights[i] ?? 0) + TERRARIUM_ZERO_M) * 256);
-    image.data.set([code >> 16, (code >> 8) & 255, code & 255, 255], i * 4);
+    pixels[i] = 0xff000000 | ((code & 0xff) << 16) | (code & 0xff00) | (code >>> 16);
   }
+  const image = new ImageData(new Uint8ClampedArray(pixels.buffer), sidePx, sidePx);
   return createImageBitmap(image, AS_WRITTEN);
 }
 

@@ -1,6 +1,6 @@
 /**
  * Buildings with measured heights on the raised ground of the map: upright walls, and the photo on the roof
- * (M17; ADR-0099).
+ * (M17; ADR-0100).
  *
  * @remarks
  * Owns: which tiles of buildings are there and with how much of the photo, their triangles and pictures on the
@@ -12,7 +12,7 @@
  * The tiles are those of the map's own levels, so a building far away has fewer triangles and a smaller picture,
  * and the work is the same at every zoom. Beyond the last level the ground itself is raised to the buildings.
  *
- * INVARIANT: as in `air-layer.ts`: WebGL is called in `render` only, and the objects live as long as the context,
+ * INVARIANT: as in `air-layer.ts`: WebGL is called in `render` only, and when the layer goes; and the objects live as long as the context,
  * not as the layer.
  */
 import type {
@@ -29,7 +29,7 @@ import { inkOf, metresAt, programOf } from './gl.ts';
 const LAYER_ID = 'roofs';
 /** The deepest level: a cell of a roof is then as large as half a metre. */
 const DEEPEST = 18;
-/** The dots along the picture of a tile: as many as MapLibre paints on a tile of the ground. */
+/** The dots along the picture of a tile, which is some 512 CSS pixels wide on the screen. */
 const PICTURE_PX = 1024;
 /** The most tiles at a time, the nearest first; and those out of view that are kept. */
 const MOST = 40;
@@ -279,16 +279,20 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
       );
     });
 
-  const render = (
-    gl: WebGL2RenderingContext,
-    { defaultProjectionData }: CustomRenderMethodInput,
-  ): void => {
+  const isDue = (): boolean => exaggeration() !== null && isWanted();
+  const freeLeft = (gl: WebGL2RenderingContext): void => {
     for (const { vao, buffer, photo } of left) {
       gl.deleteVertexArray(vao);
       gl.deleteBuffer(buffer);
       gl.deleteTexture(photo);
     }
     left = [];
+  };
+  const render = (
+    gl: WebGL2RenderingContext,
+    { defaultProjectionData }: CustomRenderMethodInput,
+  ): void => {
+    freeLeft(gl);
     const up = exaggeration();
     if (up === null || !isWanted()) return;
     drawing += 1;
@@ -361,6 +365,12 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     type: 'custom',
     renderingMode: '3d',
     render,
+    // Also at every new style, after which it comes back and goes on with what it has.
+    onRemove(_, gl) {
+      if (isDue()) return;
+      forget();
+      if (gl instanceof WebGL2RenderingContext) freeLeft(gl);
+    },
   };
   return {
     forget,
@@ -368,9 +378,8 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     restore() {
       if (!isStyleLoaded()) return;
       const isThere = map.getLayer(LAYER_ID) !== undefined;
-      const isDue = exaggeration() !== null && isWanted();
-      if (isDue && !isThere) map.addLayer(layer, before());
-      if (!isDue && isThere) map.removeLayer(LAYER_ID);
+      if (isDue() && !isThere) map.addLayer(layer, before());
+      if (!isDue() && isThere) map.removeLayer(LAYER_ID);
     },
     lost() {
       held = null;
