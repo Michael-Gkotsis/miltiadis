@@ -1722,8 +1722,10 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "`shared/ui/word-bar` and `shared/lib/open-card.ts`. Unit test `neighbour.test.ts` (the nearest tile by arrow), and a step of `map-input.journey.ts`: words, cards, arrows, `Esc`, focus.",
+        "`shared/ui/word-bar` and `shared/lib/open-card.ts`. Two unit tests in `neighbour.test.ts` (the nearest tile by arrow, and the halves of a card), and a step of `map-input.journey.ts`: words, cards, arrows, `Esc`, focus.",
         "Two faults found while trying it and mended: a press on a word that hovering had opened closed its card; after a card that the pointer opened, `Space` pressed the word and a shortcut was typed into the search field. Commits 2dc5238d, 9cefbbff, b66d55b0.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
+        "Two independent reviews (46abdd02, 41bc439c) found faults by keys: arrows changed a choice they passed, `Esc` put the tool down or closed a card behind a window, a tab lost the focus. Mended in 41bc439c and cc60fc5c, with steps in `map-input.journey.ts`; with them a resting pointer that opened a card and shortcuts that slept while a choice had the focus.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1737,6 +1739,7 @@
       "status": "done",
       "evidence": [
         "Cards Project, Draw and Measure in `widgets/top-bar/ui/cards`, the tool in hand in `tool-chip.tsx`. Commit 2dc5238d.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1750,6 +1753,7 @@
       "status": "done",
       "evidence": [
         "Cards View, Map data and Export; the layers are switches that leave the card open. Commit 2dc5238d.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1764,6 +1768,7 @@
       "status": "done",
       "evidence": [
         "The side panel has four tabs and no icon strip, the map no tool rail. Token `size-strip` removed. Commit 2dc5238d.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1777,6 +1782,7 @@
       "status": "done",
       "evidence": [
         "Twelve chapters and the figure of the window, in both languages; `guide.test.ts` passes. The new Greek sentences have had no second reader. Commit 90f6ff70.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1789,7 +1795,8 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "`e2e/fixtures/bar.ts`; every journey and benchmark goes through the cards, with the same assertions as before. No journey added, one unit test. Commits 90f6ff70, 9cefbbff.",
+        "`e2e/fixtures/bar.ts`; every journey and benchmark goes through the cards, with the same assertions as before. No journey added, two unit tests. Commits 90f6ff70, 9cefbbff.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1803,6 +1810,7 @@
       "status": "done",
       "evidence": [
         "`docs/plans/top-bar.md`, ADR-0101, `docs/design/keys.md`, plans M3, M4 and M2 1.12, READMEs, demo. `pnpm tools docs:check` ok. Commit 5abe1514.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1817,7 +1825,8 @@
       "status": "done",
       "evidence": [
         "26 Dec 2026: a script pressed every row and tile of the six cards and noted what opened: by mouse at 1280 by 720 and 1920 by 1080, by touch at 1280 by 720; all did what they say, two were rightly off (aerial imagery and joining packs, which the fixture lacks). In each of the three, every open card passed axe-core, 44 by 44 px and no clipped text in English and Greek. What stands in lists, menus and tool cards is reached by the journeys.",
-        "By touch the journeys drawings, startup, relief, terrain, meanings, measure, navigate, pack-map, positions, print, projects and map-input passed; the other eight run by touch at the close. By keys: the step of `map-input.journey.ts` and `shortcuts.test.ts`.",
+        "By touch the journeys drawings, startup, relief, terrain, meanings, measure, navigate, pack-map, positions, print, projects and map-input passed; the other eight run by touch at the close. By keys: `shortcuts.test.ts` holds that every command has its key but the six that never had one, and the step of `map-input.journey.ts` goes through cards, windows and tabs by keys; not every row was pressed by keys.",
+        "At cc60fc5c, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs.",
         "Written by claude-opus-5-6."
       ]
     },
