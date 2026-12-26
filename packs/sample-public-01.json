@@ -43,19 +43,19 @@
       },
       "landcover": {
         "sql": "SELECT geometry, CASE WHEN subtype = 'forest' THEN 'wood' WHEN subtype = 'shrub' THEN 'scrub' WHEN subtype = 'rock' THEN 'rock' WHEN subtype = 'sand' THEN 'sand' WHEN subtype = 'wetland' THEN 'wetland' WHEN subtype IN ('agriculture', 'horticulture') THEN 'field' WHEN subtype IN ('residential', 'developed') THEN 'built' ELSE 'open' END AS class FROM osm WHERE shape = 'area' AND ((kind = 'land' AND subtype IN ('forest', 'shrub', 'rock', 'sand', 'wetland', 'grass')) OR (kind = 'land_use' AND subtype IN ('agriculture', 'horticulture', 'residential', 'developed', 'managed', 'resource_extraction'))) ORDER BY rowid",
-        "minZoom": 8
+        "minZoom": 5
       },
       "place": {
         "sql": "SELECT geometry, CASE WHEN kind = 'land' THEN 'peak' ELSE class END AS class, name, name_el, COALESCE(name_en, name_latin) AS name_en, ele AS ele_m FROM osm WHERE (kind = 'division' AND subtype = 'locality' AND class IN ('city', 'town', 'village', 'hamlet')) OR (kind = 'land' AND class IN ('peak', 'volcano')) ORDER BY rowid",
-        "minZoom": 8
+        "minZoom": 5
       },
       "road": {
         "sql": "SELECT geometry, CASE WHEN class = 'motorway' THEN 'motorway' WHEN class IN ('trunk', 'primary') THEN 'primary' WHEN class = 'secondary' THEN 'secondary' WHEN class = 'track' THEN 'track' WHEN class IN ('path', 'footway', 'pedestrian', 'steps', 'bridleway', 'cycleway') THEN 'path' ELSE 'minor' END AS class, bridge, tunnel, name, ref FROM osm WHERE kind = 'segment' ORDER BY rowid",
-        "minZoom": 8
+        "minZoom": 5
       },
       "water": {
         "sql": "SELECT geometry, CASE WHEN subtype = 'ocean' THEN 'sea' WHEN subtype = 'river' THEN 'river' ELSE 'lake' END AS class FROM osm WHERE kind = 'water' AND shape = 'area' AND subtype IN ('ocean', 'river', 'lake', 'pond', 'reservoir', 'water') ORDER BY rowid",
-        "minZoom": 8
+        "minZoom": 5
       },
       "waterway": {
         "sql": "SELECT geometry, CASE WHEN subtype IN ('river', 'canal') THEN subtype ELSE 'stream' END AS class, intermittent FROM osm WHERE kind = 'water' AND shape = 'line' AND subtype IN ('river', 'stream', 'canal') ORDER BY rowid",

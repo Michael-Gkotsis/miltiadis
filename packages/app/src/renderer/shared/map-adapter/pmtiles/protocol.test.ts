@@ -311,6 +311,10 @@ test(
     const fine = wide.layers.map((layer) => ({ ...layer, minZoom: 2 }));
     protocol.show([{ ...wide, opening: {}, layers: fine }, overview]);
     expect(bytesOf(await load('1/0/0'))).toEqual(east);
+    // Its heights alone, as in a pack joined from older ones, do not hold that ground.
+    const relief = { ...fine[0], key: 'elevation', minZoom: 0 } as (typeof fine)[number];
+    protocol.show([{ ...wide, opening: {}, layers: [...fine, relief] }, overview]);
+    expect(bytesOf(await load('1/0/0'))).toEqual(east);
 
     // A pack that stays keeps its readers when another is put beside it.
     protocol.show([wide]);

@@ -160,8 +160,13 @@ export function idOf(name: string): string {
   return `pack-${createHash('sha256').update(name).digest('hex').slice(0, 12)}`;
 }
 
-/** The contours for heights with cells of `cellMm`: fine data carries lines that lie closer. */
-export function contoursFor(cellMm: number): PackBuildConfig['contours'] {
+/**
+ * The contours for heights whose finest cells are `cellMm`: fine data carries lines that lie closer. Lines of every
+ * metre are only for a pack whose `coarsestMm` are that fine too: over coarser ground they would show detail that
+ * nobody measured.
+ */
+export function contoursFor(cellMm: number, coarsestMm: number): PackBuildConfig['contours'] {
+  if (coarsestMm < 1000) return { intervalM: 1, indexEvery: 5, fromCellM: 2 };
   if (cellMm <= 6000) return { intervalM: 5, indexEvery: 5, fromCellM: 10 };
   if (cellMm <= 15_000) return { intervalM: 10, indexEvery: 5, fromCellM: 15 };
   return { intervalM: 20, indexEvery: 5, fromCellM: 30 };
@@ -524,7 +529,7 @@ function configOf(
             format: 'webp',
             ...(under.length > 0 ? { under } : {}),
           },
-    contours: contoursFor(finest.cellMm),
+    contours: contoursFor(finest.cellMm, Math.max(...heights.map(({ cellMm }) => cellMm))),
     grid: {
       verticalErrorMm: isFromEllipsoid(finest)
         ? convertedErrorMm(wishes.verticalErrorMm)

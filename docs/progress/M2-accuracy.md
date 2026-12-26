@@ -109,6 +109,20 @@ Packs that were joined, and one of a large area that was cut, were checked on 26
 
 They lie on other ground, so only the size of the errors compares. Joining in one grid adds none: the cells are copied. Joining over two zones turns the heights once more and adds about as much as any pack has from being built. The source of 90 m is coarse, and so is what is read between its cells.
 
+The file types that came in with M18 were checked on 25 and 26 December 2026. "States" is the error that the pack gives for its heights; single places may be further off, as the column "Worst" says (empty: not recorded). These are the measurements of the pack builder's own thread; the second round checks them independently. The clouds are public laser points of the USGS (2020), one square kilometre each, and the drone survey from above.
+
+| Heights made from | Held against | Typical | 95 % | Worst | The pack states |
+|---|---|---|---|---|---|
+| Laser points whose ground the maker marked, a town | the publisher's own heights, 0.5 m cells | 0.07 m | 0.10 m | 3.3 m | 0.10 m |
+| The same points without the marks: estimated ground | the same | 0.39 m | 0.31 m | 7.8 m | 0.5 m |
+| Estimated ground, steep forest | the ground of the marked points | 0.19 m | 0.22 m | 11.3 m | 0.5 m |
+| Points of the drone survey: estimated ground | the ground of OpenDroneMap, an estimate itself | 0.17 m | | | 0.5 m |
+| Points of the drone survey: surface | the surface of OpenDroneMap | 0.27 m | | | 0.5 m |
+| Contour lines every 10 m, 100 km² of mountains | the heights that they were drawn from | 1.4 m | 3.4 m | | 3.2 m |
+| 1,024 sheets of heights as one pack | the sheets | 0.04 m | | | |
+
+The same points saved as `.las`, `.ply`, `.e57`, `.pcd`, `.xyz` and `.txt` give the same ground and surface to the last digit, at 13,340 places. Estimated ground can be metres off in single places: a ramp onto a roof, a bridge, a rock that stands free. The pack says that it is an estimate. Between contour lines nothing is known: a hilltop above the last line is flat.
+
 ## What was wrong, and is mended
 
 1. **Heights on the card of a sight line held the curve of the earth.** In the middle of the line they read too high: 0.4 m on a line of 5 km, 1.7 m on 10 km, 15 m on 30 km. The graph, its table, the saved file and the slope along the line had the same fault. Whether a place is seen was always right, and so was the elevation profile.

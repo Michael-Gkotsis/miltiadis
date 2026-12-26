@@ -169,7 +169,7 @@ A deleted pack goes to the recycle bin of the computer. {{open-pack:switcher.sou
 |---|---|
 | `manifest.json` | Name, area, sources, and a checksum of every file |
 | `basemap.pmtiles` | Roads, water, buildings, land cover, names |
-| `contours.pmtiles` | Contours: every 5 m for cells up to 6 m, every 10 m up to 15 m, else every 20 m |
+| `contours.pmtiles` | Contours: every 1 m where all heights are finer than 1 m, every 5 m for other cells up to 6 m, every 10 m up to 15 m, else every 20 m |
 | `elevation.pmtiles` | Heights for the look of the hills |
 | `surface.pmtiles` | Heights with roofs and trees, for the 3D map, if you gave them |
 | `objects.pmtiles` | Buildings and woods of estimated height as blocks, for the 3D map |

@@ -17,6 +17,7 @@ const heights = (id: number, change: Partial<Heights> = {}): Heights => ({
   source: { title: 'dem', licence: 'Not stated', attribution: '' },
   crs: 'GGRS87 / Greek Grid',
   cellMm: 1000,
+  isSampled: false,
   minM: 0,
   maxM: 100,
   verticalDatum: null,
@@ -303,8 +304,9 @@ test(
   { tags: ['exit:M02-X11'] },
   async () => {
     const { source, box, id, name } = heights(6);
-    const { crs, cellMm, minM, maxM, verticalDatum, verticalErrorMm, foundErrorMm } = heights(6);
-    const facts = { crs, cellMm, minM, maxM, verticalDatum, verticalErrorMm, foundErrorMm };
+    const { crs, cellMm, isSampled, verticalDatum, verticalErrorMm, foundErrorMm } = heights(6);
+    const range = { minM: 0, maxM: 700, isSampled };
+    const facts = { crs, cellMm, ...range, verticalDatum, verticalErrorMm, foundErrorMm };
     const layer = { points: 0, lines: 9, areas: 0, hasHeights: false, shapes: null } as const;
     const drawing: NewPackFile = {
       ...{ kind: 'drawing', id, name, source, box, crs: 'WGS 84', buildings: null, heights: null },

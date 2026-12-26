@@ -36,6 +36,7 @@
   },
   "detail": {
     "heights": "{crs} · κελιά {cell} m · {min} έως {max} m",
+    "heightsSampled": "{crs} · κελιά {cell} m · {min} έως {max} m σε δείγμα του αρχείου",
     "picture": "{crs} · εικονοστοιχεία {cell} m",
     "osm": "OpenStreetMap · {holds}",
     "layersLeftOut": "{holds}. Δεν χρησιμοποιούνται: {layers}",

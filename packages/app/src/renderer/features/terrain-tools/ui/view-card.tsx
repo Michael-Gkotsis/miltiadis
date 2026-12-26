@@ -16,7 +16,7 @@ import { Button, NumberField, ProgressBar, Switch } from '@/shared/ui/index.ts';
 import { VIEW_SWATCHES } from '../lib/looks.ts';
 import { placeNames } from '../lib/names.ts';
 import { VIEW_ROWS, viewLabels } from '../model/analysis-words.ts';
-import { cellsOf } from '../model/answers.ts';
+import { cellsOf, MOST_REACH_M } from '../model/answers.ts';
 import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
 import { AlongControls, useLineName } from './along-controls.tsx';
@@ -35,7 +35,6 @@ import { useFold } from './use-fold.ts';
 import { useNames } from './use-names.ts';
 
 /** The longest range that the terrain service takes, in metres. */
-const MAX_RADIUS_M = 30_000;
 
 /** A short run shows no progress, which would only flicker. */
 const PROGRESS_AFTER_MS = 400;
@@ -222,8 +221,8 @@ export function ViewCard({ map, terrain, api, wayOn }: AnswerCardProps) {
               label={t('fields.range')}
               value={radiusM}
               min={1}
-              max={MAX_RADIUS_M}
-              error={t('fields.rangeError', { metres: formatMeasure(locale, MAX_RADIUS_M) })}
+              max={MOST_REACH_M}
+              error={t('fields.rangeError', { metres: formatMeasure(locale, MOST_REACH_M) })}
               onChange={(metres) => {
                 tools.settings.change({ radiusM: Math.round(metres) });
               }}

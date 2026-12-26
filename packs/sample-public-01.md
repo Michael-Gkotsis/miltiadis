@@ -6,6 +6,8 @@ The pack and its inputs are not committed. The repository holds this card, the b
 
 ## The pack
 
+This is the pack of 23 December 2026. Since then the configuration begins the base map and the heights at zoom 5, so a new build has other hashes, tiles and sizes.
+
 | | |
 |---|---|
 | Extent | 38.485 to 38.575 north, 23.943 to 24.057 east (WGS 84) |

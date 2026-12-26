@@ -36,7 +36,7 @@
     "version": "2"
   },
   "builtOn": "2026-12-23",
-  "contentHash": "15a3f8f46147b721e871e6a0a56f3c1194c753f7939dbfaf5332b991936800ea",
+  "contentHash": "3551759407f55130593e62a48755e33443e1fc01c49a1dc202db595f6ab3a2e3",
   "description": "Synthetic terrain for tests: a plane, two hills, a lake, roads and places that do not exist.",
   "extentE7": {
     "maxLatE7": 380200512,
@@ -63,24 +63,24 @@
     "maxScaleErrorPpm": 468
   },
   "id": "fixture-tiny",
-  "inputsHash": "779d6abe004f9fc12e68cb380921b54d2e8a7deba677813ced007b2767b6d718",
+  "inputsHash": "527f91b2dcc6f150614a4cac8efedec7809848c783086584e02df4a4caa28d82",
   "kind": "terrain-pack",
   "layers": [
     {
       "acquiredOn": null,
-      "bytes": 21915,
-      "contentHash": "7af8eda4ecd5f57f255e0dea5832533e9092b1dedadf52b214fa06a76dfa3405",
+      "bytes": 24556,
+      "contentHash": "13ce438507d5ae7242b3f29aff40d6ef8e3d5a83bd6d6d45756776a64e3f17b2",
       "demStepInv": null,
       "encoding": "mvt",
-      "fileSha256": "fa59e44781f75300d3a9dc42fcd4abd3824da51129592a594211bf8ef8f5609a",
+      "fileSha256": "1cf45d285066c982f78d72b80b4448354a0fd893825bd4beda6c59c9fee2c66f",
       "format": "pmtiles",
       "key": "basemap",
       "maxZoom": 15,
-      "minZoom": 8,
+      "minZoom": 5,
       "noDataFilled": false,
       "path": "basemap.pmtiles",
       "sourceCellMm": null,
-      "tileCount": 48,
+      "tileCount": 51,
       "tileSizePx": null,
       "vectorLayers": ["boundary", "building", "landcover", "place", "road", "water", "waterway"],
       "verticalErrorMm": null
@@ -106,19 +106,19 @@
     },
     {
       "acquiredOn": null,
-      "bytes": 608439,
-      "contentHash": "3dd3bf6307d79465c9310f1d62ee9dfcf4ba0922c542b1f9d0979e2966055bb0",
+      "bytes": 613465,
+      "contentHash": "39efb1d470696f1aed702ef0bef0aa708d8c3f17d31a49c99f02838f4fefe6c5",
       "demStepInv": 64,
       "encoding": "terrarium-png",
-      "fileSha256": "77e9435c8a55df093b52c18d7e624413eeb01942d681bf9e2f0ba338eba689b2",
+      "fileSha256": "2897b0043ac63f4da9fa38165fde16b0d03430ac9c1ae18fbf2bab0bf137fe9c",
       "format": "pmtiles",
       "key": "elevation",
       "maxZoom": 14,
-      "minZoom": 8,
+      "minZoom": 5,
       "noDataFilled": false,
       "path": "elevation.pmtiles",
       "sourceCellMm": 2000,
-      "tileCount": 23,
+      "tileCount": 26,
       "tileSizePx": 512,
       "vectorLayers": [],
       "verticalErrorMm": 100
@@ -133,14 +133,23 @@
     "validUntil": "2029-12-31"
   },
   "name": "Fixture tiny (fictional)",
+  "originals": [],
+  "quality": "smaller",
   "resolution": {
     "finestCellMm": 2000
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "sources": [
     {
       "acquiredOn": null,
       "attribution": "Fictional data made by Miltiadis.",
+      "difference": {
+        "largestMm": 5,
+        "p95Mm": 5,
+        "places": 4194304,
+        "rmsMm": 3
+      },
+      "fileCount": 1,
       "fileSha256": "e1f8d3a0997edb3257a621c7700e6c06a15c9e73b28762a71fe7c69b04048fbd",
       "id": "elevation-1",
       "licence": "CC0-1.0",
@@ -153,6 +162,8 @@
     {
       "acquiredOn": null,
       "attribution": "Fictional data made by Miltiadis.",
+      "difference": null,
+      "fileCount": 1,
       "fileSha256": "52bfa3106bff38db9f9b78e1a4ad30578a545e823d1a871bad514514ff09f9bd",
       "id": "vector",
       "licence": "CC0-1.0",

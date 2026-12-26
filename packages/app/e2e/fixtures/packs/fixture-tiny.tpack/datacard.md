@@ -7,8 +7,10 @@ Synthetic terrain for tests: a plane, two hills, a lake, roads and places that d
 ## The pack
 
 - Identifier: `fixture-tiny`
-- Content hash: `15a3f8f46147b721e871e6a0a56f3c1194c753f7939dbfaf5332b991936800ea`
+- Content hash: `3551759407f55130593e62a48755e33443e1fc01c49a1dc202db595f6ab3a2e3`
 - Built on 2026-12-23 by pack builder 2, GDAL 3.13.4, PROJ 9.9.1
+- Smaller: heights and pictures are brought to fewer cells to save space
+- Original files in the pack: none
 - Licence: CC0-1.0
 - Attribution: Fictional data made by Miltiadis.
 
@@ -24,9 +26,9 @@ Synthetic terrain for tests: a plane, two hills, a lake, roads and places that d
 
 | Layer | Encoding | Zooms | Tiles | Bytes | Source cell |
 | --- | --- | --- | --- | --- | --- |
-| basemap | mvt | 8 to 15 | 48 | 21915 | - |
+| basemap | mvt | 5 to 15 | 51 | 24556 | - |
 | contours | mvt | 11 to 15 | 44 | 106929 | - |
-| elevation | terrarium-png | 8 to 14 | 23 | 608439 | 2.00 m |
+| elevation | terrarium-png | 5 to 14 | 26 | 613465 | 2.00 m |
 
 ## Heights for analysis
 
@@ -35,6 +37,12 @@ Synthetic terrain for tests: a plane, two hills, a lake, roads and places that d
 | elevation | 2 m | 2 | 795828 | 0 |
 
 Stated vertical error: 0.1 m root mean square (declared-by-user).
+
+Difference between the heights of the pack and those of its files, at every cell of the files:
+
+| File | Root mean square | 95 of 100 within | Largest | Places |
+| --- | --- | --- | --- | --- |
+| Synthetic surface | 0.003 m | 0.005 m | 0.005 m | 4194304 |
 
 ## Sources
 

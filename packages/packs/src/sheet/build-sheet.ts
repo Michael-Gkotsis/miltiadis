@@ -34,7 +34,7 @@ import {
   mercatorBounds,
   pixelMetres,
   RASTER_MAX_ZOOM,
-  RASTER_MIN_ZOOM,
+  LEAST_LAST_ZOOM,
   tileRange,
 } from '../raster/mercator.ts';
 import { TILE_PX, writeTileArchive } from '../raster/tile-archive.ts';
@@ -138,7 +138,7 @@ const e7 = ([west, south, east, north]: Box): MapSheet['picture']['extentE7'] =>
 
 /** The first zoom that shows the pixels of a sheet about as large as they are. */
 function lastZoom(pixelM: number, latDeg: number): number {
-  let zoom = RASTER_MIN_ZOOM;
+  let zoom = LEAST_LAST_ZOOM;
   while (zoom < RASTER_MAX_ZOOM && pixelMetres(zoom, latDeg, TILE_PX) > ZOOM_ROOM * pixelM) {
     zoom += 1;
   }
@@ -235,10 +235,10 @@ export async function buildSheet(
     isLossless,
     resampling: 'cubic',
     extentE7,
-    zooms: { min: RASTER_MIN_ZOOM, max: zoom },
+    zooms: { min: LEAST_LAST_ZOOM, max: zoom },
   });
   if (!count.ok) return count;
   if (count.value === 0) return invalid('file');
   const pixelMm = Math.max(1, Math.round(pixelM * 1000));
-  return ok({ minZoom: RASTER_MIN_ZOOM, maxZoom: zoom, pixelMm, extentE7 });
+  return ok({ minZoom: LEAST_LAST_ZOOM, maxZoom: zoom, pixelMm, extentE7 });
 }
