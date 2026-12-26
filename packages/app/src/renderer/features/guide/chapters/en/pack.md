@@ -13,7 +13,7 @@ Only heights are needed. Everything else is better with more.
 | Rivers, lakes, buildings, woods | A file with those **shapes** |
 | Names, and finding a place by its name | A file with **names** as points |
 | {{toggle-layers:imagery.label}} | A **picture** that knows its place, such as an aerial photograph |
-| Sight lines that count roofs and trees, and houses that stand up in 3D | Best: heights measured **over** them, beside those of the ground. See [which heights to take](#heights/which). Else outlines of buildings and a file of tree heights, from which the application [estimates them](#pack-files/objects) |
+| Sight lines that count roofs and trees, and houses that stand up in 3D | Best: heights measured **over** them, beside those of the ground. See [which heights to take](#heights/which). One file of laser points gives both. Else outlines of buildings or a file of tree heights, from which the application [estimates them](#pack-files/objects) |
 
 [Files and formats](#pack-files) lists every kind of file that can be read.
 
@@ -50,21 +50,21 @@ The application finds out most things by itself. It asks when a file does not sa
 |---|---|
 | {{new-pack:systems.choose}} | The system that the numbers in the file belong to. Common ones are in the list. For any other, choose {{new-pack:systems.other}} and type its EPSG number |
 | {{new-pack:shapes.choose}} | What the shapes are: roads, tracks, rivers, buildings, woods, places or summits |
-| {{new-pack:role.ground}}, {{new-pack:role.surface}} or {{new-pack:role.canopy}} | For each file with heights: the bare ground, the top of what stands on it, or only how high the trees are |
+| {{new-pack:role.ground}}, {{new-pack:role.surface}} or {{new-pack:role.canopy}} | For each grid of heights: the bare ground, the top of what stands on it, or only how high the trees are. It is filled in already, as ground if the name does not say otherwise |
 
 The system comes with the file, on the page or from the person who gave it to you. If you choose one that cannot be right for the numbers, the window goes on asking. But a wrong one that could be right is taken, and puts the file somewhere else, sometimes only 200 m away. Compare a road or a summit when the pack is open.
 
-A file whose name holds `dsm` or `surface` is taken for the surface by itself, when heights of the ground, about as fine, lie under it. Check it in the list.
+A file whose name holds `dsm` or `surface` as a word of its own, such as `site_dsm.tif`, is taken for the surface by itself, when heights of the ground, about as fine, lie under it. Check it in the list.
 
 ## Set the area and the details {#area}
 
-**The area.** Pull the blue corners. Dashed lines show how far each file reaches, and the finest heights are shaded. {{new-pack:area.everything}} takes all your files. The other button takes only the ground with the finest heights.
+**The area.** Pull the blue corners. Dashed lines show how far each file reaches, and the finest heights are shaded. {{new-pack:area.everything}} takes all ground that has heights; roads and pictures beyond it are cut. If some of your heights are finer than others, a second button takes only the finest.
 
 {{new-pack:area.datum}}: you are asked only when a file does not say it. A wrong choice shifts every height: [how to find out](#heights/measured-from).
 
-{{new-pack:area.error}}: how far a height may be off. The application fills in what is usual for the size of the cells. Type a better number if the publisher gives one: it decides when an answer is called uncertain.
+{{new-pack:area.error}}: how far a height may be off. The application fills in the number of a known publisher, or what it found by comparing inside laser points and contour lines, or else what is usual for the size of the cells. Type a better number if the publisher gives one: it decides when an answer is called uncertain.
 
-{{new-pack:objects.title}} is there when your files hold buildings or tree heights that have to be [estimated](#pack-files/objects). It says how many buildings have a height, and you can type {{new-pack:objects.typical}} and {{new-pack:objects.floor}} as they are usual in the area.
+{{new-pack:objects.title}} is there when your files hold buildings or tree heights that have to be [estimated](#pack-files/objects). For files that are not very large it says how many buildings have a height. For buildings you can type {{new-pack:objects.typical}} and {{new-pack:objects.floor}} as they are usual in the area.
 
 {{new-pack:area.sources}}: who made each file and under which licence. This is written into the pack and shown with the map.
 

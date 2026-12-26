@@ -48,9 +48,9 @@ A `.dxf` drawing holds many layers. The application asks once for the coordinate
 
 **In the CAD program**
 
-1. Check that the drawing is in real coordinates of the map, mostly metres. A drawing that begins at 0,0 or is in millimetres cannot be put on its place.
+1. Check that the drawing is in real coordinates of the map, mostly metres. A drawing that begins at 0,0 or is in millimetres lands somewhere else on the earth, mostly without a message. Move or scale it in the CAD program first.
 2. Give each kind of thing a layer of its own, with a name that says it.
-3. Check that contour lines have their height entered. A label beside the line is not enough. A spot height may have it entered, or be a text that is the number.
+3. Check that contour lines have their height entered. A label beside the line is not enough. A spot height may have it entered, or be a text that is the number; then keep these texts on a layer of their own.
 4. Save it as DXF.
 
 **In the window**
@@ -89,7 +89,7 @@ With outlines of buildings, or a file of tree heights, the application lets buil
 - **Only an outline**: the building gets the typical height, 8 m unless you type another one in the step Area and details.
 - **Trees** come from a grid with the height of the trees above the ground. A file with `chm` or `canopy` in its name is taken for one, and you can say it of any height file. Without it, trees hide nothing.
 
-Heights that were measured from above with roofs and trees, such as a DSM, count before every estimate. Where one covers the whole area, nothing is estimated.
+Heights that were measured from above with roofs and trees, such as a DSM, count before every estimate. Where one covers the whole area, nothing is estimated, except in holes of that file.
 
 ## Your own shapes {#own}
 
