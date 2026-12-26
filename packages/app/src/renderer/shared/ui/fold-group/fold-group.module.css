@@ -63,5 +63,6 @@
     color: var(--muted);
     font-size: var(--type-label-font-size);
     font-weight: var(--type-body-font-weight);
+    white-space: nowrap;
   }
 }

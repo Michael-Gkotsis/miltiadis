@@ -121,7 +121,9 @@ function Bar({ studio, video, step, scale, color, name, word, isChosen }: BarPro
       }}
     >
       <span className={styles['fill']} style={{ background: color }} />
-      <span className={styles['word']}>{word}</span>
+      <span className={styles['word']} title={word}>
+        {word}
+      </span>
     </button>
   );
 }
@@ -175,7 +177,7 @@ function Ruler({ studio, video, scale }: Omit<TimeLineProps, 'zoom'> & { readonl
     >
       {Array.from({ length: count }, (_, i) => (
         <span key={i} className={styles['tick']} style={{ left: i * every * scale }}>
-          {clockOf(i * every, every < 1000)}
+          {(video.lengthMs - i * every) * scale > TICK_PX / 2 && clockOf(i * every, every < 1000)}
         </span>
       ))}
     </div>
