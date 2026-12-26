@@ -1,5 +1,5 @@
 import type { SheetGridId } from '@miltiadis/domain';
-import { groundPixelM, LEAST_POINTS, modelOf, readQgisPoints } from '@miltiadis/domain/georef';
+import { groundPixelM, LEAST_POINTS, modelOf } from '@miltiadis/domain/georef';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PreparedSheet } from '@/shared/api/index.ts';
@@ -23,6 +23,7 @@ import {
   type SheetPoint,
   datumOf,
 } from '../lib/sheet-points.ts';
+import { readPointsFile } from '../lib/points-file.ts';
 import type { Placing, PlacingState } from '../model/placing.ts';
 import styles from './map-sheets.module.css';
 
@@ -136,6 +137,15 @@ function PointRow({ placing, state, point }: PartProps & { readonly point: Sheet
   );
 }
 
+/** How many more points it takes until they can speak against each other: a third one changes the model. */
+function untilTested({ points, grid, paper }: PlacingState): number {
+  const on = gridOf(grid);
+  const known = points.filter((point) => point.isUsed && valueOf(point, on) !== null).length;
+  let count = known + 1;
+  while (count <= LEAST_POINTS[modelOf(paper, count)]) count += 1;
+  return count - known;
+}
+
 /** What the points say of the place: what is missing, what does not fit, or how well they fit. */
 function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: PreparedSheet }) {
   const { t, i18n } = useTranslation('map-sheets');
@@ -196,7 +206,9 @@ function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: Prepar
         ) : (
           <>
             <strong>{t('place.untested')}</strong>
-            <p className={styles['hint']}>{t('place.untestedText')}</p>
+            <p className={styles['hint']}>
+              {t('place.untestedText', { count: untilTested(state) })}
+            </p>
           </>
         )}
         {datum !== null && (
@@ -212,24 +224,32 @@ function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: Prepar
   );
 }
 
+interface OpenPointsProps {
+  readonly placing: Placing;
+  readonly sheet: PreparedSheet;
+}
+
 /** Takes the points of a file of QGIS in the place of those that are there. */
-function OpenPoints({ placing }: { readonly placing: Placing }) {
+function OpenPoints({ placing, sheet }: OpenPointsProps) {
   const { t } = useTranslation('map-sheets');
-  const [hasFailed, setHasFailed] = useState(false);
+  const [fault, setFault] = useState<string | null>(null);
+  const [toCheck, setToCheck] = useState<readonly string[]>([]);
   const read = async (file: File | undefined): Promise<void> => {
     if (file === undefined) return;
-    const found = file.size > MOST_FILE_BYTES ? null : readQgisPoints(await file.text());
-    setHasFailed(found === null);
-    if (found === null) return;
-    placing.takePoints(
-      found.map(({ sheet: at, grid: [e, n], isUsed }, i) => {
-        const text =
-          Math.abs(e) <= 180 && Math.abs(n) <= 90
-            ? `${String(n)}, ${String(e)}`
-            : `${String(e)} ${String(n)}`;
-        return { id: i + 1, at, said: { by: 'text', text, isSuggested: false }, isUsed };
-      }),
-    );
+    const isTooLarge = file.size > MOST_FILE_BYTES;
+    const found = isTooLarge ? 'no-points' : readPointsFile(await file.text(), sheet);
+    setToCheck([]);
+    if (typeof found === 'string') {
+      setFault(found === 'no-points' ? t('place.openFailed') : t('place.openOther'));
+      return;
+    }
+    setFault(null);
+    const { points, grid, isSizeKnown } = found;
+    setToCheck([
+      ...(grid === null ? [t('place.openGrid')] : []),
+      ...(!isSizeKnown ? [t('place.openSize')] : []),
+    ]);
+    placing.takePoints(points, grid);
   };
   const choose = (): void => {
     // Not part of the page: nothing of it is to be seen or reached there.
@@ -244,9 +264,14 @@ function OpenPoints({ placing }: { readonly placing: Placing }) {
       <Button variant="ghost" onPress={choose}>
         {t('place.open')}
       </Button>
-      {hasFailed && (
+      {fault !== null && (
         <Callout tone="danger" role="alert">
-          {t('place.openFailed')}
+          {fault}
+        </Callout>
+      )}
+      {toCheck.length > 0 && (
+        <Callout tone="warning" role="status" title={t('place.openUnchecked')}>
+          {toCheck.join(' ')}
         </Callout>
       )}
     </>
@@ -363,7 +388,7 @@ export function PointsPanel({ placing, state, sheet, packZone }: PointsPanelProp
           )}
           <div className={styles['buttons']}>
             {undo}
-            <OpenPoints placing={placing} />
+            <OpenPoints placing={placing} sheet={sheet} />
           </div>
           <Verdict placing={placing} state={state} sheet={sheet} />
         </>

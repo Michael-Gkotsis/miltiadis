@@ -59,8 +59,8 @@ export interface PointActions {
   readonly say: (id: number, text: string) => void;
   readonly usePoint: (id: number, isUsed: boolean) => void;
   readonly removePoint: (id: number) => void;
-  /** Puts these in the place of the points. */
-  readonly takePoints: (points: readonly SheetPoint[]) => void;
+  /** Puts these in the place of the points, with the grid that they are in when it is known. */
+  readonly takePoints: (points: readonly SheetPoint[], grid: GridChoice | null) => void;
   readonly setMargin: (margin: Margin | null) => void;
   readonly undo: () => void;
 }
@@ -94,7 +94,11 @@ export function createPlacedPoints(
   store: Pick<StoreApi<PlacedPoints>, 'getState' | 'setState'>,
 ): PlacedPointsModel {
   const now = store.getState;
-  let past: readonly { readonly before: Placed; readonly gesture: string | null }[] = [];
+  /** `before` has the grid only where a step changed it with the points. */
+  let past: readonly {
+    readonly before: Placed & Partial<Pick<PlacedPoints, 'grid'>>;
+    readonly gesture: string | null;
+  }[] = [];
   const judgeNow = (): void => {
     store.setState(({ points, grid, paper }) => ({ judged: judge(points, grid, paper) }));
   };
@@ -190,8 +194,16 @@ export function createPlacedPoints(
     removePoint(id) {
       change({ points: now().points.filter((point) => point.id !== id) });
     },
-    takePoints(points) {
-      change({ points: points.slice(0, MOST_POINTS) });
+    takePoints(points, taken) {
+      const { points: old, margin, grid } = now();
+      // Taken back, the old points stand in their own grid again: in another one they would lie elsewhere.
+      past = [...past, { before: { points: old, margin, grid }, gesture: null }];
+      store.setState({
+        points: points.slice(0, MOST_POINTS),
+        grid: taken ?? grid,
+        canUndo: true,
+      });
+      judgeNow();
     },
     setMargin(margin) {
       change({ margin }, margin === null ? null : 'margin');

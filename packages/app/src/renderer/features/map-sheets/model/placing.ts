@@ -301,15 +301,20 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
       if (ready === null) return;
       const { sheet: before } = now();
-      const isSame =
-        before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx && now().canUndo;
+      const isSame = before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx;
       // After a look back at the file the points are still there.
       if (!isSame) points.placeAsStated(ready);
       store.setState({ step: 'place', sheet: ready });
     },
     back() {
-      if (now().work === null) store.setState({ step: 'file', fault: null });
-      else stop();
+      const { work, file, look: shown, page, layersOff } = now();
+      if (work !== null) {
+        stop();
+        return;
+      }
+      store.setState({ step: 'file', fault: null });
+      // A sheet that is placed anew came here without its page being shown.
+      if (file?.outcome === 'pdf' && shown === null) void look(page, layersOff);
     },
     stop,
     ...points.actions,

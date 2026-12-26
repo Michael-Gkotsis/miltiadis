@@ -2852,9 +2852,9 @@ export declare function fitSheet(model: SheetModel, points: readonly ControlPoin
 export declare function groundPixelM({ toGrid }: SheetFit, place: Place): number;
 export declare function modelOf(paper: PlacedByPoints['paper'], count: number): SheetModel;
 export declare function placeSheet(placed: Pick<PlacedByPoints, 'grid' | 'utmZone' | 'paper' | 'points'>): Result<SheetPlacement, PlacementError>;
-export declare function readQgisPoints(content: string): readonly QgisPoint[] | null;
+export declare function readQgisPoints(content: string): QgisPoints | null;
 export declare function suggestCrossing(fit: SheetFit, points: readonly ControlPoint[], place: Place): Place | null;
-export declare function writeQgisPoints(points: readonly QgisPoint[]): string;
+export declare function writeQgisPoints({ points, epsg, size }: QgisPoints): string;
 ```
 
 ## `@miltiadis/domain/layout`

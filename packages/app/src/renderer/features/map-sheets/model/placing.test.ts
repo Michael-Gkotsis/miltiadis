@@ -1,7 +1,8 @@
-import type { PackManifest } from '@miltiadis/domain';
+import type { MapSheet, PackManifest } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { createPackStore } from '@/entities/terrain-pack/index.ts';
-import type { Sheets } from '@/shared/api/index.ts';
+import type { SheetOrigin, Sheets } from '@/shared/api/index.ts';
+import { pointsFile, readPointsFile } from '../lib/points-file.ts';
 import { createPlacing } from './placing.ts';
 
 /** The window with a sheet of 4000 by 4000 pixels in it, on which a pixel is 1 m of ground. */
@@ -17,10 +18,14 @@ async function placingOne() {
   const built: Parameters<Sheets['build']>[0][] = [];
   const answer = (value: object) => Promise.resolve({ ok: true, value });
   const file = { name: 'Crossing.png', bytes: 1 };
+  const page = { widthPt: 960, heightPt: 960, layers: [] };
   const placing = createPlacing({
     // SAFETY: the window asks for no more of an answer than stands here.
     api: {
-      choose: () => answer({ outcome: 'picture', file }),
+      // The kept file of a sheet that is there is a page.
+      choose: ({ by }: SheetOrigin) =>
+        answer(by === 'sheet' ? { outcome: 'pdf', pages: 1, file } : { outcome: 'picture', file }),
+      look: () => answer({ outcome: 'page', ...page }),
       prepare: () => answer({ outcome: 'ready', widthPx: 4000, heightPx: 4000, own: null }),
       build(ask: Parameters<Sheets['build']>[0]) {
         built.push(ask);
@@ -85,10 +90,50 @@ test(
     });
     expect.soft(now()).toMatchObject({ isOpen: true, work: null, fault: { reason: 'no-space' } });
 
+    // As the record of a sheet that was built, its points go to a file and come back on a drawing of the
+    // page that is twice as sharp; one of another shape takes none.
+    const placed = built[0]?.placed;
+    if (placed?.by !== 'points') throw new Error('not placed by points');
+    // SAFETY: only these parts of the record are read.
+    const record = {
+      sheetId: 's0001',
+      placed: { ...placed, grid: 'ed50-utm' },
+      margin: null,
+      file: { widthPx: 4000, heightPx: 4000, page: 1, dpi: 300, layersOff: [] },
+      picture: { extentE7: { maxLatE7: 1 } },
+    } as unknown as MapSheet;
+    const text = new TextDecoder().decode(pointsFile(record) ?? undefined);
+    expect.soft(readPointsFile(text, { widthPx: 8000, heightPx: 8000 })).toMatchObject({
+      points: [{ at: [1000, 1000], said: { text: '762000 4212000' } }, {}, {}, {}, {}],
+      grid: { id: 'ed50-utm', utmZone: 34 },
+      isSizeKnown: true,
+    });
+    expect.soft(readPointsFile(text, { widthPx: 8000, heightPx: 6000 })).toBe('other-sheet');
+    // QGIS says nothing of the size, and here nothing of the grid: the window asks for both.
+    const bare = readPointsFile('mapX,mapY,sourceX,sourceY\n762000,4212000,1,-2', {
+      widthPx: 8000,
+      heightPx: 6000,
+    });
+    if (typeof bare === 'string') throw new Error(bare);
+    expect.soft(bare).toMatchObject({ points: [{ at: [1, 2] }], grid: null, isSizeKnown: false });
+    // Taken back, the points before are in their own grid again.
+    placing.takePoints(bare.points, { id: 'ed50-utm', utmZone: 34 });
+    expect.soft(now()).toMatchObject({ grid: { id: 'ed50-utm' }, points: { length: 1 } });
+    placing.undo();
+    expect.soft(now()).toMatchObject({ grid: { id: 'wgs84-utm' }, points: { length: 5 } });
+
     for (let i = 0; i < 5; i += 1) placing.undo();
     expect.soft(said()).toEqual(['762000 4212000']);
     placing.undo();
     placing.undo();
     expect.soft(now()).toMatchObject({ points: [], canUndo: false });
+
+    // One that is placed anew: a look back at its file shows the page and keeps the points.
+    placing.openAnew(record, false);
+    await expect.poll(() => now().points.length, { interval: 1 }).toBe(5);
+    placing.back();
+    await expect.poll(() => now().look, { interval: 1 }).toMatchObject({ widthPt: 960 });
+    await placing.prepare();
+    expect.soft(now()).toMatchObject({ step: 'place', points: { length: 5 } });
   },
 );
