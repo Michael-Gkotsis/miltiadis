@@ -47,7 +47,7 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | B9 | Drone survey | Ground, surface and picture together | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B10 | Exact or smaller, kept originals, smaller copy | Differences as stated | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B11 | Better heights for a part of a pack | The seam, and which heights count | ok, [measured](../performance/whole-app-M2.md) | | | |
-| B12 | Every reason why a file is refused | The message says what to do | | | | |
+| B12 | Every reason why a file is refused | The message says what to do | no figure | | | |
 | B13 | Stop a build, no room on the disk, a build that goes on | Nothing half made is left | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B14 | Neighbouring packs as one map | The edge in 2D, 3D, print and video | finding: the map from far away, [measured](../performance/whole-app-M2.md) | | | |
 | B15 | Join packs, split a large area, overview | Heights at the seam | ok, [measured](../performance/whole-app-M2.md) | | | |

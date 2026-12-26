@@ -7,12 +7,12 @@
   "pack": {
     "title": "The pack was not opened",
     "missing": "It is not there any more. Check that its drive is connected and the folder was not moved.",
-    "invalid": "Its manifest or its files did not pass the check.",
-    "invalidWhileOpen": "Its manifest or its files did not pass the check, or it is a copy of the open pack in another folder.",
+    "invalid": "Some of its files are damaged or were changed. Copy the pack again from where it came, or build it again.",
+    "invalidWhileOpen": "Some of its files are damaged or were changed, or it is a copy of the open pack in another folder. Copy the pack again from where it came, or work in the one that is open.",
     "newerSchema": "It was made by a later version of Miltiadis. Update the application to open it.",
-    "fileMissing": "A file that it lists is missing.",
-    "sizeMismatch": "A file has another size than the manifest says. The copy may be incomplete.",
-    "notPmtiles": "A file is not a map archive.",
+    "fileMissing": "A file of the pack is missing. Copy the whole pack again from where it came.",
+    "sizeMismatch": "A file of the pack has the wrong size, so the copy is probably incomplete. Copy the pack again from where it came.",
+    "notPmtiles": "A file of the pack does not hold what it should. Copy the pack again from where it came, or build it again.",
     "other": "Something went wrong. Try again.",
     "overview": "This is an overview map. It is in your library now and lies under your packs. Open a pack to work in."
   },
