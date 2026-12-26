@@ -38,6 +38,7 @@
   },
   "detail": {
     "heights": "{crs} · cells of {cell} m · {min} to {max} m",
+    "heightsSampled": "{crs} · cells of {cell} m · {min} to {max} m in a sample of the file",
     "picture": "{crs} · pixels of {cell} m",
     "osm": "OpenStreetMap · {holds}",
     "layersLeftOut": "{holds}. Not used: {layers}",

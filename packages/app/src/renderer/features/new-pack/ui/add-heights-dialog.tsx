@@ -64,7 +64,7 @@ function DetailsStep({ model, state, pack }: StepProps & { readonly pack: OpenPa
             [t('found.cell'), t('metres', { value: cell(finest.cellMm) })],
             [
               t('found.range'),
-              t('found.rangeOf', {
+              t(heights.some(({ isSampled }) => isSampled) ? 'found.sampleOf' : 'found.rangeOf', {
                 min: whole(Math.min(...heights.map(({ minM }) => minM))),
                 max: whole(Math.max(...heights.map(({ maxM }) => maxM))),
               }),

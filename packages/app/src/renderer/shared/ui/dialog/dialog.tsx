@@ -5,6 +5,7 @@ import { Modal, ModalOverlay } from 'react-aria-components/Modal';
 import { CLOSE_GLYPH } from '../glyphs.tsx';
 import { IconButton } from '../icon-button/icon-button.tsx';
 import styles from './dialog.module.css';
+import { useKeptFocus } from './use-kept-focus.ts';
 
 export interface DialogProps {
   readonly isOpen: boolean;
@@ -41,6 +42,10 @@ export function Dialog({
   headerLink,
   footer,
 }: DialogProps) {
+  const close = (): void => {
+    onOpenChange(false);
+  };
+  const dialog = useKeptFocus(isHeld ? null : close);
   return (
     <ModalOverlay
       isDismissable={!isHeld}
@@ -50,7 +55,7 @@ export function Dialog({
       className={styles['overlay'] ?? ''}
     >
       <Modal className={`${styles['modal'] ?? ''} ${styles[size] ?? ''}`}>
-        <AriaDialog className={styles['dialog'] ?? ''}>
+        <AriaDialog ref={dialog} className={styles['dialog'] ?? ''}>
           <div className={styles['header']}>
             <Heading slot="title" className={styles['title'] ?? ''}>
               {title}

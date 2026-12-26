@@ -15,7 +15,8 @@
  * lowest height of the pack, so that a survey of a hill does not stand on a cliff down to the sea; around a
  * pack without holes the ground is drawn at 0 m.
  *
- * DETERMINISM: one thread and tiles in tile-id order. Test: `../fixture-pack.golden.test.ts`.
+ * DETERMINISM: one thread for each raster and tiles in tile-id order. The ground and the surface are made side by
+ * side, from files of their own. Test: `../fixture-pack.golden.test.ts`.
  */
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -81,7 +82,7 @@ export interface ElevationArchive {
 async function filled(
   dem: UtmDem,
   runner: GdalRunner,
-  workDir: string,
+  folder: string,
 ): Promise<Result<{ path: string; hadHoles: boolean; emptyM: number }, PackError>> {
   const info = await runner.run('gdalinfo', ['-json', '-stats', dem.path]);
   if (!info.ok) return info;
@@ -98,16 +99,15 @@ async function filled(
   const versions = await probeGdal(runner, MIN_GDAL_FILL);
   if (!versions.ok) return versions;
   const fill = async (cells: number): Promise<Result<string, PackError>> => {
-    const path = join(workDir, `filled_${String(cells)}.bin`);
+    const path = join(folder, `filled_${String(cells)}.bin`);
     const run = await runner.run('gdal', [
       ...['raster', 'fill-nodata', '--quiet', '--overwrite', '--of', 'ENVI'],
       ...['--max-distance', String(cells), dem.path, path],
     ]);
     return run.ok ? ok(path) : run;
   };
-  const far = await fill(FILL_CELLS);
+  const [far, near] = await Promise.all([fill(FILL_CELLS), fill(EDGE_CELLS)]);
   if (!far.ok) return far;
-  const near = await fill(EDGE_CELLS);
   if (!near.ok) return near;
   const [cols, rows] = stats.data.size;
   emptyOpenGround({ near: near.value, far: far.value, cols, rows, noData: DEM_NO_DATA });
@@ -149,15 +149,19 @@ export async function elevation(
   const write = (key: 'elevation' | 'surface', dem: UtmDem) =>
     archiveOf(key, dem, config, validated, framing, runner, workDir, outDir);
 
-  const bare = isFiner ? await warp(inputs, 'dem_fine.tif') : ok(working);
-  if (!bare.ok) return bare;
-  const ground = await write('elevation', bare.value);
+  const makeGround = async () => {
+    const bare = isFiner ? await warp(inputs, 'dem_fine.tif') : ok(working);
+    return bare.ok ? write('elevation', bare.value) : bare;
+  };
+  const makeSurface = async () => {
+    if (surfaces.length === 0) return ok(null);
+    // Where the surface has no height, it is the ground.
+    const over = await warp([...inputs, ...surfaces], 'dem_surface.tif');
+    return over.ok ? write('surface', over.value) : over;
+  };
+  // Neither needs the other. Each has a folder of its own for what it works with.
+  const [ground, surface] = await Promise.all([makeGround(), makeSurface()]);
   if (!ground.ok) return ground;
-  if (surfaces.length === 0) return ok({ ground: ground.value, surface: null });
-  // Where the surface has no height, it is the ground.
-  const over = await warp([...inputs, ...surfaces], 'dem_surface.tif');
-  if (!over.ok) return over;
-  const surface = await write('surface', over.value);
   return surface.ok ? ok({ ground: ground.value, surface: surface.value }) : surface;
 }
 
@@ -208,7 +212,9 @@ async function archiveOf(
   outDir: string,
 ): Promise<Result<ElevationArchive, PackError>> {
   const isExact = config.quality === 'exact';
-  const source = await filled(dem, runner, workDir);
+  const levels = join(workDir, key);
+  mkdirSync(levels, { recursive: true });
+  const source = await filled(dem, runner, levels);
   if (!source.ok) return source;
   const { extentE7 } = framing;
   const centreLat = (extentE7.minLatE7 + extentE7.maxLatE7) / 2e7;
@@ -218,8 +224,6 @@ async function archiveOf(
   // An exact pack draws no pixel that is clearly coarser than its heights.
   const isTooCoarse = pixelMetres(coarse, centreLat, ELEVATION_TILE_PX) > NEAR_ENOUGH * cellM;
   const zMax = coarse + Number(isExact && isTooCoarse);
-  const levels = join(workDir, key);
-  mkdirSync(levels, { recursive: true });
 
   const path = join(outDir, `${key}.pmtiles`);
   const writer = new PmtilesWriter(path, {
@@ -249,10 +253,13 @@ async function archiveOf(
       );
       if (!run.ok) return run;
       await tileElevation(raw, range, config.demStepInv, writer, zlibDeflate);
+      rmSync(raw, { force: true });
     }
     await writer.finish();
   } finally {
     writer.abort();
   }
+  // The other raster is worked on at the same time and needs the room on the disk.
+  if (source.value.hadHoles) rmSync(source.value.path, { force: true });
   return ok({ path, noDataFilled: source.value.hadHoles });
 }

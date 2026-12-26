@@ -76,7 +76,7 @@ function HeightsDetail({
   const known = { crs, cell: cell(file.cellMm), min: whole(file.minM), max: whole(file.maxM) };
   switch (file.from) {
     case 'cells':
-      return t('detail.heights', known);
+      return t(file.isSampled ? 'detail.heightsSampled' : 'detail.heights', known);
     case 'laser':
       return t('detail.laser', known);
     case 'laser-unmarked':

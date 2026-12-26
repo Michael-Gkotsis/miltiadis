@@ -72,6 +72,8 @@ const heightFacts = {
   cellMm: Millimetres,
   minM: z.number(),
   maxM: z.number(),
+  /** The lowest and highest height are those of a sample of a very large file. */
+  isSampled: z.boolean(),
   /** Such as `EPSG:3855`; `null` when the file does not say from where its heights are measured. */
   verticalDatum: z.nullable(z.string()),
   /** The error that the publisher states; `null` when nothing is known. */

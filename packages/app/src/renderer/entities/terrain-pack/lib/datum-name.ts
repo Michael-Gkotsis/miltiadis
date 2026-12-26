@@ -5,6 +5,9 @@ const NAMES: ReadonlyMap<string, string> = new Map([
   ['EPSG:5714', 'MSL'],
   ['EPSG:5716', 'Piraeus'],
   ['EPSG:5621', 'EVRF2007'],
+  ['EPSG:5703', 'NAVD88'],
+  ['EPSG:6360', 'NAVD88'],
+  ['EPSG:8228', 'NAVD88'],
   ['WGS84-ellipsoid', 'WGS 84 (ellipsoid)'],
 ]);
 

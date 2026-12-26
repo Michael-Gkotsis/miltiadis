@@ -198,9 +198,10 @@ const heightsIn = (files: readonly InspectedFile[]): HeightsFile[] =>
     .filter((file): file is HeightsFile => file.kind === 'heights');
 
 function heightFactsOf(file: HeightsFile): Omit<NonNullable<NewPackDrawing['heights']>, 'box'> {
-  const { crs, cellMm, minM, maxM, verticalDatum, known, points, shapes } = file;
+  const { crs, cellMm, minM, maxM, isSampled, verticalDatum, known, points, shapes } = file;
   return {
     ...{ crs, cellMm, minM, maxM, verticalDatum, from: givenBy(file) },
+    isSampled: isSampled ?? false,
     verticalErrorMm: known?.verticalErrorMm ?? null,
     foundErrorMm: points?.errorMm ?? shapes?.errorMm ?? null,
   };

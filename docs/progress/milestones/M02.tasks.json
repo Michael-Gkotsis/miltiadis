@@ -323,7 +323,8 @@
         "New law in `viewshed-r2.parity.test.ts`: raising cells reveals no other cell.",
         "The gates found one stale known answer of 0ffc563: the checksum of the benchmark `terrain.viewshed.r2-2km`. Before it was changed, the kernels of before and after 0ffc563 ran on the same hills: the old one gave the old checksum, and the 4,674,572 of 16,008,001 cells that differ all have a height cut at the limit, differ only in `crit`, and never have a smaller one.",
         "Static, unit and gates groups ok (25 Dec 2026). Nightly runs do not exist without hosted CI: see `docs/progress/M2-reconcile.md` for X03. Written by claude-opus-5-6.",
-        "Commit 7527196."
+        "Commit 7527196.",
+        "26 Dec 2026, `pnpm tools kernel:fuzz --minutes 5`, seed 2912100852: 6,631 terrains, both kernel sets gave the same bytes. Written by claude-opus-5-6."
       ]
     },
     {
