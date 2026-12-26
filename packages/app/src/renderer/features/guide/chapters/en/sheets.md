@@ -8,7 +8,7 @@ It is a picture over the map: distances, heights and sight lines still come from
 
 A drawing of CorelDRAW (`.cdr`) or LibreOffice (`.odg`) cannot be opened itself. Save it as PDF first.
 
-Keep the drawing at its true size, and leave its grid with the numbers visible: you place the sheet by the crossings of that grid. At least four crossings, or four places that you can find on the map, should be on the page, far apart.
+Keep the drawing at its true size, and leave its grid with the numbers visible: you place the sheet by the crossings of that grid. At least five crossings, or five places that you can find on the map, should be on the page, far apart.
 
 **LibreOffice Draw**
 
@@ -40,7 +40,7 @@ Keep the drawing at its true size, and leave its grid with the numbers visible: 
 
 | Set | When |
 |---|---|
-| {{map-sheets:file.sharpness}} | 300 is right for most sheets. Take more for very small print, less if it is too slow |
+| {{map-sheets:file.sharpness}}, for a PDF | 300 is right for most sheets. Take more for very small print, less if it is too slow. It cannot be changed later |
 | {{map-sheets:file.white}} | For a drawing without a background, so that only its lines lie on the map |
 
 What you write under {{map-sheets:words.source}} and {{map-sheets:words.marking}} goes onto every print, picture and video that shows the sheet.
@@ -51,22 +51,24 @@ Your sheet is at the left, the map beside it.
 
 1. Under {{map-sheets:place.grid}}, choose the grid of your sheet. Its margin mostly names it.
 2. Make the sheet larger with the wheel or with two fingers, and press exactly on a crossing of its grid.
-3. Type its east and north in full metres, such as `758000 4270000`.
+3. Type its place: east, then north, in full metres, such as `758000 4270000`. For a grid in degrees, type latitude, then longitude, such as `41.1500, 26.3000`.
 4. Do the same for a second crossing, far from the first. The sheet now lies over the map.
-5. Press two or more further crossings, near the other corners. The application suggests what they are; check that it is what is printed.
+5. Press three or more further crossings, near the other corners and in the middle. The application mostly suggests which ones they are. Check that each is what is printed, and type it where nothing is suggested.
 6. Move {{map-sheets:place.over}} to and fro, and see whether roads and rivers of the sheet lie on those of the map.
 7. Press {{map-sheets:place.build}}.
+
+> For a photograph of a sheet, first choose {{map-sheets:place.angled}} under {{map-sheets:place.paper}}. It then takes four points until the sheet lies over the map, and six are better.
 
 A point that is a little off can be dragged. Or choose it and move it with the arrow keys, with Shift for larger steps. {{map-sheets:place.undo}} takes the last change of the points or the margin back.
 
 > The numbers printed along a grid are often short: `58` can stand for 758000. The full number is mostly printed once, at a corner.
 
-### If no grid is printed, or you do not know which {#unknown}
+### If no grid is printed, or you do not know which
 
 1. Under {{map-sheets:place.grid}}, choose {{map-sheets:place.unknown}}.
 2. Press a place on the sheet that you can also find on the map, such as a crossroads or a church.
 3. Press the same place on the map.
-4. Do this for four or more places, spread over the sheet.
+4. Do this for five or more places, spread over the sheet.
 
 You can also press a place on the map in the other grids, instead of typing.
 
@@ -76,9 +78,9 @@ You can also press a place on the map in the other grids, instead of typing.
 
 | You read | What it means |
 |---|---|
-| {{map-sheets:place.untested}} | There are just enough points to place the sheet, so a mistake cannot be seen. Add one more |
+| {{map-sheets:place.untested}} | There are only enough points to place the sheet, so a mistake cannot be seen. Add points until it can be checked, see the next table |
 | One or two pixels of the sheet | As good as it can be pressed |
-| Several points are off by much | More than one number is wrong, or the paper is not flat |
+| All points are off by much | Mostly one wrong number, which the others share while there are too few points. Look at each number, or add a point: with enough of them the window names the wrong one. Change the paper only if the sheet is really creased or photographed |
 | One point does not fit | A wrong number or a wrong crossing. The window names it and says what the others suggest: take that, or leave the point out |
 
 | {{map-sheets:place.paper}} | For | Points it needs | To be checked | To name a wrong one |
@@ -89,7 +91,7 @@ You can also press a place on the map in the other grids, instead of typing.
 
 Points on one line cannot place a sheet. Between and near the points it is most exact, so put them round the part that you need.
 
-> The figure says how well the points agree with each other. It cannot see that all of them are in the wrong grid. So look also whether the sheet lies on the map.
+> The figure says how well the points agree with each other. It cannot see that all of them are in the wrong grid or zone. So look also whether the sheet lies on the map.
 
 For {{map-sheets:system.ed50}} and the {{map-sheets:system.greek}} one more error comes on top, which no point can show: where the system itself lies on this map is known to about 10 m and 1 m. The window names it.
 
@@ -110,7 +112,7 @@ Your sheets stand in {{side-panel:layers}}, under {{map-sheets:title}}.
 - {{map-sheets:row.strength}} makes a sheet fainter.
 - The dots at its right have the rest: {{map-sheets:menu.hideMap}}, {{map-sheets:menu.words}}, {{map-sheets:menu.points}}, {{map-sheets:menu.margin}} and {{map-sheets:menu.remove}}
 
-A new sheet hides the map under it, with its names, so that nothing is seen twice. {{map-sheets:menu.showMap}} lets both be seen, once the sheet is fainter. Grid, drawings and results of the terrain tools always lie over the sheets, and in [3D](#relief) the sheets lie on the hills.
+A new sheet hides the map under it, with its names, so that nothing is seen twice. Only one whose white is see-through does not. {{map-sheets:menu.showMap}} lets both be seen, once the sheet is fainter. Grid, drawings and results of the terrain tools always lie over the sheets, and in [3D](#relief) the sheets lie on the hills.
 
 ## What is kept, and where {#kept}
 
@@ -120,10 +122,19 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 | Whether it is shown, its place in the order and its strength | In the project |
 
 - **Another project** on the same pack has the sheet in its list, not shown. Switch it on.
-- **Another computer:** the [project file](#projects/file) does not have the sheets in it. There the list says {{map-sheets:row.missing}}. Import the same file there, and the project finds it again. If you copy the whole folder of the pack, the sheets in it come along.
+- **Another computer:** the [project file](#projects/file) does not have the sheets in it. There the list says {{map-sheets:row.missing}}. Import the same file there and place it again. Its order and strength you set anew.
+- **With the whole pack:** if you copy the folder of the pack, the sheets come along, with their points. Not if the pack lies where nothing can be written: then its sheets are in the folder of the application.
 - **Removing** a sheet removes it for every project on this pack, and cannot be undone. Your own file stays where it is.
 
-{{map-sheets:menu.savePoints}} writes the points into a file, and {{map-sheets:place.open}} reads one. So you need not press them again on another computer, or after QGIS placed the sheet.
+### Use the points again
+
+{{map-sheets:menu.savePoints}} writes the points of a sheet into a file, and {{map-sheets:place.open}} reads one, also one that QGIS made. Three things must be the same as when the points were made, because the file does not say them:
+
+- the same page of the same file,
+- the same {{map-sheets:file.sharpness}}, for a PDF,
+- the same grid: choose it under {{map-sheets:place.grid}}.
+
+> If one of them differs, the sheet lies on the wrong place although the window says that the points fit. So look whether roads and rivers lie on those of the map.
 
 ## What files can I use? {#files}
 
@@ -136,7 +147,7 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 | Ready-made map tiles, `.mbtiles` | They need no points |
 
 ::: Limits
-- A sheet can have up to 400 million pixels, such as an A0 scan at 400 dots per inch, and up to 65,536 on one side.
+- A sheet that is placed by points can have up to 400 million pixels, such as an A0 scan at 400 dots per inch, and up to 65,536 on one side. One that says itself where it lies can be larger.
 - One pack can have 256 sheets, and one sheet 200 points.
 - A file over 512 MB is not copied beside the pack, and map tiles never are. To move the points or the margin of such a sheet, import it again.
 - A PDF with a large aerial picture can need 2 to 3 GB of memory for some seconds. If that is not there, the picture in it is made less sharp, and the window says so.
@@ -148,10 +159,11 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 |---|---|
 | {{map-sheets:import}} is grey | Open a map pack first |
 | {{map-sheets:fault.locked}} | Save the PDF again without a password for opening |
-| {{map-sheets:place.unread}} | Type east first, then north, in full metres. For degrees, latitude comes first |
-| {{map-sheets:place.outside}} | Too few or too many digits, or the wrong zone |
-| {{map-sheets:place.mirrored}} | Two points are mixed up, or north was typed before east |
+| {{map-sheets:place.unread}} | Type east first, then north, in full metres and with the right number of digits. For degrees, latitude comes first |
+| {{map-sheets:place.outside}} | The degrees lie too far from the zone of the sheet. Look at the numbers |
+| {{map-sheets:place.mirrored}} | The numbers of two points are mixed up. In degrees, longitude was perhaps typed first |
+| The sheet lies far away, or is much too large or small | A digit is missing in a number, or the zone is the wrong one. No message says so |
 | {{map-sheets:place.inLine}} | Press a place to the side of the others |
 | The sheet lies about 200 m off everywhere | The grid is probably {{map-sheets:system.ed50}}, not WGS 84, or the other way round |
-| Thin lines are pale or broken | Choose more {{map-sheets:file.sharpness}} |
+| Thin lines are pale or broken | For a PDF, import it again with more {{map-sheets:file.sharpness}} and place it again. A scan has to be made again with more dots per inch |
 | The sheet is there but not seen | Its switch, the switch of the group, or its strength |
