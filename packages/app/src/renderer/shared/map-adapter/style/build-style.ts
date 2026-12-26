@@ -212,8 +212,9 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   const { relief = null, ground = null, hasObjects = true, sheets = [] } = options;
   const heights = raisedOf(archives, hasObjects);
   const isRaised = relief !== null && heights !== undefined;
-  // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
-  const terrain = ground?.id ?? 'terrain';
+  // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground. A measured surface has
+  // another name than the bare ground: under the same one MapLibre would keep the ground that it has.
+  const terrain = ground?.id ?? (heights?.key === 'raised' ? 'terrain-surface' : 'terrain');
   if (isRaised) {
     const raised = sourceOf(heights, packs);
     sources[terrain] =
