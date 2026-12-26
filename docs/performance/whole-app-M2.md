@@ -104,7 +104,8 @@ Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with dr
 | Where magnetic north lies to the west, its arm ran into the last figure of the scale bar | F3 | Mended, 3baa9e6a |
 | A view that the edge of a pack cuts off offered only to join, also where the pack beside it holds the whole view | B14 | Mended, a8b0fd8e |
 | The heading of the viewshed card broke into two lines beside a scroll bar | E3 | Mended, a8b0fd8e |
-| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the packs that are built again |
+| A disk that fills up while GDAL writes ends the build with "the map program failed" instead of "the disk is full" | B13 | Open: with the next part of the pack builder |
+| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the next part of the pack builder, before the packs are built again |
 
 ## Still to measure
 
