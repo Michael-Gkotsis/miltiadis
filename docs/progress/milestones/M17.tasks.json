@@ -176,9 +176,9 @@
     {
       "id": "M17-X07",
       "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
-      "passes": false,
+      "passes": true,
       "evidence": [
-        "By mouse 3 passed, with axe and without a request to the network. By touch the journey relief fails, on milestone/m2 as well; the touch run belongs to the close of M2."
+        "`pnpm test:e2e --project=touch` and `--project=mouse` with new-pack, relief and terrain, on the application of 5c96718a: 3 passed each. Each journey runs axe and finds no violation; the scan of the network logs has 0 findings. relief failed by touch before because its own picture of a part of the page moves the mouse onto the graph; the journey now reads the card after that picture."
       ]
     }
   ],
