@@ -214,7 +214,9 @@
         "Independent review of 25bba84f: 2 high, 8 medium and 4 low findings, mended in 4e5b0318. A second one found that some were mended in part, and the rest was mended after it. On it all 19 journeys pass by mouse in 8.2 min, `region` (30.5 s) and `large-area` (13.4 s) also by touch.",
         "Commit 86b3cc5f, 25bba84f and 4e5b0318. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
         "Checked again whole on 6078c998, the merge with buildings and woods (M17), by group: static ok (22 of 31 steps), unit ok (5 of 31), gates ok (4 of 31). All 19 journeys pass by mouse (9.0 min), `region`, `large-area` and `new-pack` also by touch.",
-        "ad084bfb, with milestone/m2 of 26 December in it: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31); `pnpm test:e2e --project=mouse region large-area new-pack drawing-pack map-sheets`: 5 passed, no finding in the network logs. By touch `region`, `large-area`, `new-pack` and `drawing-pack` passed on fd43a646."
+        "ad084bfb, with milestone/m2 of 26 December in it: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31); `pnpm test:e2e --project=mouse region large-area new-pack drawing-pack map-sheets`: 5 passed, no finding in the network logs. By touch `region`, `large-area`, `new-pack` and `drawing-pack` passed on fd43a646.",
+        "01d9d4a1: `check.mjs --group static` (22 of 31 steps ok) and `--group unit` (5 of 31); `region`, `large-area`, `new-pack` and `drawing-pack` passed by mouse. After the merge e546f734, which brought documents and guide texts, static ok again. The gates were last run on ad084bfb.",
+        "The last independent review, of 01d9d4a1: ready, no high or medium finding. Open and small: between two contour sheets of which only one counts, a strip of about one line spacing can stay without heights; a block of contour points that all lie on one straight line stops a build."
       ]
     },
     {
@@ -246,7 +248,7 @@
         "Trial in the packaged application: 333 x 111 km over two zones from eight 90 m tiles and roads, 8 packs, stopped in pack 2, listed as 1 of 8 finished, gone on; all ready after 435 s (exact) and 150 s (smaller) on the build machine.",
         "Written by claude-opus-5-6.",
         "Commit 3abd21b5. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
-        "Contours, spot heights and laser points work in areas wider than one zone reaches; those far apart make several rasters, and those beside a pack are left out of it. `split-area.parity.test.ts` holds it for contours."
+        "01d9d4a1: contours and spot heights work in areas wider than one zone reaches; those far apart make several rasters, and those beside a pack are left out of it (`split-area.parity.test.ts`). One laser file in such an area works too; several far apart were not tried."
       ]
     },
     {
