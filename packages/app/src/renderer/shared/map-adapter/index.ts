@@ -90,6 +90,7 @@ import {
 } from './style/overlay.ts';
 import { createAirLayer, type AirLayer } from './relief/air-layer.ts';
 import { createRelief, type Relief } from './relief/relief.ts';
+import { createRoofLayer, type RoofLayer } from './relief/roof-layer.ts';
 import { createSharpGround } from './relief/sharp-ground.ts';
 import { keepSpareGround } from './relief/spare-ground.ts';
 import { viewOf, type ViewState } from './view.ts';
@@ -316,7 +317,7 @@ export function createMapAdapter({
   const joiner = createTileJoiner();
   const protocol = createPackProtocol((error, mountId) => {
     for (const listener of readFailureListeners) listener(error, mountId);
-  }, joiner.join);
+  }, joiner);
   // SAFETY: MapLibre's type has no `null`, which it takes for a picture that does not exist.
   addProtocol(
     'pmtiles',
@@ -429,6 +430,7 @@ export function createMapAdapter({
     if (diff) sharpGround.apply(relief.get() !== null);
     points.restore();
     analysis.restore();
+    roofs.restore();
     air.restore();
   };
   const relief = createRelief(
@@ -504,6 +506,39 @@ export function createMapAdapter({
       const layer = on.getLayer(id);
       return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
     });
+  /** How strong `on` draws the photo now, 0 to 1: a video may fade it for itself. */
+  const photoStrengthOn = (on: MapLibreMap): number => {
+    if (on.getLayer(IMAGERY_LAYER) === undefined) return 0;
+    if (on.getLayoutProperty(IMAGERY_LAYER, 'visibility') === 'none') return 0;
+    const strength: unknown = on.getPaintProperty(IMAGERY_LAYER, 'raster-opacity');
+    return typeof strength === 'number' ? strength : 1;
+  };
+  /** The buildings of measured height on a map in `inLook`, under every name. */
+  const roofsOn = (
+    on: MapLibreMap,
+    exaggeration: () => number | null,
+    inLook: () => MapLook,
+    isStyleReady: () => boolean,
+  ): RoofLayer =>
+    createRoofLayer(on, {
+      protocol,
+      exaggeration,
+      isWanted: () => relief.hasBodies(),
+      photo: () => archivesOf(groundOnMap()).get('imagery'),
+      look: () => ({
+        color: inLook().palette['map-block-building'],
+        opacity: photoStrengthOn(on),
+        light: inLook().imageryLight ?? 1,
+      }),
+      before: () => on.getLayersOrder().find((id) => on.getLayer(id)?.type === 'symbol'),
+      isStyleLoaded: isStyleReady,
+    });
+  const roofs = roofsOn(
+    map,
+    () => relief.get(),
+    () => look,
+    () => isStyleLoaded,
+  );
   const air = createAirLayer(
     map,
     palette,
@@ -562,6 +597,7 @@ export function createMapAdapter({
     fading.again();
     points.restore();
     analysis.restore();
+    roofs.restore();
     air.restore();
   });
   // A new style has none of the pictures of the one before, and asks again.
@@ -571,6 +607,7 @@ export function createMapAdapter({
     isStyleLoaded = false;
     points.lost();
     analysis.lost();
+    roofs.lost();
     air.lost();
   });
   void map.once('load', () => {
@@ -664,6 +701,7 @@ export function createMapAdapter({
       overview = pack === null ? null : under;
       if (isChange) {
         protocol.show(groundOnMap().map(tilePackOf));
+        roofs.forget();
         protocol.showSheets(sheetFiles());
         memory.show(...sourcesOnMap());
         if (isOpening) {
@@ -790,6 +828,15 @@ export function createMapAdapter({
             () => true,
           );
           air.copyTo(lines);
+          const bodies = hasGround
+            ? roofsOn(
+                on,
+                raisedBy,
+                () => pictureLook,
+                () => true,
+              )
+            : null;
+          bodies?.restore();
           return {
             setShares: (shareOf) => {
               copy.setShares(shareOf);
@@ -798,9 +845,13 @@ export function createMapAdapter({
               lines.setLines(next);
             },
             restore: () => {
+              bodies?.restore();
               lines.restore();
             },
-            isSent: () => copy.isSent(),
+            isSent: () => copy.isSent() && (bodies?.isComplete() ?? true),
+            destroy: () => {
+              bodies?.destroy();
+            },
           };
         },
       });
@@ -822,6 +873,7 @@ export function createMapAdapter({
       pointer.destroy();
       live.destroy();
       preview.destroy();
+      roofs.destroy();
       map.remove();
       host.remove();
       removeProtocol('pmtiles');

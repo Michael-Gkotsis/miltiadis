@@ -39,6 +39,12 @@ export interface GroundArchive {
     y: number,
     abort: AbortController,
   ) => Promise<ArrayBuffer | ImageBitmap | null>;
+  /** What stands on the ground, put on the tile that was made. */
+  readonly dress: (
+    tile: ArrayBuffer | ImageBitmap,
+    at: readonly [z: number, x: number, y: number],
+    signal: AbortSignal,
+  ) => Promise<ArrayBuffer | ImageBitmap>;
 }
 
 /** Pixels between two places that are asked for: the ground is drawn with no more corners. */
@@ -269,16 +275,20 @@ export function createGroundTiles(
     const isIn = better.areas.some(
       ([w, s, e, n]) => w < east && e > west && s < north && n > south,
     );
-    if (depth === 0 && !isIn) return archive.read(z, x, y, abort);
+    if (depth === 0 && !isIn) {
+      const own = await archive.read(z, x, y, abort);
+      return own && archive.dress(own, [z, x, y], abort.signal);
+    }
     const from = await heightsOf(z - depth, x >> depth, y >> depth);
     if (from === null) return null;
     const heights = enlarged(from, size, depth, [x, y]);
     // Without an answer the ground of the pack stands there; new heights bring new tiles.
     if (isIn) await improve(heights, size, [z, x, y], better, abort.signal);
-    return createImageBitmap(new ImageData(encodeHeights(heights), size, size), {
+    const made = await createImageBitmap(new ImageData(encodeHeights(heights), size, size), {
       colorSpaceConversion: 'none',
       premultiplyAlpha: 'none',
     });
+    return archive.dress(made, [z, x, y], abort.signal);
   };
 }
 

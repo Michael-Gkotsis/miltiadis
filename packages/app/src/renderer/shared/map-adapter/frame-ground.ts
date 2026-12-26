@@ -30,7 +30,8 @@ export function tilePackOf({ mountId, manifest }: GroundOnMap): TilePack {
   const pack = {
     mountId,
     opening: manifest,
-    layers: manifest.layers,
+    // What is not drawn is not read either: woods on a measured surface would stand on its trees.
+    layers: manifest.layers.filter(({ key }) => key !== 'objects' || hasFreeBlocks({ manifest })),
     ...(manifest.kind === 'overview-pack'
       ? { frame: boxGround(manifest.extentE7), hasMixedPhotos: false, isOverview: true }
       : {
@@ -51,7 +52,18 @@ export interface Archive extends Pick<PackLayer, 'minZoom' | 'maxZoom' | 'tileSi
 }
 
 const isSurface = ({ key }: PackLayer): boolean => key === 'surface';
-const KEYS = ['basemap', 'contours', 'elevation', 'imagery', 'objects', 'raised'] as const;
+const KEYS = [
+  'basemap',
+  'contours',
+  'elevation',
+  'imagery',
+  'objects',
+  'raised',
+  'relief',
+] as const;
+
+/** The ground with woods on it is made as deep as this, however coarse its heights are: a pixel is some 3 m. */
+const WOODS_ZOOM = 14;
 
 /**
  * Whether the blocks of a pack may be drawn. A measured surface raises the map itself, and blocks on it would show
@@ -67,31 +79,37 @@ export const haveBlocks = (on: readonly Pick<GroundOnMap, 'manifest'>[]): boolea
     (each) => hasFreeBlocks(each) && each.manifest.layers.some(({ key }) => key === 'objects'),
   );
 
-/** The layers that at least one of `on` has; `raised` only where it is not the bare ground of every pack. */
+/**
+ * The layers that at least one of `on` has; `raised` only where it is not the bare ground of every pack, and `relief`
+ * only where it is something else than the ground.
+ */
 export function archivesOf(on: readonly GroundOnMap[]): ReadonlyMap<TileLayer, Archive> {
   const found = new Map<TileLayer, Archive>();
   for (const key of KEYS) {
     const from = key === 'objects' ? on.filter(hasFreeBlocks) : on;
     const layers = from.flatMap(({ manifest }) => layerOf(manifest.layers, key) ?? []);
     const [first] = layers;
-    if (first === undefined || (key === 'raised' && !layers.some(isSurface))) continue;
+    const hasWoods = found.get('objects')?.vectorLayers.includes('woods') === true;
+    const isBare = !layers.some(isSurface);
+    if (first === undefined || (key === 'raised' && isBare)) continue;
+    if (key === 'relief' && isBare && !hasWoods) continue;
     found.set(key, {
       key,
       tileSizePx: first.tileSizePx,
       minZoom: Math.min(...layers.map(({ minZoom }) => minZoom)),
-      maxZoom: Math.max(...layers.map(({ maxZoom }) => maxZoom)),
+      maxZoom: Math.max(
+        ...layers.map(({ maxZoom }) => maxZoom),
+        ...(key === 'relief' && hasWoods ? [WOODS_ZOOM] : []),
+      ),
       vectorLayers: [...new Set(layers.flatMap(({ vectorLayers }) => vectorLayers))],
     });
   }
   return found;
 }
 
-/**
- * The heights to which the map in 3D raises the ground of `archives`: with trees and buildings where a survey
- * measured them and they are wanted, for a photo over the bare ground lets roofs run down the slope.
- */
+/** The heights to which the map in 3D raises the ground of `archives`: with what stands on it when it is wanted. */
 export const raisedOf = (
   archives: ReturnType<typeof archivesOf>,
   hasObjects = true,
 ): Archive | undefined =>
-  (hasObjects ? archives.get('raised') : undefined) ?? archives.get('elevation');
+  (hasObjects ? archives.get('relief') : undefined) ?? archives.get('elevation');

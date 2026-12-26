@@ -135,6 +135,7 @@ function sourceOf(layer: Archive, packs: readonly GroundOnMap[]): SourceSpecific
   switch (layer.key) {
     case 'elevation':
     case 'raised':
+    case 'relief':
       return {
         type: 'raster-dem',
         encoding: 'terrarium',
@@ -206,15 +207,16 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   };
   for (const [key, layer] of archives) {
     // The flat map shows neither the raised heights nor blocks; the raised one has a source of its own below.
-    if (key !== 'raised' && key !== 'objects') sources[key] = sourceOf(layer, packs);
+    if (key !== 'raised' && key !== 'relief' && key !== 'objects')
+      sources[key] = sourceOf(layer, packs);
   }
   const elevation = archives.get('elevation');
   const { relief = null, ground = null, hasObjects = true, sheets = [] } = options;
   const heights = raisedOf(archives, hasObjects);
   const isRaised = relief !== null && heights !== undefined;
-  // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground. A measured surface has
+  // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground. The ground with trees has
   // another name than the bare ground: under the same one MapLibre would keep the ground that it has.
-  const terrain = ground?.id ?? (heights?.key === 'raised' ? 'terrain-surface' : 'terrain');
+  const terrain = ground?.id ?? (heights?.key === 'relief' ? 'terrain-surface' : 'terrain');
   if (isRaised) {
     const raised = sourceOf(heights, packs);
     sources[terrain] =
@@ -222,7 +224,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
         ? raised
         : { ...raised, tiles: [ground.tileUrl], maxzoom: ground.maxZoom };
   }
-  // Estimated heights stand as plain blocks; a measured surface raises the ground itself.
+  // Estimated buildings stand as plain blocks; woods are part of the ground, and only tinted here.
   const blocks = archives.get('objects');
   const hasBlocks = isRaised && hasObjects && blocks !== undefined;
   if (hasBlocks) sources[BLOCK_SOURCE] = sourceOf(blocks, packs);

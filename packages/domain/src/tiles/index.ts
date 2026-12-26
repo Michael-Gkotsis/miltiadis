@@ -22,5 +22,6 @@ export type { TileShare } from './ground.ts';
 export { eachField, WireReader } from './wire.ts';
 export { joinVectorTiles, TILE_MARGIN } from './join-vector.ts';
 export type { VectorPart } from './join-vector.ts';
+export { readAreas, type TileArea } from './read-areas.ts';
 export { enlargeHeights, fillHeights, layPixels } from './join-pixels.ts';
 export type { TilePlace } from './join-pixels.ts';

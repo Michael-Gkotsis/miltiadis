@@ -116,6 +116,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Work out the place of a map sheet ourselves, and let GDAL put it there](decisions/0097-map-sheets-placed-by-our-fit-and-built-by-gdal.md): A planner lays a map that was made in CorelDRAW or LibreOffice Draw, or scanned, over the pack, by a few known points.
 - [Read PDF files with pdf.js in a hidden window that can reach nothing](decisions/0098-a-closed-window-that-reads-pdf-files.md): CorelDRAW and LibreOffice Draw save a map as PDF.
 - [Keep map sheets beside their pack, and how they are shown in the project](decisions/0099-map-sheets-beside-the-pack-shown-by-the-project.md): A sheet takes from some to several hundred megabytes and is the same for every project on its pack.
+- [Raise the ground to woods and stand measured buildings upright, made in the tile worker from what a pack holds](decisions/0100-woods-and-measured-buildings-made-by-the-tile-worker.md): In 3D, a measured surface raised the ground to its roofs (ADR-0089): every wall was a slope with the photo smeared down it, and the slope colours and paths ran over the roofs.
 
 ## Decision sources
 

@@ -6,7 +6,7 @@ The design of M17-T02. The owner decided on 25 December 2026, 21:38 UTC, after t
 
 - A pack of a town or of woodland hides behind houses and trees, not only behind the ground.
 - What only an estimate hides has a class of its own, **Probably hidden**, on the map, in the figures and in the words of a sight line. "Dead ground" stays what the ground hides. In a pack whose surface is wholly measured nothing changes: what it hides is dead ground, as today.
-- In 3D estimated buildings and woods are plain grey and green blocks. Measured surfaces keep the photo on them (ADR-0089).
+- In 3D estimated buildings are plain grey blocks, and woods one green surface at the height of their trees. Buildings that a survey measured stand upright with the photo on the roof ([ADR-0100](../decisions/0100-woods-and-measured-buildings-made-by-the-tile-worker.md)).
 - Every detail that costs speed is behind a switch (the owner, 25 December 2026, 22:10 UTC: "So we can retain and warn about performance"). "Buildings and trees block" works everything out over the bare ground when it is off, and "Buildings and trees in 3D" shows the bare ground. Both hold for measured surfaces too, and each says in one line what it costs, from measured figures.
 
 ## Words
@@ -86,9 +86,11 @@ A pack with a measured surface in one part and estimates in another gives "Proba
 
 - An archive `objects` holds the blocks: buildings with height and kind of source, and woods in pieces. It is read only in 3D.
 - A block of a building has the height that the calculation starts from. Woods are drawn more coarsely than they are calculated: shapes of 8 m cells of which half is wooded, cut into pieces of 32 m, each with the mean height of its trees to 4 m. Joined cells of 4 m gave 600,000 areas in one city, seven times as many as the pieces, and took more than three times as long to build. Single trees fall away in 3D and still count in the calculation.
-- MapLibre puts a block at the height of the ground under its middle and lets its walls reach 10 m into the ground. That is why woods are cut into pieces: a wood on a slope would hang in the air on one side.
+- MapLibre puts a block at the height of the ground under its middle and lets its walls reach 10 m into the ground. Woods were drawn like that at first, in pieces so that none hung in the air on a slope, and looked like steps. Since 26 December 2026 the owner has them as a surface: the ground itself is raised to the trees, smoothed over some 8 m, and tinted. It stays bare under a block, or the house would stand on the tops of the trees beside it.
 - A tap on a block, with no tool in hand, says in the short line under the map what it is, how high, and how the height was found.
-- Where the pack has a measured surface, the map is raised to it and no block is drawn. The switch covers both.
+- Where the pack has a measured surface, no block is drawn. A building with an outline in the base map is taken off the ground and stands as a body: walls along the outline, the roof at its measured heights with the photo on it. Trees, and buildings without an outline, stay part of the ground. An outline on which the survey found less than 2 m is no building. All of it is made in the tile worker from what the pack holds, so no format changed, although the question to the owner had said that one would.
+- The shapes are for the eye. Sight lines read the grid: a line can end a cell before or behind the wall that is drawn.
+- The switch covers all of it.
 - "Buildings and trees in 3D" in the left panel switches the blocks. They change no answer; the other switch does that.
 - A roof in the photo beside a block stays flat on the ground when outline and photo do not match. That is not mended.
 - Drawing speed: in software, without a graphics card, a frame of a mountain town and of a wooded slope took as long with the blocks as without them, within what two runs differ, since drawing the ground takes nearly all of it. On a graphics card it is not measured yet, so the switch gives no figure and says what to do when the map moves slowly. Blocks are read from zoom 14 on, so only what is near by is drawn.
@@ -133,10 +135,11 @@ Eight were allowed, and no new journey. Seven are written: the viewshed against 
 | Service, viewshed | The same, cell by cell |
 | Service, open country | With and without an empty object layer, the same bytes on the same cells |
 | Words of the cards | Every outlet that shows the class says "estimated" |
-| Style of the map | Blocks only in 3D, never over a measured surface |
+| Style of the map | Blocks and woods only in 3D, never over a measured surface |
+| Ground and bodies in 3D (ADR-0100) | Woods without a step at a tile's edge; a building off the ground and a tree left on it; walls on the outline, a roof without the blurred edge, once over two tiles; which tiles the ground is made of |
 
 The exit list of the plan says "In open country the results do not change by one byte". A pack with estimates has finer cells than one without, so this can hold only on the same cells. The owner accepted it with these words.
 
 ## Left out
 
-Walls, bridges, embankments (the ground data has them or not), roofs with a slope, looking from a floor, a switch for leafless trees, and research maps that estimate each building's height. The last could be a later step; the measurement found that exact heights matter less than having the woods.
+Walls, bridges, embankments (the ground data has them or not), roofs with a slope where heights are estimated, looking from a floor, a switch for leafless trees, and research maps that estimate each building's height. The last could be a later step; the measurement found that exact heights matter less than having the woods.

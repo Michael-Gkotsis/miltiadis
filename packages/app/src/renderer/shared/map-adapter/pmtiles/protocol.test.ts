@@ -9,6 +9,7 @@ import { DataError, InvariantError, type PackLayer } from '@miltiadis/domain';
 import { boxOf, boxShape } from '@miltiadis/domain/tiles';
 import type { TileJoinRequest } from '../../worker-client/index.ts';
 import { RangeCounter } from './app-range-source.ts';
+import { roofTilesOn, standInsFor } from '../relief/roof-tiles.ts';
 import { createPackProtocol, sheetTileUrlOf, tileAt, type TilePack } from './protocol.ts';
 
 /** `bytes` compressed as the format `format`, by the runtime's own stream. */
@@ -18,13 +19,13 @@ async function compressed(bytes: Uint8Array, format: CompressionFormat): Promise
   return new Uint8Array(await packed.arrayBuffer());
 }
 
-/** An archive of one tile, 1/0/0, whose bytes are `tile`. */
-async function archive(tile: Uint8Array): Promise<Uint8Array> {
+/** An archive of one tile, the first of its zoom, whose bytes are `tile`. */
+async function archive(tile: Uint8Array, zoom = 1): Promise<Uint8Array> {
   const deflate = {
     gzip: (bytes: Uint8Array) => compressed(bytes, 'gzip'),
     zlib: (bytes: Uint8Array) => compressed(bytes, 'deflate'),
   };
-  const entry = { tileId: tileIdFromZxy(1, 0, 0), offset: 0, length: tile.length, runLength: 1 };
+  const entry = { tileId: tileIdFromZxy(zoom, 0, 0), offset: 0, length: tile.length, runLength: 1 };
   const { root } = await buildDirectories([entry], deflate);
   const dataOffset = PM_HEADER_BYTES + root.length;
   const header = encodeHeader({
@@ -43,8 +44,8 @@ async function archive(tile: Uint8Array): Promise<Uint8Array> {
     internalCompression: 'gzip',
     tileCompression: 'none',
     tileType: 'mvt',
-    minZoom: 1,
-    maxZoom: 1,
+    minZoom: zoom,
+    maxZoom: zoom,
     minLonE7: -10_000_000,
     minLatE7: -10_000_000,
     maxLonE7: 10_000_000,
@@ -86,7 +87,8 @@ function pack(
   };
 }
 const url = (key: string, at = '1/0/0'): string => `pmtiles://map/${key}/${at}`;
-const noJoin = () => Promise.reject(new Error('a tile of one pack is not put together'));
+const never = () => Promise.reject(new Error('a tile of one pack is not put together'));
+const noJoin = { join: never, ground: never, roofs: never };
 const bytesOf = (data: unknown): Uint8Array =>
   new Uint8Array(data instanceof ArrayBuffer ? data : new ArrayBuffer(0));
 
@@ -138,8 +140,8 @@ test(
     expect.soft(reads).toHaveLength(6);
 
     // A tile the archive does not hold: an empty vector tile, no picture.
-    expect.soft((await load('basemap', 2)).data).toEqual(new ArrayBuffer(0));
-    expect.soft((await load('elevation', 2, 'image')).data).toBeNull();
+    expect.soft((await load('basemap', 0)).data).toEqual(new ArrayBuffer(0));
+    expect.soft((await load('elevation', 0, 'image')).data).toBeNull();
 
     // Opened again under the same id with other bytes: nothing of the first opening is kept.
     const rebuilt = Uint8Array.of(1, 2, 3, 4);
@@ -252,14 +254,14 @@ test(
     let damaged = 0;
     let fault: Error = new DataError('pack.tile-unknown');
     const joined = new ArrayBuffer(3);
-    const protocol = createPackProtocol(
-      (_, mountId) => told.push(mountId),
-      (request) => {
+    const protocol = createPackProtocol((_, mountId) => told.push(mountId), {
+      ...noJoin,
+      join: (request) => {
         asked.push(request);
         const isDamaged = request.parts.some(({ bytes }) => bytes[0] === damaged);
         return isDamaged ? Promise.reject(fault) : Promise.resolve(joined);
       },
-    );
+    });
     const load = async (at: string) =>
       (await protocol.load({ url: url('basemap', at) }, new AbortController())).data;
     const wide = pack('0a', ['basemap'], [0, 1]);
@@ -321,5 +323,176 @@ test(
     protocol.show([wide, pack('0c', ['basemap'], [1, 2])]);
     await load('1/0/0');
     expect(reads.slice(before).every((read) => !read.endsWith(' bytes=0-16383'))).toBe(true);
+  },
+);
+
+test(
+  'the ground of the map in 3D is made of the heights and the woods of a tile, also deeper than both go',
+  { tags: ['hot:tiles'] },
+  async () => {
+    const [heights, woods] = [Uint8Array.of(1, 2), Uint8Array.of(3)];
+    serve(
+      new Map([
+        ['~pack/0a/elevation.pmtiles', await archive(heights)],
+        ['~pack/0a/objects.pmtiles', await archive(woods)],
+      ]),
+    );
+    const joined: TileJoinRequest[] = [];
+    const asked: unknown[] = [];
+    const [enlarged, made] = [new ArrayBuffer(5), {} as ImageBitmap];
+    const protocol = createPackProtocol(() => undefined, {
+      ...noJoin,
+      join: (request) => {
+        joined.push(request);
+        return Promise.resolve(enlarged);
+      },
+      ground: ({ heights: from, bare, objects, outlines }) => {
+        asked.push({ from, bare, objects, outlines });
+        return Promise.resolve(made);
+      },
+    });
+    protocol.show([pack('0a', ['elevation', 'objects'])]);
+    const load = async (at: string) =>
+      (await protocol.load({ url: url('relief', at), type: 'image' }, new AbortController())).data;
+
+    expect.soft(await load('1/0/0')).toBe(made);
+    const plain = { bare: null, outlines: [] };
+    const own = [{ bytes: woods, times: 1, from: [0, 0] }];
+    expect.soft(asked).toEqual([{ ...plain, from: heights.buffer, objects: own }]);
+    expect.soft(joined).toEqual([]);
+
+    // The eastern tile of the four in it.
+    await load('2/1/0');
+    expect
+      .soft(joined)
+      .toMatchObject([{ kind: 'heights', parts: [{ depth: 1, place: [1, 0], areas: null }] }]);
+    const part = [{ bytes: woods, times: 2, from: [1, 0] }];
+    expect.soft(asked[1]).toEqual({ ...plain, from: enlarged, objects: part });
+
+    // Where the pack has no heights there is no ground, and without a survey there are no roofs.
+    expect.soft(await load('1/1/1')).toBeNull();
+    expect.soft(await protocol.roofs([15, 0, 0], new AbortController().signal)).toBeNull();
+    expect.soft(asked).toHaveLength(2);
+  },
+);
+
+test(
+  'a measured building is in the ground or a body on it, at every zoom of the heights, and a tile that is damaged keeps its ground',
+  { tags: ['hot:tiles'] },
+  async () => {
+    const told: string[] = [];
+    let isDamaged = false;
+    const answer = <T>(tile: T) =>
+      isDamaged ? Promise.reject(new DataError('pack.tile-unknown')) : Promise.resolve(tile);
+    const cleared: number[] = [];
+    let zoom = 0;
+    const protocol = createPackProtocol((_, mountId) => told.push(mountId), {
+      ...noJoin,
+      join: () => Promise.resolve(new ArrayBuffer(4)),
+      ground: ({ outlines }) => {
+        if (outlines.length > 0) cleared.push(zoom);
+        return answer({} as ImageBitmap);
+      },
+      roofs: () => answer(new Float32Array(4)),
+    });
+    const measured = pack('0a', ['basemap', 'elevation', 'surface']);
+    const at = (minZoom: number) => ({
+      ...measured,
+      opening: {},
+      layers: measured.layers.map((layer) => ({ ...layer, minZoom, maxZoom: minZoom })),
+    });
+    const ground = (z: number) =>
+      protocol.load(
+        { url: url('relief', `${String(z)}/0/0`), type: 'image' },
+        new AbortController(),
+      );
+    const bodiesOn = (heightsZoom: number, z = heightsZoom + 1) =>
+      roofTilesOn([{ at: [z, 0, 0], heightsZoom, low: 0, high: 9 }], () => true);
+    const noOther = new AbortController().signal;
+    const files = async (z: number, isPacked = false) => {
+      const names = ['basemap', 'elevation', 'surface'];
+      const all = names.map(async (name, i) => {
+        // The outlines of the coarsest ground are those of the four tiles in it.
+        const own = name === 'basemap' ? Math.max(z, 14) : z;
+        const bytes = await archive(Uint8Array.of(i), own);
+        // The byte of the header that says how the tiles are packed: 2 is gzip, which these are not.
+        if (name === 'basemap' && isPacked) bytes[98] = 2;
+        return [`~pack/0a/${name}.pmtiles`, bytes] as const;
+      });
+      serve(new Map(await Promise.all(all)));
+      const { layers, ...rest } = at(z);
+      const deep = layers.map((layer) =>
+        layer.key === 'basemap' ? { ...layer, maxZoom: Math.max(z, 14) } : layer,
+      );
+      protocol.show([{ ...rest, layers: deep }]);
+    };
+    for (zoom of [12, 13, 14, 15]) {
+      await files(zoom);
+      await ground(zoom);
+    }
+    expect.soft(cleared).toEqual([13, 14, 15]);
+    expect.soft([12, 13, 14, 15].filter((z) => bodiesOn(z).length > 0)).toEqual(cleared);
+    expect.soft(await protocol.roofs([15, 0, 0], noOther)).toHaveLength(4);
+    expect.soft(told).toEqual([]);
+
+    isDamaged = true;
+    const { data } = await ground(15);
+    expect.soft(new Uint8Array(data as ArrayBuffer)).toEqual(Uint8Array.of(2));
+    await expect.soft(protocol.roofs([15, 0, 0], noOther)).rejects.toThrow(DataError);
+    expect.soft(told).toEqual(['0a']);
+
+    // Outlines whose bytes are damaged take nothing else away.
+    isDamaged = false;
+    cleared.splice(0);
+    await files(15, true);
+    const { data: plain } = await ground(15);
+    expect.soft(new Uint8Array(plain as ArrayBuffer)).toEqual(Uint8Array.of(2));
+    expect.soft([cleared, told]).toEqual([[], ['0a', '0a']]);
+
+    // Until a tile is made, the one that holds it is drawn, or those in it, and of two levels the coarser.
+    const there = [
+      [18, 18, 18],
+      [15, 1, 1],
+      [16, 2, 2],
+      [17, 9, 9],
+      [17, 8, 8],
+      [17, 1, 0],
+    ] as const;
+    const standIns = (z: number, x: number, y: number) =>
+      standInsFor(
+        [z, x, y],
+        there.map((each) => ({ at: each })),
+      ).map(([each, part]) => [each.at, part]);
+    expect.soft(standIns(17, 5, 5)).toEqual([
+      [
+        [16, 2, 2],
+        [0.5, 0.5, 0.5],
+      ],
+    ]);
+    expect.soft(standIns(16, 4, 4)).toEqual([
+      [
+        [17, 9, 9],
+        [0, 0, 1],
+      ],
+      [
+        [17, 8, 8],
+        [0, 0, 1],
+      ],
+    ]);
+    expect.soft(standIns(16, 9, 9)).toEqual([]);
+
+    // On a large screen the far ones are taken coarser, and each tile of the ground still has its buildings.
+    const wide = Array.from({ length: 60 }, (_, x) => ({
+      at: [16, x, 0] as const,
+      heightsZoom: 15,
+      low: 0,
+      high: 9,
+    }));
+    const wanted = roofTilesOn(wide, () => true);
+    expect.soft(new Set(wanted.map(([z, x]) => (z === 16 ? x : x >> 1))).size).toBe(60);
+    const few = roofTilesOn(wide.slice(0, 20), () => true);
+    expect
+      .soft(few.map(([z]) => z))
+      .toEqual([...Array.from({ length: 24 }, () => 17), ...Array.from({ length: 14 }, () => 16)]);
   },
 );
