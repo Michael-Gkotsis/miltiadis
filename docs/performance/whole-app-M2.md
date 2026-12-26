@@ -72,6 +72,22 @@ The card says how long a view took from the question to the picture. Without a g
 | F3 | Open the print window | 1.2 s, with drawing |
 | F3 | Save an A4 sheet as PDF | 7.5 s, with drawing; 1.1 MB |
 
+## Exports and projects
+
+The dense city with 300 drawings, commit 170e3b4e, with drawing. A program draws in place of the graphics card, which makes most of the time of pictures.
+
+| Row | What was done | Time | Size |
+|---|---|---|---|
+| F4 | Picture of the map, 1920 by 1080 and 3840 by 2160 | 5.2 and 5.4 s | 3.2 and 9.3 MB |
+| F4 | The drawings alone on clear ground, 3840 by 2160 | 1.9 s | 2.6 MB |
+| F4 | SVG with editable drawings | 8.4 s | 1.6 MB |
+| D8 | Drawings as KML, GeoJSON and GPX | 0.5 s each, no block | 0.3 to 0.8 MB |
+| F2 | Project to a file | under 1.2 s, no block | 23 KB |
+| F1 | Open a project with 300 drawings and a video | 0.28 s, no block | |
+| F6 | One frame of a video, 1280 by 720 and 1920 by 1080, without the drawing itself | about 50 and 56 ms | |
+
+A video says how long is left and stops within one frame; nothing half made stays on the disk.
+
 ## Several packs
 
 Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with drawing.
@@ -86,6 +102,17 @@ Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with dr
 | B14 | Change the pack one works in | 0.26 s, longest block 90 ms |
 | E4 | Add a second to fifth place, range 3 km | 0.1 to 0.2 s each, no block |
 | E5 | What is seen along a line of 5.3 km, then 20 steps of the slider | 0.17 s, then 21 ms a step, no block |
+
+## Everything on at once
+
+Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cells, buildings and trees as blocks, 300 drawings and a viewshed.
+
+| What was done | Result |
+|---|---|
+| Nothing touched for 5 s | 0.1 s of work in the graphics process, none in the window |
+| Zoom in and out by 3 steps | longest block 144 ms |
+| Pull the map in 60 small movements | blocks up to 76 ms |
+| Memory | window 620 to 780 MB, graphics process 570 to 650 MB |
 
 ## Memory and long use
 
@@ -114,4 +141,4 @@ Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with dr
 
 ## Still to measure
 
-Packs: building of every kind, splitting, more than three packs on one map. Map sheets. Exports as picture, video and project file, and what they leave free for other work. Start with a large project. Day and night looks, Greek. The situations Z1, Z2, Z4 and Z6, and Z5 with a video. The reference machine for every row, when the owner is at it.
+Packs: building of every kind, splitting, more than three packs on one map. Map sheets. Day and night looks, Greek. The situations Z1, Z4 and Z6, and Z5 with a video. The reference machine for every row, when the owner is at it.
