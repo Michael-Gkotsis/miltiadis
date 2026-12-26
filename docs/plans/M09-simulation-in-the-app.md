@@ -1,5 +1,7 @@
 # M9 Simulation in the app: technical plan
 
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
+
 **Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
 
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M9). It reuses the names, paths, formats and signatures of the finished M0 to M8 plans, above all M7's worker, clock, display buffer and Rehearse page, and M8's kernel, run record and perception stores. It covers software only. The simulation runs placeholder modules flagged as fictional; no outcome model is designed here.

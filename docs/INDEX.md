@@ -201,23 +201,24 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M0 Foundations: technical plan](plans/M00-foundations.md): Written 9 December 2026.
 - [M1 Offline map: technical plan](plans/M01-offline-map.md): Written 10 December 2026.
 - [M2 Terrain analysis: technical plan](plans/M02-terrain-analysis.md): Written 10 December 2026.
-- [M3 Scenario and forces: technical plan](plans/M03-scenario-and-forces.md): Written 9 December 2026.
-- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): Part (shared decisions 2.20, map-projects.md): tactical, except map files read directly (T25 to T27 and T29), which are the map part's.
-- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): Part (shared decisions 2.20, map-projects.md): tactical.
-- [M6 Platoon planning workflow and products: technical plan](plans/M06-planning-workflow-and-products.md): Part (shared decisions 2.20, map-projects.md): tactical, except the radio link check, which is the map part's.
-- [M7 Rehearsal mode: technical plan](plans/M07-rehearsal-mode.md): Part (shared decisions 2.20, map-projects.md): tactical.
-- [M8 Headless simulation core: technical plan](plans/M08-headless-simulation-core.md): Part (shared decisions 2.20, map-projects.md): tactical.
-- [M9 Simulation in the app: technical plan](plans/M09-simulation-in-the-app.md): Part (shared decisions 2.20, map-projects.md): tactical.
-- [M10 Adjudication machinery: technical plan](plans/M10-adjudication-machinery.md): Part (shared decisions 2.20, map-projects.md): tactical.
-- [M11 Opposing force: technical plan](plans/M11-opposing-force.md): Part (shared decisions 2.20, map-projects.md): tactical.
-- [M12 Replay and after-action review: technical plan](plans/M12-replay-and-review.md): Part (shared decisions 2.20, map-projects.md): tactical; clips reuse the exporter of the studio, which is the map part's.
-- [M13 Batch runs and analytics: technical plan](plans/M13-batch-runs-and-analytics.md): Part (shared decisions 2.20, map-projects.md): tactical.
-- [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): Part (shared decisions 2.20, map-projects.md): tactical, except packaging and hardening, which concern both.
+- [M3 Scenario and forces: technical plan](plans/M03-scenario-and-forces.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M4 Tactical graphics and courses of action: technical plan](plans/M04-graphics-and-courses-of-action.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M5 Mobility and routes: technical plan](plans/M05-mobility-and-routes.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M6 Platoon planning workflow and products: technical plan](plans/M06-planning-workflow-and-products.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M7 Rehearsal mode: technical plan](plans/M07-rehearsal-mode.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M8 Headless simulation core: technical plan](plans/M08-headless-simulation-core.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M9 Simulation in the app: technical plan](plans/M09-simulation-in-the-app.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M10 Adjudication machinery: technical plan](plans/M10-adjudication-machinery.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M11 Opposing force: technical plan](plans/M11-opposing-force.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M12 Replay and after-action review: technical plan](plans/M12-replay-and-review.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M13 Batch runs and analytics: technical plan](plans/M13-batch-runs-and-analytics.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
+- [M14 Tactics library, packaging and hardening: technical plan](plans/M14-tactics-library-packaging-hardening.md): After M2 (26 December 2026): after-M2.md says which names, shapes and limits of M2 differ from the text below, and is right where they do.
 - [Map sheet import: technical plan](plans/M15-map-sheet-import.md): When.
 - [Neighbouring packs as one map: technical plan](plans/M16-neighbouring-packs.md): When.
 - [Buildings in the heights of towns: technical plan](plans/M17-buildings-in-towns.md): When.
 - [More kinds of source files for packs: technical plan](plans/M18-more-source-files.md): When.
 - [Technical plans: index](plans/README.md): Written 9 and 10 December 2026.
+- [What M3 to M14 find after M2](plans/after-M2.md): Written 26 December 2026, from the code of M2.
 - [The left side of the map: icon strip, side panel and groups](plans/left-panel.md): Written 25 December 2026.
 - [Completing the map part in M2: what moved forward, and from where](plans/map-finish.md): Written 25 December 2026.
 - [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.

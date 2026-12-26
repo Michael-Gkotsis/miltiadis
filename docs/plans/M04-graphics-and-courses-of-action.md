@@ -1,5 +1,7 @@
 # M4 Tactical graphics and courses of action: technical plan
 
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
+
 **Part** (shared decisions 2.20, `map-projects.md`): tactical, except map files read directly (T25 to T27 and T29), which are the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
 
 **Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the exchange of drawings; M15 takes ready-made map tiles and map sheets in the project.

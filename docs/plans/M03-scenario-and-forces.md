@@ -1,5 +1,7 @@
 # M3 Scenario and forces: technical plan
 
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
+
 Written 9 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M3). It describes software only. Every capability value, entity type, template and unit structure that ships with this milestone is a fictional placeholder, flagged as such in the files and on screen. Real values and model content belong to the owner and are outside this plan.
 
 Abbreviations used: ORBAT (order of battle), SIDC (symbol identification code, the digit string that names a MIL-STD-2525E symbol), FSD (Feature-Sliced Design), IPC (inter-process communication), CSV (comma-separated values), ICU (International Components for Unicode, here its message format), DDL (data definition language, the SQL that creates tables), FTS5 (SQLite's full-text search module), SoA (structure of arrays), LRU (least recently used), DPR (device pixel ratio), MGRS (Military Grid Reference System), UTM (Universal Transverse Mercator), ADR (architecture decision record), CSP (content security policy), NFC and NFD (Unicode composed and decomposed normal forms), CRC (cyclic redundancy check). Evidence labels follow the research files: [F] sourced fact, [A] arithmetic shown, [E] estimate to be confirmed by benchmark, [P] probe from a research file.

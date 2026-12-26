@@ -1,5 +1,7 @@
 # M6 Platoon planning workflow and products: technical plan
 
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
+
 **Part** (shared decisions 2.20, `map-projects.md`): tactical, except the radio link check, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
 
 **Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds the print service of section 4.10 (`PNode`, `toHtmlString`, token root, hidden window, its channels and decision record, the PDF) and the printed map on A4 and A3, one sheet or several (`map-print.md`; its section 8 says what M6 gives up).
