@@ -22,10 +22,10 @@ import { stemOf } from '../file-names.ts';
 /** The first zoom of each layer, as in our own packs. */
 const MIN_ZOOM: Readonly<Record<FeatureKind, number>> = {
   building: 13,
-  landcover: 8,
-  place: 8,
-  road: 8,
-  water: 8,
+  landcover: 5,
+  place: 5,
+  road: 5,
+  water: 5,
   waterway: 11,
 };
 

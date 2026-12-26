@@ -174,7 +174,7 @@ test(
     letGo();
     await at.drawn(6);
     // So far out that no archive has a tile.
-    at.see({ zoom: 6 });
+    at.see({ zoom: 4 });
     await at.drawn();
 
     // One that does not open is asked for once, and again after the library changed.
@@ -251,8 +251,8 @@ test(
     await row.drawn();
     const near = { west: 25.3, east: 25.7, south: 40.3, north: 40.7 };
     const letGoOfOne = await row.region.cover([
-      { ...near, zoom: 7.9 },
-      { ...near, zoom: 8.1 },
+      { ...near, zoom: 4.9 },
+      { ...near, zoom: 5.1 },
     ]);
     expect(row.packs.store.getState().beside.map(({ item }) => item)).toContain(6);
     letGoOfOne();
@@ -263,13 +263,31 @@ test(
       expect(row.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
     });
     const letGoOfFew = await row.region.cover([
-      { ...far, zoom: 7.6 },
+      { ...far, zoom: 4.6 },
       { west: 32.9, east: 34.1, south: 40.3, north: 40.7, zoom: 9 },
     ]);
     const few = row.packs.store.getState().beside.map(({ item }) => item);
     expect(few).toEqual(expect.arrayContaining([13, 14, 15]));
     letGoOfFew();
     row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55, zoom: 11 });
+    await row.drawn();
+    // One that passes over the whole region is taken, and what it comes close to goes before the middle of the rest.
+    const wide = Array.from({ length: 16 }, (_, i) => ({
+      ...far,
+      west: 17 + i,
+      east: 29 + i,
+      zoom: 6,
+    }));
+    const letGoOfWide = await row.region.cover([
+      ...wide,
+      { ...near, west: 21.3, east: 21.7, zoom: 7.9 },
+      { ...near, west: 21.3, east: 21.7, zoom: 8.05 },
+      { ...near, west: 39.3, east: 39.7, zoom: 9 },
+    ]);
+    const passed = row.packs.store.getState().beside.map(({ item }) => item);
+    expect(passed).toEqual(expect.arrayContaining([2, 20]));
+    expect(passed).toHaveLength(MOST_BESIDE);
+    letGoOfWide();
     await row.drawn();
     await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);
     // A crowded view goes without its farthest pack; the view beside it shows that one, and has room for it.

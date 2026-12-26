@@ -201,9 +201,13 @@ test(
       ...source,
       isEstimate: source.id === 'elevation-1',
     }));
+    // And as if it were flat, so that its contours begin with the finest lines.
+    const layers = right.manifest.layers.map((layer) =>
+      layer.key === 'contours' ? { ...layer, minZoom: 14 } : layer,
+    );
     const patched: JoinedPack = {
       folder: right.folder,
-      manifest: { ...right.manifest, sources },
+      manifest: { ...right.manifest, sources, layers },
       patches: [{ folder: patchDir, patch: patch.value }],
     };
     const joined = await joinPacks(
@@ -219,6 +223,7 @@ test(
     const { manifest } = joined.value;
     expect((await verifyPack(outDir)).problems).toEqual([]);
     expect(manifest.quality).toBe('exact');
+    expect(manifest.layers.find(({ key }) => key === 'contours')?.minZoom).toBe(13);
     expect(manifest.joinedFrom.map(({ name }) => name)).toEqual(['left', 'right']);
     const ground = manifest.sources.filter(({ id }) => id.startsWith('elevation'));
     expect(ground.map(({ title, isEstimate }) => [title, isEstimate])).toEqual([

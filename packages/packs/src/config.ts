@@ -32,7 +32,7 @@ import * as z from 'zod/mini';
 export const BOUNDARY_LAYER = 'boundary';
 
 /** The zooms of the basemap archive (M1 plan 3.4). */
-export const BASEMAP_ZOOMS = { min: 8, max: 15 } as const;
+export const BASEMAP_ZOOMS = { min: 5, max: 15 } as const;
 
 const text = (most: number, description: string) =>
   z.string().check(z.maxLength(most), z.describe(description));
