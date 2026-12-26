@@ -17,14 +17,14 @@ import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DataError, errorFacts, ok, parseTerrainPatch, UserError } from '@miltiadis/domain';
+import { DataError, errorFacts, parseTerrainPatch, UserError } from '@miltiadis/domain';
 import {
   buildSheet,
   createProcessRunner,
   estimateJoin,
   estimatePack,
-  gatherSheet,
   gatherFiles,
+  gatherSheet,
   inspectFile,
   inspectKept,
   joinPacks,
@@ -41,8 +41,8 @@ import {
   writeSheetView,
   type GatheredSheet,
   type GdalRunner,
-  type SheetPicture,
   type JoinedPack,
+  type SheetPicture,
 } from '@miltiadis/packs';
 import type { BuildStep } from '../../ipc-contract/new-pack.ts';
 import type {
