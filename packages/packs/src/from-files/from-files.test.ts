@@ -199,6 +199,10 @@ test(
       JSON.stringify({ type: 'Feature', properties: {}, geometry: line }),
     );
     await gdal('gdal', 'vsi', 'copy', '-q', join(folder, 'dromoi.geojson'), inZip);
+    // The name of a zip says nothing of the grids in it.
+    const inNamed = `/vsizip/${join(chosen, 'clc2018.zip')}/N38E024.tif`;
+    await gdal('gdalwarp', ...warp, '-ot', 'Int16', plain, join(folder, 'N38E024.tif'));
+    await gdal('gdal', 'vsi', 'copy', '-q', join(folder, 'N38E024.tif'), inNamed);
     // 30 MB of zeros in 30 kB: 1,000 to 1.
     writeFileSync(join(folder, 'zeros.geojson'), Buffer.alloc(30_000_000));
     const bomb = `/vsizip/${join(chosen, 'bomb.zip')}/zeros.geojson`;
@@ -210,6 +214,7 @@ test(
       'ESA_WorldCover_10m_2021_v200_Map.tif',
       'bomb.zip',
       'broken.tif',
+      'clc2018.zip › N38E024.tif',
       'done.tpack.zip',
       'dtm.asc',
       'dtm.original.asc',
@@ -238,6 +243,7 @@ test(
       kind: 'picture',
       changes: [{ how: 'pick-bands', bands: [1, 1, 1] }],
     });
+    expect(found['clc2018.zip › N38E024.tif']).toMatchObject({ kind: 'heights' });
     expect(found[numbers]).toMatchObject({ kind: 'cover', map: 'worldcover' });
     expect(found['map.osm']).toMatchObject({
       isOpenStreetMap: true,

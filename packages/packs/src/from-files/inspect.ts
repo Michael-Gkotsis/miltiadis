@@ -33,7 +33,7 @@ import {
 } from './file-facts.ts';
 import type { HeightShapes } from './height-shapes.ts';
 import { inspectFeatures } from './inspect-features.ts';
-import { coverMapOf, type CoverMap } from './land-cover.ts';
+import { coverMapOf, nameInZip, type CoverMap } from './land-cover.ts';
 import { framePacked, isPackedPicture } from './packed-pictures.ts';
 import type { FileAnswer, PlannerFile } from './planner-files.ts';
 import { isLas, lookAtPoints, type PointFacts } from './point-files.ts';
@@ -351,13 +351,17 @@ async function inspectRaster(
   const corners = ring?.slice(0, 4) ?? [];
   const picture = { ...common, corners, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
-  // The numbers of a drawing of such a map are those of its colours.
-  const isDrawn = /^(?:PNG|GIF|JPEG|WEBP|BMP)$/.test(raster.driverShortName);
+  // The numbers of a drawing of such a map are those of its colours, and packed pixels come out as a picture.
+  const isDrawn =
+    /^(?:PNG|GIF|JPEG|WEBP|BMP)$/.test(raster.driverShortName) || file.packed !== undefined;
   const isWhole = !isDrawn && /^U?Int|^Byte$/.test(band.type) && raster.bands.length === 1;
   const own = basename(file.ownPath ?? file.path);
-  const names = [own, file.shownName, raster.metadata?.['']?.title ?? ''];
+  // A grid in a folder has the name of that folder.
+  const names = [own, nameInZip(file.shownName)];
   const map =
-    isWhole && !HEIGHTS_NAME.test(own) ? coverMapOf(names, isEightBits(band) ? 8 : 'more') : null;
+    isWhole && !names.some((name) => HEIGHTS_NAME.test(name))
+      ? coverMapOf([...names, raster.metadata?.['']?.title ?? ''], isEightBits(band) ? 8 : 'more')
+      : null;
   if (map !== null) return { ...common, kind: 'cover', map };
 
   const isPicture = raster.bands.length > 1 || isEightBits(band) || file.packed === 'pixels';

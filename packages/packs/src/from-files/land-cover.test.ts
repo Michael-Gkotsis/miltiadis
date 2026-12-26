@@ -15,6 +15,8 @@ test(
       'Corine_CLCplus_2021.tif': 'clcplus',
       'U2018_CLC2018_V2020_20u1.tif': 'corine',
       'g100_clc12_V18_5.tif': 'corine',
+      'CLC2018ACC_V2018_20.tif': 'corine',
+      'CorineLandCover2018.tif': 'corine',
       'corinella.tif': null,
     };
     for (const [name, map] of Object.entries(known))

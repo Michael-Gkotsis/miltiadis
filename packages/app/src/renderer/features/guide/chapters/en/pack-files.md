@@ -127,7 +127,7 @@ A land cover map says for each cell what grows or stands there. The application 
 | CORINE Land Cover, Europe | With `CLC` and the year, such as `U2018_CLC2018_….tif` |
 | CLCplus Backbone, Europe | With `CLCplus` |
 
-It gives the kind of ground at the bottom of the window, wood, fields or sand, where your roads and shapes say nothing. It is not drawn on the map: for woods and fields that you can see, give shapes. With several of them, the one with the smallest cells counts first, and the others fill its gaps. Any other grid of numbers for land cover is taken for a picture or for heights, so remove it from the list.
+It gives the kind of ground at the bottom of the window, wood, fields or sand, where your roads and shapes say nothing. It is not drawn on the map: for woods and fields that you can see, give shapes. With several of them, the one with the smallest cells counts first, and the others fill its gaps. Give them as GeoTIFF or as a grid of ArcGIS, not as JPEG 2000. Any other grid of numbers for land cover is taken for a picture or for heights, so remove it from the list.
 
 ## What cannot be read {#not-read}
 

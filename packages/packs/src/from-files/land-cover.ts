@@ -141,7 +141,7 @@ const MAPS: Readonly<Record<CoverMap, Known>> = {
   },
   corine: {
     // `U2018_CLC2018_V2020_20u1.tif`, or `g100_clc12_V18_5.tif` of older ones.
-    name: /(?<![a-z])(?:corine|clc[ _-]?(?:(?:19|20)\d{2}|90|00|06|12|18|24))(?![a-z\d])/i,
+    name: /(?<![a-z])(?:corine(?!l(?!and))|clc[ _-]?(?:(?:19|20)\d{2}|(?:90|00|06|12|18|24)(?!\d)))/i,
     title: 'CORINE Land Cover, Copernicus Land Monitoring Service',
     licence: null,
     attribution: "European Union's Copernicus Land Monitoring Service information",
@@ -164,14 +164,16 @@ export function coverMapOf(names: readonly string[], bits: 8 | 'more'): CoverMap
   return null;
 }
 
+/** The name of the file itself, without that of the zip that it came in. */
+export const nameInZip = (shownName: string): string => shownName.split(' › ').at(-1) ?? '';
+
 /** The first text for the origin of a file of `map`. */
 export function coverSource(
   map: CoverMap,
   shownName: string,
 ): Pick<KnownSource, 'title' | 'licence' | 'attribution'> {
   const { title, licence, attribution } = MAPS[map];
-  // Of the file itself, not of the zip that it came in.
-  const [year] = /(?<!\d)20\d\d/.exec(shownName.split(' › ').at(-1) ?? '') ?? [];
+  const [year] = /(?<!\d)20\d\d/.exec(nameInZip(shownName)) ?? [];
   return {
     title: `${title}, ${shownName}`,
     licence: licence ?? 'Not stated',
