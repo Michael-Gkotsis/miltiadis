@@ -15,19 +15,19 @@
 | {{tool:profile}} | [Υψόμετρα κατά μήκος μιας γραμμής](#terrain/profile) |
 | {{tool:view}} | [Τι φαίνεται από μια θέση](#terrain/view) |
 
-## Χειρισμός του χάρτη, δεξιά στον χάρτη {#controls}
+## Χειριστήρια του χάρτη, δεξιά στον χάρτη {#controls}
 
 | Κουμπί | Σε τι χρησιμεύει |
 |---|---|
 | {{map-canvas:controls.zoomIn}}, {{map-canvas:controls.zoomOut}} | Πιο κοντά και πιο μακριά |
 | {{map-canvas:controls.wholeMap}} | Φαίνεται ολόκληρο το πακέτο |
 | {{map-canvas:controls.resetNorth}} | Ο βορράς επάνω. Σύρετέ το προς το πλάι για να στρέψετε τον χάρτη |
-| {{map-canvas:controls.relief}} | [Υψώνει τους λόφους](#relief). Σε 3D, το κουμπί δίπλα του τους δείχνει ψηλότερους |
+| {{map-canvas:controls.relief}} | [Υψώνει τους λόφους](#relief). Σε 3D, το κουμπί από κάτω του τους δείχνει ψηλότερους |
 | {{map-canvas:controls.tilt}} | Βλέπετε τον χάρτη από το πλάι, σε βήματα |
 | {{map-canvas:find.button}} | Βρίσκει [μια εντολή, έναν τόπο ή μια θέση](#keys/application) |
 | {{map-canvas:shortcuts.button}} | Η λίστα των πλήκτρων, όπου μπορείτε να τα [αλλάξετε](#keys/own) |
 
-## Γραμμή του έργου, επάνω {#bar}
+## Γραμμή έργου, επάνω {#bar}
 
 | Κουμπί | Σε τι χρησιμεύει |
 |---|---|
