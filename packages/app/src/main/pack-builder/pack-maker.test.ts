@@ -46,15 +46,18 @@ function harness(
   });
   const reported: string[] = [];
   const added: string[] = [];
+  const lookedFor: (readonly string[] | null)[] = [];
   const disk = { free: 1e12 };
   const maker = createPackMaker({
     ask: async (request, _tell, signal) => {
       switch (request.kind) {
         case 'inspect':
+          lookedFor.push(request.only);
           mkdirSync(request.workDir, { recursive: true });
           return {
             kind: 'inspect',
             files: request.paths.map((path) => ({ file: heights(path), source })),
+            isCut: false,
           };
         case 'preview': {
           const size = { utmZone: 34, widthM: 8704, heightM: 11_264 };
@@ -98,7 +101,7 @@ function harness(
           // The copy that says where the file lies.
           const own = { ownPath: request.file.path, said: request.answer };
           const file = { ...heights('/tmp/copy.vrt'), ...own };
-          return { kind: 'inspect', files: [{ file, source }] };
+          return { kind: 'inspect', files: [{ file, source }], isCut: false };
         }
         case 'build':
         case 'patch':
@@ -126,14 +129,14 @@ function harness(
     freeBytes: () => Promise.resolve(disk.free),
   });
   const build = async () => {
-    const files = await maker.add(['/home/a planner/maps/north.tif']);
+    const files = await maker.add(['/home/a planner/maps/north.tif'], [1]);
     if (!files.ok) throw new Error(files.error);
     const layers = [{ name: 'FRAME', shapes: 'wood' as const }];
     if (cut) await maker.answer(1, answerOf({ crs: null, shapes: null, layers }));
     return maker.build({
       name: 'North',
       area,
-      files: files.value.map(({ id }) => ({ id, source, role: 'ground' as const })),
+      files: files.value.files.map(({ id }) => ({ id, source, role: 'ground' as const })),
       ...({ quality: 'exact', isKeepingFiles: true } as const),
       verticalDatum: 'EPSG:5716',
       verticalErrorMm: 2000,
@@ -144,7 +147,7 @@ function harness(
     });
   };
   const left = (): string[] => readdirSync(packsFolder).filter((name) => !name.endsWith('files'));
-  return { maker, build, left, added, reported, disk, packsFolder };
+  return { maker, build, left, added, lookedFor, reported, disk, packsFolder };
 }
 
 test(
@@ -188,6 +191,9 @@ test(
         answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300, buildingHeights: null },
       },
     });
+    // A file that was taken off the list is forgotten: added again it is a new one.
+    const again = await maker.add(['/home/a planner/maps/north.tif'], []);
+    expect(again.ok && again.value.files.map(({ id }) => id)).toEqual([3]);
   },
 );
 
@@ -288,6 +294,8 @@ test(
     const { areas } = await second.maker.unfinished();
     expect(areas).toMatchObject([{ name: 'North', built: 1, parts: 3 }]);
     const resumed = await second.maker.resume(areas[0]?.id ?? '');
+    // Only its own files are looked for: others that were chosen and taken off again take no place.
+    expect(second.lookedFor).toEqual([['/home/a planner/maps/north.tif']]);
     expect(resumed).toMatchObject({
       value: {
         files: [{ role: 'ground', layers: [{ name: 'FRAME', shapes: 'wood' }] }],

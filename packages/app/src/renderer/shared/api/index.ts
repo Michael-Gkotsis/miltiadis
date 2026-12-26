@@ -37,6 +37,7 @@ export type { FileExport } from './export.ts';
 export { MAX_VIDEO_PIECE_BYTES, type VideoSaveStep } from '../../../ipc-contract/export.ts';
 export type { IpcError, PackErrorCode } from '../../../ipc-contract/errors.ts';
 export { createIpcPrint, type PagePrint } from './print.ts';
+export { MAX_FILES } from '../../../ipc-contract/new-pack.ts';
 export { MAX_PAGE_LENGTH, pictureName } from '../../../ipc-contract/print.ts';
 export type { Library, LibraryProblemCode } from './library.ts';
 export type { Packs } from './packs.ts';

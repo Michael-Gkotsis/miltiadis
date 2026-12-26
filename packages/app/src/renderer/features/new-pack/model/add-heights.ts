@@ -25,6 +25,7 @@ import {
   likelyDatum,
   firstErrorMm,
   nameFrom,
+  idsOf,
   NO_FILES,
   PICTURE_WIDTH,
   readInto,
@@ -198,10 +199,10 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
       else set({ isOpen: false });
     },
     discard,
-    chooseFiles: () => read(() => api.newPack.chooseFiles('heights')),
+    chooseFiles: () => read(() => api.newPack.chooseFiles('heights', idsOf(get()))),
     takeDropped(files) {
       if (get().step === 'details') set({ step: 'files' });
-      void read(() => api.newPack.addDropped('heights', files));
+      void read(() => api.newPack.addDropped('heights', idsOf(get()), files));
     },
     answer: (id, change) => answerInto(api, 'heights', [id, change], get, set, () => round),
     remove(id) {
