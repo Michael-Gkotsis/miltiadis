@@ -300,7 +300,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
           ...sheetLayers(sheets, look.imageryLight ?? 1),
           ...asideFrom(sheets, own.filter(isUpright)),
         ];
-  // The groups of overlays lie over those of the pack.
+  // The groups of overlays lie over those of the pack, but for its names (`inOrder`).
   const layersOf = (of: readonly StyleOverlay[]) =>
     of.flatMap((overlay) =>
       hide(overlay.layersIn(look.palette), (layer) => isRaised && isAsleep(overlay, layer)),

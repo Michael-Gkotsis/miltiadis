@@ -22,9 +22,10 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import { holdHeight, type CameraPose } from './camera.ts';
-import type { SvgNode } from '../lib/index.ts';
+import { dataAddressOf, svg, type SvgNode } from '../lib/index.ts';
 import type { ShareOf } from './analysis/analysis-raster.ts';
 import type { AirLine } from './relief/air-layer.ts';
+import { DIVIDER_LAYER } from './style/build-style.ts';
 import { drawnShapes, numbered, withPictures } from './shapes/drawn-shapes.ts';
 import { shapeNodes } from './shapes/shape-nodes.ts';
 import type { PaperLook } from './style/for-paper.ts';
@@ -34,6 +35,7 @@ import { raiseBlocks } from './style/fragments/blocks.ts';
 import { CONTOUR_TILE_LAYERS } from './style/fragments/relief.ts';
 import {
   givePictures,
+  isUpright,
   setOverlayData,
   type OverlayData,
   type OverlayPicture,
@@ -100,7 +102,8 @@ export interface PictureMap {
   contourStepM(): number | null;
   /**
    * Draws the view at `pose` with everything over the ground as shapes, from the lowest, and the ground
-   * under them as a picture without them; names of the ground stand where the shapes leave room.
+   * under them as a picture without them. The names of the ground stand where the words of the shapes leave
+   * room, as a clear picture among the shapes: over the lines and areas, and under the points and words.
    * `prefix` goes before every id. A tilted view has no shapes.
    *
    * UNITS: the nodes are in CSS pixels of the picture, from its left upper corner.
@@ -230,6 +233,20 @@ function seenThrough(
     });
   });
 }
+
+/** The names of the ground among `layers`: every text that no overlay writes. */
+const namesOf = (
+  layers: StyleSpecification['layers'],
+  overlays: ReadonlyMap<string, OverlayData>,
+): readonly string[] =>
+  layers.flatMap((layer) =>
+    layer.type === 'symbol' &&
+    !overlays.has(layer.source) &&
+    layer.id !== DIVIDER_LAYER &&
+    layer.layout?.visibility !== 'none'
+      ? [layer.id]
+      : [],
+  );
 type Opacity = (typeof OPACITIES)[keyof typeof OPACITIES][number];
 
 /** The map in `host`, which goes again where no map can be made. */
@@ -413,6 +430,20 @@ export function createPictureMap(
     }
   };
 
+  /** Hides the layers of `map` for which `isLeftOut` holds; the returned function shows them again. */
+  const hideLayers = (isLeftOut: (id: string) => boolean): (() => void) => {
+    const shownNow = map
+      .getLayersOrder()
+      .filter((id) => isLeftOut(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
+    const setAll = (visibility: 'visible' | 'none'): void => {
+      for (const id of shownNow) map.setLayoutProperty(id, 'visibility', visibility);
+    };
+    setAll('none');
+    return () => {
+      setAll('visible');
+    };
+  };
+
   let isFirst = true;
   const draw: PictureMap['draw'] = async (pose, signal) => {
     // The next frames of a video have most of what they need already.
@@ -458,19 +489,42 @@ export function createPictureMap(
         Math.floor((dots[1] - heightPx) / 2) / pixelRatio,
       ] as const;
       const shapes = drawnShapes(map, style.layers, shown, edge);
-      const nodes = await withPictures(
+      const [flat, upright] = await withPictures(
         { prefix, stretch: 2 ** (pose.zoom % 1) },
         pictureOf,
-        (tools) => shapeNodes(shapes, tools),
+        (tools) => [
+          shapeNodes(
+            shapes.filter((shape) => !isUpright(shape)),
+            tools,
+          ),
+          shapeNodes(shapes.filter(isUpright), tools),
+        ],
       );
+      const [width, height] = [widthPx / pixelRatio, heightPx / pixelRatio];
+      const names = new Set(namesOf(style.layers, overlays));
       const seeThrough = seenThrough(map, style.layers, overlays);
       for (const [id, property] of seeThrough) map.setPaintProperty(id, property, 0);
+      let showAgain: () => void = () => undefined;
       try {
-        // Without the overlays it is drawn a few times again until it is still, so with few dots first.
-        isFirst = true;
-        const ground = await draw(pose, signal);
-        return { ground, nodes, width: widthPx / pixelRatio, height: heightPx / pixelRatio };
+        // Without some of its layers it is drawn a few times again until it is still, so with few dots first.
+        const drawnWithout = (isLeftOut: (id: string) => boolean): Promise<OffscreenCanvas> => {
+          showAgain();
+          showAgain = hideLayers(isLeftOut);
+          isFirst = true;
+          return draw(pose, signal);
+        };
+        const nodes = [...flat];
+        if (names.size > 0) {
+          // The words of the overlays stay, unseen, and keep their places.
+          const isNoWord = (id: string): boolean => map.getLayer(id)?.type !== 'symbol';
+          const href = await dataAddressOf(await drawnWithout(isNoWord), { type: 'image/png' });
+          nodes.push(svg('image', { id: `${prefix}names`, href, width, height }));
+        }
+        nodes.push(...upright);
+        const ground = await drawnWithout((id) => names.has(id));
+        return { ground, nodes, width, height };
       } finally {
+        showAgain();
         for (const [id, property, before] of seeThrough) map.setPaintProperty(id, property, before);
       }
     },

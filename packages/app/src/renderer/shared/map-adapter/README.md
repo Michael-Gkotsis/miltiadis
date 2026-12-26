@@ -31,7 +31,9 @@ down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
 **Names over lines.** On every map, flat, raised, printed or in a video, names lie over every line
 and area (`inOrder` in `style/build-style.ts`): the pack, the grid and the drawings, then the names of the pack
 and the grid, then the points, markers and words of the drawings. A point stays on top because it says exactly
-where something is, and a name could hide it whole.
+where something is, and a name could hide it whole. Where drawings are written as shapes (`drawShapes`, for paper
+and SVG), the names are a clear picture between them. What is just being drawn is on `live`, over everything, until
+it is let go of.
 
 ## Several packs as one map
 

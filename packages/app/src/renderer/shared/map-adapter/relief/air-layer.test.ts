@@ -9,18 +9,28 @@ import type { MapPalette } from '../style/look.ts';
 import { createAirLayer } from './air-layer.ts';
 
 test(
-  'a line in the air has the scale of heights that the ground of the map has: that of the middle of the view, and the colours of the look',
+  'a line in the air has the scale of heights that the ground has in the middle of the view, the colours of the look, and its place under the names',
   { tags: ['hot:los'] },
   () => {
     let layer: CustomLayerInterface | undefined;
     let middle = 38;
+    let order = ['ground', 'name'];
+    const putBefore = (id: string, next: string) => {
+      order = order.filter((each) => each !== id);
+      order.splice(order.indexOf(next), 0, id);
+    };
     const map = {
       triggerRepaint: () => undefined,
       getZoom: () => 12,
       getCenter: () => ({ lat: middle, lng: 24 }),
       getCanvas: () => ({ clientWidth: 800, clientHeight: 600 }),
       getLayer: () => layer,
-      addLayer: (added: CustomLayerInterface) => (layer = added),
+      addLayer: (added: CustomLayerInterface, next: string) => {
+        layer = added;
+        putBefore(added.id, next);
+      },
+      getLayersOrder: () => order,
+      moveLayer: putBefore,
     } as unknown as MapLibreMap;
     const scales: number[] = [];
     const inks: number[][] = [];
@@ -46,7 +56,7 @@ test(
       map,
       () => palette,
       () => 2,
-      () => undefined,
+      () => 'name',
       () => true,
     );
     air.setLines([
@@ -60,6 +70,10 @@ test(
         widthPx: 5,
       },
     ]);
+    // What an overlay paints onto the ground later comes over the line until the layers are put in order.
+    putBefore('drawn', 'name');
+    air.restore();
+    expect(order).toEqual(['ground', 'drawn', layer?.id, 'name']);
     layer?.render(gl, args);
     middle = 38.4;
     layer?.render(gl, args);
