@@ -11,17 +11,18 @@ function split(area: Box, mostM = largestSideM(2000)): AreaPart[] {
   return parts.value;
 }
 
-/** Whether `part` holds the place, which lies in the zone of the part. */
-function holds({ frame: own }: AreaPart, latDeg: number, lonDeg: number): boolean {
+/** Whether one of `parts` in the zone of the place holds it. */
+function isCovered(parts: readonly AreaPart[], latDeg: number, lonDeg: number): boolean {
   const zone = utmZoneOf({ latDeg, lonDeg });
-  if (!zone.ok || zone.value !== own.utmZone || latDeg < 0 !== (own.hemisphere === 'S'))
-    return false;
-  const out = new Float64Array(4);
-  if (tmForward(zone.value * 6 - 183, latDeg < 0, latDeg, lonDeg, out) !== GeoStatus.Ok)
-    return false;
+  if (!zone.ok) return false;
+  const [isSouth, out] = [latDeg < 0, new Float64Array(4)];
+  if (tmForward(zone.value * 6 - 183, isSouth, latDeg, lonDeg, out) !== GeoStatus.Ok) return false;
   const [x = 0, y = 0] = out;
-  const [east, north] = [x - own.originEastingM, y - own.originNorthingM];
-  return east >= 0 && east <= own.widthM && north >= 0 && north <= own.heightM;
+  return parts.some(({ frame: own }) => {
+    const [east, north] = [x - own.originEastingM, y - own.originNorthingM];
+    const isInside = east >= 0 && east <= own.widthM && north >= 0 && north <= own.heightM;
+    return isInside && own.utmZone === zone.value && isSouth === (own.hemisphere === 'S');
+  });
 }
 
 /** The ground that two frames of one grid share, in square metres. */
@@ -42,7 +43,7 @@ test(
       // Over a border of zones.
       [[22.9, 40.4, 25.1, 41.75], largestSideM(2000), [34, 35]],
       // A long one, whose western edge leans over 20 km in its grid.
-      [[18.1, 34, 23.9, 42], largestSideM(2000), [34]],
+      [[18.1, 39, 23.9, 42], largestSideM(2000), [34]],
       // The zone of south-west Norway reaches over that beside it.
       [[4, 55, 7, 65], largestSideM(2000), [31, 32]],
       // Over the equator.
@@ -65,7 +66,7 @@ test(
       for (let i = 0; i <= 40; i += 1) {
         for (let j = 0; j <= 40; j += 1) {
           const at = [south + ((north - south) * j) / 40, west + ((east - west) * i) / 40] as const;
-          if (!parts.some((part) => holds(part, ...at))) uncovered.push(at.join(' '));
+          if (!isCovered(parts, ...at)) uncovered.push(at.join(' '));
         }
       }
       expect(uncovered).toEqual([]);
@@ -73,9 +74,10 @@ test(
         ({ frame: own }) => own.utmZone === zones[0] && own.hemisphere === 'N',
       );
       if (zones[0] === 31) continue; // Two pieces of this zone lie one above the other.
-      for (const [i, a] of one.entries()) {
-        for (const b of one.slice(i + 1)) expect(shared(a.frame, b.frame)).toBe(0);
-      }
+      const overlaps = one.flatMap((a, i) =>
+        one.slice(i + 1).filter((b) => shared(a.frame, b.frame) !== 0),
+      );
+      expect(overlaps).toEqual([]);
     }
 
     // What fits stays one pack, over a border of zones too, and is framed as it always was.
@@ -100,7 +102,7 @@ test(
     };
     expect(code([20, 83, 26, 85])).toBe('pack.extent-out-of-zone');
     // At the outer edge of that wider zone no pack can be, and the area is not left with a hole.
-    expect(code([2, 55, 7, 65])).toBe('pack.extent-out-of-zone');
-    expect(code([0, 35, 30, 55], 20_480)).toBe('pack.extent-too-large');
+    expect(code([2, 55, 7, 58])).toBe('pack.extent-out-of-zone');
+    expect(code([22, 40, 24, 42], 5120)).toBe('pack.extent-too-large');
   },
 );

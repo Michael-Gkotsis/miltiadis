@@ -195,7 +195,16 @@ test(
     if (!patch.ok) throw patch.error;
 
     const outDir = join(folder, 'joined.tpack');
-    const patched: JoinedPack = { ...right, patches: [{ folder: patchDir, patch: patch.value }] };
+    // As if the ground of the eastern pack came from laser points that nobody sorted.
+    const sources = right.manifest.sources.map((source) => ({
+      ...source,
+      isEstimate: source.id === 'elevation-1',
+    }));
+    const patched: JoinedPack = {
+      folder: right.folder,
+      manifest: { ...right.manifest, sources },
+      patches: [{ folder: patchDir, patch: patch.value }],
+    };
     const joined = await joinPacks(
       {
         name: 'Joined',
@@ -210,6 +219,11 @@ test(
     expect((await verifyPack(outDir)).problems).toEqual([]);
     expect(manifest.quality).toBe('exact');
     expect(manifest.joinedFrom.map(({ name }) => name)).toEqual(['left', 'right']);
+    const ground = manifest.sources.filter(({ id }) => id.startsWith('elevation'));
+    expect(ground.map(({ title, isEstimate }) => [title, isEstimate])).toEqual([
+      ['right-ground.tif', true],
+      ['left-ground.tif', false],
+    ]);
     // Nothing was changed, so the error is the larger of the two and no more.
     expect(manifest.analysisGrid?.layers[0]?.verticalErrorMm).toBe(300);
 

@@ -8,14 +8,12 @@ import { DataError } from '@miltiadis/domain';
 import { expect, onTestFinished, test } from 'vitest';
 import { openDecoders } from '../decoders.ts';
 import { createProcessRunner } from '../gdal/process-runner.ts';
-import { joinPacks } from '../join/join-packs.ts';
 import { withFile } from '../open-file.ts';
 import { openLas, pointsOf } from '../point-cloud/las.ts';
 import { titleOf } from '../patch/make-patch.ts';
 import { gdalBin } from '../gdal/gdal-bin.testing.ts';
 import { readableHeights } from './height-shapes.ts';
 import { inspectFile } from './inspect.ts';
-import { makePack, sourceTextOf } from './make-pack.ts';
 
 const [WEST, SOUTH, SIDE] = [600_000, 4_400_000, 60] as const;
 const CLASS = { unsorted: 1, ground: 2, house: 6, noise: 7, water: 9, wire: 14 } as const;
@@ -143,34 +141,6 @@ test.for([
       // Within half a cell of the slope; the filling under the house is a little less sure.
       expect(Math.abs((ground[i] ?? 0) - slope(x, y))).toBeLessThan(isHouse ? 0.3 : 0.05);
       expect(Math.abs((surface[i] ?? 0) - (isHouse ? 320 : slope(x, y)))).toBeLessThan(0.1);
-    }
-    if (!isEstimate) return;
-
-    // Ground that was estimated is called so in the pack, and in one that is joined from it.
-    const { box } = file;
-    const wishes = { name: 'Points', box, builtOn: '2026-12-25' };
-    const outDir = join(folder, 'points.tpack');
-    const built = await makePack(
-      {
-        ...{ ...wishes, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
-        verticalErrorBasis: 'declared-by-user',
-        files: [{ file, source: sourceTextOf(file) }],
-      },
-      { ...context, workDir: join(folder, 'pack'), outDir },
-    );
-    if (!built.ok) throw built.error;
-    const { manifest } = built.value;
-    const joined = await joinPacks(
-      { ...wishes, packs: [{ folder: outDir, manifest, patches: [] }] },
-      { ...context, workDir: join(folder, 'join'), outDir: join(folder, 'joined.tpack') },
-    );
-    if (!joined.ok) throw joined.error;
-    for (const { sources } of [manifest, joined.value.manifest]) {
-      expect(sources.map(({ id, isEstimate: is }) => [id, is])).toEqual([
-        ['elevation-1', true],
-        ['vector', false],
-        ['dsm', false],
-      ]);
     }
   },
 );
