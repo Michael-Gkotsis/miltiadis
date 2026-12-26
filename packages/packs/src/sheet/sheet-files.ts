@@ -7,7 +7,8 @@
  * Does not own: running GDAL (`build-sheet.ts`), the fit behind the points (`@miltiadis/domain/georef`).
  * Runs in: every runtime of the builder. It only makes text.
  *
- * SECURITY: the paths are those that the application chose itself; nothing of a planner's file is in them.
+ * SECURITY: every path is escaped. Most are those that the application chose itself; the pieces of a cut sheet
+ * keep the names that they came with.
  */
 import type { SheetGrid } from '@miltiadis/domain';
 

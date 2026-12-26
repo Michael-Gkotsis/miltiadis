@@ -125,7 +125,10 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'print:cancel': { job: JOB },
   'sheets:choose': { from: { by: 'drop', path: '/x/sheet.pdf' } },
   'sheets:look': { page: 1, layersOff: [] },
-  'sheets:prepare': { drawing: { page: 1, dpi: 300, layersOff: ['12R'] } },
+  'sheets:prepare': {
+    mountId: '0123456789abcdef',
+    drawing: { page: 1, dpi: 300, layersOff: ['12R'] },
+  },
   'sheets:build': A_SHEET,
   'sheets:cancel': { forget: true },
   'sheets:change': { mountId: '0123456789abcdef', sheetId: 's0001', ...SHEET_TEXTS },

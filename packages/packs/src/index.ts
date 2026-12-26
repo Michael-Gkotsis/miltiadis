@@ -55,7 +55,7 @@ export { buildGrid, buildPack, type BuildContext, type PackBuild } from './pipel
 export { makePatch, patchLevel, type PatchWishes } from './patch/make-patch.ts';
 export { NodeFileSource } from './pmtiles/node-file-source.ts';
 export { buildSheet, type BuiltSheet, type SheetWishes } from './sheet/build-sheet.ts';
-export { gatherSheet, type GatheredSheet } from './sheet/gather-sheet.ts';
+export { gatherSheet, type GatheredSheet, type NearPack } from './sheet/gather-sheet.ts';
 export {
   readSheet,
   VIEW_TILE_PX,

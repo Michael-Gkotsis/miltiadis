@@ -18,7 +18,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { err, ok, parseMapSheet, type MapSheet, type Result } from '@miltiadis/domain';
-import type { GatheredSheet, SheetFormat, SheetPicture } from '@miltiadis/packs';
+import type { GatheredSheet, NearPack, SheetFormat, SheetPicture } from '@miltiadis/packs';
 import type { RequestOf } from '../../ipc-contract/define-channel.ts';
 import type {
   ChosenSheet,
@@ -80,7 +80,7 @@ export interface SheetMaker {
   readonly choose: (path: string, name?: string) => Answer<ChosenSheet>;
   readonly look: (page: number, layersOff: readonly string[] | null) => Answer<SheetPage>;
   /** Draws or reads the sheet and cuts it into the tiles that the window shows. */
-  readonly makeView: (drawing: SheetDrawing | null) => Answer<PreparedSheet>;
+  readonly makeView: (drawing: SheetDrawing | null, near: NearPack) => Answer<PreparedSheet>;
   readonly build: (request: SheetRequest, target: SheetTarget) => Answer<BuiltAnswer>;
   /** Stops what is under way; with `forget` the file is forgotten too. Resolves when it is over. */
   readonly cancel: (forget: boolean) => Promise<void>;
@@ -118,6 +118,7 @@ const WRONG_PARTS: Readonly<Record<string, SheetFault>> = {
   file: 'damaged',
   size: 'too-large',
   placed: 'no-place',
+  pieces: 'pieces',
 };
 const MISSING_TOOLS = ['pack.gdal-missing', 'pack.gdal-too-old'];
 
@@ -219,6 +220,7 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
         const { kind, bytes } = read;
         const name = (givenName ?? read.name).slice(0, 255);
         if (kind === 'unknown') return refused('unknown');
+        if (kind === 'too-many') return refused('too-large');
         if (kind === 'coreldraw' || kind === 'opendocument') {
           return ok({ outcome: 'save-first', program: kind, name });
         }
@@ -243,7 +245,7 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
         return looked.ok ? ok({ outcome: 'page', ...looked.value }) : ofPdf(looked.error);
       }),
 
-    makeView: (drawing) =>
+    makeView: (drawing, near) =>
       inTurn<PreparedSheet>(async (signal) => {
         const sheet = chosen;
         if (sheet === null) return refused('gone');
@@ -262,7 +264,7 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
           from = { drawn: { size, parts, hasAlpha: false, own: null } };
         } else {
           const { path, format, many } = sheet;
-          from = many === null ? { path, format } : { path, many };
+          from = many === null ? { path, format } : { path, many, near };
         }
         const view = randomUUID().slice(0, 8);
         const reply = await send(

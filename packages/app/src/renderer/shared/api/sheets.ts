@@ -35,8 +35,11 @@ export interface Sheets {
     page: number,
     layersOff: readonly string[] | null,
   ) => Promise<IpcReply<typeof sheetsLook>>;
-  /** `drawing` says how a PDF is drawn; null for a picture. */
-  readonly prepare: (drawing: SheetDrawing | null) => Promise<IpcReply<typeof sheetsPrepare>>;
+  /** For the pack `mountId`. `drawing` says how a PDF is drawn; null for a picture. */
+  readonly prepare: (
+    mountId: string,
+    drawing: SheetDrawing | null,
+  ) => Promise<IpcReply<typeof sheetsPrepare>>;
   readonly build: (request: RequestOf<typeof sheetsBuild>) => Promise<IpcReply<typeof sheetsBuild>>;
   /** Stops what is under way; with `forget` main forgets the file too. */
   readonly cancel: (forget: boolean) => Promise<IpcReply<typeof sheetsCancel>>;
@@ -58,7 +61,8 @@ export function createIpcSheets(bridge: Bridge = window.bridge): Sheets {
         ),
       ),
     look: (page, layersOff) => receive(sheetsLook, () => bridge.sheets.look(page, layersOff)),
-    prepare: (drawing) => receive(sheetsPrepare, () => bridge.sheets.prepare(drawing)),
+    prepare: (mountId, drawing) =>
+      receive(sheetsPrepare, () => bridge.sheets.prepare(mountId, drawing)),
     build: (request) => receive(sheetsBuild, () => bridge.sheets.build(request)),
     cancel: (forget) => receive(sheetsCancel, () => bridge.sheets.cancel(forget)),
     change: (request) => receive(sheetsChange, () => bridge.sheets.change(request)),

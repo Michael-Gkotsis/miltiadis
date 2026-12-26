@@ -147,9 +147,11 @@ A file of QGIS says less, and one saved here before this was added does too. The
 | Ready-made map tiles, `.mbtiles` or `.pmtiles` | They need no points |
 | A folder of map tiles, as QGIS and GDAL write it: `zoom/column/row.png` | Choose any one tile, or drop the folder on the window. It needs no points |
 | A sheet cut into pieces, with row and column in the names, such as `map_r02_c05.png` | Choose any one piece, or drop the folder. The pieces are put together, then you set points as for one picture |
+| Pieces that say themselves where they lie, such as GeoTIFF | Drop their folder; the names do not matter. They need no points |
 
 ::: Limits
-- A sheet that is placed by points can have up to 400 million pixels, such as an A0 scan at 400 dots per inch, and up to 65,536 on one side. One that says itself where it lies can be larger.
+- A sheet that is placed by points can have up to 400 million pixels, such as an A0 scan at 400 dots per inch, and up to 65,536 on one side. One that says itself where it lies can be larger, but not one that is put together from pieces.
+- Map tiles show the ground that their deepest zoom covers. A folder can have up to 250,000 tiles, or 1,000 pieces.
 - One pack can have 256 sheets, and one sheet 200 points.
 - A file over 512 MB is not copied beside the pack, and map tiles never are. To move the points or the margin of such a sheet, import it again.
 - A PDF with a large aerial picture can need 2 to 3 GB of memory for some seconds. If that is not there, the picture in it is made less sharp, and the window says so.

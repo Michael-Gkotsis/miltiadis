@@ -82,7 +82,7 @@ async function harness(
     listeners.get(channel)?.({ sender: null, senderFrame: null }, request);
   const place = async (replaces: string | null = null) => {
     await call('sheets:choose', { from: { by: 'dialog' } });
-    await call('sheets:prepare', { drawing: null });
+    await call('sheets:prepare', { mountId, drawing: null });
     const wishes = { placed: PLACED, margin: null, isWhiteClear: true };
     return call('sheets:build', { mountId, replaces, ...TEXTS, ...wishes });
   };

@@ -145,7 +145,15 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       else {
         let file = from;
         if ('many' in file) {
-          const made = await gatherSheet(file.path, file.many === 'archive', runner, workDir);
+          const { path, many, near } = file;
+          const made = await gatherSheet(
+            path,
+            many === 'archive',
+            near,
+            runner,
+            workDir,
+            stop.signal,
+          );
           if (!made.ok) return refused(made.error);
           file = gathered = made.value;
         }

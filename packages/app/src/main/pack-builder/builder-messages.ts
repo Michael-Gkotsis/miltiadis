@@ -18,6 +18,7 @@ import type {
   HeightsFile,
   InspectedFile,
   KeptInPack,
+  NearPack,
   PackEstimate,
   PackWishes,
   PatchWishes,
@@ -46,8 +47,8 @@ interface Common {
 /** What a sheet is read from: a file of pictures, or the pictures of a page that was drawn already. */
 export type SheetOrigin =
   | { readonly path: string; readonly format: Exclude<SheetFormat, 'pdf'> }
-  /** Many files that are one sheet: an archive of tiles, or a folder or one of its files. */
-  | { readonly path: string; readonly many: 'archive' | 'folder' }
+  /** Many files that are one sheet of the pack `near`: an archive of tiles, or a folder or one of its files. */
+  | { readonly path: string; readonly many: 'archive' | 'folder'; readonly near: NearPack }
   | { readonly drawn: SheetPicture };
 
 /** The size and the SHA-256 of a file. */

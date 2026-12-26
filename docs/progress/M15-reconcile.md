@@ -121,3 +121,10 @@ The points and their undo have a module of their own (`placed-points.ts`). In a 
 5. A file with a grid of the other side of the equator, or of a sheet whose shape differs by more than the rounding of its pixels, is not taken without a word. What could not be checked stays on the screen for as long as the points do.
 
 Not told apart: another page or file of exactly the same shape. The guide asks for the same page. A sheet that is built keeps no note of what was in doubt about its points: the planner was told before it was built, and points saved from it name the grid and size that it was built with.
+
+## Sets of files, and what the independent review of them changed (26 December 2026)
+
+- **Rows from the south.** Programs that write TMS folders mostly do not say so; `gdal raster tile` does not. Read the wrong way, such a set lies on the other side of the equator without a word. `sheets:prepare` therefore names the open pack, and a set that lies on its parallels only when it is read from the south is read so.
+- **Limits.** 250,000 tiles, 8 MiB for a tile, 8 GiB for a set, 1,000 pieces, 400 million pixels for the pieces together. Directories and tiles of a PMTiles archive are unpacked up to 8 MiB, and the number of entries that a directory claims is held against its size.
+- **Pieces** that are missing, are there twice, leave a hole, or have other colours are refused with a message of their own.
+- **Zooms.** Tiles deeper than zoom 22 are passed over, as GDAL does not read them. Where a zoom in the middle is missing, those above it are left out. The ground that only a lower zoom covers is not shown; the guide says so.

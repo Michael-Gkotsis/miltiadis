@@ -31,16 +31,24 @@ export interface SheetPiece {
 
 /** What a folder holds, with a name for the person and the bytes of all its files. */
 export type SheetFolder = { readonly name: string; readonly bytes: number } & (
-  | { readonly kind: 'tiles'; readonly tiles: readonly FolderTile[] }
+  | {
+      readonly kind: 'tiles';
+      readonly tiles: readonly FolderTile[];
+      /** Whether a file beside the tiles said that rows count from the south; else they are read from the north. */
+      readonly isFromSouth: boolean;
+    }
   | { readonly kind: 'pieces'; readonly pieces: readonly SheetPiece[] }
 );
+
+type TileFolder = Extract<SheetFolder, { kind: 'tiles' }>;
+type Found = SheetFolder | 'too-many' | null;
 
 /** More tiles than this are no map sheet: zoom 17 of 100 by 100 km has about 180,000 at latitude 40. */
 export const MOST_TILES = 250_000;
 /** More pieces than this are not read. */
 export const MOST_PIECES = 1000;
-/** The last zoom that any map tiles have. */
-const MOST_ZOOM = 24;
+/** The last zoom that GDAL reads, with pixels of 4 cm; deeper tiles are passed over. */
+export const MOST_ZOOM = 22;
 /** Fewer tiles than this around a chosen picture, and its name is a number by chance. */
 const LEAST_TILES = 4;
 /** How many files are asked for their size at a time. */
@@ -68,9 +76,13 @@ const numbers = (names: readonly string[], below: number): number[] =>
     .map(Number)
     .filter((number) => number < below);
 
-/** The tiles `<zoom>/<column>/<row>` below `root`; empty when there are none, or more than are taken. */
-async function tilesIn(root: string): Promise<FolderTile[]> {
-  // Programs that count rows from the south write this file beside the tiles.
+/** Tiles by zoom, column and row. */
+export const inOrder = (a: FolderTile, b: FolderTile): number =>
+  a.zoom - b.zoom || a.column - b.column || a.row - b.row;
+
+/** The tiles `<zoom>/<column>/<row>` below `root`; at most one more than are taken. */
+async function tilesIn(root: string): Promise<Pick<TileFolder, 'tiles' | 'isFromSouth'>> {
+  // `gdal2tiles` writes this file beside tiles whose rows count from the south; other programs say nothing.
   const isFromSouth = (await namesIn(root, 'files')).includes('tilemapresource.xml');
   const tiles: FolderTile[] = [];
   for (const zoom of numbers(await namesIn(root, 'folders'), MOST_ZOOM + 1)) {
@@ -81,17 +93,21 @@ async function tilesIn(root: string): Promise<FolderTile[]> {
       for (const name of await namesIn(folder, 'files')) {
         const row = Number(TILE.exec(name)?.[1] ?? count);
         if (row >= count) continue;
-        if (tiles.length === MOST_TILES) return [];
+        if (tiles.length > MOST_TILES) return { tiles, isFromSouth };
         const path = join(folder, name);
         tiles.push({ path, zoom, column, row: isFromSouth ? count - 1 - row : row });
       }
     }
   }
   // In one order however the rows are counted: the digest of a set of tiles follows it.
-  return tiles.sort((a, b) => a.zoom - b.zoom || a.column - b.column || a.row - b.row);
+  tiles.sort(inOrder);
+  return { tiles, isFromSouth };
 }
 
-/** The pieces in `folder`: those of the sheet `of`, or all pictures when they belong to one sheet. */
+/**
+ * The pieces in `folder`: those of the sheet `of`, or all pictures when they belong to one sheet. Empty for
+ * what is no cut sheet.
+ */
 async function piecesIn(folder: string, of: string | null): Promise<SheetPiece[]> {
   const pictures = (await namesIn(folder, 'files')).filter((name) => PICTURE.test(name));
   const named = pictures.map((name) => {
@@ -103,9 +119,7 @@ async function piecesIn(folder: string, of: string | null): Promise<SheetPiece[]
   });
   const mine = of === null ? named : named.filter(({ sheet }) => sheet === of);
   const isOne = new Set(mine.map(({ sheet }) => sheet)).size === 1;
-  return isOne && mine.length > 1 && mine.length <= MOST_PIECES
-    ? mine.map(({ piece }) => piece)
-    : [];
+  return isOne && mine.length > 1 ? mine.map(({ piece }) => piece) : [];
 }
 
 async function bytesOf(files: readonly { readonly path: string }[]): Promise<number> {
@@ -118,24 +132,26 @@ async function bytesOf(files: readonly { readonly path: string }[]): Promise<num
   return bytes;
 }
 
-async function tileSet(root: string, least: number): Promise<SheetFolder | null> {
-  const tiles = await tilesIn(root);
+async function tileSet(root: string, least: number): Promise<Found> {
+  const { tiles, isFromSouth } = await tilesIn(root);
   if (tiles.length < least) return null;
-  return { kind: 'tiles', name: basename(root), bytes: await bytesOf(tiles), tiles };
+  if (tiles.length > MOST_TILES) return 'too-many';
+  return { kind: 'tiles', name: basename(root), bytes: await bytesOf(tiles), tiles, isFromSouth };
 }
 
-async function cutSheet(folder: string, of: string | null): Promise<SheetFolder | null> {
+async function cutSheet(folder: string, of: string | null): Promise<Found> {
   const pieces = await piecesIn(folder, of);
   if (pieces.length === 0) return null;
+  if (pieces.length > MOST_PIECES) return 'too-many';
   const name = of === null || of === '' ? basename(folder) : of;
   return { kind: 'pieces', name, bytes: await bytesOf(pieces), pieces };
 }
 
 /**
  * What belongs to `path`, a folder or one file of a set; null for a file that stands for itself, and for a
- * folder that holds no sheet. A folder that cannot be read raises the error of the system.
+ * folder that holds no sheet; `too-many` for more files than a sheet is made from. A folder that cannot be read raises the error of the system.
  */
-export async function findSheetFolder(path: string): Promise<SheetFolder | null> {
+export async function findSheetFolder(path: string): Promise<Found> {
   if ((await stat(path)).isDirectory()) {
     return (await tileSet(path, 1)) ?? (await cutSheet(path, null));
   }

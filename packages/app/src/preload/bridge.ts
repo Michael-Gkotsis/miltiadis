@@ -132,7 +132,7 @@ export interface Bridge {
       kept: { readonly mountId: string; readonly sheetId: string } | null,
     ) => Promise<unknown>;
     readonly look: (page: number, layersOff: readonly string[] | null) => Promise<unknown>;
-    readonly prepare: (drawing: unknown) => Promise<unknown>;
+    readonly prepare: (mountId: string, drawing: unknown) => Promise<unknown>;
     readonly build: (request: unknown) => Promise<unknown>;
     readonly cancel: (forget: boolean) => Promise<unknown>;
     readonly change: (request: unknown) => Promise<unknown>;
@@ -299,7 +299,8 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       },
       look: (page: number, layersOff: readonly string[] | null) =>
         ipc.invoke(CHANNEL_NAMES.sheetsLook, { page, layersOff }),
-      prepare: (drawing: unknown) => ipc.invoke(CHANNEL_NAMES.sheetsPrepare, { drawing }),
+      prepare: (mountId: string, drawing: unknown) =>
+        ipc.invoke(CHANNEL_NAMES.sheetsPrepare, { mountId, drawing }),
       build: (request: unknown) => ipc.invoke(CHANNEL_NAMES.sheetsBuild, request),
       cancel: (forget: boolean) => ipc.invoke(CHANNEL_NAMES.sheetsCancel, { forget }),
       change: (request: unknown) => ipc.invoke(CHANNEL_NAMES.sheetsChange, request),

@@ -12,7 +12,7 @@ import { findSheetFolder, recogniseSheet, SHEET_HEAD_BYTES } from '@miltiadis/pa
 
 /** A file by its first bytes, or a set of files that are one sheet: map tiles, or the pieces of a cut one. */
 export interface SheetFile {
-  readonly kind: ReturnType<typeof recogniseSheet> | 'tile-folder' | 'pieces';
+  readonly kind: ReturnType<typeof recogniseSheet> | 'tile-folder' | 'pieces' | 'too-many';
   /** Without its folder. */
   readonly name: string;
   readonly bytes: number;
@@ -25,6 +25,7 @@ export async function readSheetFile(path: string): Promise<SheetFile | null> {
     const facts = await stat(path);
     if (!facts.isFile() && !facts.isDirectory()) return null;
     const folder = await findSheetFolder(path);
+    if (folder === 'too-many') return { kind: folder, name: basename(path), bytes: 0 };
     if (folder !== null) {
       const { kind, name, bytes } = folder;
       return { kind: kind === 'tiles' ? 'tile-folder' : kind, name, bytes };
