@@ -62,10 +62,9 @@ const NAMES = [
   ['classification', 'class', 'scalar_classification', 'scalar_class'],
 ] as const;
 
-/** The columns by their names, or null without coordinates. */
-export function columnsOf(names: readonly string[]): Columns | null {
-  // `"X"`, `//X` and `x[m]` are all x.
-  const plain = names.map((name) =>
+/** `"X"`, `//X` and `x[m]` are all x. */
+const plainOf = (names: readonly string[]): string[] =>
+  names.map((name) =>
     name
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
@@ -73,6 +72,16 @@ export function columnsOf(names: readonly string[]): Columns | null {
       .replace(/^[^\p{L}]+/u, '')
       .replace(/[^\p{L}_].*$/u, ''),
   );
+
+/** Whether `names` say where a point lies, also when none of them is known as a height. */
+export function hasPlace(names: readonly string[]): boolean {
+  const plain = plainOf(names);
+  return NAMES.slice(0, 2).every((known) => known.some((name) => plain.includes(name)));
+}
+
+/** The columns by their names, or null without coordinates. */
+export function columnsOf(names: readonly string[]): Columns | null {
+  const plain = plainOf(names);
   const [x = -1, y = -1, z = -1, kind = -1] = NAMES.map((known) =>
     // The likeliest name counts first: in `n, x, y, z` the first column is a number.
     known.reduce((found, name) => (found < 0 ? plain.indexOf(name) : found), -1),

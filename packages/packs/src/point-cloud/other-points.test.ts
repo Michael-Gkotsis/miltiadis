@@ -165,6 +165,7 @@ test(
     expect(await cloudOf('survey.txt', 'X,Y,Z(ftUS),Red', same)).toBe('unreadable');
     expect(await cloudOf('blanks.txt', 'N E Z', same)).toBe('unreadable');
     expect(await cloudOf('twice.txt', 'E,N,h,H', same)).toBe('unreadable');
+    expect(await cloudOf('split.txt', 'Easting Northing Elev_ft', same)).toBe('unreadable');
     expect(await cloudOf('cameras.txt', 'X,Y,Z,Omega', same)).toBe('unreadable');
     expect(await isCloud(write('classes.csv', `x,y,z,class\n${lines(',')}`))).toBe(false);
     expect(await copyOf(write('mesh.ply', ply('ascii', 1)))).toBe('no-map');

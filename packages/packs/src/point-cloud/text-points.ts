@@ -9,7 +9,7 @@
  */
 import type { Bytes } from '../open-file.ts';
 import { UNSORTED, type AddPoint } from './las-writer.ts';
-import { columnsOf, damaged, eachLine, type Columns } from './records.ts';
+import { columnsOf, hasPlace, damaged, eachLine, type Columns } from './records.ts';
 
 /** Lines before the points that may be a header. */
 const HEAD_LINES = 20;
@@ -27,9 +27,9 @@ const MARK = /^(?:\uFEFF|\u00EF\u00BB\u00BF)/;
 const COMMENT = /^(?:\/\/|[#%])\s*/;
 /** Columns of the places from which photographs were taken, and how the camera was turned: no ground. */
 const CAMERA = /^(?:omega|phi|kappa|yaw|pitch|roll|label|image|imagename|filename|photo)$/i;
-const FEET = /[^a-z](?:us)?[- ]?(?:survey[- ]?)?(?:ft|feet|foot)(?:[- ]?us)?(?![a-z])/i;
+const FEET = /[^a-z](?:us)?[- ]?(?:survey[- ]?)?s?(?:ft|feet|foot)(?:[- ]?us)?(?![a-z])/i;
 /** A line drawn under a header. */
-const RULE = /^[-=+|_\s]+$/;
+const RULE = /^[-=+|_*#~\s]+$/;
 
 interface Layout {
   readonly columns: Columns;
@@ -87,7 +87,10 @@ function layoutOf(head: string): Layout | null {
     // A line with the number of points may stand between the names and the points.
     const above = lines
       .slice(0, first)
-      .filter((line) => !RULE.test(plain(line)) && !split(line).every(isCell));
+      .filter(
+        (line) =>
+          !RULE.test(line.replace(MARK, '')) && plain(line) !== '' && !split(line).every(isCell),
+      );
     const header = above.at(-1);
     const rest = { width, lines: body.length, split };
     if (header !== undefined) {
@@ -101,7 +104,7 @@ function layoutOf(head: string): Layout | null {
         return { columns: known, names, ...rest };
       }
       // Names that do not fit the numbers; only a title in a comment says nothing of them.
-      const isNames = SPLITS.some((other) => columnsOf(other(header)) !== null);
+      const isNames = SPLITS.some((other) => hasPlace(other(header)));
       if (isNames || (width > 3 && !COMMENT.test(header.replace(MARK, '').trim()))) return null;
     }
     if (body.some((cells) => filled(cells) !== width)) return null;

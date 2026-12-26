@@ -75,11 +75,14 @@ export function heightLayerOf(
 ): Pick<HeightLayer, 'name' | 'field'> | null {
   const type = layer.geometry.toUpperCase();
   const fields = layer.fields.map((name) => ({ name, said: plain(name) }));
-  const field = fields.find(({ said }) => HEIGHT_FIELD.test(said))?.name ?? null;
+  const heights = fields.filter(({ said }) => HEIGHT_FIELD.test(said));
+  const field = heights[0]?.name ?? null;
   const has3d = / ?Z|25D|3D/.test(type.replace(/^(?:MULTI)?(?:POINT|LINESTRING)/, ''));
   if (field === null && !has3d) return null;
   if (isSaid) return type.includes('POLYGON') ? null : { name: layer.name, field };
   const isLine = type.includes('LINE');
+  // Points with two kinds of height, as above the sea and above the ground: the planner says that they are any.
+  if (!isLine && heights.length > 1) return null;
   const isBare =
     type.includes('POINT') &&
     field !== null &&
