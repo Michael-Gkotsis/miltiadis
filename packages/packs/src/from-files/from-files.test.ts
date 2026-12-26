@@ -149,6 +149,12 @@ test(
       writeHeights(survey, name.slice(0, -4));
       writeFileSync(join(survey, name.replace('.asc', '.prj')), WGS_84);
     }
+    // A plain of 10 m with one peak of 500 m, which a sample of its rows would miss.
+    const rows = Array.from({ length: 200 }, (_, row) =>
+      Array.from({ length: 200 }, (_cell, col) => (row === 5 && col === 5 ? 500 : 10)).join(' '),
+    );
+    const head = 'ncols 200\nnrows 200\nxllcorner 24\nyllcorner 38\ncellsize 0.0001';
+    writeFileSync(join(survey, 'thermal_dem.asc'), [head, ...rows, ''].join('\n'));
     // A finished pack is named as one, not taken apart.
     const pack = join(folder, 'done.tpack');
     mkdirSync(pack);
@@ -195,7 +201,7 @@ test(
     expect(found['9.kml']).toMatchObject({ reason: 'no-position', spare: { others: 2 } });
     expect(found['dtm.original.asc']).toMatchObject({ reason: 'no-map', spare: { others: 2 } });
     expect(found['site_ndvi.asc']).toMatchObject({ reason: 'no-heights' });
-    expect(found['thermal_dem.asc']).toMatchObject({ kind: 'heights' });
+    expect(found['thermal_dem.asc']).toMatchObject({ kind: 'heights', minM: 10, maxM: 500 });
     expect(found['f.tif']).toMatchObject({ kind: 'heights', minM: 100, maxM: 216 });
     expect(found['greek_grid.tif']).toMatchObject({
       kind: 'heights',

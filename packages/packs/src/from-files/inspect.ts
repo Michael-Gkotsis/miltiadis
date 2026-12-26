@@ -85,6 +85,8 @@ export interface HeightsFile extends PlannerFile {
   readonly cellMm: number;
   readonly minM: number;
   readonly maxM: number;
+  /** The lowest and highest height are those of a sample: the file is too large to read whole for them. */
+  readonly isSampled?: true;
   readonly box: Box;
   /** The vertical reference that the file states, such as `EPSG:3855`; null when it states none. */
   readonly verticalDatum: string | null;
@@ -260,15 +262,33 @@ export function pictureChanges(
 
 const NO_ANSWER: FileAnswer = { crs: null, shapes: null };
 
+/** Up to this many cells a file is read whole for its lowest and highest height, in about a second. */
+const MOST_READ_CELLS = 64_000_000;
+
+const cellsOf = ({ size: [across, down] }: z.infer<typeof Raster>): number => across * down;
+
+/** What GDAL says of the raster `file`, with the range of its values where they can be heights. */
+async function describedRaster(
+  file: PlannerFile,
+  runner: GdalRunner,
+): Promise<z.infer<typeof Raster> | null> {
+  const say = (...how: readonly string[]) =>
+    described(runner, 'gdalinfo', [...how, file.path], Raster);
+  const raster = await say();
+  const [band] = raster?.bands ?? [];
+  const isPicture = band === undefined || raster?.bands.length !== 1 || isEightBits(band);
+  if (raster === null || file.packed !== undefined || isPicture) return raster;
+  // A sample reads a few blocks and can miss every hill of a file.
+  return say(cellsOf(raster) > MOST_READ_CELLS ? '-approx_stats' : '-stats');
+}
+
 async function inspectRaster(
   file: PlannerFile,
   answer: FileAnswer,
   runner: GdalRunner,
   workDir: string,
 ): Promise<HeightsFile | PictureFile | UnusableFile | null> {
-  // The range of the values is for heights; values that are still packed have none.
-  const wanted = file.packed !== undefined ? [file.path] : ['-approx_stats', file.path];
-  const raster = await described(runner, 'gdalinfo', wanted, Raster);
+  const raster = await describedRaster(file, runner);
   const [band] = raster?.bands ?? [];
   if (raster === null || band === undefined) return null;
   const wkt = raster.coordinateSystem?.wkt ?? '';
@@ -331,6 +351,7 @@ async function inspectRaster(
     kind: 'heights',
     minM: shown(band.minimum ?? band.min),
     maxM: shown(band.maximum ?? band.max),
+    ...(cellsOf(raster) > MOST_READ_CELLS && { isSampled: true as const }),
     verticalDatum:
       statedDatum(wkt) ?? known?.datum ?? DATUM_OF_FORMAT[raster.driverShortName] ?? null,
     toMetres: perUnit,
