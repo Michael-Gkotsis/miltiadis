@@ -82,6 +82,14 @@ test('diagnostics: a quick probe writes a profile that the export holds @journey
     expect(ENTRIES.filter((name) => !zip.includes(name))).toEqual([]);
   });
 
+  await test.step('Esc closes it, also when the control with the focus is gone', async () => {
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });
   await shell.quit();
 });
