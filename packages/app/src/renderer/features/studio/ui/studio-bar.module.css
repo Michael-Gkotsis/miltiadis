@@ -1,9 +1,11 @@
 @layer components {
   .bar {
     display: flex;
+    /* By touch each button has its name beside it: what has no room goes on in a second row. */
+    flex-wrap: wrap;
     gap: var(--space-8);
     align-items: center;
-    height: 100%;
+    min-height: 100%;
     padding: 0 var(--space-12);
     border-bottom: var(--size-border) solid var(--line-subtle);
     background: var(--chrome);
@@ -12,10 +14,12 @@
   .title {
     color: var(--ink-strong);
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .choice {
-    width: 240px;
+    flex: 0 1 240px;
+    min-width: 160px;
   }
 
   .note {
