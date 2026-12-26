@@ -11,7 +11,7 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { ok, type Result } from '@miltiadis/domain';
-import type { PackBuildConfig } from '../config.ts';
+import { elevationFiles, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { EXACT_PLACES, NO_DATA } from '../grid/raw-raster.ts';
 import { LATTICE_M, utmEpsg, type Frame } from './frame.ts';
@@ -45,7 +45,7 @@ export async function demUtm(
 ): Promise<Result<UtmDem, PackError>> {
   // Whole metres, so that the cells of a pack lie on a lattice that M2 can count in.
   const cellM = Math.max(1, Math.round(validated.finestCellMm / 1000));
-  const inputs = config.elevation.map((input) => input.path);
+  const inputs = elevationFiles(config);
   const shape = { cellM, isExact: config.quality === 'exact', isPlaced: isCut };
   const beyond = isCut ? BEYOND_M : 0;
   const reach = {

@@ -157,6 +157,14 @@ test(
       holds: ['place'],
     });
 
+    // Nor are two kinds of height in even rows.
+    const rows = (last: string) =>
+      [21, 21.1].map((x) => `${String(x)},39,7,${last}\n${String(x)},39.1,8,${last}`);
+    writeFileSync(places, `lon,lat,height,elevation\n${rows('125').join('\n')}\n`);
+    expect(await inspectFile({ path: places, shownName: '' }, context)).toMatchObject({
+      kind: 'features',
+    });
+
     // The north of the raster is the north of the points.
     const read = await readableHeights([metres], metres.box, { leastCellMm: 1000 }, context);
     if (!read.ok) throw read.error;

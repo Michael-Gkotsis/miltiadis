@@ -24,7 +24,7 @@ export interface GdalOutput {
 export interface GdalRunner {
   /**
    * Runs `program` with `args`, each passed as one argument, never through a shell. A failure is
-   * `pack.gdal-missing`, `pack.gdal-timeout` or `pack.gdal-failed`. The formats `without` are unknown to it.
+   * `pack.gdal-missing`, `pack.gdal-timeout`, `pack.no-space` or `pack.gdal-failed`. The formats `without` are unknown to it.
    */
   run(
     program: GdalProgram,

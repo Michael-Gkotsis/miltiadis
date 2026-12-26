@@ -36,7 +36,7 @@ You can close the window while it builds and go on working. A line in {{side-pan
 |---|---|
 | Photographs from a drone | They cannot go in as they are. [A second program](#drone) makes heights and a picture of them first |
 | Files that a drone program made | Drop `dtm.tif`, `dsm.tif` and the aerial picture together. [Which is which](#drone/files) |
-| One file of laser points, `.laz` or `.las` | Drop it. It gives the ground and [what stands on it](#pack-files/points) |
+| One file of [laser or drone points](#pack-files/points), such as `.laz` or `.ply` | Drop it. It gives the ground and [what stands on it](#pack-files/points) |
 | A CAD drawing with contour lines or spot heights | Save it as `.dxf` and drop it. [Each layer becomes something](#pack-files/cad) |
 | A CAD drawing without heights | The same, together with a file of heights for the area |
 | A map as PDF, scan or CorelDRAW drawing | It is a picture and makes no pack. Lay it [over the map of a pack](#sheets) |

@@ -36,6 +36,7 @@ import {
 } from '../point-cloud/cells.ts';
 import { Coverage } from '../point-cloud/coverage.ts';
 import { openLas, pointsOf, type Las, type PointRun } from '../point-cloud/las.ts';
+import { lasCopyOf, type PointFormat } from '../point-cloud/other-points.ts';
 import { positionOf, writeFrame } from './frames.ts';
 import { unitsOf, type Units } from './file-facts.ts';
 import type { HeightsFile, UnusableReason } from './inspect.ts';
@@ -61,6 +62,9 @@ const ESTIMATE_ERROR_MM = 500;
  */
 const MARKED_ERROR_MM = 100;
 
+/** No ground lies higher or lower. */
+const [LEAST_HEIGHT_M, MOST_HEIGHT_M] = [-1000, 9000];
+
 /** What a build needs to know of a file with laser points. */
 export interface PointFacts {
   /** The side of a cell in the units of the file, the usual distance between ground points. */
@@ -76,6 +80,8 @@ export interface PointFacts {
   readonly isEstimate: boolean;
   /** All points of the file. */
   readonly count: number;
+  /** The LAS or LAZ file to read them from: the planner's own, or a copy of points in another format. */
+  readonly las: string;
 }
 
 /** What a look at a file found. */
@@ -164,13 +170,16 @@ export async function lookAtPoints(
   file: PlannerFile,
   answer: FileAnswer,
   { runner, workDir, decodersFile }: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile'>,
+  format: PointFormat | 'las' = 'las',
 ): Promise<PointsFound | UnusableReason> {
-  const las = await withFile(file.path, openLas);
+  const copy = format === 'las' ? file : await lasCopyOf(file.path, format, workDir);
+  if (typeof copy === 'string') return copy;
+  const las = await withFile(copy.path, openLas);
   if (las === null) return 'unreadable';
   if (las.count === 0) return 'empty';
   let box: PointBox;
   try {
-    box = await boxOfPoints(file.path, las, decodersFile);
+    box = await boxOfPoints(copy.path, las, decodersFile);
   } catch (error) {
     if (error instanceof DataError) return 'unreadable';
     throw error;
@@ -195,10 +204,12 @@ export async function lookAtPoints(
   const crs = (await positionOf(first.path, runner, 'VRT'))?.crs ?? null;
   if (crs === null) return 'no-system';
   const units = unitsOf(crs);
+  // Lines of text without names may have their height in another column.
+  if (minZ * units.up > MOST_HEIGHT_M || maxZ * units.up < LEAST_HEIGHT_M) return 'unreadable';
 
   let found: SampledGround;
   try {
-    found = await groundInSample(file.path, las, { bounds, units, decodersFile, workDir });
+    found = await groundInSample(copy.path, las, { bounds, units, decodersFile, workDir });
   } catch (error) {
     if (error instanceof DataError) return 'unreadable';
     throw error;
@@ -222,7 +233,7 @@ export async function lookAtPoints(
   return {
     file: { ...file, path: frame.path, ownPath: file.path, packed: 'points' },
     points: {
-      ...{ cell, sample: own, bounds, units, isEstimate, count: las.count },
+      ...{ cell, sample: own, bounds, units, isEstimate, count: las.count, las: copy.path },
       errorMm: isEstimate || between !== null ? Math.ceil(Math.max(least, between ?? 0)) : null,
     },
     ...{ minZ, maxZ },

@@ -28,11 +28,12 @@ import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { plainPictures } from './gather-rasters.ts';
-import { ELLIPSOID } from './file-facts.ts';
+import { crsName, ELLIPSOID } from './file-facts.ts';
 import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
-import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
+import { idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
+import { isPlaceIn } from './position.ts';
 import { previewHeights } from './preview.ts';
 
 /** A small place with every kind of feature, tagged as OpenStreetMap does. */
@@ -137,6 +138,17 @@ test(
     writeFileSync(join(chosen, 'map.osm'), OSM);
     writeFileSync(join(chosen, 'notes.txt'), 'no map file');
     writeFileSync(join(chosen, 'broken.tif'), 'not a picture');
+    // What a drone survey leaves beside its maps. Heights that are named so stay heights.
+    const survey = join(chosen, 'survey');
+    for (const inside of ['images', 'opensfm', '14/3']) {
+      mkdirSync(join(survey, inside), { recursive: true });
+    }
+    for (const name of ['images/1.JPG', 'images/2.JPG', '14/3/9.kml', 'model.obj'])
+      writeFileSync(join(survey, name), '');
+    for (const name of ['dtm.asc', 'dtm.original.asc', 'site_ndvi.asc', 'thermal_dem.asc']) {
+      writeHeights(survey, name.slice(0, -4));
+      writeFileSync(join(survey, name.replace('.asc', '.prj')), WGS_84);
+    }
     // A finished pack is named as one, not taken apart.
     const pack = join(folder, 'done.tpack');
     mkdirSync(pack);
@@ -164,16 +176,26 @@ test(
 
     const found = await inspect(chosen);
     expect(Object.keys(found).sort()).toEqual([
+      '9.kml',
       'bomb.zip',
       'broken.tif',
       'done.tpack.zip',
+      'dtm.asc',
+      'dtm.original.asc',
       'f.tif',
       'greek_grid.tif',
       'grey.tif',
       'map.osm',
+
       'more.zip › dromoi.geojson',
       'nowhere.asc',
+      'site_ndvi.asc',
+      'thermal_dem.asc',
     ]);
+    expect(found['9.kml']).toMatchObject({ reason: 'no-position', spare: { others: 2 } });
+    expect(found['dtm.original.asc']).toMatchObject({ reason: 'no-map', spare: { others: 2 } });
+    expect(found['site_ndvi.asc']).toMatchObject({ reason: 'no-heights' });
+    expect(found['thermal_dem.asc']).toMatchObject({ kind: 'heights' });
     expect(found['f.tif']).toMatchObject({ kind: 'heights', minM: 100, maxM: 216 });
     expect(found['greek_grid.tif']).toMatchObject({
       kind: 'heights',
@@ -218,6 +240,13 @@ test(
         reason: 'no-system',
       },
     );
+    // A drawing or grid that counts from a corner of its own lies in no zone.
+    const zone =
+      'PROJCRS["unknown",ENSEMBLE["World Geodetic System 1984 ensemble"],METHOD["Transverse Mercator"],PARAMETER["Longitude of natural origin",21],PARAMETER["Scale factor at natural origin",0.9996],PARAMETER["False easting",500000],PARAMETER["False northing",0]]';
+    expect(crsName(zone)).toBe('WGS 84 / UTM zone 34N');
+    expect(isPlaceIn(zone, [0, 0, 1200, 900])).toBe(false);
+    expect(isPlaceIn(zone, [4_200_000, 457_000, 4_200_900, 457_900])).toBe(false);
+    expect(isPlaceIn(zone, [-30_000, 6_700_000, -29_000, 6_701_000])).toBe(true);
     // Degrees are no metres of the Greek Grid, and a reference of heights places nothing.
     for (const crs of ['EPSG:2100', 'EPSG:5773']) {
       const wrong = await inspectAs(join(chosen, 'nowhere.asc'), { ...said, crs });
@@ -526,6 +555,18 @@ test(
     expect(packDatum([fine, coarse], 'EPSG:5716')).toBe('EPSG:5716');
     expect(packDatum([coarse], 'EPSG:5716')).toBe('EPSG:3855');
     expect(packDatum([fine, coarse], ELLIPSOID)).toBe('EPSG:5773');
+    // A manifest names 64 sources: the sheets of one survey are one, coarser heights below them another.
+    const source = { title: '', licence: 'CC0-1.0', attribution: '' };
+    const sizes = (sheets: number) => {
+      const files = [coarse, ...Array.from({ length: sheets }, () => heights(1000, null))];
+      const ground = files.map((file) => {
+        if (file.kind !== 'heights') throw new Error(file.kind);
+        return { own: [{ file, source }], path: '' };
+      });
+      return inSurveys(ground).map(({ length }) => length);
+    };
+    expect(sizes(3)).toEqual([1, 1, 1, 1]);
+    expect(sizes(1000)).toEqual([1, 1000]);
     const geoid = createHash('sha256').update(readFileSync(GEOID_FILE)).digest('hex');
     expect(geoid).toBe('db493027562c9b004d7220fa881f5603adada4e1c5029b933fa7de4547b0e78d');
     expect(idOf('Ω')).toMatch(/^pack-[0-9a-f]{12}$/);

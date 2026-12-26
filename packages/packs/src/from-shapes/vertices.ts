@@ -15,7 +15,8 @@
  */
 import { closeSync, createReadStream, openSync, readSync, rmSync, writeSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { err, ok, UserError, type Result } from '@miltiadis/domain';
+import { err, ok, type Result, type UserError } from '@miltiadis/domain';
+import { noSpace } from '../disk-room.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 
 /** Where the heights of a file are. */
@@ -242,9 +243,9 @@ export async function writeVertices(
       rmSync(table, { force: true });
     }
   } catch (error) {
-    const isFull = error instanceof Error && 'code' in error && error.code === 'ENOSPC';
-    if (!isFull) throw error;
-    return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
+    const full = noSpace(error);
+    if (full === null) throw error;
+    return err(full);
   } finally {
     out.close();
     rmSync(table, { force: true });

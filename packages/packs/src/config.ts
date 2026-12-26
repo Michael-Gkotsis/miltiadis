@@ -163,6 +163,7 @@ export const PackBuildConfig = z.strictObject({
     .array(
       z.strictObject({
         ...source,
+        under,
         verticalDatum: PackManifestV1.shape.verticalDatum,
         acquiredOn: z.nullable(isoDate),
         /** The ground was worked out by a rule and not measured (ADR-0096). */
@@ -223,6 +224,19 @@ export type GridConfig = z.infer<typeof Grid>;
 
 /** The estimated buildings and woods of a grid. */
 export type ObjectsConfig = NonNullable<GridConfig['objects']>;
+
+/** The files of one source, the lowest first. */
+export const filesOfInput = ({
+  path: top,
+  under: lower = [],
+}: {
+  readonly path: string;
+  readonly under?: readonly string[] | undefined;
+}): string[] => [...lower, top];
+
+/** The elevation rasters in the order in which they lie over each other. */
+export const elevationFiles = (config: PackBuildConfig): string[] =>
+  config.elevation.flatMap(filesOfInput);
 
 /** A raster of the grid beside the elevation. */
 type GridRaster = NonNullable<GridConfig['dsm']>;
@@ -316,6 +330,7 @@ function brokenRule(config: PackBuildConfig): Result<never, DataError> | undefin
     return invalid('originals.sets', `at most ${String(PACK_ORIGINALS_MAX)} files`);
   }
   const lower = [
+    ...elevation.flatMap((input) => input.under ?? []),
     ...(imagery?.under ?? []),
     ...gridRasters(config).flatMap(({ input }) => input.under ?? []),
   ];

@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DataError, errorFacts, ok, parseTerrainPatch, UserError } from '@miltiadis/domain';
 import {
   buildSheet,
@@ -26,6 +26,7 @@ import {
   gatherFiles,
   inspectFile,
   inspectKept,
+  isDiskFull,
   joinPacks,
   listPlannerFiles,
   makeAreaOverview,
@@ -229,11 +230,13 @@ process.parentPort.once('message', ({ data }) => {
     // Main has the answer when it says so: only then is it safe to end.
     else process.exit(0);
   });
-  const { gdal } = request;
+  const { gdal, workDir } = request;
+  const folders = [workDir, ...('outDir' in request ? [dirname(request.outDir)] : [])];
   const runner = createProcessRunner({
     ...(gdal === null ? {} : { binDir: gdal }),
     env: process.env,
     signal: stop.signal,
+    isDiskFull: () => folders.some(isDiskFull),
   });
   void perform(request, runner).then(send);
 });

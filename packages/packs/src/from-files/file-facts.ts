@@ -20,10 +20,36 @@ export const Point = z.tuple([z.number(), z.number()]);
 /** A coordinate system as GDAL writes it. */
 export const Crs = z.object({ wkt: z.string() });
 
+/** The number after `name` in a WKT, or null. */
+const parameter = (wkt: string, name: string): number | null => {
+  const [, value] = new RegExp(`"${name}",(-?[\\d.]+)`).exec(wkt) ?? [];
+  return value === undefined ? null : Number(value);
+};
+
+/** Whether `wkt` is a zone of UTM, or counts from the middle of its zone in the same way as the Greek Grid does. */
+export const isLikeUtm = (wkt: string): boolean =>
+  wkt.includes('METHOD["Transverse Mercator"') &&
+  parameter(wkt, 'Scale factor at natural origin') === 0.9996 &&
+  parameter(wkt, 'False easting') === 500_000;
+
+/** The name of a zone of UTM that carries none, as OpenDroneMap writes it into its points. */
+function nameOfZone(wkt: string): string | null {
+  const zone = ((parameter(wkt, 'Longitude of natural origin') ?? NaN) + 183) / 6;
+  const north = parameter(wkt, 'False northing');
+  if (!isLikeUtm(wkt) || !Number.isInteger(zone) || (north !== 0 && north !== 10_000_000))
+    return null;
+  const datum = /(?:DATUM|ENSEMBLE)\["([^"]*)"/.exec(wkt)?.[1] ?? '';
+  const known = datum.startsWith('World Geodetic System 1984') ? 'WGS 84' : datum;
+  return `${known} / UTM zone ${String(zone)}${north === 0 ? 'N' : 'S'}`;
+}
+
 /** The name of a coordinate system: the first quoted text of its WKT. */
-export const crsName = (wkt: string): string =>
+export function crsName(wkt: string): string {
+  const name = /\["([^"]*)"/.exec(wkt)?.[1] ?? '';
+  if (/^(?:unknown|unnamed|)$/i.test(name)) return nameOfZone(wkt) ?? name;
   // The register renamed the Greek Grid; people know it by its older name.
-  (/\["([^"]*)"/.exec(wkt)?.[1] ?? '').replace('GGRS87 / TM87', 'GGRS87 / Greek Grid');
+  return name.replace('GGRS87 / TM87', 'GGRS87 / Greek Grid');
+}
 
 /** Quoted texts, brackets, and the EPSG numbers of elements. */
 const WKT_PIECES = /ID\["EPSG",(\d+)\]|"[^"]*"|\[|\]/g;

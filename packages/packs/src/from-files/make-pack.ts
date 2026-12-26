@@ -22,11 +22,11 @@ import {
   err,
   ok,
   PACK_ATTRIBUTION_MAX,
-  UserError,
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
+import { noSpace } from '../disk-room.ts';
 import { latin } from '../latin.ts';
 import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
@@ -170,6 +170,43 @@ export function contoursFor(cellMm: number): PackBuildConfig['contours'] {
 /** Texts one after another, each once, cut to what the manifest takes. */
 export const together = (texts: readonly string[], most: number): string =>
   [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
+
+/** With more rasters of heights than this, sheets of one survey become one source: a manifest names 64 at most. */
+const MOST_SINGLE = 32;
+
+/** A raster of heights in metres, and the files that it was made of. */
+interface GroundRaster {
+  readonly own: readonly SinglePart[];
+  readonly path: string;
+}
+
+/**
+ * `ground` in the parts that become one source each: neighbours in the order of the build with the same cells,
+ * system and notice, once there are many.
+ */
+export function inSurveys(ground: readonly GroundRaster[]): GroundRaster[][] {
+  const surveys: GroundRaster[][] = [];
+  let before = '';
+  for (const one of ground) {
+    const [first] = one.own;
+    const file = first?.file;
+    let survey = '';
+    // Points and lines are a survey of their own.
+    if (file?.kind === 'heights' && (file.points ?? file.shapes) === undefined) {
+      const { crs, cellMm, verticalDatum } = file;
+      const { licence, attribution } = first?.source ?? {};
+      survey = JSON.stringify([crs, cellMm, verticalDatum, licence, attribution]);
+    }
+    const last = surveys.at(-1);
+    if (ground.length > MOST_SINGLE && survey !== '' && last !== undefined && survey === before) {
+      last.push(one);
+    } else {
+      surveys.push([one]);
+    }
+    before = survey;
+  }
+  return surveys;
+}
 
 /** Whether two boxes share ground. */
 const meets = (own: Box, other: Box): boolean =>
@@ -371,17 +408,23 @@ function configOf(
       isFromEllipsoid(file) ||
       (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
-  const ground = here(gathered.ground);
+  const ground = inSurveys(here(gathered.ground));
   if (ground.length === 0) return noHeightsHere();
-  const elevation: PackBuildConfig['elevation'] = ground.map(({ own, path }) => ({
-    ...joined(own, ''),
-    path,
-    verticalDatum,
-    acquiredOn: null,
-    ...(own.some(({ file }) => file.kind === 'heights' && file.points?.isEstimate)
-      ? { isEstimate: true }
-      : {}),
-  }));
+  const elevation: PackBuildConfig['elevation'] = ground.map((survey) => {
+    const own = survey.flatMap((one) => one.own);
+    const paths = survey.map(({ path }) => path);
+    const under = paths.slice(0, -1);
+    return {
+      ...joined(own, ''),
+      path: paths.at(-1) ?? '',
+      ...(under.length > 0 ? { under } : {}),
+      verticalDatum,
+      acquiredOn: null,
+      ...(own.some(({ file }) => file.kind === 'heights' && file.points?.isEstimate)
+        ? { isEstimate: true }
+        : {}),
+    };
+  });
   const featureFiles = ofKind(files, 'features');
   const pictures = ofKind(files, 'picture');
   const picturePaths = here(gathered.pictures).map(({ path }) => path);
@@ -499,8 +542,10 @@ function configOf(
     originals: {
       isKept: wishes.isKeepingFiles ?? false,
       sets: [
-        ...ground.flatMap(({ own }, i) =>
-          own.map(({ file }) => setOf(`elevation-${String(i + 1)}`, file)),
+        ...ground.flatMap((survey, i) =>
+          survey
+            .flatMap(({ own }) => own)
+            .map(({ file }) => setOf(`elevation-${String(i + 1)}`, file)),
         ),
         ...featureFiles.map(({ file }) => setOf('vector', file)),
         ...pictures.map(({ file }) => setOf('imagery', file)),
@@ -519,10 +564,9 @@ export async function orNoSpace<T>(
   try {
     return await work();
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOSPC') {
-      return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
-    }
-    throw error;
+    const full = noSpace(error);
+    if (full === null) throw error;
+    return err(full);
   }
 }
 

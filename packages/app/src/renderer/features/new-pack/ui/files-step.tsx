@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { NewPackFile } from '@/shared/api/index.ts';
+import type { HeightsRole, NewPackFile } from '@/shared/api/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import {
@@ -11,7 +11,7 @@ import {
   type ReadFailure,
 } from '../model/files.ts';
 import { DrawingLayers } from './drawing-layers.tsx';
-import { FileAnswer, type Roles } from './file-answer.tsx';
+import { FileAnswer, hasRole, type Roles } from './file-answer.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
 
@@ -36,6 +36,10 @@ function useReason(reason: Unusable['reason']): string {
       return t('reason.finishedPack');
     case 'one-piece':
       return t('reason.onePiece');
+    case 'no-map':
+      return t('reason.noMap');
+    case 'no-heights':
+      return t('reason.noHeights');
   }
 }
 
@@ -59,7 +63,13 @@ function FeaturesDetail({ file }: { readonly file: Features }) {
   return t('detail.layersLeftOut', { holds: known, layers: file.leftOut.join(', ') });
 }
 
-function HeightsDetail({ file }: { readonly file: Heights }) {
+function HeightsDetail({
+  file,
+  role,
+}: {
+  readonly file: Heights;
+  readonly role: HeightsRole | undefined;
+}) {
   const { t } = useTranslation('new-pack');
   const { cell, difference, whole } = useWords();
   const { crs, foundErrorMm } = file;
@@ -70,6 +80,7 @@ function HeightsDetail({ file }: { readonly file: Heights }) {
     case 'laser':
       return t('detail.laser', known);
     case 'laser-unmarked':
+      if (role === 'surface') return t('detail.laser', known);
       return (
         <>
           {t('detail.laser', known)}
@@ -86,7 +97,13 @@ function HeightsDetail({ file }: { readonly file: Heights }) {
 }
 
 /** What a file is, in one line. */
-function Detail({ file }: { readonly file: NewPackFile }) {
+function Detail({
+  file,
+  role,
+}: {
+  readonly file: NewPackFile;
+  readonly role: HeightsRole | undefined;
+}) {
   const { t } = useTranslation('new-pack');
   const { cell } = useWords();
   switch (file.kind) {
@@ -103,7 +120,7 @@ function Detail({ file }: { readonly file: NewPackFile }) {
         count: file.layers.length,
       });
     case 'heights':
-      return <HeightsDetail file={file} />;
+      return <HeightsDetail file={file} role={role} />;
   }
 }
 
@@ -113,7 +130,7 @@ const isAsking = (file: NewPackFile): boolean => askingOf([file]).length > 0;
 function hasAnswer(file: NewPackFile, state: FilesState, roles: Roles | undefined): boolean {
   if (isAsking(file) || (state.answers[file.id]?.crs ?? null) !== null) return true;
   if (file.kind === 'heights') {
-    return file.from === 'cells' ? roles !== undefined : file.mayBe.length > 0;
+    return hasRole(file) ? roles !== undefined : file.mayBe.length > 0;
   }
   return file.kind === 'features' && !file.isOpenStreetMap && file.mayBe.length > 0;
 }
@@ -143,9 +160,13 @@ function Group({ title, isUsed, files, model, state, roles }: GroupProps) {
         {files.map((file) => (
           <li key={file.id} className={styles['file']}>
             <div className={styles['fileText']}>
-              <span className={styles['fileName']}>{file.name}</span>
+              <span className={styles['fileName']}>
+                {file.kind === 'unusable' && file.others > 0
+                  ? t('files.andOthers', { name: file.name, count: file.others })
+                  : file.name}
+              </span>
               <span className={styles[isAsking(file) ? 'asking' : 'muted']}>
-                <Detail file={file} />
+                <Detail file={file} role={roles?.shown.get(file.id)} />
               </span>
             </div>
             {isUsed && hasAnswer(file, state, roles) ? (

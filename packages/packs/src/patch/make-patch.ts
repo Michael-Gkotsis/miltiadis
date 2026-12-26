@@ -24,12 +24,12 @@ import {
   GRID_TILE_CELLS,
   parseTerrainPatch,
   tmForward,
-  UserError,
   type GridFrame,
   type Result,
   type TerrainPatch,
 } from '@miltiadis/domain';
 import { heightTile, TERRAIN_MODEL_VERSION } from '@miltiadis/terrain';
+import { noSpace } from '../disk-room.ts';
 import { coarsestFirst, heightsInMetres } from '../from-files/gather-rasters.ts';
 import { convertedErrorMm } from '../from-files/above-sea.ts';
 import { readableHeights } from '../from-files/height-shapes.ts';
@@ -322,10 +322,9 @@ export async function makePatch(
     return built;
   } catch (error) {
     if (error instanceof DataError) return err(error);
-    if (error instanceof Error && 'code' in error && error.code === 'ENOSPC') {
-      return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
-    }
-    throw error;
+    const full = noSpace(error);
+    if (full === null) throw error;
+    return err(full);
   } finally {
     if (!isWhole) rmSync(context.outDir, { recursive: true, force: true });
   }

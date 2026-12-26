@@ -233,7 +233,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   'packs:openZip': [{ path: '/x' }],
   'packs:openDropped': [{ path: '' }, { path: 5 }, {}],
   'newPack:chooseFiles': [{ purpose: 'pack', paths: ['/x'] }, {}],
-  'newPack:addDropped': [[], [''], Array(201).fill('/x')].map((paths) => ({
+  'newPack:addDropped': [[], [''], Array(2001).fill('/x')].map((paths) => ({
     purpose: 'pack',
     paths,
   })),

@@ -32,12 +32,12 @@ import {
   ok,
   PACK_ATTRIBUTION_MAX,
   packFrameOf,
-  UserError,
   type PackManifest,
   type Result,
   type TerrainPatch,
 } from '@miltiadis/domain';
 import { BASEMAP_ZOOMS, parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
+import { noSpace } from '../disk-room.ts';
 import { inspectKept } from '../from-files/from-pack.ts';
 import { ELLIPSOID } from '../from-files/file-facts.ts';
 import { inspectFile, type Box } from '../from-files/inspect.ts';
@@ -712,10 +712,9 @@ export async function joinPacks(
     return built;
   } catch (error) {
     if (error instanceof DataError) return err(error);
-    if (error instanceof Error && 'code' in error && error.code === 'ENOSPC') {
-      return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
-    }
-    throw error;
+    const full = noSpace(error);
+    if (full === null) throw error;
+    return err(full);
   } finally {
     if (!isWhole) rmSync(outDir, { recursive: true, force: true });
   }
