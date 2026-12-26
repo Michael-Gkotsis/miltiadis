@@ -17,14 +17,14 @@ const frame = packFrameOf({
 });
 
 /** A view of about 1 km, `eastDeg` from the west edge of the pack. */
-const viewAt = (eastDeg: number): ViewState => ({
+const viewAt = (eastDeg: number, pitchDeg = 0): ViewState => ({
   west: 27 + eastDeg,
   east: 27.01 + eastDeg,
   south: 38,
   north: 38.01,
   zoom: 14,
   bearingDeg: 0,
-  pitchDeg: 0,
+  pitchDeg,
   metresPerPixel: 10,
 });
 
@@ -52,9 +52,10 @@ test(
     };
     const terrain = {
       store: createStore(() => ({ status: 'ready', frame, manifest, patches: [] })),
-      slopeTiles: (tiles: readonly unknown[]) =>
+      // As the service does, it refuses all when one lies off the grid.
+      slopeTiles: (tiles: readonly { readonly col: number; readonly row: number }[]) =>
         Promise.resolve(
-          isBroken
+          isBroken || tiles.some(({ col, row }) => col < 0 || row < 0)
             ? { ok: false, error: { code: 'terrain.pool-full' } }
             : { ok: true, value: tiles.map(() => new Uint8Array(256 * 256)) },
         ),
@@ -89,6 +90,17 @@ test(
     expect([...here].filter((id) => there.has(id))).toEqual([]);
     expect([...here, ...there].filter((id) => !both.has(id))).toEqual([]);
 
+    // The margin of a tilted view ends at the edge of the pack.
+    const tilted = slopes.hold(() => [viewAt(0, 45)]);
+    await tilted.ready();
+    expect(onMap.size).toBeGreaterThanOrEqual(here.size);
+    tilted.release();
+    await slopes.settled();
+
+    terrain.store.setState({ status: 'opening' });
+    await expect(slopes.hold(() => [viewAt(0)]).ready()).rejects.toThrow('slopes');
+    terrain.store.setState({ status: 'ready' });
+    await slopes.settled();
     isBroken = true;
     await expect(slopes.hold(() => [viewAt(0.3)]).ready()).rejects.toThrow('slopes');
     slopes.setInVideo(false);

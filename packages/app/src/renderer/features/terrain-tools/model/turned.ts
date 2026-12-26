@@ -16,8 +16,8 @@ import { placeOfSaved, WHOLE_SHARE, type Geodetic } from '@miltiadis/domain';
 import { shownOf, type Moment } from '@/entities/moment/index.ts';
 import { newestOnly } from '@/shared/lib/index.ts';
 import type { AnalysisSettingsStore } from './analysis-settings.ts';
-import { answerLine, type LineAnswer, type LineQuestion, type Service } from './answers.ts';
-import type { Kept } from './kept.ts';
+import { askLine, type LineAnswer, type LineQuestion, type Service } from './answers.ts';
+import { isOffMap, type Kept } from './kept.ts';
 import type { TerrainTools } from './terrain-tools.ts';
 
 export interface Changed {
@@ -69,7 +69,8 @@ export interface Turned {
   /**
    * Works out where the lines of `kept` point at `moment`; it resolves once `lineTo` has all of it.
    *
-   * @throws When an answer failed, or the pack or a setting changed meanwhile: a frame without it would be wrong.
+   * @throws After all lines were asked, when an answer failed, or the pack or a setting changed meanwhile: a
+   * frame without it would be wrong. A line that can have no answer, such as one too long, is no failure.
    */
   readonly ready: (kept: readonly Kept[], moment: Moment) => Promise<void>;
   /** The same for the window, where only the newest moment counts. */
@@ -104,26 +105,37 @@ function createTurned(terrain: Service, settings: Pick<AnalysisSettingsStore, 's
     return kind === 'view' ? null : { kind, a, b, observerMm, targetMm, blockMode, isCurved };
   };
   const ready: Turned['ready'] = async (kept, moment) => {
+    let isComplete = true;
     for (const line of kept) {
+      if (isOffMap(line)) continue;
       const { b } = changedAt(line, moment);
       const question = b !== null && b !== line.b ? questionOf(line, b) : null;
       const key = JSON.stringify(question);
       const state = terrain.store.getState();
-      if (b === null || question === null || answers.has(key) || state.status !== 'ready') continue;
+      if (b === null || question === null || answers.has(key)) continue;
+      if (state.status !== 'ready') {
+        // A pack without heights has no answers at all; one that opens or broke has them, but not now.
+        if (state.status === 'opening' || state.status === 'failed') isComplete = false;
+        continue;
+      }
       const chosen = settings.store.getState();
-      const found = await answerLine(terrain, state.frame, question);
+      const found = await askLine(terrain, state.frame, question);
       // Of another pack, or reckoned in another way.
       if (terrain.store.getState() !== state || settings.store.getState() !== chosen) {
         throw new Error('turned: overtaken');
       }
       // Not held, so that the next one to ask tries again.
-      if (found === 'failed') throw new Error('turned: no answer');
+      if (found === 'failed') {
+        isComplete = false;
+        continue;
+      }
       const turned = { b, answer: typeof found === 'string' ? null : found };
       const [oldest] = answers.keys();
       if (answers.size >= MOST_ANSWERS && oldest !== undefined) answers.delete(oldest);
       answers.set(key, turned);
       last.set(line.id, turned);
     }
+    if (!isComplete) throw new Error('turned: no answer');
   };
   const asked = newestOnly(async ([kept, moment]: Parameters<Turned['ready']>) => {
     const before = [...answers.keys()].at(-1);

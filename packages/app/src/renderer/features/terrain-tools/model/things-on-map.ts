@@ -79,6 +79,14 @@ export function drawnNow(
 
 type LineTo = Pick<Turned, 'lineTo'>;
 
+/** Steps have their places in 10^-8 degree, so a line that turned back is off by less than that. */
+const isSamePlace = (one: Geodetic | null, other: Geodetic | null): boolean =>
+  one === other ||
+  (one !== null &&
+    other !== null &&
+    Math.abs(one.latDeg - other.latDeg) < 1e-8 &&
+    Math.abs(one.lonDeg - other.lonDeg) < 1e-8);
+
 /** Where a kept line ends at `moment`, and its answer there; `line` is the newest one of the open line. */
 function lineAt(
   { line, openLine }: Pick<ToolsOnMap, 'line' | 'openLine'>,
@@ -111,7 +119,7 @@ export function drawnAt(
     const strength = opacity * changedAt(each, moment).strength;
     const shown = { ...ALL_SHOWN, opacity: strength, from, to, hasRest, tipLabel };
     // The name that was typed is that of the first target, not of a place on the way or of another one.
-    const names = b === each.b ? each.names : { ...each.names, b: '' };
+    const names = isSamePlace(b, each.b) ? each.names : { ...each.names, b: '' };
     return [{ ...drawnKept({ ...each, b, names, line: answer }, words), shown }];
   });
 }

@@ -20,6 +20,7 @@ Option (c). A recording loses frames on a slow machine, and the target machine i
 - **Files:** VP9 in WebM, which is free, and H.264 in MP4, which opens nearly everywhere. Both encoders come with Electron and need no network.
 - **MP4 and patents:** H.264 is patented. The owner accepted MP4 beside WebM on the card; its licence position is settled before the first release. This takes the place of "only when the owner enables it" in the M12 plan. The choice of format is one list in `shared/video`, so MP4 can be left out without a change elsewhere.
 - **Time:** whole milliseconds and shares in 65,536ths, worked out in `domain` (`studio/timeline.ts`). The same moment always gives the same frame.
+- **What is worked out:** a sight line that turns to another target is asked for the place of each frame, and slopes for all views of the video at once. A frame waits for its answers; if one fails, no file is saved, rather than one that says less than the map (owner's card "Leave out changing a sight line inside a video?", 26 December 2026: "Build it in M2").
 - **To disk:** one channel, `export:video`, takes the file in pieces. The file carries its name only when it is complete.
 - **Pictures:** PNG in 2D and 3D. SVG in 2D only: the drawings as shapes over the map as a picture. In 3D the hills hide parts of the lines, which shapes on a page cannot say.
 - **Credits:** the sources of the map stand on every video and picture, as the licences of the data ask.

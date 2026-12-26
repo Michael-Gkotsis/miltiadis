@@ -97,8 +97,11 @@ function objectsOf(
   });
 }
 
-const problemOf = ({ code }: { readonly code: string }): Problem =>
-  code === 'terrain.outside' ? 'outside' : 'failed';
+/** `unfit`: the service takes no such line, one too long or too short, however often it is asked. */
+type LineProblem = Problem | 'unfit';
+
+const problemOf = ({ code }: { readonly code: string }): LineProblem =>
+  code === 'terrain.outside' ? 'outside' : code === 'terrain.request' ? 'unfit' : 'failed';
 
 /** The places of the straight line on the grid from `a` to `b`. */
 const between =
@@ -110,11 +113,11 @@ const between =
     });
 
 /** Asks the service about a line; the answer or the reason for none. */
-export async function answerLine(
+export async function askLine(
   terrain: Service,
   frame: PackFrame,
   question: LineQuestion,
-): Promise<LineAnswer | Problem> {
+): Promise<LineAnswer | LineProblem> {
   const [a, b] = [gridPointOf(frame, question.a), gridPointOf(frame, question.b)];
   if (a === null || b === null) return 'outside';
   // On the ground and between the places themselves, as a measured line: lengths on the grid differ by up to
@@ -184,6 +187,14 @@ export async function answerLine(
     },
     ...{ blockedAt, blockedBy, isInside: { a: inA, b: inB }, placeAt },
   };
+}
+
+/** `askLine` for the cards, which say the same of a line that is unfit as of one that failed. */
+export async function answerLine(
+  ...asked: Parameters<typeof askLine>
+): Promise<LineAnswer | Problem> {
+  const found = await askLine(...asked);
+  return found === 'unfit' ? 'failed' : found;
 }
 
 /** How far a part reaches from `place`; it may be cut at the edge of the grid on some sides. */

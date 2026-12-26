@@ -54,11 +54,13 @@ test(
     const at = (ms: number): Moment => momentOf({ view: {} as Moment['view'], steps: [step] }, ms);
 
     const asked: number[] = [];
+    let refusal: string | null = null;
     // SAFETY: a profile uses only this part of the service, and the tools only their settings.
     const terrain = {
       store: createStore(() => ({ status: 'ready', frame, manifest: { layers: [] } })),
       profile: (question: { readonly b: { readonly xMm: number } }) => {
         asked.push(Math.round(question.b.xMm / 1000));
+        if (refusal !== null) return Promise.resolve({ ok: false, error: { code: refusal } });
         return Promise.resolve({ ok: true, value: { cellMm: 1000, groundMm: asked.slice(-1) } });
       },
     } as unknown as Service;
@@ -85,5 +87,13 @@ test(
     turned.ask([line], at(500));
     await turned.settled();
     expect([asked, heard]).toEqual([[2100, 3100], 1]);
+
+    // A failure stops a file and is asked again; a line that can have no answer is drawn without one.
+    refusal = 'terrain.pool-full';
+    await expect(turned.ready([line], at(250))).rejects.toThrow('no answer');
+    refusal = 'terrain.request';
+    await turned.ready([line], at(250));
+    await turned.ready([line], at(250));
+    expect([asked.slice(2), groundAt(250)]).toEqual([[1600, 1600], undefined]);
   },
 );

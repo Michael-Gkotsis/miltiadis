@@ -182,7 +182,7 @@ The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by car
 | Rings, circles, ellipses, sectors | Growing from the centre, ring by ring; a sector sweeps round | Radius, color, fill, labels |
 | Areas, rectangles, wide arrows | The edge, then the fill | Color, fill, edge, label |
 | Labels, texts, notes, markers | Faded in; when a line reaches them; letter by letter | Words, size, color, place |
-| Sight lines, viewsheds, profiles | From the eye to the target; spreading; drawn beside the map | Strength, target |
+| Sight lines, viewsheds, profiles | From the eye to the target; spreading; drawn beside the map | Strength; the target: another place for a line, another height for a viewshed |
 | View and layers | Zoom, move, turn, tilt, 2D to 3D, along a line | Heights times 1 to 3; layers on and off |
 
 - A change belongs to the video. The drawing on the map stays as it was.
@@ -192,7 +192,7 @@ The owner asked for it on 25 December 2026 (12:27 to 12:35 UTC) and chose by car
 
 **What it writes.** Videos of 1280 by 720 to 3840 by 2160, wide, 4:3 or square, as WebM or MP4; PNG, also of the drawings alone on a clear ground, and one for each step; SVG in 2D, with the drawings as shapes over the map as a picture. Pictures can be saved at any time, also outside the studio. Paper and PDF belong to the printed map, which uses T103 and T104.
 
-**How it fits.** The studio's entry in the project file is `studio.json`: integers only, outside the content hash, under the same undo and autosave. It refers to things by id and copies none; a step whose thing is gone is shown as missing. The features of a drawing at a share from 0 to 1 come from the drawing tools, the view of the 3D map is set and frozen through the map adapter, and each frame waits until the map is at rest.
+**How it fits.** The studio's entry in the project file is `studio.json`: integers only, outside the content hash, under the same undo and autosave. It refers to things by id and copies none; a step whose thing is gone is shown as missing. Its version is 2 only where something kept changes (owner's card, 26 December 2026, 02:14 UTC); every other project still opens in the test versions made before that. The features of a drawing at a share from 0 to 1 come from the drawing tools, the view of the 3D map is set and frozen through the map adapter, and each frame waits until the map is at rest. What is worked out for a view, such as slopes, is held for all views of a video at once, and no file is saved when it, or the answer of a line on its way, could not be worked out.
 
 ---
 
