@@ -83,13 +83,15 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
 
   /**
    * The focus goes back to where it was, so that a window that is opened from the card gives it back there:
-   * after a press by the pointer the map has its keys again, and `Space` presses no word.
+   * after a press by the pointer the map has its keys again, and `Space` presses no word. A field that was
+   * being written in does not get it: pressing elsewhere leaves a field, and the next key is a shortcut again.
    */
   const close = (): void => {
     const isWord = root.current?.contains(before.current) === true;
     const place =
       isWord && openId !== null ? document.getElementById(wordId(openId)) : before.current;
-    if (place instanceof HTMLElement && place !== document.body) place.focus();
+    const isField = place instanceof HTMLInputElement || place instanceof HTMLTextAreaElement;
+    if (place instanceof HTMLElement && place !== document.body && !isField) place.focus();
     onOpen(null);
   };
 
