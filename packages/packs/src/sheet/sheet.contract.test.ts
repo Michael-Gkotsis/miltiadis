@@ -2,9 +2,17 @@
  * Map sheets with a real GDAL: read, cut, placed and cut into map tiles. Skipped, with a note, where no GDAL
  * is installed.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { geodeticFromGrid, sheetGrid, utmZone, type MapSheet } from '@miltiadis/domain';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
@@ -15,6 +23,7 @@ import { NodeFileSource } from '../pmtiles/node-file-source.ts';
 import { zlibDeflate } from '../pmtiles/zlib-deflate.ts';
 import { encodePng } from '../raster/png.ts';
 import { buildSheet, type BuiltSheet, type SheetWishes } from './build-sheet.ts';
+import { gatherSheet } from './gather-sheet.ts';
 import { readSheet, writeSheetView, type SheetPicture } from './read-sheet.ts';
 
 type Pair = readonly [number, number];
@@ -283,7 +292,7 @@ test(
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
-    const { path, gdal, read, build, tilesAt } = bench(binDir);
+    const { path, folder, runner, gdal, read, build, tilesAt } = bench(binDir);
     await drawSheet(path('drawn.png'));
     writeFileSync(path('drawn.pgw'), '5\n0\n0\n-5\n470002.5\n4199997.5\n');
     const plain = await read('drawn.png', 'png');
@@ -308,11 +317,73 @@ test(
       path('placed.tif'),
       path('placed.mbtiles'),
     );
+    // The same tiles in folders, with rows from the north and from the south, and in an archive.
+    const tiled = ['raster', 'tile', '-q', '--webviewer', 'none', '--min-zoom', '14'];
+    const cutTo = (name: string, rows: 'xyz' | 'tms') =>
+      gdal(
+        'gdal',
+        ...tiled,
+        '--max-zoom',
+        '15',
+        '--convention',
+        rows,
+        path('placed.tif'),
+        path(name),
+      );
+    await Promise.all([cutTo('xyz', 'xyz'), cutTo('tms', 'tms')]);
+    writeFileSync(path('tms/tilemapresource.xml'), '<TileMap/>');
+    await build(await read('placed.mbtiles', 'tiles'), {});
+    renameSync(path('sheet.pmtiles'), path('set.pmtiles'));
+    // A sheet that was cut, with its place in every piece and with rows and columns in the names alone.
+    mkdirSync(path('pieces'));
+    mkdirSync(path('named'));
+    copyFileSync(path('drawn.png'), path('no-place.png'));
+    for (const [r, c] of [
+      [0, 0],
+      [0, 1],
+      [1, 0],
+      [1, 1],
+    ] as const) {
+      const window = [c * 320, r * 200, c === 0 ? 320 : 280, r === 0 ? 200 : 280].join(',');
+      const clip = ['raster', 'clip', '-q', '--window', window];
+      const name = `sheet_r0${String(r + 1)}_c0${String(c + 1)}.tif`;
+      await gdal('gdal', ...clip, path('drawn.png'), path(`pieces/${String(r)}-${String(c)}.tif`));
+      await gdal('gdal', ...clip, path('no-place.png'), path(`named/${name}`));
+    }
+    const gather = async (name: string, isArchive = false) => {
+      const folder = path(`work-${name.replace('/', '-')}`);
+      mkdirSync(folder, { recursive: true });
+      const made = await gatherSheet(path(name), isArchive, runner, folder);
+      if (!made.ok) throw made.error;
+      return made.value;
+    };
+    const [xyz, tms, archive] = [
+      await gather('xyz'),
+      await gather('tms'),
+      await gather('set.pmtiles', true),
+    ];
+    expect(tms.source).toEqual(xyz.source);
+    const byBands = ['--of', 'ENVI', '--co', 'INTERLEAVE=BIP'];
+    const pixelsOf = async (from: string): Promise<Buffer> => {
+      await gdal('gdal', 'raster', 'convert', '-q', '--overwrite', ...byBands, from, path('raw'));
+      return readFileSync(path('raw'));
+    };
+    const whole = await pixelsOf(path('drawn.png'));
+    for (const name of ['pieces', 'named/sheet_r02_c01.tif']) {
+      const joined = await gather(name);
+      expect((await pixelsOf(joined.path)).equals(whole), name).toBe(true);
+      const again = await read(relative(folder, joined.path), 'tiff');
+      expect(again.own, name).toEqual(name === 'pieces' ? plain.own : null);
+    }
+
     const out = new Float64Array(2);
     geodeticFromGrid(sheetGrid('ggrs87-tm87'), 470_000 + 5 * 420.5, 4_200_000 - 5 * 300.5, out);
     for (const [name, format] of [
       ['placed.tif', 'tiff'],
       ['placed.mbtiles', 'tiles'],
+      [relative(folder, xyz.path), 'tiles'],
+      [relative(folder, tms.path), 'tiles'],
+      [relative(folder, archive.path), 'tiles'],
     ] as const) {
       const picture = await read(name, format);
       expect(picture.own?.by, name).toBe('file');
@@ -355,6 +426,18 @@ test(
     ] as const) {
       const read = await readSheet(path(name), format, runner, folder);
       expect(read.ok ? 'read' : read.error.code, name).toBe('sheet.unusable');
+    }
+    // Sets of files: a text among the tiles, a piece that is missing, an archive with a wrong directory.
+    mkdirSync(path('set/3/1'), { recursive: true });
+    writeFileSync(path('set/3/1/2.png'), readFileSync(path('vrt.png')));
+    mkdirSync(path('cut'));
+    for (const name of ['r1_c1', 'r1_c2', 'r2_c1']) writeFileSync(path(`cut/${name}.png`), bytes);
+    const archive = Buffer.alloc(200, 0xff);
+    archive.write('PMTiles\x03', 'latin1');
+    writeFileSync(path('set.pmtiles'), archive);
+    for (const name of ['set', 'cut', 'set.pmtiles']) {
+      const made = await gatherSheet(path(name), name === 'set.pmtiles', runner, folder);
+      expect(made.ok ? 'made' : made.error.code, name).toBe('sheet.unusable');
     }
     // Neither as a part of a page that the window for PDF files is said to have drawn.
     const part = { path: path('vrt.png'), driver: 'PNG', x: 0, y: 0, width: WIDTH, height: HEIGHT };

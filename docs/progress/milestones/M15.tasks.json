@@ -175,7 +175,7 @@
       "status": "doing",
       "evidence": [
         "MBTiles is read by GDAL in the builder process and placed by its own coordinates.",
-        "Open, and not offered in the window: folders of XYZ and TMS tiles, PMTiles, folders of equal pictures put together as one.",
+        "26 Dec 2026: folders of XYZ and TMS tiles, PMTiles with pictures, and the pieces of a cut sheet, by the row and column in their names or by their own coordinates. Each set becomes one file first (`packages/packs/src/sheet/gather-sheet.ts`); a damaged or hostile one is refused (`sheet.contract.test.ts`).",
         "Written by claude-opus-5-6."
       ]
     },

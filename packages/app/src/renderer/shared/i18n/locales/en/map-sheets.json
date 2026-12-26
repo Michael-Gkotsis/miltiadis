@@ -74,7 +74,7 @@
     "choose": "Choose a file…",
     "another": "Another file…",
     "drop": "Drop a map sheet here, or choose its file.",
-    "formats": "PDF, PNG, JPEG, TIFF and ready-made map tiles. A CorelDRAW (.cdr) or LibreOffice (.odg) drawing is first saved as PDF.",
+    "formats": "PDF, PNG, JPEG, TIFF and ready-made map tiles. Of a folder with tiles, or with the pieces of a sheet, choose any one file, or drop the folder here. A CorelDRAW (.cdr) or LibreOffice (.odg) drawing is first saved as PDF.",
     "how": "Show how",
     "howHide": "Hide",
     "howCorel": "CorelDRAW: File, Publish to PDF. Keep the page at its true size, and its layers if you want to choose among them here.",

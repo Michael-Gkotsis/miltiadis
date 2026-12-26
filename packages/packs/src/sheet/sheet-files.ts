@@ -26,6 +26,8 @@ export interface SheetPart {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /** Whether it has no transparency of its own on a sheet whose other parts have some. */
+  readonly isOpaque?: boolean;
 }
 
 /** A place on the sheet, in pixels, with its place in a coordinate system. */
@@ -80,7 +82,11 @@ const source = (path: string, band: number, driver: string | null = null): strin
 /** Where a sheet lies, as it stands in the file for GDAL. */
 export type VrtPlace =
   | { readonly by: 'ties'; readonly crs: string; readonly ties: readonly TiePoint[] }
-  | { readonly by: 'transform'; readonly srs: Srs; readonly geoTransform: readonly number[] };
+  | {
+      readonly by: 'transform';
+      readonly srs: Srs | null;
+      readonly geoTransform: readonly number[];
+    };
 
 /** What `sheetVrt` puts together. */
 export interface SheetVrt {
@@ -100,7 +106,11 @@ function placeText(place: VrtPlace | null): string {
   if (place === null) return '';
   if (place.by === 'transform') {
     const { srs, geoTransform } = place;
-    return `<SRS dataAxisToSRSAxisMapping="${escaped(srs.axes)}">${escaped(srs.wkt)}</SRS><GeoTransform>${geoTransform.join(',')}</GeoTransform>`;
+    const system =
+      srs === null
+        ? ''
+        : `<SRS dataAxisToSRSAxisMapping="${escaped(srs.axes)}">${escaped(srs.wkt)}</SRS>`;
+    return `${system}<GeoTransform>${geoTransform.join(',')}</GeoTransform>`;
   }
   const ties = place.ties.map(
     ({ sheet: [x, y], ground: [e, n] }, i) =>
@@ -118,10 +128,13 @@ export function sheetVrt({ size, parts, hasAlpha, alphaPath, place }: SheetVrt):
       band === 4 && alphaPath !== null
         ? `<SimpleSource>${source(alphaPath, 1)}</SimpleSource>`
         : parts
-            .map(
-              ({ path, driver, x, y, width, height }) =>
-                `<SimpleSource>${source(path, band, driver)}${rect('SrcRect', 0, 0, width, height)}${rect('DstRect', x, y, width, height)}</SimpleSource>`,
-            )
+            .map(({ path, driver, x, y, width, height, isOpaque = false }) => {
+              const place = `${rect('SrcRect', 0, 0, width, height)}${rect('DstRect', x, y, width, height)}`;
+              // Every pixel of a part without transparency counts as 255 there.
+              return band === 4 && isOpaque
+                ? `<ComplexSource>${source(path, 1, driver)}${place}<ScaleOffset>255</ScaleOffset><ScaleRatio>0</ScaleRatio></ComplexSource>`
+                : `<SimpleSource>${source(path, band, driver)}${place}</SimpleSource>`;
+            })
             .join('');
     return `<VRTRasterBand dataType="Byte" band="${String(band)}"><ColorInterp>${colour}</ColorInterp>${sources}</VRTRasterBand>`;
   });

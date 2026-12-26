@@ -12,7 +12,7 @@ GDAL has shipped since M2 (ADR-0057, ADR-0070), and a process of its own already
 | T05: `ImageSheetSource`, `TiffSheetSource`, the library `geotiff` in the window | Not built. GDAL reads PNG, JPEG, TIFF, BigTIFF, BMP and WebP | No limit of 64 megapixels, and one dependency less |
 | T05, T06: a PDF is rendered in blocks while it is warped | The hidden window draws the page once as pictures of 2,048 pixels; the builder takes them as one picture | The page is drawn in seconds, and the window can close before the warp starts |
 | T09: `tools sheet import`, equal hashes from the application and the tools | Not built, as the foundation review (A14) advises | One way in |
-| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process. | Already shipped and already isolated |
+| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process. Tiles of a folder or of a PMTiles archive are copied into an MBTiles file first, unchanged | Already shipped and already isolated |
 | Warp workers beside the map, budgets for them | The builder process, which M2 has measured beside the map | Nothing new competes with the map |
 | 110 tests | 22 tests, 1 journey (below) | Most of the code is not written |
 

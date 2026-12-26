@@ -14,7 +14,10 @@ import type { MapSheet } from '@miltiadis/domain';
 /** What a sheet can be made from. */
 export type SheetFormat = MapSheet['file']['format'];
 
-/** A drawing whose program has to save it as PDF first, a finished pack, or nothing that is known. */
+/** An archive of map tiles that GDAL cannot read as a picture: its tiles are copied first (`gather-sheet.ts`). */
+export type TileArchiveFormat = 'pmtiles';
+
+/** A drawing whose program has to save it as PDF first, or nothing that is known. */
 export type NoSheet = 'coreldraw' | 'opendocument' | 'unknown';
 
 /** The bytes from the start of a file that `recogniseSheet` looks at. */
@@ -31,7 +34,7 @@ export const SHEET_DRIVERS: Readonly<Record<Exclude<SheetFormat, 'pdf'>, string>
 };
 
 /** What `head`, the start of a file, belongs to. */
-export function recogniseSheet(head: Uint8Array): SheetFormat | NoSheet {
+export function recogniseSheet(head: Uint8Array): SheetFormat | TileArchiveFormat | NoSheet {
   const text = Buffer.from(head.buffer, head.byteOffset, head.byteLength).toString('latin1');
   // Programs may write a few bytes before the mark of a PDF, and readers accept them.
   if (text.includes('%PDF-')) return 'pdf';
@@ -46,6 +49,8 @@ export function recogniseSheet(head: Uint8Array): SheetFormat | NoSheet {
   }
   if (text.startsWith('BM')) return 'bmp';
   if (text.startsWith('SQLite format 3\0')) return 'tiles';
+  // Version 3 with tiles of PNG, JPEG or WebP; one with shapes has no picture.
+  if (/^PMTiles\x03[^]{91}[\x02-\x04]/.test(text)) return 'pmtiles';
   if (text.startsWith('PK')) {
     if (/opendocument\.(?:graphics|image|presentation)/.test(text)) return 'opendocument';
     // CorelDRAW since version X4 writes a zip.

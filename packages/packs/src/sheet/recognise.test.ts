@@ -17,6 +17,8 @@ test(
       ['bmp', head('BM', [1, 2, 3, 4])],
       ['webp', head('RIFF', [1, 2, 3, 4], 'WEBPVP8 ')],
       ['tiles', head('SQLite format 3', [0])],
+      ['pmtiles', head('PMTiles', [3], '\n'.repeat(91), [4])],
+      ['unknown', head('PMTiles', [3], '\n'.repeat(91), [1])],
       ['coreldraw', head('RIFF', [1, 2, 3, 4], 'CDRDvrsn')],
       ['coreldraw', head('PK', [3, 4], 'content/riffData.cdr')],
       ['opendocument', head('PK', [3, 4], 'mimetypeapplication/vnd.oasis.opendocument.graphics')],

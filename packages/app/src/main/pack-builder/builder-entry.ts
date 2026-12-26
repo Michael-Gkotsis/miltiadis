@@ -16,11 +16,12 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
-import { DataError, errorFacts, ok, UserError } from '@miltiadis/domain';
+import { DataError, errorFacts, UserError } from '@miltiadis/domain';
 import {
   buildSheet,
   createProcessRunner,
   estimatePack,
+  gatherSheet,
   inspectFile,
   inspectKept,
   listPlannerFiles,
@@ -31,7 +32,9 @@ import {
   readSheet,
   sourceTextOf,
   writeSheetView,
+  type GatheredSheet,
   type GdalRunner,
+  type SheetPicture,
 } from '@miltiadis/packs';
 import type { BuildStep } from '../../ipc-contract/new-pack.ts';
 import type {
@@ -136,20 +139,31 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
     }
     case 'sheet-view': {
       const { from, viewDir } = request;
-      const read =
-        'drawn' in from ? ok(from.drawn) : await readSheet(from.path, from.format, runner, workDir);
-      if (!read.ok) return refused(read.error);
-      const lastZoom = await writeSheetView(read.value, viewDir, runner, workDir);
+      let gathered: GatheredSheet | null = null;
+      let picture: SheetPicture;
+      if ('drawn' in from) picture = from.drawn;
+      else {
+        let file = from;
+        if ('many' in file) {
+          const made = await gatherSheet(file.path, file.many === 'archive', runner, workDir);
+          if (!made.ok) return refused(made.error);
+          file = gathered = made.value;
+        }
+        const read = await readSheet(file.path, file.format, runner, workDir);
+        if (!read.ok) return refused(read.error);
+        picture = read.value;
+      }
+      const lastZoom = await writeSheetView(picture, viewDir, runner, workDir);
       if (!lastZoom.ok) return refused(lastZoom.error);
-      return { kind: 'sheet-view', picture: read.value, lastZoom: lastZoom.value };
+      return { kind: 'sheet-view', picture, lastZoom: lastZoom.value, gathered };
     }
     case 'sheet-build': {
-      const { picture, wishes, tilesPath, sourcePath, copyPath } = request;
+      const { picture, wishes, tilesPath, sourcePath, copyPath, source: known } = request;
       const built = await buildSheet(picture, wishes, tilesPath, runner, workDir);
       if (!built.ok) return refused(built.error);
       if (copyPath !== null) await copyFile(sourcePath, copyPath);
       // The copy is what a later placing reads, so its digest is the one that is kept.
-      const source = await digestOf(copyPath ?? sourcePath);
+      const source = known ?? (await digestOf(copyPath ?? sourcePath));
       return { kind: 'sheet-build', built: built.value, tiles: await digestOf(tilesPath), source };
     }
   }
