@@ -192,7 +192,13 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
       );
     },
     take(mountId, sheets, built) {
-      const isAnew = placeOf(built) !== null;
+      // A sheet beside another pack can have the same number.
+      const isAnew = store
+        .getState()
+        .rows.some(
+          ({ shown, sheet, beside }) =>
+            shown.sheetId === built && sheet !== null && beside === null,
+        );
       packs.send({ kind: 'sheets-changed', mountId, sheets });
       const sheet = sheets.find((each) => each.sheetId === built);
       if (sheet === undefined || packs.store.getState().pack?.mountId !== mountId) return;

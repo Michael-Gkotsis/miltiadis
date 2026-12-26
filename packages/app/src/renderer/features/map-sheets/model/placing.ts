@@ -260,7 +260,9 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
           dpi: file.dpi ?? FIRST_DPI,
           layersOff: file.layersOff,
         });
-        const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
+        const ready = await ask<PreparedSheet>('preparing', () =>
+          api.prepare(pack.mountId, drawing()),
+        );
         if (ready === null) return;
         points.placeAsStated(ready);
         const corners = margin?.map(({ xMilli, yMilli }): Place => [xMilli / 1000, yMilli / 1000]);
@@ -301,8 +303,11 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
     },
     async prepare() {
       const { file } = now();
-      if (file === null) return;
-      const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
+      const pack = packNow();
+      if (file === null || pack === null) return;
+      const ready = await ask<PreparedSheet>('preparing', () =>
+        api.prepare(pack.mountId, drawing()),
+      );
       if (ready === null) return;
       const { sheet: before, page, placedPage, doubts } = now();
       // After a look back at the file the points are still there, also on a sharper drawing of the page.

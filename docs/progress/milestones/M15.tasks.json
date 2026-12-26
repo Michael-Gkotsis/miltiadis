@@ -159,7 +159,9 @@
       "status": "doing",
       "evidence": [
         "Hostile files tried by hand in the built application, 25 Dec 2026: a PDF with a script, one with a web address, a page of 5 m, a page of two million steps, an empty PDF, a PNG that claims 60,000 by 60,000 pixels, a TIFF cut short, a GDAL text file named .png. Each is refused with a message, opens without running anything, or can be cancelled.",
-        "Open: the export guide with the guide's session, a benchmark for sheets, a PDF made by CorelDRAW, Windows, the reference machine.",
+        "The export guide is in the chapter \"Map sheets\" of the guide in the application (English).",
+        "26 Dec 2026, `pnpm bench sheet.import` on a cloud machine, median of 3 imports in one run of the application, choice to map: a page of A0 at 300 dots per inch 85.2 s (budget 180), a picture of 64 megapixels 36.3 s (budget 60), working set of the window that draws 316 MiB (budget 1,024). The budgets are those of the M1 plan, 5.6.",
+        "Open: a PDF made by CorelDRAW, Windows, the reference machine.",
         "Reviewed twice by an agent that wrote none of it, 25 and 26 Dec 2026: five findings and the smaller remarks mended (`M15-reconcile.md`), second verdict ready. `node ci/check.mjs`: 31 of 31 steps ok; every journey by mouse and `map-sheets` by touch in the packaged application, no request to any network.",
         "Written by claude-opus-5-6."
       ]
@@ -172,10 +174,11 @@
         "M15-T08"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "MBTiles is read by GDAL in the builder process and placed by its own coordinates.",
-        "Open, and not offered in the window: folders of XYZ and TMS tiles, PMTiles, folders of equal pictures put together as one.",
+        "26 Dec 2026: folders of XYZ and TMS tiles, PMTiles with pictures, and the pieces of a cut sheet, by the row and column in their names or by their own coordinates. Each set becomes one file first (`packages/packs/src/sheet/gather-sheet.ts`); a damaged or hostile one is refused (`sheet.contract.test.ts`).",
+        "Read three times by an agent that wrote none of it, 26 Dec 2026; the findings are mended (`M15-reconcile.md`, last section), last verdict ready. On 7bf9553c: `node ci/check.mjs` 31 of 31 steps, 491 tests; `pnpm test:e2e --project=mouse` 20 passed, 25 network logs with 0 findings.",
         "Written by claude-opus-5-6."
       ]
     },

@@ -9,6 +9,7 @@
  * Runs in: Node 24 (Playwright's runner).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout } from 'node:timers/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -54,12 +55,25 @@ export async function loadScenarios(page: Page): Promise<void> {
   await page.waitForFunction(() => window.perfScenarios !== undefined);
 }
 
+/** Far beyond the time of any pack; it only ends a wait that has no end. */
+const OPEN_LIMIT_MS = 120_000;
+
 /** Presses what opens a pack and answers the milliseconds to its first complete frame. */
 export async function timedOpen(shell: Shell, button: string): Promise<number> {
   const { page } = shell;
   await page.evaluate(() => window.perfScenarios?.watchPackOpen());
   await shell.press(page.getByRole('button', { name: button, exact: true }));
-  const ms = await page.evaluate(() => window.perfScenarios?.packOpenMs());
+  const opened = page.evaluate(() => window.perfScenarios?.packOpenMs());
+  // A pack that is refused, as a copy of the open one is, never gives a time.
+  const late = new AbortController();
+  const ms = await Promise.race([
+    opened,
+    setTimeout(OPEN_LIMIT_MS, null, { signal: late.signal }).then(() => {
+      throw new Error('bench: the pack was not opened; the picture shows why');
+    }),
+  ]).finally(() => {
+    late.abort();
+  });
   await expect(page.getByRole('dialog')).toBeHidden();
   if (ms === undefined) throw new Error('bench: the page lost its scenarios');
   return ms;

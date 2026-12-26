@@ -12,7 +12,7 @@ GDAL has shipped since M2 (ADR-0057, ADR-0070), and a process of its own already
 | T05: `ImageSheetSource`, `TiffSheetSource`, the library `geotiff` in the window | Not built. GDAL reads PNG, JPEG, TIFF, BigTIFF, BMP and WebP | No limit of 64 megapixels, and one dependency less |
 | T05, T06: a PDF is rendered in blocks while it is warped | The hidden window draws the page once as pictures of 2,048 pixels; the builder takes them as one picture | The page is drawn in seconds, and the window can close before the warp starts |
 | T09: `tools sheet import`, equal hashes from the application and the tools | Not built, as the foundation review (A14) advises | One way in |
-| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process. | Already shipped and already isolated |
+| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process. Tiles of a folder or of a PMTiles archive are copied into an MBTiles file first, unchanged | Already shipped and already isolated |
 | Warp workers beside the map, budgets for them | The builder process, which M2 has measured beside the map | Nothing new competes with the map |
 | 110 tests | 22 tests, 1 journey (below) | Most of the code is not written |
 
@@ -121,3 +121,11 @@ The points and their undo have a module of their own (`placed-points.ts`). In a 
 5. A file with a grid of the other side of the equator, or of a sheet whose shape differs by more than the rounding of its pixels, is not taken without a word. What could not be checked stays on the screen for as long as the points do.
 
 Not told apart: another page or file of exactly the same shape. The guide asks for the same page. A sheet that is built keeps no note of what was in doubt about its points: the planner was told before it was built, and points saved from it name the grid and size that it was built with.
+
+## Sets of files, and what the independent review of them changed (26 December 2026)
+
+- **Rows from the south.** Programs that write TMS folders mostly do not say so; `gdal raster tile` does not. Read the wrong way, such a set lies on the other side of the equator without a word. `sheets:prepare` therefore names the open pack, and a set that lies on its parallels only when it is read from the south is read so. On a pack across the equator both may fit; then the rows are read from the north, and the guide says to export XYZ there.
+- **Limits.** 250,000 tiles, 8 MiB for a tile, 8 GiB for a set, 1,000 pieces, 400 million pixels for the pieces together. Directories and tiles of a PMTiles archive are unpacked up to 8 MiB, and the number of entries that a directory claims is held against its size.
+- **Pieces** that are missing, are there twice, leave a hole, or have other colours are refused with a message of their own.
+- **Several packs (M16).** A sheet lies beside the pack that was open when it was imported. After "Work here" in a neighbour it stays on the map while its pack is drawn there, and only its points and margin wait for its own pack. A joined pack covers those that it was made from, which are then not drawn, and it has no sheets of its own: the list says "missing beside this pack" until the file is imported again. Tried in the application on 26 December 2026. Open: taking the sheets along when packs are joined.
+- **Zooms.** Tiles deeper than zoom 22 are passed over, as GDAL does not read them. Where a zoom in the middle is missing, those above it are left out. The ground that only a lower zoom covers is not shown; the guide says so.

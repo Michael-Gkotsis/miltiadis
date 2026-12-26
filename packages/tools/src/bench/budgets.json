@@ -761,6 +761,42 @@
       "unit": "ms"
     },
     {
+      "basis": "estimate",
+      "budget": 180,
+      "compare": "max",
+      "fixture": "large-pdf",
+      "gate": "ref-machine",
+      "id": "sheet.import.a0-pdf-300dpi",
+      "metric": "s",
+      "since": "M2",
+      "stat": "p50",
+      "unit": "s"
+    },
+    {
+      "basis": "estimate",
+      "budget": 60,
+      "compare": "max",
+      "fixture": "large-png",
+      "gate": "ref-machine",
+      "id": "sheet.import.png-64mpx",
+      "metric": "s",
+      "since": "M2",
+      "stat": "p50",
+      "unit": "s"
+    },
+    {
+      "basis": "estimate",
+      "budget": 1024,
+      "compare": "max",
+      "fixture": "large-pdf",
+      "gate": "ref-machine",
+      "id": "sheet.import.peak-private-bytes",
+      "metric": "MiB",
+      "since": "M2",
+      "stat": "max",
+      "unit": "MiB"
+    },
+    {
       "basis": "fact",
       "budget": 3,
       "compare": "eq",

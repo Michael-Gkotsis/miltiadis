@@ -164,7 +164,7 @@ interface SheetsGroupProps {
   readonly isFolded: boolean;
   readonly onToggle: () => void;
   readonly onAsk: (asked: Asked) => void;
-  readonly onSavePoints: (sheet: MapSheet) => void;
+  readonly onSavePoints: (row: SheetRow) => void;
 }
 
 /** The map sheets as a group of the panel Layers, the topmost first. */

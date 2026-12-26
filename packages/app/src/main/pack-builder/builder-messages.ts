@@ -16,12 +16,14 @@ import type {
   Box,
   BuiltSheet,
   FileAnswer,
+  GatheredSheet,
   GatheredFiles,
   HeightsFile,
   InspectedFile,
   JoinEstimate,
   JoinWishes,
   KeptInPack,
+  NearPack,
   PackEstimate,
   PackWishes,
   PatchWishes,
@@ -56,6 +58,8 @@ interface Common {
 /** What a sheet is read from: a file of pictures, or the pictures of a page that was drawn already. */
 export type SheetOrigin =
   | { readonly path: string; readonly format: Exclude<SheetFormat, 'pdf'> }
+  /** Many files that are one sheet of the pack `near`: an archive of tiles, or a folder or one of its files. */
+  | { readonly path: string; readonly many: 'archive' | 'folder'; readonly near: NearPack }
   | { readonly drawn: SheetPicture };
 
 /** The size and the SHA-256 of a file. */
@@ -147,6 +151,8 @@ export type BuilderTask = Common &
         /** The file that the sheet was made from, and where its copy goes; null for no copy. */
         readonly sourcePath: string;
         readonly copyPath: string | null;
+        /** What the record says of that file when it is known already; else it is worked out. */
+        readonly source: FileDigest | null;
       }
   );
 
@@ -189,6 +195,8 @@ export type BuilderReply =
       readonly picture: SheetPicture;
       /** The zoom of the view at which a pixel of a tile is one of the sheet. */
       readonly lastZoom: number;
+      /** The one file into which many were put, in the folder of the request; else null. */
+      readonly gathered: GatheredSheet | null;
     }
   | {
       readonly kind: 'sheet-build';

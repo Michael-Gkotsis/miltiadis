@@ -24,7 +24,7 @@ export type AskBuilder = (
   signal: AbortSignal,
 ) => Promise<BuilderReply>;
 
-/** A stopped process ends its program and answers at once; one that does not is ended. */
+/** A stopped process ends its program and answers soon; one that does not is ended. */
 const STOP_MS = 10_000;
 
 /** Makes the function that starts `entry` for each request. */
