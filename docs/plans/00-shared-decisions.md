@@ -79,6 +79,7 @@ Written 9 December 2026. This file is the common base for the fifteen milestone 
    - *Replaces* the order of 14:42 UTC, in which these came after M2's approval, and the lines "built between M2 and M3" and "a branch of its own, then the owner's review" in the plans of M15 to M18: each comes as pull requests into `milestone/m2`, as [M2-branches.md](../progress/M2-branches.md) says.
    - *What the pass covers.* Start, map in 2D and 3D, drawing, terrain tools, saving, studio, print, pack building and memory, on the target machine, against the budgets, the standards and what M3 onwards builds on top. A change it makes loses no quality, no accuracy and nothing that is seen on the screen.
    - *Nothing is left out.* Both the performance pass and the independent review cover every feature of M0 to M2, each on its own and all together, for speed, for coherence, for function and for meaning (the owner, 26 December 2026, 02:20 UTC). They tick off one list, [M2-final-check.md](../progress/M2-final-check.md), which also names what cannot be tested here.
+   - *The builds at the end.* After everything, the performance pass included, M2 is handed over as the Windows installer and as the Linux `.deb` (the owner, 26 December 2026, 02:26 UTC).
    - *Until then* the budgets hold as they are, and no part gets slower without a reason that is written down. "We do not compromise the performance for no reason."
 
 ## 3. Settled points (binding on every milestone plan)
