@@ -309,13 +309,14 @@ test(
   },
 );
 
-/** The wishes for a small pack of heights in the Greek Grid and OpenStreetMap features. */
-async function smallPack({ folder, gdal, inspect }: Bench) {
+/** The wishes for a small pack of heights in the Greek Grid, and OpenStreetMap features unless a test needs none. */
+async function smallPack({ folder, gdal, inspect }: Bench, hasFeatures = true) {
   const heights = join(folder, 'heights.tif');
   const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', '-r', 'bilinear'];
   await gdal('gdalwarp', ...warp, '-ot', 'Float32', writeHeights(folder, 'plain'), heights);
-  writeFileSync(join(folder, 'map.osm'), OSM);
-  const files = Object.values(await inspect(heights, join(folder, 'map.osm')));
+  const osm = join(folder, 'map.osm');
+  writeFileSync(osm, OSM);
+  const files = Object.values(await inspect(heights, ...(hasFeatures ? [osm] : [])));
   return {
     name: 'Βόρειο ύψωμα',
     box: [24.001, 38.001, 24.007, 38.007] as const,
@@ -481,7 +482,7 @@ test(
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
     const own = bench(binDir);
-    const wishes = await smallPack(own);
+    const wishes = await smallPack(own, false);
     const outDir = join(own.folder, 'lost.tpack');
     const context = { runner: own.runner, workDir: join(own.folder, 'work', 'b'), outDir };
     const outside = { ...wishes, box: [25, 38, 25.01, 38.01] as const };
