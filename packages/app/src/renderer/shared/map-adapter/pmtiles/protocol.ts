@@ -13,7 +13,8 @@
  *
  * A URL names a layer and never a pack, so however many packs lie on the map, it has one source for each
  * layer, and the limits on its tiles hold for all packs together. A tile that lies whole in one pack is the
- * bytes of its archive as they are; only one that an edge crosses is put together.
+ * bytes of its archive as they are; only one that an edge crosses is put together, and the ground of the map in
+ * 3D where woods or measured buildings stand (`relief`).
  *
  * INVARIANT: every opening makes new readers with empty caches. A rebuilt pack can keep its mount id
  * (the id is of the decoded content) while its bytes lie elsewhere, so no header or directory of an
@@ -29,10 +30,14 @@
  */
 import { DataError } from '@miltiadis/domain';
 import { PMTiles, SharedPromiseCache } from 'pmtiles';
-import type { TileJoiner, TileJoinRequest } from '../../worker-client/index.ts';
+import type { AreaTile, RoofMesh, TileJoiner, TileJoinRequest } from '../../worker-client/index.ts';
+import { tileSideM } from '../view.ts';
 import { AppRangeSource } from './app-range-source.ts';
 import { layerOf, partsOf, type GroundPack, type TileLayer, type TilePart } from './pack-ground.ts';
 import { createTileShelf, type TileBytes } from './tile-shelf.ts';
+
+/** A tile of heights: as an archive has it, or as it was put together. */
+export type HeightTile = Exclude<TileBytes, null>;
 
 /** What MapLibre asks a protocol: the URL and the kind of resource it wants. */
 export interface TileRequest {
@@ -70,6 +75,14 @@ export interface PackProtocol {
   show(packs: readonly TilePack[]): void;
   /** Reads these map sheets as well, each from its own mount, and those of the call before no more. */
   showSheets(sheets: readonly SheetFile[]): void;
+  /** Woods on the tile `at` of heights of the ground, and no building that `roofs` gives. */
+  readonly dress: (
+    heights: HeightTile,
+    at: TilePart['at'],
+    signal: AbortSignal,
+  ) => Promise<HeightTile>;
+  /** The bodies of the buildings of the tile `at` whose heights a survey measured; null for none. */
+  readonly roofs: (at: TilePart['at'], signal: AbortSignal) => Promise<RoofMesh | null>;
   /** The loader that MapLibre calls for a `pmtiles://` URL. */
   readonly load: (request: TileRequest, abort: AbortController) => Promise<TileResponse>;
   /**
@@ -97,8 +110,18 @@ const KINDS = {
   imagery: 'photo',
   objects: 'features',
   raised: 'heights',
+  relief: 'heights',
 } as const satisfies Record<TileLayer, string>;
+/** Whether a tile deeper than its archive goes is made from a coarser one. */
+const isMade = (key: TileLayer): boolean => KINDS[key] === 'heights';
 const isLayer = (key: string): key is keyof typeof KINDS => Object.hasOwn(KINDS, key);
+
+/**
+ * From this zoom on measured buildings are bodies of their own, and no longer part of the ground. The map draws its
+ * ground with heights of one zoom less than its own.
+ */
+export const ROOF_ZOOM = 15;
+const CLEARED_ZOOM = ROOF_ZOOM - 1;
 
 /** The tile URL template of a layer, for a source of the style. */
 export const tileUrlOf = (key: TileLayer): string => `pmtiles://map/${key}/{z}/{x}/{y}`;
@@ -140,7 +163,7 @@ interface OpenSheet extends SheetFile {
  */
 export function createPackProtocol(
   onReadFailure: (error: unknown, mountId: string) => void,
-  join: TileJoiner['join'],
+  { join, ground, roofs }: Pick<TileJoiner, 'join' | 'ground' | 'roofs'>,
 ): PackProtocol {
   const counters = new Uint32Array(2);
   let packs: readonly OpenPack[] = [];
@@ -245,20 +268,23 @@ export function createPackProtocol(
     }
   }
 
-  /** One tile of the packs that are on the map now. */
-  async function read(url: string, signal?: AbortSignal): Promise<TileBytes> {
-    const [, on = '', key = '', ...numbers] = TILE_URL.exec(url) ?? [];
-    const from = on === 'packs' ? packs.filter(({ isOverview }) => !isOverview) : packs;
-    if (!isLayer(key) || !from.some((pack) => layerOf(pack.layers, key)))
-      throw new DataError('pack.tile-unknown');
-    const [z = 0, x = 0, y = 0] = numbers.map(Number);
+  /** The tile `at` of a layer of the packs `from`, also deeper than their archives go. */
+  async function tileOf(
+    from: readonly OpenPack[],
+    key: TileLayer,
+    at: TilePart['at'],
+    signal?: AbortSignal,
+  ): Promise<TileBytes> {
+    const [z, x, y] = at;
     const [only] = from;
     if (from.length === 1 && only?.hasMixedPhotos === false) {
       const layer = layerOf(only.layers, key);
       if (layer === undefined) return null;
-      return bytesOf({ pack: only, layer, at: [z, x, y], depth: 0, areas: null }, signal);
+      if (z <= layer.maxZoom || !isMade(key)) {
+        return bytesOf({ pack: only, layer, at, depth: 0, areas: null }, signal);
+      }
     }
-    const parts = partsOf(from, key, [z, x, y]);
+    const parts = partsOf(from, key, at);
     const read = await Promise.all(parts.map((part) => heldOf(part, signal)));
     const held = parts.flatMap(({ pack, areas }, i): HeldPart[] => {
       const own = read[i] ?? null;
@@ -272,6 +298,74 @@ export function createPackProtocol(
     if (first.depth === 0 && first.areas === null) return first.bytes.buffer;
     signal?.throwIfAborted();
     return joined(KINDS[key], held);
+  }
+
+  /** The tiles of a layer of features that lie in the tile `at`, from the zoom `first` on. */
+  async function featuresIn(
+    from: readonly OpenPack[],
+    key: 'basemap' | 'objects',
+    [z, x, y]: TilePart['at'],
+    first: number,
+    signal?: AbortSignal,
+  ): Promise<AreaTile[]> {
+    const deepest = Math.max(
+      ...from.map(({ layers }) => layerOf(layers, key)?.maxZoom ?? -Infinity),
+    );
+    if (z < first - 1 || deepest === -Infinity) return [];
+    // One zoom further out, a tile is made of the four in it.
+    const inside = z < first ? [0, 1] : [0];
+    const depth = Math.max(0, z - deepest);
+    const times = z < first ? 0.5 : 2 ** depth;
+    const tiles = inside.flatMap((down) =>
+      inside.map(async (right): Promise<AreaTile[]> => {
+        const at =
+          z < first
+            ? ([z + 1, 2 * x + right, 2 * y + down] as const)
+            : ([z - depth, x >> depth, y >> depth] as const);
+        const bytes = await tileOf(from, key, at, signal);
+        if (!(bytes instanceof ArrayBuffer)) return [];
+        const place = z < first ? [-right / 2, -down / 2] : [x % times, y % times];
+        return [{ bytes: new Uint8Array(bytes), times, from: [place[0] ?? 0, place[1] ?? 0] }];
+      }),
+    );
+    return (await Promise.all(tiles)).flat();
+  }
+
+  const isMeasured = ({ layers }: OpenPack): boolean => layers.some(({ key }) => key === 'surface');
+
+  /** `heights` of the tile `at`, with woods and without the buildings that are bodies. */
+  async function dressed(
+    from: readonly OpenPack[],
+    heights: HeightTile,
+    at: TilePart['at'],
+    signal?: AbortSignal,
+  ): Promise<HeightTile> {
+    const blocks = from.flatMap(({ layers }) => layerOf(layers, 'objects') ?? []);
+    const objects = await featuresIn(
+      from,
+      'objects',
+      at,
+      Math.min(...blocks.map(({ minZoom }) => minZoom)),
+      signal,
+    );
+    const hasBodies = at[0] >= CLEARED_ZOOM && from.some(isMeasured);
+    const outlines = hasBodies ? await featuresIn(from, 'basemap', at, CLEARED_ZOOM, signal) : [];
+    if (objects.length === 0 && outlines.length === 0) return heights;
+    const bare = outlines.length === 0 ? null : await tileOf(from, 'elevation', at, signal);
+    signal?.throwIfAborted();
+    return ground({ heights, bare, outlines, objects, sideM: tileSideM(at) });
+  }
+
+  /** One tile of the packs that are on the map now. */
+  async function read(url: string, signal?: AbortSignal): Promise<TileBytes> {
+    const [, on = '', key = '', ...numbers] = TILE_URL.exec(url) ?? [];
+    const from = on === 'packs' ? packs.filter(({ isOverview }) => !isOverview) : packs;
+    if (!isLayer(key) || !from.some((pack) => layerOf(pack.layers, key)))
+      throw new DataError('pack.tile-unknown');
+    const [z = 0, x = 0, y = 0] = numbers.map(Number);
+    if (key !== 'relief') return tileOf(from, key, [z, x, y], signal);
+    const heights = await tileOf(from, 'raised', [z, x, y], signal);
+    return heights && dressed(from, heights, [z, x, y], signal);
   }
 
   /** The tile as it is now; read again when the packs changed meanwhile, also after a read that failed. */
@@ -339,6 +433,26 @@ export function createPackProtocol(
         }),
       );
       for (const [key, sheet] of before) if (sheets.get(key) !== sheet) sheet.left.abort();
+    },
+    dress: (heights, at, signal) => dressed(packs, heights, at, signal),
+    async roofs([z, x, y], signal) {
+      const from = packs.filter(({ isOverview }) => !isOverview);
+      const deepest = Math.max(
+        ...from.map(({ layers }) => layers.find(({ key }) => key === 'surface')?.maxZoom ?? 0),
+      );
+      if (deepest === 0 || z < ROOF_ZOOM) return null;
+      const outlines = await featuresIn(from, 'basemap', [z, x, y], ROOF_ZOOM, signal);
+      if (outlines.length === 0) return null;
+      const depth = Math.max(0, z - deepest);
+      const [times, at] = [2 ** depth, [z - depth, x >> depth, y >> depth] as const];
+      const [surface, bare] = await Promise.all([
+        tileOf(from, 'raised', at, signal),
+        tileOf(from, 'elevation', at, signal),
+      ]);
+      signal.throwIfAborted();
+      if (surface === null || bare === null) return null;
+      const place = [x % times, y % times] as const;
+      return roofs({ surface, bare, outlines, times, from: place, sideM: tileSideM([z, x, y]) });
     },
     async load({ url, type }, { signal }) {
       const [, sheet = '', ...at] = SHEET_URL.exec(url) ?? [];

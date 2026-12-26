@@ -34,16 +34,17 @@ export interface VectorPart {
 /** UNITS: tiles. What is drawn at the edge of a tile, such as a wide line, starts this far outside it. */
 export const TILE_MARGIN: number = 1 / 16;
 
-const LAYERS = 3;
-const LAYER = { name: 1, features: 2, keys: 3, values: 4, extent: 5, version: 15 } as const;
-const FEATURE = { id: 1, tags: 2, type: 3, geometry: 4 } as const;
+/** The fields of a tile, a layer and a feature, and the kind of an area, as the format numbers them. */
+export const LAYERS = 3;
+export const LAYER = { name: 1, features: 2, keys: 3, values: 4, extent: 5, version: 15 } as const;
+export const FEATURE = { id: 1, tags: 2, type: 3, geometry: 4 } as const;
 const POINTS = 1;
 const LINES = 2;
-const AREAS = 3;
+export const AREAS = 3;
 const MOVE_TO = 1;
 const LINE_TO = 2;
 const CLOSE = 7;
-const DEFAULT_EXTENT = 4096;
+export const DEFAULT_EXTENT = 4096;
 
 type Path = readonly SquarePoint[];
 
@@ -55,7 +56,10 @@ const WHOLE_TILE: Convex = boxShape({
 });
 
 /** The paths of a packed geometry, each point as `at` gives it. */
-function readPaths(packed: Uint8Array, at: (x: number, y: number) => SquarePoint): SquarePoint[][] {
+export function readPaths(
+  packed: Uint8Array,
+  at: (x: number, y: number) => SquarePoint,
+): SquarePoint[][] {
   const paths: SquarePoint[][] = [];
   const commands = new WireReader(packed);
   const step = (): number => {

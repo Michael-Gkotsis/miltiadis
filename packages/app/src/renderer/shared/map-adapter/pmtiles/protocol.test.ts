@@ -86,7 +86,8 @@ function pack(
   };
 }
 const url = (key: string, at = '1/0/0'): string => `pmtiles://map/${key}/${at}`;
-const noJoin = () => Promise.reject(new Error('a tile of one pack is not put together'));
+const never = () => Promise.reject(new Error('a tile of one pack is not put together'));
+const noJoin = { join: never, ground: never, roofs: never };
 const bytesOf = (data: unknown): Uint8Array =>
   new Uint8Array(data instanceof ArrayBuffer ? data : new ArrayBuffer(0));
 
@@ -138,8 +139,8 @@ test(
     expect.soft(reads).toHaveLength(6);
 
     // A tile the archive does not hold: an empty vector tile, no picture.
-    expect.soft((await load('basemap', 2)).data).toEqual(new ArrayBuffer(0));
-    expect.soft((await load('elevation', 2, 'image')).data).toBeNull();
+    expect.soft((await load('basemap', 0)).data).toEqual(new ArrayBuffer(0));
+    expect.soft((await load('elevation', 0, 'image')).data).toBeNull();
 
     // Opened again under the same id with other bytes: nothing of the first opening is kept.
     const rebuilt = Uint8Array.of(1, 2, 3, 4);
@@ -252,14 +253,14 @@ test(
     let damaged = 0;
     let fault: Error = new DataError('pack.tile-unknown');
     const joined = new ArrayBuffer(3);
-    const protocol = createPackProtocol(
-      (_, mountId) => told.push(mountId),
-      (request) => {
+    const protocol = createPackProtocol((_, mountId) => told.push(mountId), {
+      ...noJoin,
+      join: (request) => {
         asked.push(request);
         const isDamaged = request.parts.some(({ bytes }) => bytes[0] === damaged);
         return isDamaged ? Promise.reject(fault) : Promise.resolve(joined);
       },
-    );
+    });
     const load = async (at: string) =>
       (await protocol.load({ url: url('basemap', at) }, new AbortController())).data;
     const wide = pack('0a', ['basemap'], [0, 1]);
@@ -317,5 +318,55 @@ test(
     protocol.show([wide, pack('0c', ['basemap'], [1, 2])]);
     await load('1/0/0');
     expect(reads.slice(before).every((read) => !read.endsWith(' bytes=0-16383'))).toBe(true);
+  },
+);
+
+test(
+  'the ground of the map in 3D is made of the heights and the woods of a tile, also deeper than both go',
+  { tags: ['hot:tiles'] },
+  async () => {
+    const [heights, woods] = [Uint8Array.of(1, 2), Uint8Array.of(3)];
+    serve(
+      new Map([
+        ['~pack/0a/elevation.pmtiles', await archive(heights)],
+        ['~pack/0a/objects.pmtiles', await archive(woods)],
+      ]),
+    );
+    const joined: TileJoinRequest[] = [];
+    const asked: unknown[] = [];
+    const [enlarged, made] = [new ArrayBuffer(5), {} as ImageBitmap];
+    const protocol = createPackProtocol(() => undefined, {
+      ...noJoin,
+      join: (request) => {
+        joined.push(request);
+        return Promise.resolve(enlarged);
+      },
+      ground: ({ heights: from, bare, objects, outlines }) => {
+        asked.push({ from, bare, objects, outlines });
+        return Promise.resolve(made);
+      },
+    });
+    protocol.show([pack('0a', ['elevation', 'objects'])]);
+    const load = async (at: string) =>
+      (await protocol.load({ url: url('relief', at), type: 'image' }, new AbortController())).data;
+
+    expect.soft(await load('1/0/0')).toBe(made);
+    const plain = { bare: null, outlines: [] };
+    const own = [{ bytes: woods, times: 1, from: [0, 0] }];
+    expect.soft(asked).toEqual([{ ...plain, from: heights.buffer, objects: own }]);
+    expect.soft(joined).toEqual([]);
+
+    // The eastern tile of the four in it.
+    await load('2/1/0');
+    expect
+      .soft(joined)
+      .toMatchObject([{ kind: 'heights', parts: [{ depth: 1, place: [1, 0], areas: null }] }]);
+    const part = [{ bytes: woods, times: 2, from: [1, 0] }];
+    expect.soft(asked[1]).toEqual({ ...plain, from: enlarged, objects: part });
+
+    // Where the pack has no heights there is no ground, and without a survey there are no roofs.
+    expect.soft(await load('1/1/1')).toBeNull();
+    expect.soft(await protocol.roofs([15, 0, 0], new AbortController().signal)).toBeNull();
+    expect.soft(asked).toHaveLength(2);
   },
 );

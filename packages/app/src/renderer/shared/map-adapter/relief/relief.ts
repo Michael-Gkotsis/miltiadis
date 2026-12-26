@@ -54,6 +54,8 @@ export interface ReliefControl extends Relief {
     readonly ground: StyleGround | null;
     readonly hasObjects: boolean;
   };
+  /** Whether raised ground shows buildings of measured height, which are bodies of their own. */
+  hasBodies(): boolean;
   /** Another pack is about to be drawn: the better heights of the earlier one are of no use. */
   forgetHeights(): void;
   /** Other packs lie beside the shown one, so the tiles under the better heights changed. */
@@ -68,7 +70,7 @@ export interface ReliefControl extends Relief {
  * `rescale` only raises the raised ground of the map anew.
  */
 export function createRelief(
-  protocol: Pick<PackProtocol, 'load'>,
+  protocol: Pick<PackProtocol, 'load' | 'dress'>,
   archives: () => ReturnType<typeof archivesOf>,
   redraw: () => void,
   rescale: (times: number) => void,
@@ -95,11 +97,20 @@ export function createRelief(
     { key, minZoom, maxZoom, tileSizePx }: Archive,
     id: string,
   ): void => {
+    // Better heights are written over the bare or measured ground, and woods stand on what comes of it.
+    const isDressed = key === 'relief';
+    const from = isDressed && archives().has('raised') ? 'raised' : 'elevation';
     const read: GroundArchive['read'] = async (z, x, y, abort) => {
-      const url = tileAt(tileUrlOf(key), z, x, y);
+      const url = tileAt(tileUrlOf(from), z, x, y);
       return (await protocol.load({ url, type: 'image' }, abort)).data;
     };
-    tiles = createGroundTiles({ tileSizePx: tileSizePx ?? 512, minZoom, maxZoom, read }, better);
+    const dress: GroundArchive['dress'] = (tile, at, signal) =>
+      isDressed ? protocol.dress(tile, at, signal) : Promise.resolve(tile);
+    const deepest = archives().get(from)?.maxZoom ?? maxZoom;
+    tiles = createGroundTiles(
+      { tileSizePx: tileSizePx ?? 512, minZoom, maxZoom: deepest, read, dress },
+      better,
+    );
     heights = better;
     ground = {
       id: `ground-${id}`,
@@ -139,6 +150,7 @@ export function createRelief(
     },
     canRaise: () => archive() !== undefined,
     hasObjects,
+    hasBodies: () => get() !== null && isWanted && archives().has('raised'),
     areObjectsShown: () => get() !== null && isWanted && hasObjects(),
     style: () => ({ relief: get(), ground, hasObjects: isWanted }),
     set(times) {

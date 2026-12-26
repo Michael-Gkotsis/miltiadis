@@ -74,7 +74,7 @@ export function createGroupShares(
       if (group === undefined || !groups.has(group)) continue;
       const share = shares.get(group);
       // Whether blocks are there at all follows from the ground, which may be flat.
-      const isBlock = map.getLayer(id)?.type === 'fill-extrusion';
+      const isBlock = group === 'blocks';
       if (!isBlock) show(id, share === undefined ? isUsual(group) : share > 0);
       if (share !== 0 || isBlock) paint(id, share ?? 1);
       // From now on others may change what it had, such as the strength of a photo.

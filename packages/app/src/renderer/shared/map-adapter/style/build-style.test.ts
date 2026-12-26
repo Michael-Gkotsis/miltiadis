@@ -93,7 +93,7 @@ test(
     expect.soft(buildStyle(built, OPTIONS)).toEqual(style);
     const onSurface = buildStyle(built, { ...OPTIONS, relief: 1 });
     expect.soft(onSurface.sources[onSurface.terrain?.source ?? '']).toMatchObject({
-      tiles: ['pmtiles://map/raised/{z}/{x}/{y}'],
+      tiles: ['pmtiles://map/relief/{z}/{x}/{y}'],
     });
     // Unless the bare ground is wanted; under one name for both, MapLibre would keep the ground that it has.
     const bared = buildStyle(built, { ...OPTIONS, relief: 1, hasObjects: false });
@@ -149,7 +149,7 @@ test(
 );
 
 test(
-  'estimated buildings and trees are blocks in 3D alone, and never on a measured surface',
+  'estimated buildings are blocks and woods raise and tint the ground in 3D alone, and never on a measured surface',
   { tags: ['hot:view'] },
   () => {
     const manifest = fixture();
@@ -162,15 +162,24 @@ test(
       added: readonly (typeof objects | typeof surface)[],
       options: Pick<StyleOptions, 'relief' | 'hasObjects'>,
     ) => {
-      const pack = { ...manifest, layers: [...manifest.layers, ...added] };
-      const { layers, sources } = buildStyle(
+      const coarse = manifest.layers.map((layer) =>
+        layer.key === 'elevation' ? { ...layer, maxZoom: 12 } : layer,
+      );
+      const pack = { ...manifest, layers: [...coarse, ...added] };
+      const { layers, sources, terrain } = buildStyle(
         { mountId: '0a', manifest: pack, labelLocale: 'en' },
         { ...OPTIONS, ...options },
       );
-      const blocks = layers.filter(({ type }) => type === 'fill-extrusion');
+      const blocks = layers.filter((layer) => groupOf(layer) === 'blocks');
       // Without blocks their archive is not read either.
       expect.soft('objects' in sources).toBe(blocks.length > 0);
-      return blocks.map((layer) => 'source-layer' in layer && layer['source-layer']);
+      const names = blocks.map((layer) => 'source-layer' in layer && layer['source-layer']);
+      // Woods need finer ground than the heights of the pack, which end at zoom 12.
+      const hasWoods = names.includes('woods');
+      const ground = terrain && sources[terrain.source];
+      const depth = ground?.type === 'raster-dem' ? ground.maxzoom : undefined;
+      expect.soft(depth === 14).toBe(hasWoods);
+      return names;
     };
     expect.soft(blocksIn([objects], { relief: 1 })).toEqual(['woods', 'buildings']);
     expect.soft(blocksIn([objects], { relief: null })).toEqual([]);
