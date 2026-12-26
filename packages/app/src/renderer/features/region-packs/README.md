@@ -9,7 +9,8 @@ leaves (M16 plan T03).
 be drawn, those that a person hid (setting `map.packs.hidden`) and the one whose card shows; `follow(map)`,
 which draws those near the view; `setHidden` and `choose`; `cover(views)`, which also draws the packs of ground
 that a picture, a print or a video shows. Those come before the packs of the window, and it throws
-`TooManyPacksError` where its views together need more than are drawn at once. `failed(mountId)` takes a pack off
+`TooManyPacksError` where its views together need more than are drawn at once; a view that alone shows more has the
+nearest of them, as the window has. `failed(mountId)` takes a pack off
 whose files stopped answering, until the library changes. `join(wish)` asks for packs to be joined; the panel Pack listens
 with `onJoin` and opens the dialog of `features/new-pack`.
 

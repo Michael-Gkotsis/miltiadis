@@ -272,6 +272,14 @@ test(
     row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55, zoom: 11 });
     await row.drawn();
     await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);
+    // A crowded view goes without its farthest pack; the view beside it shows that one, and has room for it.
+    const high = { south: 34, north: 46, zoom: 9 };
+    const crowded = [
+      { ...high, west: 20.1, east: 33.9 },
+      { ...high, west: 22.05, east: 33.9 },
+    ];
+    await expect(row.region.cover(crowded)).rejects.toThrow(TooManyPacksError);
+    (await row.region.cover(crowded.slice(0, 1)))();
     await row.drawn();
   },
 );

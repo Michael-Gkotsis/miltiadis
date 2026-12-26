@@ -68,7 +68,8 @@ export interface Region {
    * Draws the packs of `views` too, for pictures of other ground than the window shows. Resolves once they are on
    * the map, with the function that lets go of them.
    *
-   * @throws `TooManyPacksError` when together they show more packs than are drawn at once.
+   * @throws `TooManyPacksError` when together they need more packs than are drawn at once. One view that alone shows
+   *   more has the nearest of them, as the window has.
    */
   readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
   readonly setHidden: (pack: RegionPack, isHidden: boolean) => void;

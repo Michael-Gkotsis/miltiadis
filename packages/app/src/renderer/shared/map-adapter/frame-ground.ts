@@ -13,7 +13,7 @@ import { layerOf, type TileLayer } from './pmtiles/pack-ground.ts';
 import type { TilePack } from './pmtiles/protocol.ts';
 import type { BaseOverview, BasePack } from './style/build-style.ts';
 
-/** One map cannot have all the packs that pictures of some ground need. */
+/** One map cannot have all the packs that several views need between them. */
 export class TooManyPacksError extends Error {
   override readonly name = 'TooManyPacksError';
 }
