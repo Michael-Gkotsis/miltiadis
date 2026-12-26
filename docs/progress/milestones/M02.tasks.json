@@ -887,6 +887,7 @@
         "Open: kept sight lines, profiles and views and the layers of the map at a moment, after the 3D map is merged, since it changes the same files; steps whose thing is gone, with the screen (T106).",
         "Steps whose thing is gone say so in the time line and stay. Still open: kept sight lines, profiles and views and the layers of the map at a moment (second pull request).",
         "Kept sight lines and views and the layers of the map at a moment: `features/terrain-tools/model/things-on-map.ts` and `follow-tools.ts` (a line runs from the eye to the target and turns where it is blocked, a visible area spreads out), `features/toggle-layers/model/layers-in-video.ts` and `shared/map-adapter/style/group-shares.ts` (each layer fades). Tried in the application on Linux: on the map, as PNG and SVG, and in a WebM file. Open: the profile drawn beside the map, and slopes as a layer with steps of its own. A view that the tools have open is filmed with its dead ground, a closed one without.",
+        "The profile beside the map: a kept profile with a step stands in a panel at the upper right that fills as its line runs (`features/studio/lib/chart-marks.ts`, `profileAt` in `things-on-map.ts`); of several the one that was kept last. Tried on Linux in the studio, as PNG and SVG and in a WebM file. Open: slopes as a layer with steps of its own, and the strength or target of a sight line changed in a video.",
         "Written by claude-opus-5-6."
       ]
     },
