@@ -13,11 +13,11 @@
   "north": {
     "gridLetter": "ΒΤ",
     "magneticLetter": "ΜΒ",
-    "title": "Από τον βορρά τετραγωνισμού στον μαγνητικό βορρά",
-    "angle": "{degrees}° ({mils} χιλιοστά) {side, select, west {δυτικά} other {ανατολικά}}, {date, date, ::yyyyMMMM}",
+    "title": "Βορράς τετραγωνισμού προς μαγνητικό",
+    "angle": "{degrees}° ({mils} χιλιοστά) {side, select, west {δυτικά} other {ανατολικά}}, {date, date, ::yyyyMMM}",
     "change": "Αλλάζει κατά {degrees}° {side, select, west {δυτικά} other {ανατολικά}} κάθε χρόνο",
-    "true": "Ο αληθής βορράς είναι {degrees}° {side, select, west {δυτικά} other {ανατολικά}} του βορρά τετραγωνισμού",
-    "figure": "Οι γωνίες στο σχήμα δεν είναι υπό κλίμακα",
+    "true": "Αληθής βορράς: {degrees}° {side, select, west {δυτικά} other {ανατολικά}} του ΒΤ",
+    "figure": "Γωνίες σχήματος χωρίς κλίμακα",
     "old": "Το μοντέλο αυτής της γωνίας έχει λήξει"
   },
   "signs": {
@@ -28,10 +28,10 @@
     "wood": "Δάσος",
     "field": "Αγροί",
     "scrub": "Θάμνοι",
-    "built": "Δομημένη έκταση"
+    "built": "Δομημένη"
   },
   "facts": {
-    "grid": "Τετραγωνισμός",
+    "grid": "Σύστημα",
     "utm": "{system}, UTM {zone}, MGRS",
     "greek": "{system}",
     "lines": "Γραμμές",

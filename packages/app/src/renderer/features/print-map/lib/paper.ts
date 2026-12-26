@@ -20,7 +20,7 @@ export const LETTER = { title: 5.4, strong: 3, figure: 3.3, text: 2.4, small: 2.
 
 export const mmOf = (um: number): number => um / 1000;
 
-interface TextLook {
+export interface TextLook {
   readonly size?: number;
   readonly weight?: 400 | 600 | 700;
   readonly anchor?: 'start' | 'middle' | 'end';

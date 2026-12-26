@@ -17,7 +17,7 @@ export interface PagePreview {
 
 /**
  * The only page of one sheet as it will be printed, with as many dots as the screen shows: drawn once the
- * settings rest, by the same code that prints. Null until the first is drawn, and for
+ * settings rest, and anew in another language, by the same code that prints. Null until the first is drawn, and for
  * several sheets.
  */
 export function usePagePreview(
@@ -70,6 +70,6 @@ export function usePagePreview(
       stopping.abort();
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [session, settings, system, dpi, i18n, analysis]);
+  }, [session, settings, system, dpi, i18n, i18n.language, analysis]);
   return preview;
 }

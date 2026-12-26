@@ -173,6 +173,8 @@
   .fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    /* A name that takes two lines leaves the fields in one row. */
+    align-items: end;
     gap: var(--space-8);
   }
 

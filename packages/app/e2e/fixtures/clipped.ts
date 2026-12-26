@@ -17,13 +17,14 @@ function findClipped(): string[] {
   const CONTROL = 'button, [role="button"], [role="switch"], [role="option"], [role="menuitem"], a';
   // Half a pixel of rounding, and the side bearing of a slanted letter.
   const SLACK_PX = 1.5;
+  // The box of a text is higher than its letters, and may be higher than its line.
+  const SLACK_Y_PX = 4;
   const found = new Set<string>();
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = texts.nextNode(); node !== null; node = texts.nextNode()) {
     const words = node.textContent?.trim() ?? '';
     const holder = node.parentElement;
-    if (words === '' || holder === null || !holder.checkVisibility({ visibilityProperty: true }))
-      continue;
+    if (words === '' || holder?.checkVisibility({ visibilityProperty: true }) !== true) continue;
     if (holder.closest('svg, canvas, script, style') !== null) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -34,23 +35,26 @@ function findClipped(): string[] {
       (box.closest('[title]')?.getAttribute('title') ?? '').includes(words);
     let canScroll = false;
     let isHidden = false;
+    // Such as the number beside a point: it stands where it is put.
+    let isPlaced = false;
     for (
       let box: Element | null = holder;
       box !== null && box !== document.body;
       box = box.parentElement
     ) {
-      const { overflowX, overflowY, textOverflow, clipPath } = getComputedStyle(box);
+      const { overflowX, overflowY, textOverflow, clipPath, position } = getComputedStyle(box);
       const edge = box.getBoundingClientRect();
       // Only read aloud, or below: whole in its title.
       if (clipPath !== 'none' || (edge.width <= 1 && edge.height <= 1)) isHidden = true;
       if (/auto|scroll/.test(overflowY)) canScroll = true;
       if (isHidden) break;
       const isOutX = text.left < edge.left - SLACK_PX || text.right > edge.right + SLACK_PX;
-      const isOutY = text.top < edge.top - SLACK_PX || text.bottom > edge.bottom + SLACK_PX;
+      const isOutY = text.top < edge.top - SLACK_Y_PX || text.bottom > edge.bottom + SLACK_Y_PX;
       if (isOutX && textOverflow === 'ellipsis' && isWhole(box)) isHidden = true;
       else if ((isOutX && overflowX !== 'visible') || (isOutY && /hidden|clip/.test(overflowY)))
-        tell('cut off');
-      else if ((isOutX || isOutY) && box.matches(CONTROL)) tell('out of its button');
+        tell(`cut off by “${box.className}”`);
+      else if ((isOutX || isOutY) && !isPlaced && box.matches(CONTROL)) tell('out of its button');
+      if (position === 'absolute') isPlaced = true;
       if (canScroll || isHidden) break;
     }
     if (isHidden || canScroll) continue;
@@ -71,10 +75,11 @@ async function speak(page: Page, locale: string): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
 }
 
-/** Expects every text on `page` to be whole in each language, and leaves the page in the one it had. */
-export async function expectUnclipped(page: Page): Promise<void> {
+/** Expects every text on `page` to be whole in each language, or in the one it has, and leaves it in that one. */
+export async function expectUnclipped(page: Page, isOneLanguage: boolean): Promise<void> {
   const first = (await page.locator('html').getAttribute('lang')) ?? 'en';
-  for (const locale of [first, first === 'en' ? 'el' : 'en']) {
+  const other = first === 'en' ? 'el' : 'en';
+  for (const locale of isOneLanguage ? [first] : [first, other]) {
     await speak(page, locale);
     // Asked again until it holds: a new language is laid out a frame or two later.
     await expect.soft

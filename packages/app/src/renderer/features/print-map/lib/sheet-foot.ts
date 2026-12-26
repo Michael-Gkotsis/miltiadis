@@ -29,6 +29,7 @@ import {
   PAPER,
   textAt,
   wrapped,
+  type TextLook,
 } from './paper.ts';
 import { lengthText, scaleText, type PrintedMap, type SignColor } from './printed-map.ts';
 
@@ -113,19 +114,24 @@ function ruler({ t }: PrintedMap): SvgNode {
     {},
     lineBetween([0, y], [RULER_MM, y], 0.25),
     ticks,
-    textAt(0, y + 3.6, t('sheet.ruler'), fitSize(t('sheet.ruler'), WIDTH.scale - 5)),
+    textIn(WIDTH.scale - 5, 0, y + 3.6, t('sheet.ruler')),
   );
 }
 
-const fitSize = (text: string, width: number): { readonly size: number } => ({
-  size: fitted(text, width, LETTER.text).size,
-});
+/** `text` in a room of `width`: smaller where it is long, and cut off before it runs into its neighbour. */
+function textIn(width: number, x: number, y: number, text: string, look: TextLook = {}): SvgNode {
+  const shown = fitted(text, width, look.size ?? LETTER.text);
+  return textAt(x, y, shown.text, { ...look, size: shown.size });
+}
 
 /**
  * From the left of its room to the foot of the arms. Magnetic north to the west leans 5 mm over the scale
  * bar, whose last figure ends 3 mm before the room, so the arms stand further right then.
  */
 const ARMS_AT = { west: 6.3, east: 1.2 };
+
+/** The room of the words beside the arms. */
+const NORTH_TEXT = 46;
 
 const sideOf = (deg: number): 'west' | 'east' => (deg < 0 ? 'west' : 'east');
 
@@ -170,12 +176,9 @@ function norths(map: PrintedMap, angles: Norths): SvgNode {
       arm(21 * Math.sign(gridToMagneticDeg), 14, t('north.magneticLetter')),
     ]),
     lines.map(([y, text, isStrong]) =>
-      textAt(10.5, y, text, {
-        ...fitSize(text, 46),
-        ...(isStrong === true ? { weight: 600 } : {}),
-      }),
+      textIn(NORTH_TEXT, 10.5, y, text, isStrong === true ? { weight: 600 } : {}),
     ),
-    textAt(10.5, 20.2, isOutOfDate ? t('north.old') : t('north.figure'), {
+    textIn(NORTH_TEXT, 10.5, 20.2, isOutOfDate ? t('north.old') : t('north.figure'), {
       size: LETTER.small,
       ...(isOutOfDate ? { weight: 600 } : { fill: FAINT_INK }),
     }),
@@ -231,16 +234,16 @@ function signs({ t, groups, colors }: PrintedMap): SvgNode {
         { draw: area('map-built'), word: t('signs.built') },
       ]
     : [];
-  const column = (all: readonly Sign[], x: number): SvgNode =>
+  const column = (all: readonly Sign[], x: number, room: number): SvgNode =>
     at(
       x,
       0,
       all.map(({ draw, word }, i) => {
         const y = 4 + i * 4.6;
-        return svg('g', {}, draw(y), textAt(8.4, y + 0.9, word, fitSize(word, 13)));
+        return svg('g', {}, draw(y), textIn(room, 8.4, y + 0.9, word));
       }),
     );
-  return svg('g', {}, column(lines, 0), column(areas, 22));
+  return svg('g', {}, column(lines, 0, 12.6), column(areas, 22, 10.4));
 }
 
 /** The grid, the contours, the heights and the map, in words. */
@@ -270,12 +273,11 @@ function facts(map: PrintedMap, centre: Geodetic): SvgNode {
     {},
     shown.map(({ label, value }, i) => {
       const y = 4.9 + i * 3.5;
-      const { text, size } = fitted(value, WIDTH.facts - 12.5, LETTER.text);
       return svg(
         'g',
         {},
-        textAt(0, y, label, { ...fitSize(label, 11.5), fill: FAINT_INK }),
-        textAt(12.5, y, text, { size }),
+        textIn(11, 0, y, label, { fill: FAINT_INK }),
+        textIn(WIDTH.facts - 12.5, 12.5, y, value),
       );
     }),
   );

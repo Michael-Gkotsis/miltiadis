@@ -70,7 +70,8 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await expect(page.getByText('Fictional terrain')).toBeVisible();
     // The pack's line in the status bar.
     await expect(page.getByTitle('Fictional data made by Miltiadis.')).toBeVisible();
-    await expectAccessible(page);
+    // Names that were written anew stand a fraction of a pixel aside, and the next steps compare pictures.
+    await expectAccessible(page, { isOneLanguage: true });
   });
 
   await test.step('the performance overlay says how long the opening took', async () => {
@@ -99,7 +100,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
         .poll(async () => (await picture()).equals(before), { message: layer, intervals: [100] })
         .toBe(true);
     }
-    await expectAccessible(page);
+    await expectAccessible(page, { isOneLanguage: true });
   });
 
   await test.step('a pack with a missing archive is refused and the open one stays', async () => {
@@ -123,7 +124,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await search.fill(PACK_NAME.slice(2).toUpperCase());
     await expect(count).toHaveText(/^[12] of [12] packs?$/);
     await expect(card.first()).toBeVisible();
-    await expectAccessible(page);
+    await expectAccessible(page, { isOneLanguage: true });
     await press(page.getByRole('dialog').getByRole('button', { name: 'Close' }));
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(terrain).toContainText(PACK_NAME);

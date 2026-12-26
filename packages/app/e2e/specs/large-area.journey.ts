@@ -35,7 +35,8 @@ test('large-area: an area over two zones is built as several packs that open as 
   await test.step('the build is stopped after its first pack, and that pack is kept', async () => {
     await press(dialog.getByRole('button', { name: /^Build \d+ packs/ }));
     await expect(dialog).toContainText(/Pack 2 of \d/, { timeout: 30_000 });
-    await expectAccessible(page);
+    // In one language: the second pack is soon finished, and the build is to be stopped before.
+    await expectAccessible(page, { isOneLanguage: true });
     await press(dialog.getByRole('button', { name: 'Stop building' }));
     await press(dialog.getByRole('button', { name: 'Back' }));
     await press(dialog.getByRole('button', { name: 'Cancel' }));

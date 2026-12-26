@@ -104,6 +104,8 @@
 
   .bar {
     display: flex;
+    /* In a card that is full it keeps its height, and the card scrolls. */
+    flex-shrink: 0;
     overflow: hidden;
     border: var(--size-border) solid var(--line-control);
     border-radius: var(--radius-md);
