@@ -205,8 +205,8 @@
     },
     {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/basemap.pmtiles",
-      "bytes": 21915,
-      "sha256": "fa59e44781f75300d3a9dc42fcd4abd3824da51129592a594211bf8ef8f5609a",
+      "bytes": 24556,
+      "sha256": "1cf45d285066c982f78d72b80b4448354a0fd893825bd4beda6c59c9fee2c66f",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -221,16 +221,16 @@
     },
     {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/datacard.md",
-      "bytes": 2035,
-      "sha256": "896ddc61cc869c16df3519521ce410c9a4fc5272ff85ac7f12563ac497d97d7d",
+      "bytes": 2400,
+      "sha256": "e8467a35adc7b35f98f3587c86aba4cab031252d098ef192489e012c5a31c5fd",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
     },
     {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/elevation.pmtiles",
-      "bytes": 608439,
-      "sha256": "77e9435c8a55df093b52c18d7e624413eeb01942d681bf9e2f0ba338eba689b2",
+      "bytes": 613465,
+      "sha256": "2897b0043ac63f4da9fa38165fde16b0d03430ac9c1ae18fbf2bab0bf137fe9c",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
@@ -261,8 +261,8 @@
     },
     {
       "path": "packages/app/e2e/fixtures/packs/fixture-tiny.tpack/manifest.json",
-      "bytes": 4819,
-      "sha256": "3e1742009f9827c6bb9fee58af05fdb7ae8c00d6031468d0e070b3927b99686a",
+      "bytes": 5053,
+      "sha256": "37977649c655396463606e7d7ed9ed3e707e1fdb6071b5005544db62f640edf5",
       "url": null,
       "licence": "made in this repository",
       "tier": "local"
