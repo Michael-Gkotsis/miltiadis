@@ -131,7 +131,8 @@ function createRegion({ api, packs }: RegionDeps): Region {
   const wanted = (): readonly RegionPack[] => {
     const request = map && requestFor([map.camera.view()]);
     if (request === null) return [];
-    const saved = covered.size === 0 ? [] : nearPacks({ ...request, views: [...covered].flat() });
+    // By their ground alone: what the window has drawn so far must not count for more here.
+    const saved = nearPacks({ ...request, views: [...covered].flat(), drawn: new Set() });
     return withRoomFor(saved, nearPacks(request));
   };
   /** Draws `open` beside the open pack, those that are wanted, in their order. */
@@ -277,7 +278,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
       void start();
     },
     async cover(all) {
-      const views = thinned(all);
+      const views = thinned(all, store.getState().rows);
       const letGo = (): void => {
         covered.delete(views);
         update();
@@ -286,7 +287,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
       try {
         update();
         await settled;
-        const request = requestFor(all);
+        const request = requestFor(views);
         if (request !== null && isLacking(request)) throw new TooManyPacksError();
       } catch (error) {
         letGo();

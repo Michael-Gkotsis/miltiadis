@@ -129,27 +129,36 @@ export function nearPacks({
   return chosen.filter((row) => nearest.includes(row));
 }
 
-const isDrawnFrom = ({ zoom }: SeenGround): boolean => zoom >= DRAWN_FROM_ZOOM;
+/** Whether ground of the pack lies on the screen of `view`. */
+const isShown = ({ extent }: RegionPack, view: SeenGround): boolean =>
+  awayFrom(extent, [view]) <= 0.5;
 
 /** UNITS: views. Closer than this, two views need the same packs: one is opened from further away. */
 const SAME_VIEW = 0.25;
 
 /**
  * `views` of a video without those that lie on the one before, so that an hour of them is asked for quickly. One
- * from which packs are drawn is not dropped for one from which none is.
+ * that shows a pack of `rows` which the one before does not show is kept, however close it lies.
  */
-export function thinned(views: readonly SeenGround[]): readonly SeenGround[] {
+export function thinned(
+  views: readonly SeenGround[],
+  rows: readonly RegionPack[],
+): readonly SeenGround[] {
   const kept: SeenGround[] = [];
+  let lastShown = new Set<RegionPack>();
   for (const view of views) {
     const last = kept.at(-1);
+    const shown = view.zoom >= DRAWN_FROM_ZOOM ? rows.filter((row) => isShown(row, view)) : [];
     const [width, height] = [view.east - view.west, view.north - view.south];
     const isSame =
       last !== undefined &&
       Math.abs(view.west - last.west) + Math.abs(view.east - last.east) < SAME_VIEW * width &&
       Math.abs(view.south - last.south) + Math.abs(view.north - last.north) < SAME_VIEW * height &&
       Math.abs(view.zoom - last.zoom) < SAME_VIEW &&
-      isDrawnFrom(view) === isDrawnFrom(last);
-    if (!isSame) kept.push(view);
+      shown.every((row) => lastShown.has(row));
+    if (isSame) continue;
+    kept.push(view);
+    lastShown = new Set(shown);
   }
   return kept;
 }
@@ -161,7 +170,7 @@ export function thinned(views: readonly SeenGround[]): readonly SeenGround[] {
 export const isLacking = ({ views, drawn, ...request }: NearRequest): boolean =>
   views.some((view) =>
     nearPacks({ ...request, views: [view], drawn: new Set() }).some(
-      ({ item, extent }) => !drawn.has(item) && awayFrom(extent, [view]) <= 0.5,
+      (row) => !drawn.has(row.item) && isShown(row, view),
     ),
   );
 

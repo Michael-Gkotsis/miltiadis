@@ -256,6 +256,20 @@ test(
     ]);
     expect(row.packs.store.getState().beside.map(({ item }) => item)).toContain(6);
     letGoOfOne();
+    // Nor do packs that are drawn already count for more, at a zoom where they would only be kept.
+    const far = { west: 20, east: 32, south: 34, north: 46 };
+    row.see({ ...far, zoom: 9 });
+    await vi.waitFor(() => {
+      expect(row.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
+    });
+    const letGoOfFew = await row.region.cover([
+      { ...far, zoom: 7.6 },
+      { west: 32.9, east: 34.1, south: 40.3, north: 40.7, zoom: 9 },
+    ]);
+    const few = row.packs.store.getState().beside.map(({ item }) => item);
+    expect(few).toEqual(expect.arrayContaining([13, 14, 15]));
+    letGoOfFew();
+    row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55, zoom: 11 });
     await row.drawn();
     await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);
     await row.drawn();
