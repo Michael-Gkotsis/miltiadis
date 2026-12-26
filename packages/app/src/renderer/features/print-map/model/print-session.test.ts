@@ -5,7 +5,8 @@ import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { MAX_PAGE_LENGTH, type PagePrint } from '@/shared/api/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { TooManyPacksError, type MapAdapter, type SeenGround } from '@/shared/map-adapter/index.ts';
+import { planOf } from '../lib/print-plan.ts';
 import { createPrintSession } from './print-session.ts';
 
 const packNamed = (name: string) => ({
@@ -24,6 +25,9 @@ function started() {
   }));
   /** What stands on the map as shapes; null for a map that is never done. */
   let shapes: string | null = null;
+  /** The views that were asked for, and none for each time they were let go of. */
+  const covered: (readonly SeenGround[])[] = [];
+  let mostViews = Infinity;
   let areSlopesDone: () => void = () => undefined;
   let openOther: () => void = () => undefined;
   const map = {
@@ -61,13 +65,24 @@ function started() {
     } as unknown as MapSettingsStore,
     print: {
       begin: () => Promise.resolve({ ok: true, value: { job: 1 } }),
+      addPage: () => Promise.resolve({ ok: true }),
+      savePdf: () => Promise.resolve({ ok: true }),
       cancel: () => did.push('forget'),
     } as unknown as PagePrint,
     mapNow: () => map as unknown as MapAdapter,
     creditsNow: () => ['© A'],
     markingNow: () => null,
     drawings: () => ({}),
-    cover: () => Promise.resolve(() => undefined),
+    cover: (views) => {
+      if (views.length > mostViews) return Promise.reject(new TooManyPacksError());
+      covered.push(views);
+      return Promise.resolve(() => covered.push([]));
+    },
+    // One pack has no room where the ground reaches far west, another one where it is wide.
+    leftOut: ({ west, east }) => [
+      ...(west < 26.05 ? ['West'] : []),
+      ...(east - west > 0.1 ? ['Wide'] : []),
+    ],
     analysis: () => ({
       explained: () => [],
       subscribe: () => () => undefined,
@@ -85,6 +100,10 @@ function started() {
     did,
     i18n,
     packs,
+    covered,
+    takeViews: (most: number) => {
+      mostViews = most;
+    },
     finishSlopes: () => {
       areSlopesDone();
     },
@@ -101,7 +120,8 @@ test(
   'a job waits for its slopes, says when a page is too full, and ends without a trace when another project or pack comes',
   { tags: ['format'] },
   async () => {
-    const { session, did, i18n, packs, finishSlopes, openOther, drawShapes } = started();
+    const { session, did, i18n, packs, finishSlopes, openOther, drawShapes, covered, takeViews } =
+      started();
     session.open();
     did.length = 0;
 
@@ -139,5 +159,27 @@ test(
     finishSlopes();
     await full;
     expect(session.store.getState().failure).toBe('page-too-full');
+
+    // Sheets with more packs than one map draws: page by page, each let go of before the next.
+    session.change({ across: 2 });
+    drawShapes(1);
+    const { settings } = session.store.getState();
+    const plan = settings && planOf(settings, session.system());
+    if (plan === null) throw new Error('no sheets');
+    expect(session.leftOut(plan)).toEqual({ overview: ['Wide'], sheets: ['West'] });
+    const pagesCovered = async (most: number) => {
+      covered.length = 0;
+      takeViews(most);
+      const job = session.run('pdf', i18n);
+      finishSlopes();
+      await job;
+      expect(session.store.getState().failure).toBeNull();
+      return covered.map((views) => views.length);
+    };
+    expect(await pagesCovered(1)).toEqual([1, 0, 1, 0, 1, 0]);
+    const [overview, , left, , right] = covered.map(([view]) => view);
+    expect([left?.west, right?.east]).toEqual([overview?.west, overview?.east]);
+    expect(left?.east).toBeLessThan(26.15);
+    expect(await pagesCovered(3)).toEqual([3, 0]);
   },
 );

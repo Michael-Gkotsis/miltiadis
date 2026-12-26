@@ -201,6 +201,8 @@
   }
 
   .failure {
+    display: grid;
+    gap: var(--space-8);
     position: absolute;
     top: var(--space-14);
     left: 50%;

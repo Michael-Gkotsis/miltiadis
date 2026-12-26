@@ -19,11 +19,16 @@ import { TITLE, type ProjectDocument } from '@/entities/map-project/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { MAX_PAGE_LENGTH, pictureName, type IpcError, type PagePrint } from '@/shared/api/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
-import type { MapAdapter, OverlayData, SeenGround } from '@/shared/map-adapter/index.ts';
+import {
+  TooManyPacksError,
+  type MapAdapter,
+  type OverlayData,
+  type SeenGround,
+} from '@/shared/map-adapter/index.ts';
 import {
   centreOf,
   fitted,
-  groundOf,
+  groundsOf,
   movedCentre,
   planOf,
   savedCentre,
@@ -63,6 +68,12 @@ export type SettingsChange = Partial<Omit<PrintSettings, 'kind' | 'schemaVersion
 /** All of the view, only whether the ground is raised, or nothing of it. */
 export type GivesBack = 'view' | 'relief' | 'nothing';
 
+/** The names of the packs that the map cannot draw beside the others: on the sheets, and more on the overview. */
+export interface LeftOut {
+  readonly overview: readonly string[];
+  readonly sheets: readonly string[];
+}
+
 export interface PrintSession {
   readonly store: StoreApi<PrintState>;
   readonly open: () => void;
@@ -80,6 +91,8 @@ export interface PrintSession {
   readonly stop: () => void;
   /** What would be printed now; null with no map or no pack. */
   readonly source: (i18n: I18n) => PrintSource | null;
+  /** Which packs these sheets would lack. */
+  readonly leftOut: (plan: PrintPlan) => LeftOut;
   readonly system: () => ReferenceSystemId;
   /** What the map takes back when the window closes; another project or pack that came brought its own view. */
   readonly givesBack: () => GivesBack;
@@ -101,6 +114,8 @@ export interface PrintDeps {
   readonly drawings: (i18n: I18n, metresPerPx: number) => Readonly<Record<string, OverlayData>>;
   /** Has all packs of some ground drawn; resolves with the function that lets go of them. */
   readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
+  /** The names of the packs of a view that `cover` has no room for. */
+  readonly leftOut: (view: SeenGround) => readonly string[];
   /** What calculations are on the map, in colours. */
   readonly analysis: (map: MapAdapter) => {
     readonly explained: (i18n: I18n) => readonly ExplainedColors[];
@@ -197,12 +212,13 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     else if (patches !== before.patches) overtaken('view');
   });
 
+  const credits = (): string => creditsNow().join(' · ');
   const source = (i18n: I18n): PrintSource | null => {
     const map = mapNow();
     const { pack } = packs.store.getState();
     if (map === null || pack === null) return null;
     return {
-      credits: creditsNow().join(' · '),
+      credits: credits(),
       map,
       pack,
       system: system(),
@@ -214,13 +230,17 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     };
   };
 
-  /** Hands every page to main and has them saved or printed; the code of a refusal, or null. */
+  /**
+   * Hands every page to main and has them saved or printed; the code of a refusal, or null. `ready` has the packs
+   * of a page drawn.
+   */
   async function send(
     action: PrintAction,
     from: PrintSource,
     settings: PrintSettings,
     plan: PrintPlan,
     signal: AbortSignal,
+    ready: (page: number) => Promise<void>,
   ): Promise<PrintFailure | null> {
     const { paper, turn } = settings;
     const title = settings.title === '' ? from.pack.manifest.name : settings.title;
@@ -234,7 +254,9 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
       const pages = pageCountOf(plan);
       for (let page = 1; page <= pages; page += 1) {
         store.setState({ job: { action, page, pages } });
-        const made = await makePage(from, settings, plan, page, {
+        await ready(page);
+        // The packs may be others than on the page before, and so may be those who made them.
+        const made = await makePage({ ...from, credits: credits() }, settings, plan, page, {
           dpi: PRINT_DPI,
           hrefs: (pictures) => pictures.map((_, i) => pictureName(page, i + 1)),
           signal,
@@ -263,6 +285,12 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     stop,
     close,
     givesBack: () => gives,
+    leftOut(plan) {
+      const pages = groundsOf(plan).map(deps.leftOut);
+      const overview = pages.length > 1 ? pages.shift() : [];
+      const sheets = [...new Set(pages.flat())];
+      return { overview: (overview ?? []).filter((name) => !sheets.includes(name)), sheets };
+    },
     onAnalysis(heard) {
       const map = mapNow();
       return map === null ? () => undefined : analysis(map).subscribe(heard);
@@ -334,20 +362,38 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
         coarseDpi: null,
       });
       let failure: PrintFailure | null;
-      let letGo: (() => void) | null = null;
+      const held: (() => void)[] = [];
+      const letGo = (): void => {
+        for (const each of held.splice(0)) each();
+      };
+      const cover = async (views: readonly SeenGround[]): Promise<void> => {
+        letGo();
+        held.push(await deps.cover(views));
+        own.signal.throwIfAborted();
+      };
       try {
         // Slopes are worked out for the ground of the sheets, which may have moved a moment ago.
         await Promise.race([analysis(map).settled(), abortOf(own.signal)]);
         own.signal.throwIfAborted();
-        letGo = await deps.cover([groundOf(plan, centreOf(settings))]);
-        own.signal.throwIfAborted();
+        const views = groundsOf(plan);
+        // All sheets together where the map has room for their packs, else those of one page after the other.
+        const isTogether = await cover(views).then(
+          () => true,
+          (error: unknown) => {
+            own.signal.throwIfAborted();
+            if (error instanceof TooManyPacksError) return false;
+            throw error;
+          },
+        );
+        const ready = (page: number): Promise<void> =>
+          isTogether ? Promise.resolve() : cover(views.slice(page - 1, page));
         const from = source(i18n);
         if (from === null) throw new Error('print: the pack is gone');
-        failure = await send(action, from, settings, plan, own.signal);
+        failure = await send(action, from, settings, plan, own.signal, ready);
       } catch {
         failure = 'picture';
       }
-      letGo?.();
+      letGo();
       running = null;
       const isWanted = own.signal.aborted || failure === 'user.cancelled';
       store.setState({ job: null, failure: isWanted ? null : failure });
