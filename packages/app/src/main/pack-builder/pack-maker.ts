@@ -5,7 +5,7 @@
  * @remarks
  * Owns: the numbers that stand for files, the temporary folders and their removal, the free space, one
  * build at a time, the final place of a pack and why a build failed.
- * Does not own: reading files and building (`builder-entry.ts`), the dialogs and channels
+ * Does not own: the order of the packs of a large area (`area-build.ts`), reading files and building (`builder-entry.ts`), the dialogs and channels
  * (`../ipc/handlers/new-pack.ts`) or the library (`../storage/`).
  * Runs in: Electron main.
  *
@@ -18,8 +18,23 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, stat, statfs } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { err, ok, parsePackManifest, type PackManifest, type Result } from '@miltiadis/domain';
-import type { FileAnswer, HeightsFile, InspectedFile, SourceText } from '@miltiadis/packs';
+import {
+  err,
+  ok,
+  PACK_SHAPES,
+  parsePackManifest,
+  type PackManifest,
+  type Result,
+} from '@miltiadis/domain';
+import type {
+  AreaCut,
+  FileAnswer,
+  GatheredFiles,
+  HeightsFile,
+  InspectedFile,
+  PackWishes,
+  SourceText,
+} from '@miltiadis/packs';
 import type { RequestOf, ResponseOf } from '../../ipc-contract/define-channel.ts';
 import type { packsAddHeights } from '../../ipc-contract/packs.ts';
 import type {
@@ -27,21 +42,27 @@ import type {
   Compared,
   newPackAddKept,
   newPackBuild,
-  NewPackFile,
   newPackJoin,
+  newPackResume,
+  newPackUnfinished,
+  NewPackFile,
   newPackLookAtJoin,
   newPackPreview,
   NewPackProgress,
 } from '../../ipc-contract/new-pack.ts';
 import { folderNameOf } from '../packs/unpack-pack.ts';
 import type { PatchPlace } from '../packs/patches.ts';
+import { parseAnyManifest } from '../packs/shown-manifest.ts';
+import { areaFolderOf, areaIdOf, buildArea, finishedOf, type PartAnswer } from './area-build.ts';
 import type { AskBuilder } from './builder-client.ts';
 import type { BuilderReply, BuilderRequest, PlacedPack } from './builder-messages.ts';
+import { createUnfinishedAreas } from './unfinished-areas.ts';
 
 /** Why a call gave nothing: the person stopped it, or it broke. */
-export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';
+export type MakerFault = 'cancelled' | 'tools-missing' | 'files-missing' | 'failed';
 
-type BuildAnswer = ResponseOf<typeof newPackBuild>;
+type AnyAnswer = ResponseOf<typeof newPackBuild>;
+type BuildAnswer = ResponseOf<typeof newPackJoin>;
 type FailedAnswer = Extract<BuildAnswer, { outcome: 'failed' }>;
 interface AddedAnswer {
   readonly outcome: 'added';
@@ -65,6 +86,8 @@ export interface PackMakerDeps {
   readonly folderOf: (rootId: number) => Promise<string | null>;
   /** Shared by the makers that put packs into the library: one is built at a time. */
   readonly turn: { isTaken: boolean };
+  /** Adds the folder of a large area to the library, so that its packs belong together there. */
+  readonly addFolder: (folder: string) => Promise<void>;
   /** Adds a finished pack to the library and gives its number. */
   readonly addPack: (folder: string) => Promise<number>;
   readonly tell: (progress: NewPackProgress) => void;
@@ -93,7 +116,13 @@ export interface PackMaker {
   ) => Promise<Result<ResponseOf<typeof newPackPreview>, MakerFault>>;
   readonly build: (
     request: RequestOf<typeof newPackBuild>,
-  ) => Promise<Result<BuildAnswer, MakerFault>>;
+  ) => Promise<Result<AnyAnswer, MakerFault>>;
+  /** The large areas that are not finished. */
+  readonly unfinished: () => Promise<ResponseOf<typeof newPackUnfinished>>;
+  /** Reads the files of an unfinished area again; those that were there before are forgotten. */
+  readonly resume: (id: string) => Promise<Result<ResponseOf<typeof newPackResume>, MakerFault>>;
+  /** Forgets an unfinished area. Its packs stay. */
+  readonly forgetArea: (id: string) => Promise<void>;
   /** What a pack joined from `packs` would be; `used` are places in that list. */
   readonly lookAtJoin: (
     packs: readonly PlacedPack[],
@@ -131,9 +160,20 @@ interface LibraryBuild {
   /** The files that the pack was to keep and does not. */
   readonly leftOut: readonly InspectedFile[];
   readonly signal: AbortSignal;
+  /** Hears how far the build is; the window when left out. */
+  readonly tell?: PackMakerDeps['tell'];
+}
+
+/** The overview of a large area that is to be made. */
+interface OverviewJob {
+  readonly asked: PackWishes;
+  readonly gathered: GatheredFiles;
+  readonly area: { readonly id: string; readonly name: string };
 }
 
 const BUILDING = '.building-';
+/** Where the application remembers the large areas that are not finished. */
+const UNFINISHED = '.unfinished-areas';
 /** The most files of one pack (`../../ipc-contract/new-pack.ts`). */
 const MOST_FILES = 200;
 /** Less than this and a program that failed most likely failed for want of space. */
@@ -184,6 +224,13 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
   }
 };
 
+/** A way to cut an area, as the window learns it. */
+const shownCut = ({ parts, cost, ...cut }: AreaCut) => ({
+  ...cut,
+  ...cost,
+  frames: parts.map(({ frame }) => frame),
+});
+
 /** The file that the person chose; `path` may be a copy that says where it lies. */
 const ownPathOf = ({ path, ownPath }: InspectedFile): string => ownPath ?? path;
 
@@ -225,6 +272,7 @@ const FAILURES: Readonly<Record<string, BuildFailureCode>> = {
   'pack.datums-apart': 'datums-apart',
   'pack.extent-too-large': 'too-large',
   'pack.extent-out-of-zone': 'too-large',
+  'pack.no-heights': 'no-heights',
   'patch.outside': 'no-heights',
   'pack.gdal-missing': 'tools-missing',
   'pack.gdal-too-old': 'tools-missing',
@@ -248,6 +296,9 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   const { ask, packsFolder, filesFolder, turn } = deps;
   const freeBytes = deps.freeBytes ?? systemFreeBytes;
   const files = new Map<number, { file: InspectedFile; source: SourceText }>();
+  /** What the person chose, from which the files came; null where a pack kept them. */
+  let paths: string[] | null = [];
+  const areas = createUnfinishedAreas(join(packsFolder, UNFINISHED));
   let lastId = 0;
   let stop = new AbortController();
   /** What is under way: a cancel waits for it, so that nothing writes where it cleans up. */
@@ -281,6 +332,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   async function send(
     request: { gdal: null } & BuilderRequest,
     signal: AbortSignal,
+    tell = deps.tell,
   ): Promise<Result<BuilderReply, MakerFault>> {
     let gdal: string | null;
     try {
@@ -289,7 +341,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       return err('tools-missing');
     }
     if (signal.aborted) return err('cancelled');
-    const reply = await ask({ ...request, gdal }, deps.tell, signal);
+    const reply = await ask({ ...request, gdal }, tell, signal);
     return isStopped(signal) ? err('cancelled') : ok(reply);
   }
 
@@ -363,13 +415,24 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     library: string,
     request: RequestOf<typeof newPackBuild>,
     signal: AbortSignal,
-  ): Promise<Result<BuildAnswer, MakerFault>> {
+  ): Promise<Result<AnyAnswer, MakerFault>> {
     const entries = request.files.flatMap(({ id, source, isSurface }) => {
       const file = files.get(id)?.file;
       return file === undefined || file.kind === 'unusable' ? [] : [{ file, source, isSurface }];
     });
-    const { area, name, quality, isKeepingFiles } = request;
+    const { area, name, quality, isKeepingFiles, sideM } = request;
     const used = entries.map(({ file }) => file);
+    const wishes: PackWishes = {
+      name,
+      box: area,
+      quality,
+      isKeepingFiles,
+      verticalDatum: request.verticalDatum,
+      verticalErrorMm: request.verticalErrorMm,
+      verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
+      builtOn: today(),
+      files: entries,
+    };
     // Asked first, so that a full disk is said in a second and not after minutes.
     const looked = await send(
       { kind: 'preview', gdal: null, workDir: filesFolder, files: used, area, picture: null },
@@ -377,7 +440,13 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     );
     if (!looked.ok) return looked;
     if (looked.value.kind === 'preview') {
-      const { size } = looked.value;
+      const { size, plan } = looked.value;
+      if (sideM !== null) {
+        const cut = plan?.[quality].find((each) => each.sideM === sideM);
+        return cut === undefined
+          ? failed('failed', 'the cut is not known')
+          : areaInto(library, wishes, cut, signal);
+      }
       if (size === null) return failed('no-heights', '');
       const kept = isKeepingFiles ? size.originalBytes : 0;
       const needed = size[quality].workBytes + kept + SPARE_BYTES;
@@ -388,21 +457,132 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       known: used,
       leftOut: isKeepingFiles ? used.filter(({ isList = false }) => isList) : [],
       signal,
-      asked: (folders) => ({
-        kind: 'build',
-        ...folders,
-        wishes: {
-          name,
-          box: area,
-          quality,
-          isKeepingFiles,
-          verticalDatum: request.verticalDatum,
-          verticalErrorMm: request.verticalErrorMm,
-          verticalErrorBasis: request.isPublishedError ? 'le90-converted' : 'declared-by-user',
-          builtOn: today(),
-          files: entries,
+      asked: (folders) => ({ kind: 'build', ...folders, wishes }),
+    });
+  }
+
+  /** What a file is known by after a restart: its path, or its name for one that was unpacked from a zip. */
+  const keyOf = (file: InspectedFile): string => {
+    const path = ownPathOf(file);
+    return path.startsWith(filesFolder) ? file.shownName : path;
+  };
+
+  /** Builds the packs of a large area into a folder of their own below `library`. */
+  async function areaInto(
+    library: string,
+    wishes: PackWishes,
+    cut: AreaCut,
+    signal: AbortSignal,
+  ): Promise<Result<AnyAnswer, MakerFault>> {
+    const { sideM } = cut;
+    const id = await areaIdOf(wishes, sideM, keyOf);
+    const known = wishes.files.map(({ file }) => file);
+    // An area that was begun goes on in its folder, whichever is chosen now.
+    const folder = (await areas.get(id))?.folder ?? join(library, areaFolderOf(wishes.name, id));
+    await mkdir(folder, { recursive: true });
+    await deps.addFolder(folder);
+    if (paths !== null) {
+      const { name, box, verticalDatum, verticalErrorMm, quality = 'smaller' } = wishes;
+      await areas.put({
+        version: 1,
+        id,
+        folder,
+        parts: cut.parts.length,
+        name,
+        area: [...box],
+        verticalDatum,
+        verticalErrorMm,
+        isPublishedError: wishes.verticalErrorBasis === 'le90-converted',
+        quality,
+        isKeepingFiles: wishes.isKeepingFiles ?? false,
+        sideM,
+        paths,
+        files: wishes.files.map(({ file, source, isSurface = false }) => ({
+          key: keyOf(file),
+          source,
+          isSurface,
+          crs: file.said?.crs ?? null,
+          shapes: file.said?.shapes ?? null,
+        })),
+      });
+    }
+    const built = await buildArea(
+      { id, folder, wishes, cut },
+      {
+        tell: deps.tell,
+        itemOf: deps.addPack,
+        hasRoom: async (at, bytes) => (await freeBytes(at)) >= bytes + SPARE_BYTES,
+        async gather(asked, workDir) {
+          const { geoidFile } = deps;
+          const reply = await send(
+            { kind: 'gather', gdal: null, workDir, geoidFile, wishes: asked },
+            signal,
+          );
+          if (!reply.ok) return reply;
+          if (reply.value.kind === 'gather') return ok(reply.value.gathered);
+          if (reply.value.kind !== 'refused') return err('failed');
+          const why = await refusal(reply.value, [library, folder], known);
+          return why.ok ? err(why.value) : why;
         },
-      }),
+        build: (into, asked, gathered, tell) => partInto(into, asked, gathered, tell, signal),
+        overview: (into, asked, gathered, area) =>
+          overviewInto(into, { asked, gathered, area }, signal),
+      },
+    );
+    // Where only packs without heights are missing, nothing is left to do.
+    if (built.ok && built.value.failed.every(({ code }) => code === 'no-heights')) {
+      await areas.remove(id);
+    }
+    return built;
+  }
+
+  /** Builds one pack of a large area. */
+  async function partInto(
+    folder: string,
+    wishes: PackWishes,
+    gathered: GatheredFiles,
+    tell: PackMakerDeps['tell'],
+    signal: AbortSignal,
+  ): Promise<Result<PartAnswer, MakerFault>> {
+    const built = await intoLibrary(folder, {
+      known: wishes.files.map(({ file }) => file),
+      leftOut: [],
+      signal,
+      tell,
+      asked: (folders) => ({ kind: 'build', ...folders, wishes, gathered }),
+    });
+    if (!built.ok || built.value.outcome === 'failed')
+      return built as Result<PartAnswer, MakerFault>;
+    const { item, compared } = built.value;
+    return ok({ outcome: 'built', item, bytes: compared.bytes });
+  }
+
+  /** Makes the overview of a large area. The packs are what counts, so a failure of it is only reported. */
+  async function overviewInto(
+    folder: string,
+    { asked, gathered, area }: OverviewJob,
+    signal: AbortSignal,
+  ): Promise<Result<boolean, MakerFault>> {
+    return inTemporary(folder, async (temporary) => {
+      const outDir = join(temporary, 'overview.tpack');
+      const workDir = join(temporary, 'work');
+      const reply = await send(
+        { kind: 'overview', gdal: null, workDir, outDir, wishes: asked, gathered, area },
+        signal,
+      );
+      if (!reply.ok) return reply;
+      const manifest =
+        reply.value.kind === 'overview'
+          ? parseAnyManifest(await readFile(join(outDir, 'manifest.json')))
+          : null;
+      if (manifest?.ok !== true) {
+        deps.report('overview');
+        return ok(false);
+      }
+      const own = join(folder, folderNameOf(manifest.value));
+      await rename(outDir, own);
+      await deps.addPack(own);
+      return ok(true);
     });
   }
 
@@ -412,16 +592,10 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   /** Has a pack built below a temporary folder of `library` and gives it its place there. */
   async function intoLibrary(
     library: string,
-    { asked, known, leftOut, signal }: LibraryBuild,
+    { asked, known, leftOut, signal, tell }: LibraryBuild,
   ): Promise<Result<BuildAnswer, MakerFault>> {
-    for (const left of await readdir(library)) {
-      // One pack is built at a time, so this is what a crash left behind.
-      if (left.startsWith(BUILDING))
-        await rm(join(library, left), { recursive: true, force: true });
-    }
-    const temporary = join(library, `${BUILDING}${randomUUID().slice(0, 8)}`);
-    const outDir = join(temporary, 'pack.tpack');
-    try {
+    return inTemporary(library, async (temporary) => {
+      const outDir = join(temporary, 'pack.tpack');
       const request = asked({
         gdal: null,
         workDir: join(temporary, 'work'),
@@ -429,7 +603,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         kernelsFile: deps.kernelsFile,
         geoidFile: deps.geoidFile,
       });
-      const reply = await send(request, signal);
+      const reply = await send(request, signal, tell);
       if (!reply.ok) return reply;
       if (reply.value.kind === 'refused') {
         return await refusal(reply.value, [library, temporary], known);
@@ -446,15 +620,31 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       const names = leftOut.map(({ shownName }) => shownName);
       const compared = await comparedWith(manifest.value, folder, names);
       return ok({ outcome: 'built', item: await deps.addPack(folder), compared });
+    });
+  }
+
+  /** Runs `work` with a new folder below `library`, which goes at the end with all that is left in it. */
+  async function inTemporary<T>(
+    library: string,
+    work: (temporary: string) => Promise<T>,
+  ): Promise<T> {
+    for (const left of await readdir(library)) {
+      // One pack is built at a time, so this is what a crash left behind.
+      if (left.startsWith(BUILDING))
+        await rm(join(library, left), { recursive: true, force: true });
+    }
+    const temporary = join(library, `${BUILDING}${randomUUID().slice(0, 8)}`);
+    try {
+      return await work(temporary);
     } finally {
       await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
     }
   }
 
   /** Runs `work` when no other pack is being built. */
-  async function inTurn(
-    work: () => Promise<Result<BuildAnswer, MakerFault>>,
-  ): Promise<Result<BuildAnswer, MakerFault>> {
+  async function inTurn<T>(
+    work: () => Promise<Result<T | FailedAnswer, MakerFault>>,
+  ): Promise<Result<T | FailedAnswer, MakerFault>> {
     if (turn.isTaken) return failed('busy', '');
     turn.isTaken = true;
     try {
@@ -464,43 +654,116 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     }
   }
 
+  /** Reads what the person chose and gives each file its number. */
+  async function readChosen(
+    chosenPaths: readonly string[],
+  ): Promise<Result<NewPackFile[], MakerFault>> {
+    const { signal } = stop;
+    cleaned ??= rm(filesFolder, { recursive: true, force: true });
+    await cleaned;
+    const reply = await send(
+      {
+        kind: 'inspect',
+        gdal: null,
+        workDir: join(filesFolder, randomUUID().slice(0, 8)),
+        paths: chosenPaths,
+        mostFiles: MOST_FILES - files.size,
+      },
+      signal,
+    );
+    if (!reply.ok) return reply;
+    if (reply.value.kind !== 'inspect') return err('failed');
+    paths = paths && [...new Set([...paths, ...chosenPaths])];
+    const added: NewPackFile[] = [];
+    for (const { file, source } of reply.value.files) {
+      // The same file twice is one file and keeps its number.
+      const known = [...files].find(([, entry]) => ownPathOf(entry.file) === ownPathOf(file))?.[0];
+      const id = known ?? (lastId += 1);
+      files.set(id, { file, source });
+      added.push(describe(id, file, source));
+    }
+    return ok(added);
+  }
+
+  /** Reads the file with this number again, with what the person says of it. */
+  async function answered(
+    id: number,
+    answer: FileAnswer,
+  ): Promise<Result<{ file: NewPackFile }, MakerFault>> {
+    const known = files.get(id);
+    if (known === undefined) return err('failed');
+    const { shownName } = known.file;
+    const reply = await send(
+      {
+        kind: 'inspect-again',
+        gdal: null,
+        answer,
+        workDir: join(filesFolder, randomUUID().slice(0, 8)),
+        file: { path: ownPathOf(known.file), shownName },
+      },
+      stop.signal,
+    );
+    if (!reply.ok) return reply;
+    const read = reply.value.kind === 'inspect' ? reply.value.files[0] : undefined;
+    if (read === undefined) return err('failed');
+    files.set(id, read);
+    return ok({ file: describe(id, read.file, read.source) });
+  }
+
+  /** Reads the files of an unfinished area again, with what was said of them when it was begun. */
+  async function resumed(
+    id: string,
+  ): Promise<Result<ResponseOf<typeof newPackResume>, MakerFault>> {
+    const area = await areas.get(id);
+    if (area === null) return err('failed');
+    files.clear();
+    paths = [];
+    const read = await readChosen(area.paths);
+    if (!read.ok) return read;
+    const kept: ResponseOf<typeof newPackResume>['files'] = [];
+    for (const [number, { file }] of [...files]) {
+      const known = area.files.find(({ key }) => key === keyOf(file));
+      if (known === undefined) {
+        // The person had taken it off the list.
+        files.delete(number);
+        continue;
+      }
+      const { crs, isSurface, source } = known;
+      const shapes = PACK_SHAPES.find((each) => each === known.shapes) ?? null;
+      if (crs !== null || shapes !== null) {
+        const again = await answered(number, { crs, shapes });
+        if (!again.ok) return again;
+      }
+      const now = files.get(number)?.file ?? file;
+      kept.push({ file: describe(number, now, source), isSurface, crs, shapes });
+    }
+    // Without all of its files the area would become another one.
+    if (kept.length < area.files.length) return err('files-missing');
+    const { name, verticalDatum, verticalErrorMm, quality, isKeepingFiles, sideM } = area;
+    const answers = { name, verticalDatum, verticalErrorMm, quality, isKeepingFiles, sideM };
+    return ok({ files: kept, answers: { ...answers, area: area.area } });
+  }
+
   return {
-    add: (paths) =>
-      track(
-        (async (): Promise<Result<NewPackFile[], MakerFault>> => {
-          const { signal } = stop;
-          cleaned ??= rm(filesFolder, { recursive: true, force: true });
-          await cleaned;
-          const reply = await send(
-            {
-              kind: 'inspect',
-              gdal: null,
-              workDir: join(filesFolder, randomUUID().slice(0, 8)),
-              paths,
-              mostFiles: MOST_FILES - files.size,
-            },
-            signal,
-          );
-          if (!reply.ok) return reply;
-          if (reply.value.kind !== 'inspect') return err('failed');
-          const added: NewPackFile[] = [];
-          for (const { file, source } of reply.value.files) {
-            // The same file twice is one file and keeps its number.
-            const known = [...files].find(
-              ([, entry]) => ownPathOf(entry.file) === ownPathOf(file),
-            )?.[0];
-            const id = known ?? (lastId += 1);
-            files.set(id, { file, source });
-            added.push(describe(id, file, source));
-          }
-          return ok(added);
-        })(),
-      ),
+    unfinished: async () => {
+      const found = await areas.list();
+      const shown = found.slice(0, 100).map(async ({ id, name, folder, parts }) => ({
+        id,
+        name,
+        built: (await finishedOf(folder, id)).parts.size,
+        parts,
+      }));
+      return { areas: await Promise.all(shown) };
+    },
+    resume: (id) => track(resumed(id)),
+    forgetArea: (id) => areas.remove(id),
+    add: (chosenPaths) => track(readChosen(chosenPaths)),
 
     addKept: (packDir) =>
       track(
         (async () => {
           files.clear();
+          paths = null;
           const reply = await send(
             {
               kind: 'inspect-kept',
@@ -523,29 +786,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         })(),
       ),
 
-    answer: (id, answer) =>
-      track(
-        (async (): Promise<Result<{ file: NewPackFile }, MakerFault>> => {
-          const known = files.get(id);
-          if (known === undefined) return err('failed');
-          const { shownName } = known.file;
-          const reply = await send(
-            {
-              kind: 'inspect-again',
-              gdal: null,
-              answer,
-              workDir: join(filesFolder, randomUUID().slice(0, 8)),
-              file: { path: ownPathOf(known.file), shownName },
-            },
-            stop.signal,
-          );
-          if (!reply.ok) return reply;
-          const read = reply.value.kind === 'inspect' ? reply.value.files[0] : undefined;
-          if (read === undefined) return err('failed');
-          files.set(id, read);
-          return ok({ file: describe(id, read.file, read.source) });
-        })(),
-      ),
+    answer: (id, answer) => track(answered(id, answer)),
 
     preview: ({ files: ids, area, rootId, picture }) =>
       track(
@@ -567,8 +808,13 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           );
           if (!reply.ok) return reply;
           if (reply.value.kind !== 'preview') return err('failed');
-          const { size, picture: drawn } = reply.value;
-          return ok({ size, freeBytes: await freeBytes(library), picture: drawn });
+          const { size, plan, picture: drawn } = reply.value;
+          return ok({
+            size,
+            cuts: plan && { exact: plan.exact.map(shownCut), smaller: plan.smaller.map(shownCut) },
+            freeBytes: await freeBytes(library),
+            picture: drawn,
+          });
         })(),
       ),
 
@@ -655,6 +901,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       await Promise.allSettled(running);
       if (!forget) return;
       files.clear();
+      paths = [];
       await rm(filesFolder, { recursive: true, force: true, maxRetries: 5 });
     },
   };

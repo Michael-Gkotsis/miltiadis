@@ -34,6 +34,7 @@ const A_BUILD = {
   isPublishedError: false,
   quality: 'exact',
   isKeepingFiles: true,
+  sideM: null,
   rootId: 3,
 };
 
@@ -85,6 +86,9 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
     picture: { box: [23, 37, 25, 39], width: 256 },
   },
   'newPack:build': A_BUILD,
+  'newPack:unfinished': {},
+  'newPack:resume': { id: 'area-0123456789abcdef' },
+  'newPack:forgetArea': { id: 'area-0123456789abcdef' },
   'newPack:lookAtJoin': { items: [1, 2], area: [24, 38, 24.1, 38.1], picture: null },
   'newPack:join': { name: 'North', area: [24, 38, 24.1, 38.1], items: [1, 2] },
   'newPack:cancel': { purpose: 'pack', forget: true },
@@ -213,7 +217,10 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     { ...A_BUILD, files: [] },
     { ...A_BUILD, folder: '/x' },
     { ...A_BUILD, verticalErrorMm: 0 },
+    { ...A_BUILD, sideM: 0 },
   ],
+  'newPack:resume': [{ id: '../x' }, { id: 'area-1', folder: '/x' }],
+  'newPack:forgetArea': [{ id: '../x' }],
   'newPack:lookAtJoin': [
     { items: [], area: [24, 38, 24.1, 38.1], picture: null },
     { items: ['/x'], area: [24, 38, 24.1, 38.1], picture: null },

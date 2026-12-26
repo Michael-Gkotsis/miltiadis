@@ -108,6 +108,7 @@ export async function buildPack(
   context: BuildContext,
 ): Promise<Result<PackBuild, PackError>> {
   let config = wanted;
+  const isCut = (context.origin?.area ?? null) !== null;
   const { runner, joined } = context;
   const workDir = resolve(context.workDir);
   const outDir = resolve(context.outDir);
@@ -132,7 +133,7 @@ export async function buildPack(
   if (!framing.ok) return framing;
   for (const folder of [workDir, outDir]) mkdirSync(folder, { recursive: true });
   const dem = await step('dem-utm', () =>
-    demUtm(config, validated.value, framing.value.frame, runner, workDir),
+    demUtm(config, validated.value, framing.value.frame, runner, workDir, isCut),
   );
   if (!dem.ok) return dem;
   const analysis = await step('grid', () =>
@@ -145,6 +146,7 @@ export async function buildPack(
       workDir,
       outDir,
       context.kernelsFile,
+      isCut,
     ),
   );
   if (!analysis.ok) return analysis;
@@ -155,7 +157,9 @@ export async function buildPack(
   // Joined packs bring their contours, which took most of the time of their builds.
   const lines = joined
     ? ok(null)
-    : await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
+    : await step('contours', () =>
+        contours(config, dem.value, runner, workDir, outDir, isCut ? framing.value.frame : null),
+      );
   if (!lines.ok) return lines;
   const map = await step('basemap', () =>
     basemap(config, validated.value, framing.value, runner, workDir, outDir),

@@ -167,7 +167,10 @@ export function heightResampling(
   return isAnyFiner && !isAnyCoarser ? 'average' : 'bilinear';
 }
 
-/** Builds the grid files of `config` into `outDir`; null when it has no `grid` block. */
+/**
+ * Builds the grid files of `config` into `outDir`; null when it has no `grid` block. With `isCut` the pack has
+ * others of one area beside it, and every cell is placed by itself (`dem-utm.ts`).
+ */
 export async function grid(
   config: PackBuildConfig,
   validated: Validated,
@@ -177,6 +180,7 @@ export async function grid(
   workDir: string,
   outDir: string,
   kernelsFile?: string,
+  isCut = false,
 ): Promise<Result<BuiltGrid | null, PackError>> {
   if (config.grid === null) return ok(null);
   const isExact = config.quality === 'exact';
@@ -212,7 +216,7 @@ export async function grid(
       cols,
       rows,
       resampling,
-      isExact,
+      isExact: isExact || isCut,
     });
     if (!run.ok) return run;
     const raster = new RawRaster(raw, cols, rows);

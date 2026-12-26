@@ -2,9 +2,9 @@ import { err, ok } from '@miltiadis/domain';
 import { aPackManifest } from '@miltiadis/domain/testing';
 import { expect, test, vi } from 'vitest';
 import type { OpenPack } from '@/entities/terrain-pack/index.ts';
-import type { IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
+import type { AreaCut, IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
 import { errorMm, surfacesOf, unstatedOf } from './files.ts';
-import { canBuild, canGoOn, costOf, createNewPack, groundOf } from './new-pack.ts';
+import { canBuild, canGoOn, costOf, createNewPack, groundOf, isUnfinished } from './new-pack.ts';
 
 type Heights = Extract<NewPackFile, { kind: 'heights' }>;
 
@@ -39,6 +39,31 @@ const letter: NewPackFile = {
 const failure = (code: IpcError['code']) => err<IpcError>({ code, message: 'refused' });
 type Built = Awaited<ReturnType<NewPack['build']>>;
 
+type Previewed = Extract<Awaited<ReturnType<NewPack['preview']>>, { ok: true }>['value'];
+
+const { frame } = aPackManifest();
+const cutOfSide = (sideM: number, packs: number): AreaCut => ({
+  sideM,
+  isEveryCell: packs > 2,
+  frames: Array.from({ length: packs }, () => frame),
+  emptyParts: 0,
+  packBytes: packs * 10,
+  workBytes: packs * 12,
+  seconds: packs * 60,
+  originalBytes: 4,
+});
+const CUTS = [cutOfSide(51_200, 6), cutOfSide(99_840, 2)];
+const BEGUN = { id: 'area-1', name: 'Border', built: 2, parts: 2 };
+const ANSWERS = {
+  name: 'Border',
+  area: [26, 41, 28, 42] as [number, number, number, number],
+  verticalDatum: 'EPSG:5716',
+  verticalErrorMm: 300,
+  quality: 'smaller' as const,
+  isKeepingFiles: false,
+  sideM: 99_840,
+};
+
 /** Main as the model sees it: it gives `files`, and its builds end when `end` says so. */
 function aWorld(files: NewPackFile[]) {
   let tell: Parameters<NewPack['onProgress']>[1] = () => undefined;
@@ -51,6 +76,7 @@ function aWorld(files: NewPackFile[]) {
     smaller: { packBytes: 1, workBytes: 2, seconds: 30 },
     originalBytes: 4,
   };
+  let found: Pick<Previewed, 'size' | 'cuts'> = { size, cuts: null };
   const newPack = {
     chooseFiles: vi.fn(() => Promise.resolve(ok({ files }))),
     addDropped: vi.fn(() => Promise.resolve(ok({ files }))),
@@ -66,7 +92,7 @@ function aWorld(files: NewPackFile[]) {
     }),
     answer: vi.fn<NewPack['answer']>(({ id }) => Promise.resolve(ok({ file: heights(id) }))),
     preview: vi.fn<NewPack['preview']>(() =>
-      Promise.resolve(ok({ size, freeBytes: 9, picture: null })),
+      Promise.resolve(ok({ ...found, freeBytes: 9, picture: null })),
     ),
     build: vi.fn<NewPack['build']>(
       () =>
@@ -74,6 +100,14 @@ function aWorld(files: NewPackFile[]) {
           end = resolve;
         }),
     ),
+    unfinished: vi.fn<NewPack['unfinished']>(() => Promise.resolve(ok({ areas: [BEGUN] }))),
+    resume: vi.fn<NewPack['resume']>(() => {
+      const kept = files.flatMap((file) =>
+        file.kind === 'unusable' ? [] : [{ file, isSurface: false, crs: null, shapes: null }],
+      );
+      return Promise.resolve(ok({ files: kept, answers: ANSWERS }));
+    }),
+    forgetArea: vi.fn<NewPack['forgetArea']>(() => Promise.resolve(ok({}))),
     cancel: vi.fn(() => {
       end(failure('user.cancelled'));
       return Promise.resolve(ok({}));
@@ -94,8 +128,12 @@ function aWorld(files: NewPackFile[]) {
     model,
     newPack,
     get: model.store.getState,
-    tell: (step: 'files' | 'heights') => {
-      tell({ kind: 'building', step });
+    /** From now on the area is larger than one pack. */
+    split() {
+      found = { size: null, cuts: { exact: CUTS, smaller: CUTS } };
+    },
+    tell: (step: 'files' | 'heights', pack: { at: number; of: number } | null = null) => {
+      tell({ kind: 'building', step, pack });
     },
     end: (reply: Built) => {
       end(reply);
@@ -253,5 +291,53 @@ test(
     model.hide();
     expect(get()).toMatchObject({ isOpen: false, step: 'files', files: [], build: null });
     expect(newPack.cancel).toHaveBeenLastCalledWith('pack', true);
+  },
+);
+
+test(
+  'a large area is cut as the planner chose, goes on where it stopped, and says which packs are missing',
+  { tags: ['format'] },
+  async () => {
+    const world = aWorld([wide]);
+    const { model, newPack, get, tell, end } = world;
+    world.split();
+    await model.chooseFiles();
+    model.toArea();
+    await vi.waitFor(() => {
+      expect(canBuild(get())).toBe(true);
+    });
+    // The finest cells come first; the kept files count once.
+    expect(costOf(get())).toEqual({ packBytes: 64, workBytes: 76, seconds: 360 });
+    model.setSide(99_840);
+    expect(costOf(get())?.packBytes).toBe(24);
+
+    await model.forgetArea('area-0');
+    const [begun] = get().begun;
+    if (begun === undefined) throw new Error('an area was begun');
+    await model.resume(begun);
+    expect(get()).toMatchObject({
+      step: 'area',
+      name: 'Border',
+      area: ANSWERS.area,
+      quality: 'smaller',
+      verticalError: '0.3',
+      resumed: { built: 2 },
+    });
+    await vi.waitFor(() => {
+      expect(canBuild(get())).toBe(true);
+    });
+    const built = model.build();
+    expect(newPack.build).toHaveBeenLastCalledWith(expect.objectContaining({ sideM: 99_840 }));
+    tell('files', { at: 1, of: 2 });
+    tell('heights', { at: 1, of: 2 });
+    tell('files', { at: 2, of: 2 });
+    expect(get().build).toMatchObject({ steps: [{ step: 'files' }], pack: { at: 2, first: 1 } });
+    const failed = [{ part: 2, code: 'failed' as const, details: '' }];
+    const area = { parts: 2, items: [5], bytes: 9, hasOverview: false, failed };
+    end(ok({ outcome: 'area', ...area }));
+    await built;
+    const { build } = get();
+    expect(build?.kind === 'area' && isUnfinished(build.area)).toBe(true);
+    expect(isUnfinished({ outcome: 'area', ...area, failed: [] })).toBe(false);
   },
 );

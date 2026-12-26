@@ -42,11 +42,14 @@ export type { Library, LibraryProblemCode } from './library.ts';
 export type { Packs } from './packs.ts';
 export { BUILD_STEPS } from '../../../ipc-contract/new-pack.ts';
 export type {
+  AreaAnswer,
+  AreaCut,
   BuildFailureCode,
   BuildStep,
   Compared,
   FilesPurpose,
   NewPackFile,
+  NewPackProgress,
   PackQuality,
   Shapes,
 } from '../../../ipc-contract/new-pack.ts';

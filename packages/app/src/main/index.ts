@@ -352,6 +352,9 @@ function startPackMakers(
     geoidFile,
     packsFolder,
     folderOf: (rootId: number) => catalogue('library.path', { rootId }),
+    addFolder: async (folder: string) => {
+      await catalogue('library.add', { path: folder, nowMs: Date.now() });
+    },
     addPack: async (folder: string) => {
       if (dirname(folder) === packsFolder) {
         await catalogue('library.add', { path: packsFolder, nowMs: Date.now() });

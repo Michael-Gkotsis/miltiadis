@@ -201,8 +201,12 @@
         "M16-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`splitArea` and `planArea` (`packages/packs/src/from-files/`): cuts along zones and along lines of the grid, no pack larger than the finest cells of its files allow.",
+        "`split-area.test.ts` (property: cover, sides, shared edges) and `split-area.parity.test.ts` (heights beside a cut equal those of one pack built across it): passed.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T14",
@@ -211,8 +215,13 @@
         "M16-T13"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`main/pack-builder/area-build.ts`: files read once, a folder of its own, a failed pack does not stop the rest; `unfinished-areas.ts` keeps what was begun.",
+        "`pack-maker.test.ts`, area test: stopped, gone on without building a finished pack again, one failed pack, the overview last: passed.",
+        "Trial in the packaged application: 333 x 111 km over two zones from eight 90 m tiles and roads, 8 packs, stopped in pack 2, listed as 1 of 8 finished, gone on; all ready after 435 s (exact) and 150 s (smaller) on the build machine.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T15",
@@ -222,8 +231,14 @@
         "M16-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The area screen shows the cuts, the number of packs, size, time and free disk before building, and progress for each pack. Mockup approved by the owner on 25 December 2026, 21:34 UTC.",
+        "`new-pack.test.ts`, one more test: passed. Same trial as T14; pictures: neighbouring-packs/built/s1 to s7 in the project files.",
+        "Open: the limit stays at 200 files at once; raising it to 10,000 is M02-T184 of the pack-building work.",
+        "The time shown was 21 minutes against about 7 measured here: the estimate is careful.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T16",
@@ -234,8 +249,13 @@
         "M16-T15"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`area-overview.ts` makes the overview from the same files after the packs; \"Open area\" shows the 8 packs as one map; guide sections on large areas and joining in English; READMEs. The journey is part of T12.",
+        "Reads under way are given up when a pack leaves the map, before its mount is closed: the trial, which logged two refused reads after \"Open area\", ran 3 times without an error, a violation or a blocked request.",
+        "`check.mjs --group static`: ok, 22 steps.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-Close",

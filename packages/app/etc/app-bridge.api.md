@@ -39,6 +39,9 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.newPack.cancel`: invoke `newPack:cancel` with `{ purpose, forget }`
 - `bridge.newPack.lookAtJoin`: invoke `newPack:lookAtJoin` with `{ 0 }`
 - `bridge.newPack.join`: invoke `newPack:join` with `{ 0 }`
+- `bridge.newPack.unfinished`: invoke `newPack:unfinished` with `{}`
+- `bridge.newPack.resume`: invoke `newPack:resume` with `{ id }`
+- `bridge.newPack.forgetArea`: invoke `newPack:forgetArea` with `{ id }`
 - `bridge.newPack.onProgress`: listen to `newPack:progress`
 - `bridge.library.listRoots`: invoke `library:listRoots` with `{}`
 - `bridge.library.addRoot`: invoke `library:addRoot` with `{}`

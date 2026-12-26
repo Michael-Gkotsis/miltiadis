@@ -12,6 +12,7 @@ import {
   NewPack,
   type AddHeightsDeps,
   type NewPackDeps,
+  type NewPackProps,
 } from '@/features/new-pack/index.ts';
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
 import { RegionList, regionOf } from '@/features/region-packs/index.ts';
@@ -117,6 +118,25 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
     // Asked now, not when this was drawn: a drop can come right after the dialog appeared.
     if (newPack.store.getState().isOpen) newPack.hide();
   });
+  /** Opens the pack in the middle of a large area and shows all of it: the region draws the others beside it. */
+  const openArea: NewPackProps['onOpenArea'] = (items, [west, south, east, north]) => {
+    const [lonE7, latE7] = [((west + east) / 2) * 1e7, ((south + north) / 2) * 1e7];
+    const middle = region.store
+      .getState()
+      .rows.find(
+        ({ item, extent }) =>
+          items.includes(item) &&
+          extent.minLonE7 <= lonE7 &&
+          extent.maxLonE7 >= lonE7 &&
+          extent.minLatE7 <= latE7 &&
+          extent.maxLatE7 >= latE7,
+      );
+    const item = middle?.item ?? items[0];
+    if (item === undefined) return;
+    void openPackOf(api, packs)
+      .open(item)
+      .then(() => map?.camera.fitBox({ west, south, east, north }));
+  };
   const canAddHeights = useSyncExternalStore(
     packs.store.subscribe,
     () => (packs.store.getState().pack?.manifest.analysisGrid ?? null) !== null,
@@ -138,6 +158,7 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
         onOpenPack={(item) => {
           void openPackOf(api, packs).open(item);
         }}
+        onOpenArea={openArea}
       />
       <JoinPacks
         model={joinPacks}

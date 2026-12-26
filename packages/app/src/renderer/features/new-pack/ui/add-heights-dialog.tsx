@@ -56,11 +56,7 @@ function DetailsStep({ model, state, pack }: StepProps & { readonly pack: OpenPa
     <div className={styles['columns']}>
       <div className={styles['column']}>
         {picture !== null && (
-          <FilesPicture
-            view={picture.view}
-            picture={picture}
-            files={reachOf(heights, finest.cellMm)}
-          />
+          <FilesPicture view={picture.view} picture={picture} files={reachOf(heights)} />
         )}
         <Facts
           rows={[

@@ -72,6 +72,7 @@ function useRefusal(code: IpcError['code'], hasPack: boolean): string {
     case 'project.not-saved':
     // Only making a pack gives these.
     case 'new-pack.tools-missing':
+    case 'new-pack.files-missing':
     case 'new-pack.failed':
     // Only printing gives these.
     case 'print.no-job':

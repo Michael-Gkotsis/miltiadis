@@ -16,9 +16,12 @@ import {
   newPackBuild,
   newPackCancel,
   newPackChooseFiles,
+  newPackForgetArea,
   newPackJoin,
   newPackLookAtJoin,
   newPackPreview,
+  newPackResume,
+  newPackUnfinished,
   type FilesPurpose,
 } from '../../../ipc-contract/new-pack.ts';
 import type { PlacedPack } from '../../pack-builder/builder-messages.ts';
@@ -40,6 +43,7 @@ export interface NewPackHandlerDeps {
 const CODES = {
   cancelled: 'user.cancelled',
   'tools-missing': 'new-pack.tools-missing',
+  'files-missing': 'new-pack.files-missing',
   failed: 'new-pack.failed',
 } as const;
 
@@ -86,6 +90,14 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
   register(newPackBuild, async (request) =>
     reply(newPackBuild.name, await makers.pack.build(request)),
   );
+  register(newPackUnfinished, async () => ok(await makers.pack.unfinished()));
+  register(newPackResume, async ({ id }) =>
+    reply(newPackResume.name, await makers.pack.resume(id)),
+  );
+  register(newPackForgetArea, async ({ id }) => {
+    await makers.pack.forgetArea(id);
+    return ok({});
+  });
   register(newPackLookAtJoin, async ({ items, area, picture }) => {
     const found = await placed(items);
     const packs = found.map(({ place }) => place);

@@ -8,7 +8,7 @@
  * Does not own: reading what a file holds (main) or what is made of the files.
  * Runs in: Electron renderer.
  */
-import type { FilesPurpose, NewPack, NewPackFile, Shapes } from '@/shared/api/index.ts';
+import type { FilesPurpose, IpcError, NewPack, NewPackFile, Shapes } from '@/shared/api/index.ts';
 import { overlaps, type Box } from './area.ts';
 
 /** A file that a pack can use. */
@@ -52,6 +52,15 @@ export interface FileAnswer {
   readonly shapes: Shapes | null;
 }
 
+/** Why files could not be read; `files-missing` is about those of a large area that was begun. */
+export type ReadFailure = 'tools-missing' | 'files-missing' | 'failed';
+
+/** The failure that a refused call shows. */
+export function readFailureOf({ code }: IpcError): ReadFailure {
+  if (code === 'new-pack.tools-missing') return 'tools-missing';
+  return code === 'new-pack.files-missing' ? 'files-missing' : 'failed';
+}
+
 /** The files that were added so far. */
 export interface FilesState {
   /** In the order they were added. */
@@ -61,7 +70,7 @@ export interface FilesState {
   /** How far main is with reading; `null` while it reads none. */
   readonly reading: { readonly done: number; readonly total: number } | null;
   /** The last files could not be read at all. */
-  readonly readFailure: 'tools-missing' | 'failed' | null;
+  readonly readFailure: ReadFailure | null;
 }
 
 /** Whether the window offers this reference. */
@@ -133,10 +142,17 @@ export function surfacesOf(
   return new Set(surfaces.length === heights.length ? [] : surfaces.map(({ id }) => id));
 }
 
+/**
+ * How much larger the cells of a file may be than the finest ones and still count as such: the sheets of one
+ * product in degrees have wider cells towards the equator.
+ */
+const ALIKE = 1.25;
+
 /** The files with the finest cells. */
 export function finestOf(files: readonly NewPackFile[]): HeightsFile[] {
   const heights = heightsOf(files);
-  return heights.filter(({ cellMm }) => cellMm === heights[0]?.cellMm);
+  const finestMm = heights[0]?.cellMm ?? 0;
+  return heights.filter(({ cellMm }) => cellMm <= finestMm * ALIKE);
 }
 
 export const boxOf = ({ box }: UsableFile): Box => box;
@@ -198,8 +214,7 @@ export async function readInto(
     const known = new Set(files.map(({ id }) => id));
     set({ files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))] });
   } else if (reply.error.code !== 'user.cancelled') {
-    const isMissing = reply.error.code === 'new-pack.tools-missing';
-    set({ readFailure: isMissing ? 'tools-missing' : 'failed' });
+    set({ readFailure: readFailureOf(reply.error) });
   }
 }
 
@@ -220,9 +235,7 @@ export async function answerInto(
   if (mine !== round()) return;
   set({ reading: null });
   if (!reply.ok) {
-    set({
-      readFailure: reply.error.code === 'new-pack.tools-missing' ? 'tools-missing' : 'failed',
-    });
+    set({ readFailure: readFailureOf(reply.error) });
     return;
   }
   const { file: read } = reply.value;

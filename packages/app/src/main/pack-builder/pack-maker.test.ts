@@ -9,9 +9,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { InspectedFile } from '@miltiadis/packs';
+import { aPackManifest } from '@miltiadis/domain/testing';
+import type { AreaCut, InspectedFile } from '@miltiadis/packs';
 import { expect, onTestFinished, test } from 'vitest';
-import { packShelf } from '../packs/pack-folder.testing.ts';
+import { packShelf, writeManifest } from '../packs/pack-folder.testing.ts';
 import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
 import { createPackMaker, withoutPaths } from './pack-maker.ts';
 
@@ -34,8 +35,11 @@ const heights = (path: string): InspectedFile => ({
 });
 
 /** A maker whose builder process is `answer`, and what it was asked and told. */
-function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promise<BuilderReply>) {
-  const packsFolder = mkdtempSync(join(tmpdir(), 'pack-maker-'));
+function harness(
+  answer: (request: BuilderRequest, signal: AbortSignal) => Promise<BuilderReply>,
+  cut: AreaCut | null = null,
+  packsFolder = mkdtempSync(join(tmpdir(), 'pack-maker-')),
+) {
   onTestFinished(() => {
     rmSync(packsFolder, { recursive: true, force: true });
   });
@@ -55,8 +59,15 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
           const size = { utmZone: 34, widthM: 8704, heightM: 11_264 };
           const cost = { packBytes: 100, workBytes: 1000, seconds: 5 };
           const costs = { exact: cost, smaller: cost, originalBytes: 10 };
-          return { kind: 'preview', size: { ...size, ...costs }, picture: null };
+          const plan = cut && { exact: [cut], smaller: [cut] };
+          return { kind: 'preview', size: cut ? null : { ...size, ...costs }, plan, picture: null };
         }
+        case 'gather':
+          mkdirSync(request.workDir, { recursive: true });
+          return {
+            kind: 'gather',
+            gathered: { rasters: [null], features: { path: 'features.gpkg', layers: {} } },
+          };
         case 'look-at-join':
           return { kind: 'look-at-join', size: null, picture: null };
         case 'inspect-kept':
@@ -74,6 +85,7 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
         }
         case 'build':
         case 'patch':
+        case 'overview':
         case 'join':
           return answer(request, signal);
       }
@@ -84,6 +96,7 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
     packsFolder,
     filesFolder: join(packsFolder, '.new-pack-files'),
     folderOf: () => Promise.resolve(null),
+    addFolder: () => Promise.resolve(),
     addPack: (folder) => Promise.resolve(added.push(folder)),
     tell: () => undefined,
     report: (code) => void reported.push(code),
@@ -102,6 +115,7 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
       verticalDatum: 'EPSG:5716',
       verticalErrorMm: 2000,
       isPublishedError: false,
+      sideM: cut?.sideM ?? null,
       rootId: null,
     });
   };
@@ -187,6 +201,78 @@ test(
     expect(left()).toEqual([]);
     expect(existsSync(join(packsFolder, '.new-pack-files'))).toBe(false);
     expect(reported).toEqual(['failed', 'no-space', 'busy']);
+  },
+);
+
+test(
+  'the packs of a large area are built once each, also after a stop, a failure and a restart',
+  { tags: ['format'] },
+  async () => {
+    const shelf = packShelf();
+    onTestFinished(() => {
+      shelf.remove();
+    });
+    const parts = [1, 2, 3].map(() => ({ box: area, frame: aPackManifest().frame }));
+    const cost = { packBytes: 100, workBytes: 1000, seconds: 5 };
+    const cut = { sideM: 51_200, isEveryCell: true, parts, emptyParts: 1, cost, originalBytes: 10 };
+    const asked: number[] = [];
+    let breaking = 0;
+    let overviews = 0;
+    let onPart: (part: number) => void = () => undefined;
+    const answer = (request: BuilderRequest): Promise<BuilderReply> => {
+      if (request.kind === 'overview') {
+        const { folder, manifest } = shelf.overview('north');
+        writeManifest(folder, { ...manifest, area: request.area });
+        cpSync(folder, request.outDir, { recursive: true });
+        overviews += 1;
+        return Promise.resolve({ kind: 'overview' });
+      }
+      const of = request.kind === 'build' ? request.wishes.part?.area : undefined;
+      if (request.kind !== 'build' || of === undefined) throw new Error('only packs of an area');
+      asked.push(of.part);
+      if (of.part === breaking) {
+        return Promise.resolve({ kind: 'refused', code: 'pack.gdal-failed', message: '' });
+      }
+      const contentHash = String(of.part).repeat(64);
+      const { folder } = shelf.pack(String(of.part), {
+        contentHash,
+        manifest: { schemaVersion: 4, area: of },
+      });
+      cpSync(folder, request.outDir, { recursive: true });
+      onPart(of.part);
+      return Promise.resolve({ kind: 'build' });
+    };
+
+    const first = harness(answer, cut);
+    onPart = (part) => {
+      if (part === 2) void first.maker.cancel(false);
+    };
+    expect(await first.build()).toEqual({ ok: false, error: 'cancelled' });
+    onPart = () => undefined;
+    expect(asked).toEqual([1, 2]);
+
+    // The application starts anew: the area is there with the pack that was finished.
+    const second = harness(answer, cut, first.packsFolder);
+    const { areas } = await second.maker.unfinished();
+    expect(areas).toMatchObject([{ name: 'North', built: 1, parts: 3 }]);
+    const resumed = await second.maker.resume(areas[0]?.id ?? '');
+    expect(resumed).toMatchObject({
+      value: { files: [{ isSurface: false }], answers: { area, sideM: 51_200, quality: 'exact' } },
+    });
+    breaking = 2;
+    const failed = [{ part: 2, code: 'failed', details: 'pack.gdal-failed\n' }];
+    expect(await second.build()).toMatchObject({
+      value: { outcome: 'area', parts: 3, items: [1, 2], hasOverview: false, failed },
+    });
+    breaking = 0;
+    // The coarse map of the area comes last, once all of its packs are there.
+    expect(overviews).toBe(0);
+    expect(await second.build()).toMatchObject({
+      value: { items: { length: 3 }, hasOverview: true, failed: [] },
+    });
+    expect(overviews).toBe(1);
+    expect(asked).toEqual([1, 2, 2, 3, 2]);
+    expect(await second.maker.unfinished()).toEqual({ areas: [] });
   },
 );
 

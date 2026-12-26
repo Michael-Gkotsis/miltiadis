@@ -87,17 +87,19 @@ const originalsOf = (manifest: AnyManifest): PackManifest['originals'] =>
  * leaves the kept files out, so the name tells the same pack with and without them apart.
  */
 export function folderNameOf(manifest: AnyManifest): string {
-  const { name, contentHash } = manifest;
-  const plain = name
+  const kept = originalsOf(manifest).length > 0 ? '-files' : '';
+  return `${plainName(manifest.name)}-${manifest.contentHash.slice(0, 16)}${kept}.tpack`;
+}
+
+/** The letters and digits of `name`, as a part of the name of a folder. */
+export const plainName = (name: string): string =>
+  name
     .normalize('NFC')
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 60)
     // Half of a character that takes two units is no name.
     .toWellFormed();
-  const kept = originalsOf(manifest).length > 0 ? '-files' : '';
-  return `${plain}-${contentHash.slice(0, 16)}${kept}.tpack`;
-}
 
 const isFull = (error: unknown): boolean =>
   error instanceof Error && 'code' in error && ['ENOSPC', 'EDQUOT'].includes(String(error.code));

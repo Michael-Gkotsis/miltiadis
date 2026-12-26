@@ -39,6 +39,7 @@ const IPC_ERROR_CODES = [
   'project.no-space',
   'project.not-saved',
   'new-pack.tools-missing',
+  'new-pack.files-missing',
   'new-pack.failed',
   'print.no-job',
   'print.busy',

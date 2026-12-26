@@ -107,8 +107,8 @@ const HOSTILE: readonly Hostile[] = [
     'a field that is not shown yet',
     'pack.newer-schema',
     ({ folder, manifest }) => {
-      const area = { id: 'large', name: 'Large', part: 1, parts: 2 };
-      writeManifest(folder, { ...manifest, area });
+      const sources = manifest.sources.map((source) => ({ ...source, isEstimate: true }));
+      writeManifest(folder, { ...manifest, sources });
     },
   ],
   [

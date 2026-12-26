@@ -10,7 +10,7 @@
 import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { NewPack } from '@/shared/api/index.ts';
 import { keptView } from './area.ts';
-import { isDatum } from './files.ts';
+import { isDatum, readFailureOf } from './files.ts';
 import type { NewPackState } from './new-pack.ts';
 
 /** An open pack to make a smaller copy of, and the name of the copy. */
@@ -31,9 +31,11 @@ export interface SmallerCopy {
   readonly toSmaller: (name: string) => void;
 }
 
-/** What the model of the new pack gives. */
-export interface SmallerCopyDeps {
-  readonly api: { readonly newPack: Pick<NewPack, 'addKept'> };
+/** What the model of the new pack gives to those who fill it in from something that was made or begun. */
+export interface FillingDeps {
+  readonly api: {
+    readonly newPack: Pick<NewPack, 'addKept' | 'unfinished' | 'resume' | 'forgetArea'>;
+  };
   readonly get: () => NewPackState;
   readonly set: (change: Partial<NewPackState>) => void;
   /** Forgets everything; the answer says later whether that happened again. */
@@ -46,6 +48,17 @@ export interface SmallerCopyDeps {
 
 type Kept = Extract<Awaited<ReturnType<NewPack['addKept']>>, { ok: true }>['value'];
 
+/** The part of the state that holds files which were read again, with what was said of them. */
+export const readAgain = (
+  files: Kept['files'],
+): Pick<NewPackState, 'files' | 'answers' | 'roles'> => ({
+  files: files.map(({ file }) => file),
+  answers: Object.fromEntries(files.map(({ file, crs, shapes }) => [file.id, { crs, shapes }])),
+  roles: Object.fromEntries(
+    files.map(({ file, isSurface }) => [file.id, isSurface ? 'surface' : 'ground']),
+  ),
+});
+
 const SMALLER = { quality: 'smaller', isKeepingFiles: false } as const;
 
 /** The state after the files that a pack kept were read: what they are, and what its planner answered. */
@@ -54,11 +67,7 @@ function stateOf({ files, answers }: Kept, name: string): Partial<NewPackState> 
   return {
     ...SMALLER,
     name,
-    files: files.map(({ file }) => file),
-    answers: Object.fromEntries(files.map(({ file, crs, shapes }) => [file.id, { crs, shapes }])),
-    roles: Object.fromEntries(
-      files.map(({ file, isSurface }) => [file.id, isSurface ? 'surface' : 'ground']),
-    ),
+    ...readAgain(files),
     area,
     view: keptView(null, area, area),
     ...(verticalDatum !== null && isDatum(verticalDatum) ? { datum: verticalDatum } : {}),
@@ -67,7 +76,7 @@ function stateOf({ files, answers }: Kept, name: string): Partial<NewPackState> 
 }
 
 /** Makes the part of the model that makes smaller copies. */
-export function createSmallerCopy(deps: SmallerCopyDeps): SmallerCopy {
+export function createSmallerCopy(deps: FillingDeps): SmallerCopy {
   const { api, get, set } = deps;
 
   async function read({ mountId, name }: WantedCopy): Promise<void> {
@@ -77,8 +86,7 @@ export function createSmallerCopy(deps: SmallerCopyDeps): SmallerCopy {
     if (isOver()) return;
     set({ reading: null });
     if (!reply.ok) {
-      const isMissing = reply.error.code === 'new-pack.tools-missing';
-      set({ readFailure: isMissing ? 'tools-missing' : 'failed' });
+      set({ readFailure: readFailureOf(reply.error) });
       return;
     }
     set(stateOf(reply.value, name));

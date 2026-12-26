@@ -11,8 +11,10 @@
  */
 import type { ErrorFacts } from '@miltiadis/domain';
 import type {
+  AreaPlan,
   Box,
   FileAnswer,
+  GatheredFiles,
   HeightsFile,
   InspectedFile,
   JoinEstimate,
@@ -61,12 +63,24 @@ export type BuilderRequest = Common &
           readonly width: number;
         } | null;
       }
+    /** Reads the files for the packs of a large area, whose box `wishes` has. They stay in `workDir`. */
+    | { readonly kind: 'gather'; readonly wishes: PackWishes; readonly geoidFile: string }
     | {
         readonly kind: 'build';
         readonly wishes: PackWishes;
+        /** What `gather` gave; left out, the build reads the files itself. */
+        readonly gathered?: GatheredFiles;
         readonly outDir: string;
         readonly kernelsFile: string;
         readonly geoidFile: string;
+      }
+    /** Makes the overview of a large area from what `gather` gave. */
+    | {
+        readonly kind: 'overview';
+        readonly wishes: PackWishes;
+        readonly gathered: GatheredFiles;
+        readonly area: { readonly id: string; readonly name: string };
+        readonly outDir: string;
       }
     | {
         readonly kind: 'look-at-join';
@@ -110,6 +124,8 @@ export type BuilderReply =
   | {
       readonly kind: 'preview';
       readonly size: PackEstimate | null;
+      /** How an area that is no single pack can be cut. */
+      readonly plan: AreaPlan | null;
       readonly picture: Preview | null;
     }
   | {
@@ -117,7 +133,9 @@ export type BuilderReply =
       readonly size: JoinEstimate | null;
       readonly picture: Preview | null;
     }
+  | { readonly kind: 'gather'; readonly gathered: GatheredFiles }
   | { readonly kind: 'build' }
+  | { readonly kind: 'overview' }
   | { readonly kind: 'join' }
   | { readonly kind: 'patch' }
   /** A program or an input failed. `message` may hold paths. */

@@ -55,7 +55,8 @@
   },
   "readFailure": {
     "toolsMissing": "The programs that read map files are missing or were changed. Install the application again.",
-    "failed": "The files could not be read. Try them one by one."
+    "failed": "The files could not be read. Try them one by one.",
+    "filesMissing": "Some files of this area are not where they were. Put them back and go on again."
   },
   "area": {
     "picture": "The heights of your files, seen from above",
@@ -79,7 +80,7 @@
     "fact": {
       "area": "Area",
       "cell": "Finest cell",
-      "zone": "Grid zone",
+      "zone": "{count, plural, =0 {Grid zone} one {Grid zone} other {Grid zones}}",
       "size": "Pack size",
       "free": "Free on disk",
       "time": "Time"
@@ -90,7 +91,7 @@
     "about": "about {size}",
     "minutes": "{count, plural, =1 {about a minute} other {about # minutes}}",
     "moment": "less than a minute",
-    "tooLarge": "A pack can be at most 100 km long. Make the area smaller.",
+    "tooLarge": "This area cannot be made, not even in several packs. Make it smaller.",
     "noHeights": "None of your files has heights in this area.",
     "sources": "Sources and licences",
     "toCheck": "{count} to check",
@@ -99,7 +100,20 @@
     "saved": "Saved in {folder}",
     "folder": "Change folder…",
     "back": "Back",
-    "build": "Build pack"
+    "build": "Build pack",
+    "packs": {
+      "label": "Packs",
+      "every": "{count, plural, one {# pack} other {# packs}}, all cells of the files kept",
+      "finest": "{count, plural, one {# pack} other {# packs}}, the finest heights",
+      "coarser": "{count, plural, one {# pack} other {# packs}}, coarser heights",
+      "hint": "The area is larger than one pack can be, so it is cut along the blue lines.",
+      "zones": "The packs lie on both sides of a zone border.",
+      "asOne": "The map shows them as one. A calculation works in one pack at a time.",
+      "empty": "{count, plural, one {# part without heights is} other {# parts without heights are}} left out.",
+      "resumed": "{built} of {count} packs are finished and stay. If you change an answer, a new area begins.",
+      "later": "You can stop and go on later. Finished packs are kept.",
+      "build": "Build {count, plural, one {# pack} other {# packs}}"
+    }
   },
   "datums": {
     "msl": "Mean sea level",
@@ -136,7 +150,8 @@
     "seconds": "{value} s",
     "minutes": "{minutes} min {seconds} s",
     "stop": "Stop building",
-    "close": "Close"
+    "close": "Close",
+    "pack": "Pack {at} of {of}"
   },
   "built": {
     "title": "{name} is ready",
@@ -228,5 +243,23 @@
     "text": "You added files for a new pack and did not build it yet. A smaller copy takes their place in this window. Your files stay as they are.",
     "goOn": "Go on with the new pack",
     "copy": "Make the smaller copy"
+  },
+  "builtArea": {
+    "part": "{name}: {built} of {count} packs are ready",
+    "text": "{count, plural, =0 {No pack is in your library yet.} one {# pack is in your library.} other {# packs are in your library. The map shows them as one.}}",
+    "failed": "Pack {part}: {why}",
+    "goOn": "The finished packs stay. You can build the others now or later.",
+    "retry": "Build the others",
+    "open": "Open area",
+    "noOverview": "The coarse map of the whole area could not be made. The packs are not affected."
+  },
+  "begun": {
+    "title": "Large areas that are not finished",
+    "built": "{built} of {count, plural, one {# pack} other {# packs}} finished",
+    "goOn": "Go on…",
+    "goOnNamed": "Go on with {name}",
+    "forget": "Take off the list",
+    "forgetNamed": "Take {name} off the list",
+    "text": "Finished packs stay in your library, also when an area is taken off this list."
   }
 }

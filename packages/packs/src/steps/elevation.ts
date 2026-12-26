@@ -37,6 +37,9 @@ import { DEM_NO_DATA, demOf, type UtmDem } from './dem-utm.ts';
 import type { PackFraming } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
 
+/** The code of a pack whose files have no height in it. */
+export const PACK_NO_HEIGHTS = 'pack.no-heights';
+
 /** `gdal raster fill-nodata` is new in GDAL 3.11. */
 const MIN_GDAL_FILL = [3, 11] as const;
 
@@ -79,7 +82,7 @@ async function filled(
   const found = stats.success ? stats.data.bands[0]?.metadata[''] : undefined;
   if (found === undefined) {
     const message = 'the elevation inputs cover no cell of the pack';
-    return err(new UserError('pack.input-invalid', { message }));
+    return err(new UserError(PACK_NO_HEIGHTS, { message }));
   }
   if (Number(found.STATISTICS_VALID_PERCENT) >= 100) {
     return ok({ path: dem.path, hadHoles: false, emptyM: DEM_NO_DATA });

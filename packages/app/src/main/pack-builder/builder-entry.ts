@@ -19,12 +19,15 @@ import {
   createProcessRunner,
   estimateJoin,
   estimatePack,
+  gatherFiles,
   inspectFile,
   inspectKept,
   joinPacks,
   listPlannerFiles,
+  makeAreaOverview,
   makePack,
   makePatch,
+  planArea,
   pictureOfPacks,
   previewHeights,
   readManifestOf,
@@ -66,7 +69,8 @@ const refused = ({ code, message }: { code: string; message: string }): BuilderR
 
 const onStep = (name: string): void => {
   const step = SHOWN[name];
-  if (step !== undefined) send({ kind: 'progress', progress: { kind: 'building', step } });
+  if (step !== undefined)
+    send({ kind: 'progress', progress: { kind: 'building', step, pack: null } });
 };
 
 /** What the packs say of themselves; main has checked each of them and its added heights. */
@@ -119,17 +123,30 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
     case 'preview': {
       const { files, area, picture } = request;
       const size = estimatePack(files, area);
-      if (picture === null) return { kind: 'preview', size, picture: null };
+      const planned = size === null ? planArea(files, area) : null;
+      const plan = planned?.ok ? planned.value : null;
+      if (picture === null) return { kind: 'preview', size, plan, picture: null };
       const { box, width } = picture;
       const drawn = await previewHeights(picture.files, box, width, runner, workDir);
       if (!drawn.ok) return refused(drawn.error);
-      return { kind: 'preview', size, picture: drawn.value };
+      return { kind: 'preview', size, plan, picture: drawn.value };
+    }
+    case 'gather': {
+      const { wishes, geoidFile } = request;
+      onStep('gather');
+      const gathered = await gatherFiles(wishes, { runner, workDir, geoidFile });
+      return gathered.ok ? { kind: 'gather', gathered: gathered.value } : refused(gathered.error);
     }
     case 'build': {
-      const { wishes, outDir, kernelsFile, geoidFile } = request;
+      const { wishes, gathered, outDir, kernelsFile, geoidFile } = request;
       const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
-      const built = await makePack(wishes, context);
+      const built = await makePack(wishes, context, gathered);
       return built.ok ? { kind: 'build' } : refused(built.error);
+    }
+    case 'overview': {
+      const { wishes, gathered, area, outDir } = request;
+      const made = await makeAreaOverview(wishes, gathered, area, { runner, workDir, outDir });
+      return made.ok ? { kind: 'overview' } : refused(made.error);
     }
     case 'look-at-join': {
       const { area, picture, kernelsFile } = request;

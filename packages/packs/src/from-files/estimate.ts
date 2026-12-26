@@ -69,8 +69,12 @@ function squareMmOf({ box }: PictureFile, share: number): number {
   return alongM * (north - south) * metres * share * 1e6;
 }
 
-/** The cell of an exact grid. Heights in the zone of the pack count as lying on its cells. */
-function exactCell(heights: readonly HeightsFile[], utmZone: number, [, south]: Box): number {
+/** The cell of the grid of an exact pack in a zone. Heights in the zone of the pack count as lying on its cells. */
+export function exactCell(
+  heights: readonly HeightsFile[],
+  utmZone: number,
+  [, south]: Box,
+): number {
   const zone = `zone ${String(utmZone)}${south < 0 ? 'S' : 'N'}`;
   const cells = heights.map(({ cellMm, crs }) => {
     const own = GRID_CELL_LADDER_MM.find((cell) => cell === cellMm);
@@ -82,11 +86,15 @@ function exactCell(heights: readonly HeightsFile[], utmZone: number, [, south]: 
 
 /**
  * The estimate for a pack of `files` in `area`; `null` when no pack can have this area: it is over 100 km
- * long, or no file has heights in it.
+ * long, or no file has heights in it. `zone` is that of the pack; left out, that of the middle of the area.
  */
-export function estimatePack(files: readonly InspectedFile[], area: Box): PackEstimate | null {
+export function estimatePack(
+  files: readonly InspectedFile[],
+  area: Box,
+  zone: number | 'auto' = 'auto',
+): PackEstimate | null {
   const [minLon, minLat, maxLon, maxLat] = area;
-  const framing = frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone: 'auto' });
+  const framing = frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone: zone });
   if (!framing.ok) return null;
   const { utmZone, widthM, heightM } = framing.value.frame;
   const squareMm = widthM * heightM * 1e6;

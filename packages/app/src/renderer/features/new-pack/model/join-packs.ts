@@ -16,7 +16,7 @@ import type { JoinPacks, NewPack } from '@/shared/api/index.ts';
 import { newestOnly } from '@/shared/lib/index.ts';
 import { around, fitting, fittingRound, keptView, overlaps, type Box } from './area.ts';
 import { PICTURE_WIDTH, type Picture } from './files.ts';
-import { answerOf, withStep, type Build } from './new-pack.ts';
+import { begun, packAnswerOf, withStep, type PackBuild } from './new-pack.ts';
 
 /** A pack that can be joined. */
 export interface JoinablePack {
@@ -47,7 +47,7 @@ export interface JoinState {
   readonly picture: Picture | null;
   /** Of the area as it was last asked; null until the first answer. */
   readonly estimate: Pick<Look, 'size' | 'freeBytes'> | null;
-  readonly build: Build | null;
+  readonly build: PackBuild | null;
 }
 
 export interface JoinModel {
@@ -210,11 +210,11 @@ export function createJoinPacks({ api, now, nameFor }: JoinDeps): JoinModel {
       const state = get();
       const { area, name, build } = state;
       if (area === null || !canJoin(state) || build?.kind === 'running') return;
-      set({ build: { kind: 'running', startedMs: now(), steps: [] } });
+      set({ build: begun(now()) });
       // In the order in which they were looked at: among packs that are alike the first counts.
       const used = new Set(usedOf(state));
       const items = state.packs.filter((pack) => used.has(pack)).map(({ item }) => item);
-      set({ build: answerOf(await api.join({ name: name.trim(), area: [...area], items })) });
+      set({ build: packAnswerOf(await api.join({ name: name.trim(), area: [...area], items })) });
     },
     back() {
       set({ build: null });
@@ -227,7 +227,7 @@ export function createJoinPacks({ api, now, nameFor }: JoinDeps): JoinModel {
       api.onProgress('join', (progress) => {
         const { build } = get();
         if (progress.kind !== 'building' || build?.kind !== 'running') return;
-        set({ build: withStep(build, progress.step, now()) });
+        set({ build: withStep(build, progress, now()) });
       }),
   };
 }

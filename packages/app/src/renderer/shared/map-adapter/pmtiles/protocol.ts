@@ -99,6 +99,8 @@ export const tileAt = (template: string, z: number, x: number, y: number): strin
 /** A pack on the map with the readers of its archives, by the key of the layer. */
 interface OpenPack extends TilePack {
   readonly readers: ReadonlyMap<string, PMTiles>;
+  /** Aborted when the pack leaves the map, so that no read asks for a mount that is being closed. */
+  readonly left: AbortController;
   hasFailed: boolean;
 }
 
@@ -224,15 +226,18 @@ export function createPackProtocol(
     },
     show(next) {
       forget();
+      const before = packs;
       packs = next.map((pack) => {
         const open = packs.find((each) => each.opening === pack.opening);
         if (open !== undefined) return open;
+        const left = new AbortController();
         const readers = pack.layers.map(({ key, path }) => {
-          const source = new AppRangeSource(`${pack.mountId}/${path}`, counters);
+          const source = new AppRangeSource(`${pack.mountId}/${path}`, counters, left.signal);
           return [key, new PMTiles(source, new SharedPromiseCache())] as const;
         });
-        return { ...pack, readers: new Map(readers), hasFailed: false };
+        return { ...pack, readers: new Map(readers), left, hasFailed: false };
       });
+      for (const pack of before) if (!packs.includes(pack)) pack.left.abort();
     },
     async load({ url, type }, { signal }) {
       const tile = await current(url, signal);

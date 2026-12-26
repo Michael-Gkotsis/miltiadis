@@ -48,6 +48,7 @@
     "opening": "Opening…",
     "openLabel": "Open terrain pack…",
     "sources": "Sources",
+    "ofArea": "Pack {part} of {parts} of {name}",
     "joinedFrom": "Joined from: {names}",
     "datum": "Vertical datum: {datum}",
     "size": "{width} by {height} km",

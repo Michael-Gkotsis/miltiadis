@@ -18,6 +18,7 @@ import * as z from 'zod/mini';
 import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
+import type { Frame } from './frame.ts';
 import { writeArchive, type VectorArchive } from './pmtiles-archive.ts';
 import type { PackError } from './validate.ts';
 
@@ -26,6 +27,10 @@ export const CONTOUR_ZOOMS = { min: 11, max: 15 } as const;
 
 /** Every how many index contours one is in the coarsest layer. */
 const INDEXES_PER_COARSE = 4;
+
+/** West, south, east and north of a frame, in metres. */
+const edgesOf = ({ originEastingM: west, originNorthingM: south, widthM, heightM }: Frame) =>
+  [west, south, west + widthM, south + heightM] as const;
 
 /** What the step reads of `ogrinfo -json`: the number of lines of each layer. */
 const Counts = z.object({ layers: z.array(z.object({ featureCount: z.number() })) });
@@ -49,6 +54,8 @@ function layersOf({ intervalM, indexEvery }: PackBuildConfig['contours']) {
 /**
  * Writes `contours.pmtiles` into `outDir`.
  *
+ * `cutTo` is the frame when `dem` reaches beyond it: the lines end at its edge.
+ *
  * @returns The archive, or null for ground so flat that no line crosses it: GDAL writes no empty
  *   archive, and a pack has no `contours` layer then.
  */
@@ -58,6 +65,7 @@ export async function contours(
   runner: GdalRunner,
   workDir: string,
   outDir: string,
+  cutTo: Frame | null = null,
 ): Promise<Result<VectorArchive | null, PackError>> {
   const smoothed = join(workDir, 'dem_contour.tif');
   const lines = join(workDir, 'contour.gpkg');
@@ -66,6 +74,7 @@ export async function contours(
   // Averaging to a coarser cell takes the noise of fine data out of the lines (M1 plan 13.1, risk 3).
   const cell = String(Math.max(dem.cellM, config.contours.fromCellM));
   const layers = layersOf(config.contours);
+  const cut = cutTo === null ? [] : ['-clipdst', ...edgesOf(cutTo).map(String), '-nlt', 'GEOMETRY'];
 
   const calls: Parameters<GdalRunner['run']>[] = [
     [
@@ -93,6 +102,7 @@ export async function contours(
         lines,
         '-nln',
         name,
+        ...cut,
       ].concat(
         '-dialect',
         'SQLite',

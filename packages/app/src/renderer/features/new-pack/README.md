@@ -11,6 +11,10 @@ error), the build and how it ended. A build belongs to the model: the dialog may
 It also holds what the person said of a file that does not say it (its coordinate system, what its shapes are, which
 heights are the ground and which the surface), exact or smaller, and whether the pack keeps the files.
 
+An area larger than one pack is cut into several (M16 plan T15). Main says how it can be cut; `cutOf` is the way that is
+chosen, and the picture shows its packs. `model/begun-areas.ts` lists the areas whose packs are not all built and goes
+back to one. `onOpenArea` gets the finished packs and the box that they cover.
+
 `SmallerCopyButton`: makes a smaller pack out of the files that the open exact pack kept, with its answers
 (`model/smaller-copy.ts`; right after a build the dialog offers the same by `toSmaller`). While a new pack is not
 finished the dialog asks first.
@@ -38,4 +42,4 @@ estimate and the picture of the heights come from main; `model/area.ts` only pla
 
 `widgets`, `pages`, `app`, another feature; MapLibre; outlines go through
 `shared/map-adapter`. The finished pack is opened by whoever passes
-`onOpenPack`; what is dropped on the window comes through `takeDropped`.
+`onOpenPack` or `onOpenArea`; what is dropped on the window comes through `takeDropped`.

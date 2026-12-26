@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { packFrameOf } from '@miltiadis/domain';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { gridRing } from '@/entities/terrain-pack/index.ts';
+import type { AreaCut } from '@/shared/api/index.ts';
 import { CORNERS, pulled, VIEW_RATIO, type Box, type Corner } from '../model/area.ts';
-import type { Picture, UsableFile } from '../model/files.ts';
+import { finestOf, type Picture, type UsableFile } from '../model/files.ts';
 import styles from './new-pack.module.css';
 
 /** The units of the drawing: about the CSS pixels it is shown at. */
@@ -11,6 +14,8 @@ const VIEW_BOX = `0 0 ${String(WIDTH)} ${String(HEIGHT)}`;
 /** The radius of the part of a corner that takes a finger: over 44 px across at the least width. */
 const REACH = 26;
 const HANDLE = 8;
+/** The least side of a pack in the drawing that has room for its number. */
+const NUMBER_ROOM = 24;
 /** How many steps of an arrow key cross the picture; with Shift ten at once. */
 const KEY_STEPS = 200;
 
@@ -23,12 +28,10 @@ export interface Reach {
 }
 
 /** How far each of `files` reaches; those with the finest heights count most. */
-export const reachOf = (files: readonly UsableFile[], finestCellMm: number): Reach[] =>
-  files.map((file) => ({
-    id: file.id,
-    box: file.box,
-    isFinest: file.kind === 'heights' && file.cellMm === finestCellMm,
-  }));
+export function reachOf(files: readonly UsableFile[]): Reach[] {
+  const finest = new Set(finestOf(files).map(({ id }) => id));
+  return files.map(({ id, box }) => ({ id, box, isFinest: finest.has(id) }));
+}
 
 interface FilesPictureProps {
   readonly view: Box;
@@ -98,12 +101,55 @@ export function FilesPicture(props: FilesPictureProps) {
 }
 
 interface AreaPictureProps extends Omit<FilesPictureProps, 'children'> {
+  /** The packs that the area is cut into, in the order of their numbers; none for one pack. */
+  readonly packs?: AreaCut['frames'];
   readonly area: Box;
   readonly onArea: (area: Box, isDone: boolean) => void;
 }
 
+/** The packs of a large area with their numbers. A side of a pack is bent in degrees, so each is drawn as a ring. */
+function Cuts({ packs, view }: { readonly packs: AreaCut['frames']; readonly view: Box }) {
+  const rings = useMemo(
+    () =>
+      packs.map((frame) =>
+        gridRing(packFrameOf({ frame }), {
+          westMm: 0,
+          southMm: 0,
+          eastMm: frame.widthM * 1000,
+          northMm: frame.heightM * 1000,
+        }),
+      ),
+    [packs],
+  );
+  return rings.map((ring, i) => {
+    const points = ring.map(([lon, lat]) => {
+      const { x, y } = rectOf([lon, lat, lon, lat], view);
+      return { x, y };
+    });
+    const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
+    const [left, right, top, foot] = [
+      Math.min(...xs),
+      Math.max(...xs),
+      Math.min(...ys),
+      Math.max(...ys),
+    ];
+    const line = points.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    return (
+      <g key={line}>
+        <polygon points={line} className={styles['cutHalo']} />
+        <polygon points={line} className={styles['cut']} />
+        {Math.min(right - left, foot - top) >= NUMBER_ROOM && (
+          <text x={(left + right) / 2} y={(top + foot) / 2} className={styles['cutNumber']}>
+            {i + 1}
+          </text>
+        )}
+      </g>
+    );
+  });
+}
+
 /** The files from above with the frame of the pack, whose corners can be moved. */
-export function AreaPicture({ area, onArea, ...shown }: AreaPictureProps) {
+export function AreaPicture({ area, onArea, packs = [], ...shown }: AreaPictureProps) {
   const { view } = shown;
   const { t } = useTranslation('new-pack');
   const drawing = useRef<SVGSVGElement>(null);
@@ -172,6 +218,7 @@ export function AreaPicture({ area, onArea, ...shown }: AreaPictureProps) {
           onArea(area, true);
         }}
       >
+        <Cuts packs={packs} view={view} />
         <rect {...frame} className={styles['frame']} />
         {places.map(({ corner, x, y }) => {
           return (

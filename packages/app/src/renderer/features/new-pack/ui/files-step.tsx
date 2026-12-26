@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { NewPackFile } from '@/shared/api/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
-import { askingOf, type FilesModel, type FilesState } from '../model/files.ts';
+import { askingOf, type FilesModel, type FilesState, type ReadFailure } from '../model/files.ts';
 import { FileAnswer, type Roles } from './file-answer.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
@@ -157,6 +157,11 @@ export function FilesStep({
   const { files, reading, readFailure } = state;
   const of = (kind: NewPackFile['kind']): NewPackFile[] =>
     files.filter((file) => file.kind === kind && !isAsking(file));
+  const failures: Readonly<Record<ReadFailure, string>> = {
+    'tools-missing': t('readFailure.toolsMissing'),
+    'files-missing': t('readFailure.filesMissing'),
+    failed: t('readFailure.failed'),
+  };
   const row = { model, state };
   return (
     <>
@@ -192,9 +197,7 @@ export function FilesStep({
       </p>
       {readFailure !== null && (
         <Callout tone="danger" role="alert">
-          {readFailure === 'tools-missing'
-            ? t('readFailure.toolsMissing')
-            : t('readFailure.failed')}
+          {failures[readFailure]}
         </Callout>
       )}
       <Group title={t('files.asking')} isUsed files={askingOf(files)} {...row} />

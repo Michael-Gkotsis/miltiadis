@@ -41,6 +41,15 @@ export function PackSection({ pack, onOpen, onNewPack, actions }: PackSectionPro
               <p className={styles['detail']}>
                 {t('switcher.datum', { datum: datumName(manifest.verticalDatum) })}
               </p>
+              {manifest.area !== null && (
+                <p className={styles['detail']}>
+                  {t('switcher.ofArea', {
+                    part: manifest.area.part,
+                    parts: manifest.area.parts,
+                    name: manifest.area.name,
+                  })}
+                </p>
+              )}
               {manifest.joinedFrom.length > 0 && (
                 <p className={styles['detail']}>
                   {t('switcher.joinedFrom', {

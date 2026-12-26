@@ -133,6 +133,18 @@ export const newPackAddDropped = defineChannel({
   response: AddedFiles,
 });
 
+/** Files that are read again, with what the person said of them when a pack was made or begun. */
+const KeptFiles = z
+  .array(
+    z.strictObject({
+      file: NewPackFile,
+      isSurface: z.boolean(),
+      crs: z.nullable(z.string()),
+      shapes: z.nullable(Shapes),
+    }),
+  )
+  .check(z.maxLength(MAX_FILES));
+
 /**
  * `newPack:addKept`: reads the files that an open pack kept, to make another pack of them. What was there
  * before is forgotten.
@@ -141,17 +153,7 @@ export const newPackAddKept = defineChannel({
   name: CHANNEL_NAMES.newPackAddKept,
   request: z.strictObject({ mountId: MountId }),
   response: z.strictObject({
-    files: z
-      .array(
-        z.strictObject({
-          file: NewPackFile,
-          isSurface: z.boolean(),
-          /** What the person said of it when the pack was made. */
-          crs: z.nullable(z.string()),
-          shapes: z.nullable(Shapes),
-        }),
-      )
-      .check(z.maxLength(MAX_FILES)),
+    files: KeptFiles,
     /** The answers with which the pack was made. */
     answers: z.strictObject({
       area: Box,
@@ -201,6 +203,39 @@ const PictureWish = z.strictObject({
 /** Rows from the north, 4 bytes a pixel: red, green, blue, alpha. */
 const Picture = z.strictObject({ width: Count, height: Count, rgba: z.instanceof(Uint8Array) });
 
+/** The most packs that a large area is cut into: as many as their manifests number. */
+const MAX_PARTS = 1024;
+
+/** One way to cut an area that is larger than one pack. */
+const Cut = z.strictObject({
+  /** The longest side of a pack in metres, by which `newPack:build` names this cut. */
+  sideM: z.number().check(z.int(), z.positive()),
+  /** Whether the packs hold the cells of the files, not coarser ones. */
+  isEveryCell: z.boolean(),
+  /** Where the packs lie that have heights. */
+  frames: z
+    .array(
+      z.strictObject({
+        utmZone: z.number().check(z.int(), z.gte(1), z.lte(60)),
+        hemisphere: z.enum(['N', 'S']),
+        originEastingM: z.number().check(z.int()),
+        originNorthingM: z.number().check(z.int()),
+        widthM: Count,
+        heightM: Count,
+      }),
+    )
+    .check(z.minLength(1), z.maxLength(MAX_PARTS)),
+  /** Packs that are left out, because no file has heights there. */
+  emptyParts: Count,
+  /** Of all packs together. */
+  ...Cost.shape,
+  originalBytes: Count,
+});
+/** One way to cut an area that is larger than one pack. */
+export type AreaCut = z.infer<typeof Cut>;
+/** The first keeps the finest cells; the second, where there is one, makes the fewest packs. */
+const Cuts = z.array(Cut).check(z.minLength(1), z.maxLength(2));
+
 /**
  * `newPack:preview`: what a pack of these files would be in this area, and on request a shaded picture
  * of their heights.
@@ -228,6 +263,8 @@ export const newPackPreview = defineChannel({
         originalBytes: Count,
       }),
     ),
+    /** For an area that is larger than one pack: how it can be cut into several; else `null`. */
+    cuts: z.nullable(z.strictObject({ exact: Cuts, smaller: Cuts })),
     freeBytes: Count,
     picture: z.nullable(Picture),
   }),
@@ -293,7 +330,34 @@ const BuildAnswer = z.discriminatedUnion('outcome', [
   }),
 ]);
 
-/** `newPack:build`: answers when the pack is in the library, or with why it is not. */
+/** What became of a large area: which of its packs are in the library, and why the others are not. */
+const AreaAnswer = z.strictObject({
+  outcome: z.literal('area'),
+  /** How many packs were to be built. */
+  parts: Count,
+  /** The finished packs, those of an earlier build too. */
+  items: z.array(z.number().check(z.int(), z.positive())).check(z.maxLength(MAX_PARTS)),
+  bytes: Count,
+  /** Whether the coarse map of the whole area is there, which is made last. */
+  hasOverview: z.boolean(),
+  failed: z
+    .array(
+      z.strictObject({
+        /** Which pack, from 1. */
+        part: z.number().check(z.int(), z.positive()),
+        code: BuildFailureCode,
+        details: z.string(),
+      }),
+    )
+    .check(z.maxLength(MAX_PARTS)),
+});
+/** What became of a large area. */
+export type AreaAnswer = z.infer<typeof AreaAnswer>;
+
+/**
+ * `newPack:build`: answers when the pack is in the library, or with why it is not. Of a large area the packs are
+ * built one after another. A stop keeps those that are finished, and the same request goes on with the rest.
+ */
 export const newPackBuild = defineChannel({
   name: CHANNEL_NAMES.newPackBuild,
   request: z.strictObject({
@@ -317,9 +381,53 @@ export const newPackBuild = defineChannel({
     quality: Quality,
     /** Whether the pack keeps the files themselves. */
     isKeepingFiles: z.boolean(),
+    /** The cut of `newPack:preview` for an area larger than one pack; `null` for one pack. */
+    sideM: z.nullable(z.number().check(z.int(), z.positive())),
     rootId: z.nullable(FileId),
   }),
-  response: BuildAnswer,
+  response: z.discriminatedUnion('outcome', [...BuildAnswer.def.options, AreaAnswer]),
+});
+
+/** An identifier that main gave the build of a large area. */
+const AreaId = z.string().check(z.regex(/^[a-z0-9-]{3,64}$/));
+
+/** `newPack:unfinished`: the large areas whose packs are not all built. */
+export const newPackUnfinished = defineChannel({
+  name: CHANNEL_NAMES.newPackUnfinished,
+  request: z.strictObject({}),
+  response: z.strictObject({
+    areas: z
+      .array(z.strictObject({ id: AreaId, name: z.string(), built: Count, parts: Count }))
+      .check(z.maxLength(100)),
+  }),
+});
+
+/**
+ * `newPack:resume`: reads the files of an unfinished area again and gives the answers it was begun with, so that
+ * `newPack:build` goes on. What was there before is forgotten.
+ */
+export const newPackResume = defineChannel({
+  name: CHANNEL_NAMES.newPackResume,
+  request: z.strictObject({ id: AreaId }),
+  response: z.strictObject({
+    files: KeptFiles,
+    answers: z.strictObject({
+      name: z.string(),
+      area: Box,
+      verticalDatum: z.string(),
+      verticalErrorMm: Count,
+      quality: Quality,
+      isKeepingFiles: z.boolean(),
+      sideM: z.number().check(z.int(), z.positive()),
+    }),
+  }),
+});
+
+/** `newPack:forgetArea`: an unfinished area is not gone on with. Its finished packs stay. */
+export const newPackForgetArea = defineChannel({
+  name: CHANNEL_NAMES.newPackForgetArea,
+  request: z.strictObject({ id: AreaId }),
+  response: z.strictObject({}),
 });
 
 /** The most packs that one is joined from: as many as its manifest names. */
@@ -384,7 +492,12 @@ export const newPackProgress = Object.freeze({
     purpose: Purpose,
     progress: z.discriminatedUnion('kind', [
       z.strictObject({ kind: z.literal('reading'), done: Count, total: Count }),
-      z.strictObject({ kind: z.literal('building'), step: z.enum(BUILD_STEPS) }),
+      z.strictObject({
+        kind: z.literal('building'),
+        step: z.enum(BUILD_STEPS),
+        /** Which pack of a large area it is, from 1; `null` for a pack alone. */
+        pack: z.nullable(z.strictObject({ at: Count, of: Count })),
+      }),
     ]),
   }),
 });
