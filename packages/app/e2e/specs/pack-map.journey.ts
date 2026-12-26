@@ -112,7 +112,7 @@ test('pack-map: a terrain pack is drawn offline, its layers switch and a damaged
     await answerFolder(shell, damaged);
     await press(page.getByRole('button', { name: 'Open terrain pack…' }));
     await press(page.getByRole('button', { name: 'Open folder…' }));
-    await expect(page.getByRole('alert')).toContainText('A file that it lists is missing.');
+    await expect(page.getByRole('alert')).toContainText('A file of the pack is missing.');
     // The packs are counted, and found by a part of the name in any case.
     const card = page.getByRole('list', { name: 'All packs' }).getByText(PACK_NAME);
     const count = page.getByRole('status').filter({ hasText: / packs?$/ });

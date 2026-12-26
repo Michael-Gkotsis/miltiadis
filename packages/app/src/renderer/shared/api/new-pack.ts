@@ -38,9 +38,14 @@ export interface JoinPacks {
 
 /** What the window asks while a planner makes a pack, or chooses files with better heights for one. */
 export interface NewPack {
-  readonly chooseFiles: (purpose: FilesPurpose) => Promise<IpcReply<typeof newPackChooseFiles>>;
+  /** Asks for more files; `kept` are the numbers of those that are still in the list. */
+  readonly chooseFiles: (
+    purpose: FilesPurpose,
+    kept: readonly number[],
+  ) => Promise<IpcReply<typeof newPackChooseFiles>>;
   readonly addDropped: (
     purpose: FilesPurpose,
+    kept: readonly number[],
     files: readonly File[],
   ) => Promise<IpcReply<typeof newPackAddDropped>>;
   /** Reads the files that an open pack kept; those of before are forgotten. */
@@ -78,10 +83,10 @@ export interface NewPack {
  */
 export function createIpcNewPack(bridge: Bridge = window.bridge): NewPack & JoinPacks {
   return {
-    chooseFiles: (purpose) =>
-      receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose)),
-    addDropped: (purpose, files) =>
-      receive(newPackAddDropped, () => bridge.newPack.addDropped(purpose, files)),
+    chooseFiles: (purpose, kept) =>
+      receive(newPackChooseFiles, () => bridge.newPack.chooseFiles(purpose, kept)),
+    addDropped: (purpose, kept, files) =>
+      receive(newPackAddDropped, () => bridge.newPack.addDropped(purpose, kept, files)),
     addKept: (mountId) => receive(newPackAddKept, () => bridge.newPack.addKept(mountId)),
     answer: (request) => receive(newPackAnswer, () => bridge.newPack.answer(request)),
     preview: (request) => receive(newPackPreview, () => bridge.newPack.preview(request)),

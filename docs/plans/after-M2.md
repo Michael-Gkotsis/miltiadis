@@ -27,6 +27,8 @@ There, as the plans say: `setConcurrency`, the `TileSource` chain, the three mem
 - **The manifest has version 4**: ground and surface side by side (ADR-0089), joined packs, and the layers of drawings as the planner named them.
 - **Buildings and trees have estimated heights** (ADR-0094) in the layers `surface` and `canopy`. A sight line knows "probably hidden", which is hidden by an estimate only. M8 and M10 must not read it as hidden for certain, nor as seen.
 - **Cells differ.** The heights of a pack lie in cells of 0.125 m, from a drone survey, up to 32 m, from satellites, and the pack states their error. A rule that names a cell of 1 m reads it from the pack.
+- **Maps begin at zoom 5**, in packs built since 26 December 2026; older ones begin at zoom 8. Contours lie 1 m apart where all heights of a pack are finer than 1 m, else 5, 10 or 20 m apart. A plan that names one distance reads it from the pack.
+- **Where a pack has no heights, its shaded picture has none either**: nothing is drawn beyond the last heights.
 - `terrain → packs → app`: the builder is a package of its own.
 
 ## 3. The window

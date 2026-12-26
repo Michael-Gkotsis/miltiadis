@@ -85,8 +85,8 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'packs:openZip': {},
   'packs:openDropped': { path: '/x/ridge.tpack.zip' },
   'packs:cancelUnpack': {},
-  'newPack:chooseFiles': { purpose: 'pack' },
-  'newPack:addDropped': { purpose: 'heights', paths: ['/x/heights.tif'] },
+  'newPack:chooseFiles': { purpose: 'pack', kept: [1] },
+  'newPack:addDropped': { purpose: 'heights', kept: [], paths: ['/x/heights.tif'] },
   'newPack:addKept': { mountId: '0123456789abcdef' },
   'newPack:answer': { purpose: 'pack', id: 1, crs: 'EPSG:2100', shapes: null, layers: [] },
   'newPack:preview': {
@@ -235,9 +235,10 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   'packs:openFolder': [{ folder: '/x' }],
   'packs:openZip': [{ path: '/x' }],
   'packs:openDropped': [{ path: '' }, { path: 5 }, {}],
-  'newPack:chooseFiles': [{ purpose: 'pack', paths: ['/x'] }, {}],
-  'newPack:addDropped': [[], [''], Array(2001).fill('/x')].map((paths) => ({
+  'newPack:chooseFiles': [{ purpose: 'pack', kept: [], paths: ['/x'] }, {}],
+  'newPack:addDropped': [[], [''], Array(50_001).fill('/x')].map((paths) => ({
     purpose: 'pack',
+    kept: [],
     paths,
   })),
   'newPack:addKept': [{ mountId: '/x' }],

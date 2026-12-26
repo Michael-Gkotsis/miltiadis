@@ -88,6 +88,8 @@ export interface FilesState {
   } | null;
   /** The last files could not be read at all. */
   readonly readFailure: ReadFailure | null;
+  /** More files were added than one pack takes; those beyond are not in the list. */
+  readonly isCut: boolean;
 }
 
 /** Whether the window offers this reference. */
@@ -98,6 +100,7 @@ export const NO_FILES: FilesState = {
   answers: {},
   reading: null,
   readFailure: null,
+  isCut: false,
 };
 
 /** What the list of files calls. */
@@ -107,6 +110,9 @@ export interface FilesModel {
   /** Says of a file what it does not say itself; main reads it again. */
   readonly answer: (id: number, change: Partial<FileAnswer>) => Promise<void>;
 }
+
+/** The numbers of the files in the list. */
+export const idsOf = ({ files }: FilesState): number[] => files.map(({ id }) => id);
 
 /** The layers of a drawing that are used. */
 export const usedLayersOf = ({ layers }: DrawingFile): DrawingFile['layers'] =>
@@ -308,9 +314,13 @@ export async function readInto(
   if (mine !== round()) return;
   set({ reading: null });
   if (reply.ok) {
-    const { files } = get();
+    const { files, isCut } = get();
     const known = new Set(files.map(({ id }) => id));
-    set({ files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))] });
+    set({
+      files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))],
+      // Files that were left out stay so while others of that time are there.
+      isCut: (files.length > 0 && isCut) || reply.value.isCut,
+    });
   } else if (reply.error.code !== 'user.cancelled') {
     set({ readFailure: readFailureOf(reply.error) });
   }
