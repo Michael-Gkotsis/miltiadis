@@ -40,6 +40,7 @@ export {
   type SourceText,
 } from './from-files/make-pack.ts';
 export { makeAreaOverview } from './from-files/area-overview.ts';
+export { COVER_CLASSES } from './from-files/land-cover.ts';
 export { inspectKept, type KeptInPack } from './from-files/from-pack.ts';
 export {
   listPlannerFiles,

@@ -96,6 +96,14 @@ function HeightsDetail({
   }
 }
 
+/** Published maps of land cover by their own names, which no language changes. */
+const COVER_NAMES: Readonly<Record<Extract<NewPackFile, { kind: 'cover' }>['map'], string>> = {
+  worldcover: 'ESA WorldCover',
+  'io-lulc': 'Esri Land Cover',
+  corine: 'CORINE Land Cover',
+  clcplus: 'CLCplus Backbone',
+};
+
 /** What a file is, in one line. */
 function Detail({
   file,
@@ -113,6 +121,10 @@ function Detail({
       return <FeaturesDetail file={file} />;
     case 'picture':
       return t('detail.picture', { crs: file.crs, cell: cell(file.cellMm) });
+    case 'cover':
+      return t('detail.cover', {
+        ...{ map: COVER_NAMES[file.map], crs: file.crs, cell: cell(file.cellMm) },
+      });
     case 'drawing':
       return t('detail.drawing', {
         crs: file.crs,
@@ -272,6 +284,7 @@ export function FilesStep({
       <Group title={t('files.heights')} isUsed files={of('heights')} roles={roles} {...row} />
       <Group title={t('files.drawings')} isUsed files={of('drawing')} {...row} />
       <Group title={t('files.features')} isUsed={!isHeightsOnly} files={of('features')} {...row} />
+      <Group title={t('files.cover')} isUsed={!isHeightsOnly} files={of('cover')} {...row} />
       <Group
         title={isHeightsOnly ? t('files.pictureOnly') : t('files.picture')}
         isUsed={!isHeightsOnly}

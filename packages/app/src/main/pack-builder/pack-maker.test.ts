@@ -71,7 +71,7 @@ function harness(
           return {
             kind: 'gather',
             gathered: {
-              ...{ ground: [], surface: [], canopy: [], pictures: [] },
+              ...{ ground: [], surface: [], canopy: [], pictures: [], cover: [] },
               features: { path: 'features.gpkg', layers: {} },
             },
           };

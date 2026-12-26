@@ -43,12 +43,14 @@ import { readableHeights } from './height-shapes.ts';
 import {
   partsOf,
   type Box,
+  type CoverFile,
   type FeaturesFile,
   type HeightsFile,
   type InspectedFile,
   type PictureFile,
   type SingleFile,
 } from './inspect.ts';
+import { COVER_CLASSES, coverInCodes, coverSource } from './land-cover.ts';
 import { unpackPictures } from './packed-pictures.ts';
 import { filesOfSet } from './planner-files.ts';
 
@@ -111,7 +113,7 @@ interface GatheredRaster {
  * the files themselves. Laser points are in `ground` and in `surface`.
  */
 export interface GatheredFiles extends Readonly<
-  Record<HeightsRole | 'pictures', readonly GatheredRaster[]>
+  Record<HeightsRole | 'pictures' | 'cover', readonly GatheredRaster[]>
 > {
   readonly features: GatheredFeatures;
 }
@@ -145,6 +147,7 @@ export function sourceTextOf(file: InspectedFile): SourceText {
       attribution: '© OpenStreetMap contributors',
     };
   }
+  if (file.kind === 'cover') return coverSource(file.map, file.shownName);
   return { title: file.shownName, licence: 'Not stated', attribution: '' };
 }
 
@@ -350,6 +353,9 @@ async function gathered(
   if (!unpacked.ok) return unpacked;
   const plain = await plainPictures(sheets, runner, workDir);
   if (!plain.ok) return plain;
+  const covers = coarsestFirst(ofKind(near, 'cover').map(({ file }) => file satisfies CoverFile));
+  const codes = await coverInCodes(covers, packs, runner, workDir);
+  if (!codes.ok) return codes;
   return ok({
     ground: lowest.value,
     surface: highest.value,
@@ -358,6 +364,7 @@ async function gathered(
       parts: placesOf([file]),
       path: plain.value[i] ?? file.path,
     })),
+    cover: codes.value.map((path, i) => ({ parts: placesOf(covers.slice(i, i + 1)), path })),
     features: features.value,
   });
 }
@@ -444,7 +451,7 @@ function configOf(
   const leastMm = leastGridCellMm(framed.value.frame);
 
   /** The rasters that show `role`, from coarse to fine, as one source of the grid; nothing without any. */
-  const rasterOf = (key: 'dsm' | 'canopy', role: 'surface' | 'canopy') => {
+  const rasterOf = (key: 'dsm' | 'canopy' | 'landcover', role: 'surface' | 'canopy' | 'cover') => {
     const rasters = here(gathered[role]);
     const paths = rasters.map(({ path }) => path);
     if (paths.length === 0) return {};
@@ -458,6 +465,7 @@ function configOf(
       },
     };
   };
+  const covers = ofKind(files, 'cover');
   const hasOutlines =
     gathered.features.layers['building'] !== undefined &&
     featureFiles.some(({ file }) => file.holds.includes('building'));
@@ -538,6 +546,8 @@ function configOf(
       ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
       ...rasterOf('dsm', 'surface'),
       ...rasterOf('canopy', 'canopy'),
+      ...rasterOf('landcover', 'cover'),
+      ...(covers.length > 0 ? { classes: COVER_CLASSES } : {}),
       ...(hasEstimates ? { objects } : {}),
     },
     licence: together(
@@ -556,6 +566,7 @@ function configOf(
         ...pictures.map(({ file }) => setOf('imagery', file)),
         ...surfaces.map((file) => setOf('dsm', file)),
         ...canopies.map((file) => setOf('canopy', file)),
+        ...covers.map(({ file }) => setOf('landcover', file)),
       ],
     },
   };

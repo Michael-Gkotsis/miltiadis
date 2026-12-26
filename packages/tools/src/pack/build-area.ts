@@ -18,6 +18,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import {
   buildPack,
+  COVER_CLASSES,
   createProcessRunner,
   forLargeAreas,
   frame,
@@ -71,8 +72,8 @@ export const SAMPLE = join(import.meta.dirname, '../../../../packs/sample-public
 const SAMPLE_RELEASE = '2026-12-16.0';
 
 /**
- * The land cover beside the map's own: ESA WorldCover 2021, whose codes are its own. The application knows
- * the keys (`ground-kinds.ts`) and says them in its own words.
+ * The land cover beside the map's own: ESA WorldCover 2021, whose codes are its own. The classes are
+ * those of `from-files/land-cover.ts` in the pack builder.
  */
 const COVER = {
   title: 'ESA WorldCover 10 m 2021 v200, land cover from Sentinel-1 and Sentinel-2 images of 2021',
@@ -80,19 +81,6 @@ const COVER = {
   attribution:
     '© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium',
 };
-const COVER_CLASSES = [
-  { code: 10, key: 'wood', label: 'Tree cover' },
-  { code: 20, key: 'scrub', label: 'Shrubland' },
-  { code: 30, key: 'grass', label: 'Grassland' },
-  { code: 40, key: 'field', label: 'Cropland' },
-  { code: 50, key: 'built', label: 'Built-up' },
-  { code: 60, key: 'bare', label: 'Bare or sparse vegetation' },
-  { code: 70, key: 'snow', label: 'Snow and ice' },
-  { code: 80, key: 'water', label: 'Permanent water bodies' },
-  { code: 90, key: 'wetland', label: 'Herbaceous wetland' },
-  { code: 95, key: 'mangrove', label: 'Mangroves' },
-  { code: 100, key: 'moss', label: 'Moss and lichen' },
-];
 
 /** The heights of trees, which a model of Meta and the World Resources Institute read from pictures. */
 const CANOPY = {

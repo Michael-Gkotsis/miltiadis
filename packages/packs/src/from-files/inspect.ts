@@ -33,6 +33,7 @@ import {
 } from './file-facts.ts';
 import type { HeightShapes } from './height-shapes.ts';
 import { inspectFeatures } from './inspect-features.ts';
+import { coverMapOf, type CoverMap } from './land-cover.ts';
 import { framePacked, isPackedPicture } from './packed-pictures.ts';
 import type { FileAnswer, PlannerFile } from './planner-files.ts';
 import { isLas, lookAtPoints, type PointFacts } from './point-files.ts';
@@ -131,6 +132,16 @@ export interface PictureFile extends PlannerFile {
   readonly changes: readonly PictureChange[];
 }
 
+/** Land cover: each cell says what grows or stands there. */
+export interface CoverFile extends PlannerFile {
+  readonly kind: 'cover';
+  readonly crs: string;
+  readonly cellMm: number;
+  readonly box: Box;
+  /** The published map that it is part of, which says what its numbers mean. */
+  readonly map: CoverMap;
+}
+
 /** Roads, water, buildings or names. */
 export interface FeaturesFile extends PlannerFile {
   readonly kind: 'features';
@@ -160,9 +171,10 @@ export interface UnusableFile extends PlannerFile {
 }
 
 /** What a file holds. */
-export type InspectedFile = HeightsFile | PictureFile | FeaturesFile | DrawingFile | UnusableFile;
+export type InspectedFile =
+  HeightsFile | PictureFile | CoverFile | FeaturesFile | DrawingFile | UnusableFile;
 
-/** A file that is one thing: heights, a picture or features. */
+/** A file that is one thing: heights, a picture, land cover or features. */
 export type SingleFile = Exclude<InspectedFile, DrawingFile>;
 
 /** What a pack takes from `file`: a drawing gives a file for each sort of thing that it shows. */
@@ -173,6 +185,7 @@ const Raster = z.object({
   driverShortName: z.string(),
   files: z._default(z.array(z.string()), []),
   size: Point,
+  metadata: z.optional(z.object({ '': z.optional(z.object({ title: z.optional(z.string()) })) })),
   coordinateSystem: z.optional(Crs),
   geoTransform: z.optional(
     z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
@@ -296,7 +309,7 @@ async function inspectRaster(
   answer: FileAnswer,
   runner: GdalRunner,
   workDir: string,
-): Promise<HeightsFile | PictureFile | UnusableFile | null> {
+): Promise<HeightsFile | PictureFile | CoverFile | UnusableFile | null> {
   const raster = await describedRaster(file, runner);
   const [band] = raster?.bands ?? [];
   if (raster === null || band === undefined) return null;
@@ -338,14 +351,20 @@ async function inspectRaster(
   const corners = ring?.slice(0, 4) ?? [];
   const picture = { ...common, corners, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
+  // The numbers of a drawing of such a map are those of its colours.
+  const isDrawn = /^(?:PNG|GIF|JPEG|WEBP|BMP)$/.test(raster.driverShortName);
+  const isWhole = !isDrawn && /^U?Int|^Byte$/.test(band.type) && raster.bands.length === 1;
+  const own = basename(file.ownPath ?? file.path);
+  const map = isWhole ? coverMapOf(own, raster.metadata?.['']?.title) : null;
+  if (map !== null) return { ...common, kind: 'cover', map };
+
   const isPicture = raster.bands.length > 1 || isEightBits(band) || file.packed === 'pixels';
   if (isPicture || band.colorInterpretation === 'Palette') {
     return { ...picture, kind: 'picture', changes: pictureChanges(raster.bands) };
   }
 
   const [least, most] = [band.minimum ?? band.min ?? 0, band.maximum ?? band.max ?? 0];
-  if (isMeasurement(basename(file.ownPath ?? file.path), least, most))
-    return unusableFor(file, 'no-heights');
+  if (isMeasurement(own, least, most)) return unusableFor(file, 'no-heights');
 
   // A grid whose system names no unit for heights has metres, also where its coordinates are in feet.
   const units = unitsOf(wkt);
