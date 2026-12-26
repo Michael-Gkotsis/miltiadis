@@ -105,7 +105,7 @@ export function groundsOf({ grid, plan, ground, sheets }: PrintPlan): readonly S
   return (own.length === 1 ? own : [ground, ...own]).map((page) => {
     let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
     let first: number | null = null;
-    // Between two corners a side bends, the farthest in its middle.
+    // Between two corners a side bends, mostly the farthest near its middle.
     for (const eMm of [page.westMm, (page.westMm + page.eastMm) / 2, page.eastMm]) {
       for (const nMm of [page.southMm, (page.southMm + page.northMm) / 2, page.northMm]) {
         // `planOf` gives no sheets that leave the grid, so each of these has a place.
