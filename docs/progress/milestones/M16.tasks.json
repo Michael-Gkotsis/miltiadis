@@ -152,7 +152,8 @@
         "`join-packs.parity.test.ts` passes: two packs of one grid give every height unchanged, and `verifyPack` finds nothing.",
         "Trials with real packs: one zone 0 mm; two zones 207 mm RMS, stated error 2432 mm becomes 2441 mm; four packs of 90 by 92 km together in 70 s, 130 MB.",
         "Written by claude-opus-5-6.",
-        "Commit fce38560. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+        "Commit fce38560. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
+        "6078c998: estimated buildings and woods of joined packs stay estimates (ADR-0092, ADR-0094); `join-packs.parity.test.ts` joins two packs with a house each, from their files and from their grids."
       ]
     },
     {
@@ -210,7 +211,8 @@
         "Tests: 16 of 16 allowed; journeys: 2 of 2. `region` may take 60 s (owner's card, 26 December 2026, 01:08 UTC).",
         "Written by claude-opus-5-6.",
         "Independent review of 25bba84f: 2 high, 8 medium and 4 low findings, mended in 4e5b0318. A second one found that some were mended in part, and the rest was mended after it. On it all 19 journeys pass by mouse in 8.2 min, `region` (30.5 s) and `large-area` (13.4 s) also by touch.",
-        "Commit 86b3cc5f, 25bba84f and 4e5b0318. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+        "Commit 86b3cc5f, 25bba84f and 4e5b0318. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
+        "Checked again whole on 6078c998, the merge with buildings and woods (M17), by group: static ok (22 of 31 steps), unit ok (5 of 31), gates ok (4 of 31). All 19 journeys pass by mouse (9.0 min), `region`, `large-area` and `new-pack` also by touch."
       ]
     },
     {
@@ -313,7 +315,7 @@
       "text": "Around a former border, sight lines, viewsheds, slopes and profiles in a pack joined from parts of one grid equal, byte for byte, those of a pack built over the same ground at once.",
       "passes": true,
       "evidence": [
-        "`join-packs.parity.test.ts` (4e5b0318): every tile of the heights of a joined pack, at every level, equals that of a pack built over the same ground at once. Sight lines, viewsheds, slopes and profiles over the bare ground are worked out from them, and the same input gives the same result. Heights with trees and buildings are copied in the same way; no test joins a pack with them."
+        "`join-packs.parity.test.ts` (4e5b0318): every tile of the heights of a joined pack, at every level, equals that of a pack built over the same ground at once. Sight lines, viewsheds, slopes and profiles over the bare ground are worked out from them, and the same input gives the same result. Heights with trees and buildings are copied in the same way; a test joins estimated ones (6078c998), none joins measured ones."
       ]
     },
     {
