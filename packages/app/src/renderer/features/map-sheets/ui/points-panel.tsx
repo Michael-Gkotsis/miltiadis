@@ -17,6 +17,7 @@ import {
   firstMargin,
   gridOf,
   textOf,
+  untilTested,
   valueOf,
   type GridChoice,
   type Paper,
@@ -137,13 +138,17 @@ function PointRow({ placing, state, point }: PartProps & { readonly point: Sheet
   );
 }
 
-/** How many more points it takes until they can speak against each other: a third one changes the model. */
-function untilTested({ points, grid, paper }: PlacingState): number {
-  const on = gridOf(grid);
-  const known = points.filter((point) => point.isUsed && valueOf(point, on) !== null).length;
-  let count = known + 1;
-  while (count <= LEAST_POINTS[modelOf(paper, count)]) count += 1;
-  return count - known;
+/** What the file of the points did not say, for as long as the sheet lies by them. */
+function Doubts({ state: { doubts, points } }: Pick<PartProps, 'state'>) {
+  const { t } = useTranslation('map-sheets');
+  if (doubts.length === 0 || points.length === 0) return null;
+  return (
+    <Callout tone="warning" role="status" title={t('place.openUnchecked')}>
+      {doubts
+        .map((doubt) => (doubt === 'grid' ? t('place.openGrid') : t('place.openSize')))
+        .join(' ')}
+    </Callout>
+  );
 }
 
 /** What the points say of the place: what is missing, what does not fit, or how well they fit. */
@@ -207,7 +212,9 @@ function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: Prepar
           <>
             <strong>{t('place.untested')}</strong>
             <p className={styles['hint']}>
-              {t('place.untestedText', { count: untilTested(state) })}
+              {t('place.untestedText', {
+                count: untilTested(state.points, state.grid, state.paper),
+              })}
             </p>
           </>
         )}
@@ -227,29 +234,24 @@ function Verdict({ placing, state, sheet }: PartProps & { readonly sheet: Prepar
 interface OpenPointsProps {
   readonly placing: Placing;
   readonly sheet: PreparedSheet;
+  readonly isSouth: boolean;
 }
 
 /** Takes the points of a file of QGIS in the place of those that are there. */
-function OpenPoints({ placing, sheet }: OpenPointsProps) {
+function OpenPoints({ placing, sheet, isSouth }: OpenPointsProps) {
   const { t } = useTranslation('map-sheets');
   const [fault, setFault] = useState<string | null>(null);
-  const [toCheck, setToCheck] = useState<readonly string[]>([]);
   const read = async (file: File | undefined): Promise<void> => {
     if (file === undefined) return;
+    const size = [sheet.widthPx, sheet.heightPx] as const;
     const isTooLarge = file.size > MOST_FILE_BYTES;
-    const found = isTooLarge ? 'no-points' : readPointsFile(await file.text(), sheet);
-    setToCheck([]);
+    const found = isTooLarge ? 'no-points' : readPointsFile(await file.text(), size, isSouth);
     if (typeof found === 'string') {
       setFault(found === 'no-points' ? t('place.openFailed') : t('place.openOther'));
       return;
     }
     setFault(null);
-    const { points, grid, isSizeKnown } = found;
-    setToCheck([
-      ...(grid === null ? [t('place.openGrid')] : []),
-      ...(!isSizeKnown ? [t('place.openSize')] : []),
-    ]);
-    placing.takePoints(points, grid);
+    placing.takePoints(found.points, found.grid, found.doubts);
   };
   const choose = (): void => {
     // Not part of the page: nothing of it is to be seen or reached there.
@@ -267,11 +269,6 @@ function OpenPoints({ placing, sheet }: OpenPointsProps) {
       {fault !== null && (
         <Callout tone="danger" role="alert">
           {fault}
-        </Callout>
-      )}
-      {toCheck.length > 0 && (
-        <Callout tone="warning" role="status" title={t('place.openUnchecked')}>
-          {toCheck.join(' ')}
         </Callout>
       )}
     </>
@@ -326,10 +323,12 @@ function PaperAndMargin({ placing, state, sheet }: PartProps & { readonly sheet:
 interface PointsPanelProps extends PartProps {
   readonly sheet: PreparedSheet;
   readonly packZone: number;
+  /** Whether the pack lies south of the equator. */
+  readonly isSouth: boolean;
 }
 
 /** Everything that is said of the place of the sheet. */
-export function PointsPanel({ placing, state, sheet, packZone }: PointsPanelProps) {
+export function PointsPanel({ placing, state, sheet, packZone, isSouth }: PointsPanelProps) {
   const { t } = useTranslation('map-sheets');
   const { points, isByFile, canUndo, grid } = state;
   const { own } = sheet;
@@ -388,8 +387,9 @@ export function PointsPanel({ placing, state, sheet, packZone }: PointsPanelProp
           )}
           <div className={styles['buttons']}>
             {undo}
-            <OpenPoints placing={placing} sheet={sheet} />
+            <OpenPoints placing={placing} sheet={sheet} isSouth={isSouth} />
           </div>
+          <Doubts state={state} />
           <Verdict placing={placing} state={state} sheet={sheet} />
         </>
       )}

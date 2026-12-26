@@ -40,7 +40,7 @@ Keep the drawing at its true size, and leave its grid with the numbers visible: 
 
 | Set | When |
 |---|---|
-| {{map-sheets:file.sharpness}}, for a PDF | 300 is right for most sheets. Take more for very small print, less if it is too slow. It cannot be changed later |
+| {{map-sheets:file.sharpness}}, for a PDF | 300 is right for most sheets. Take more for very small print, less if it is too slow. To change it later, press {{map-sheets:menu.points}}, then {{map-sheets:place.back}}; the points move along |
 | {{map-sheets:file.white}} | For a drawing without a background, so that only its lines lie on the map |
 
 What you write under {{map-sheets:words.source}} and {{map-sheets:words.marking}} goes onto every print, picture and video that shows the sheet.

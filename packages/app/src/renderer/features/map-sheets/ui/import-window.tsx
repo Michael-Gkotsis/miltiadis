@@ -195,7 +195,13 @@ function Content({ placing, map, pack, state }: ImportWindowProps & PartProps): 
                 state={state}
                 isSouth={hemisphere === 'S'}
               />
-              <PointsPanel placing={placing} sheet={sheet} state={state} packZone={utmZone} />
+              <PointsPanel
+                placing={placing}
+                sheet={sheet}
+                state={state}
+                packZone={utmZone}
+                isSouth={hemisphere === 'S'}
+              />
             </>
           )}
         </div>

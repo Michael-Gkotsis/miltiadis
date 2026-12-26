@@ -32,7 +32,7 @@ export interface QgisPoints {
   readonly points: readonly QgisPoint[];
   /** The number of its system in the EPSG register; null when it names none. */
   readonly epsg: number | null;
-  /** Width and height of the sheet that the points were put on; null in a file that QGIS wrote. */
+  /** Width and height of the sheet that the points were put on; null unless every row says the same. */
   readonly size: Place | null;
 }
 
@@ -70,7 +70,7 @@ export function readQgisPoints(content: string): QgisPoints | null {
   const enable = column('enable');
   if ([mapX, mapY, x, y].includes(-1) || lines.length > MAX_POINTS) return null;
   const [width, height] = [column('sheetWidth'), column('sheetHeight')];
-  let size: Place | null = null;
+  const sizes = new Map<string, Place | null>();
   const points: QgisPoint[] = [];
   for (const line of lines.slice(1)) {
     const cells = line.split(',');
@@ -78,9 +78,11 @@ export function readQgisPoints(content: string): QgisPoints | null {
     const [col, row] = [numberOf(cells[x]), numberOf(cells[y])];
     if (e === null || n === null || col === null || row === null) return null;
     const [w, h] = [numberOf(cells[width]), numberOf(cells[height])];
-    if (w !== null && h !== null && w > 0 && h > 0) size = [w, h];
+    const isSize = w !== null && h !== null && w > 0 && h > 0;
+    sizes.set(`${String(w)} ${String(h)}`, isSize ? [w, h] : null);
     points.push({ sheet: [col, 0 - row], grid: [e, n], isUsed: cells[enable]?.trim() !== '0' });
   }
+  const [size = null] = sizes.size === 1 ? sizes.values() : [];
   return { points, epsg: epsgOf(content), size };
 }
 

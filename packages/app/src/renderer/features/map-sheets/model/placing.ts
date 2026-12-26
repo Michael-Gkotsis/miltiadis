@@ -52,6 +52,8 @@ export interface PlacingState extends PlacedPoints {
   readonly saveFirst: Extract<ChosenSheet, { outcome: 'save-first' }> | null;
   readonly file: ChosenFile | null;
   readonly page: number;
+  /** The page that `sheet` is a drawing of, on which the points stand. */
+  readonly placedPage: number;
   /** The page as it is shown; null until it is drawn, and for a picture. */
   readonly look: SheetPage | null;
   readonly layersOff: readonly string[];
@@ -129,6 +131,7 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       saveFirst: null,
       file: null,
       page: 1,
+      placedPage: 1,
       look: null,
       layersOff: [],
       dpi: FIRST_DPI,
@@ -253,6 +256,7 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
         store.setState({
           file: chosen,
           page: file.page ?? 1,
+          placedPage: file.page ?? 1,
           dpi: file.dpi ?? FIRST_DPI,
           layersOff: file.layersOff,
         });
@@ -300,11 +304,14 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       if (file === null) return;
       const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
       if (ready === null) return;
-      const { sheet: before } = now();
-      const isSame = before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx;
-      // After a look back at the file the points are still there.
-      if (!isSame) points.placeAsStated(ready);
-      store.setState({ step: 'place', sheet: ready });
+      const { sheet: before, page, placedPage } = now();
+      // After a look back at the file the points are still there, also on a sharper drawing of the page.
+      // On another page they would stand at places that mean nothing there.
+      if (before === null || page !== placedPage) points.placeAsStated(ready);
+      else if (before.widthPx !== ready.widthPx || before.heightPx !== ready.heightPx) {
+        points.scale([ready.widthPx / before.widthPx, ready.heightPx / before.heightPx]);
+      }
+      store.setState({ step: 'place', sheet: ready, placedPage: page });
     },
     back() {
       const { work, file, look: shown, page, layersOff } = now();

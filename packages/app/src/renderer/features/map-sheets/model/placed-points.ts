@@ -20,6 +20,7 @@ import {
   type Judgement,
   type Margin,
   type Paper,
+  type PointDoubt,
   type Said,
   type SheetPoint,
 } from '../lib/sheet-points.ts';
@@ -29,6 +30,8 @@ export interface Placed {
   readonly points: readonly SheetPoint[];
   /** The corners of what is kept, in turn; null for all of the sheet. */
   readonly margin: Margin | null;
+  /** What the file that these points came from did not say. */
+  readonly doubts: readonly PointDoubt[];
 }
 
 /** What the second step knows. */
@@ -60,7 +63,11 @@ export interface PointActions {
   readonly usePoint: (id: number, isUsed: boolean) => void;
   readonly removePoint: (id: number) => void;
   /** Puts these in the place of the points, with the grid that they are in when it is known. */
-  readonly takePoints: (points: readonly SheetPoint[], grid: GridChoice | null) => void;
+  readonly takePoints: (
+    points: readonly SheetPoint[],
+    grid: GridChoice | null,
+    doubts: readonly PointDoubt[],
+  ) => void;
   readonly setMargin: (margin: Margin | null) => void;
   readonly undo: () => void;
 }
@@ -72,6 +79,7 @@ const MOST_POINTS = 200;
 export const UNPLACED = {
   points: [],
   margin: null,
+  doubts: [],
   active: null,
   isCutting: false,
   canUndo: false,
@@ -87,6 +95,8 @@ export interface PlacedPointsModel {
   readonly forget: () => void;
   /** Points and grid as the file itself has them. */
   readonly placeAsStated: (sheet: PreparedSheet) => void;
+  /** Moves points and margin onto a drawing of the same page with `scale` times as many pixels. */
+  readonly scale: (scale: Place) => void;
 }
 
 /** The points in `store`, whose other fields are left alone. */
@@ -108,9 +118,9 @@ export function createPlacedPoints(
   };
   /** Changes the points or the margin as one step; those with the same `gesture` in a row are one. */
   const change = (next: Partial<Placed>, gesture: string | null = null): void => {
-    const { points, margin } = now();
+    const { points, margin, doubts } = now();
     const isMore = gesture !== null && past.at(-1)?.gesture === gesture;
-    if (!isMore) past = [...past, { before: { points, margin }, gesture }];
+    if (!isMore) past = [...past, { before: { points, margin, doubts }, gesture }];
     store.setState({ ...next, canUndo: true });
     if (next.points !== undefined) judgeNow();
   };
@@ -144,9 +154,27 @@ export function createPlacedPoints(
     judgeNow();
   };
 
+  const scale = ([across, down]: Place): void => {
+    // The steps before are in the pixels of the other drawing.
+    forget();
+    const moved = ([x, y]: Place): Place => [x * across, y * down];
+    store.setState(({ points, margin }) => {
+      const [a, b, c, d] = margin ?? [];
+      return {
+        points: points.map((point) => ({ ...point, at: moved(point.at) })),
+        margin: a && b && c && d ? [moved(a), moved(b), moved(c), moved(d)] : null,
+      };
+    });
+    judgeNow();
+  };
+
   const actions: PointActions = {
     setGrid(grid) {
-      store.setState({ grid });
+      // The planner says it now.
+      store.setState(({ doubts }) => ({
+        grid,
+        doubts: doubts.filter((doubt) => doubt !== 'grid'),
+      }));
       judgeNow();
     },
     setPaper(paper) {
@@ -194,13 +222,14 @@ export function createPlacedPoints(
     removePoint(id) {
       change({ points: now().points.filter((point) => point.id !== id) });
     },
-    takePoints(points, taken) {
-      const { points: old, margin, grid } = now();
+    takePoints(points, taken, doubts) {
+      const { points: old, margin, doubts: before, grid } = now();
       // Taken back, the old points stand in their own grid again: in another one they would lie elsewhere.
-      past = [...past, { before: { points: old, margin, grid }, gesture: null }];
+      past = [...past, { before: { points: old, margin, doubts: before, grid }, gesture: null }];
       store.setState({
         points: points.slice(0, MOST_POINTS),
         grid: taken ?? grid,
+        doubts,
         canUndo: true,
       });
       judgeNow();
@@ -212,9 +241,13 @@ export function createPlacedPoints(
       const last = past.at(-1);
       if (last === undefined) return;
       past = past.slice(0, -1);
-      store.setState({ ...last.before, canUndo: past.length > 0 });
+      const { before } = last;
+      // A grid that was chosen since then stays chosen, so nothing is in doubt about it.
+      const isOpen = before.grid !== undefined || now().doubts.includes('grid');
+      const doubts = before.doubts.filter((doubt) => doubt !== 'grid' || isOpen);
+      store.setState({ ...before, doubts, canUndo: past.length > 0 });
       judgeNow();
     },
   };
-  return { actions, judge: judgeNow, forget, placeAsStated };
+  return { actions, judge: judgeNow, forget, placeAsStated, scale };
 }

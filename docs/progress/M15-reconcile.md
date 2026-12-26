@@ -115,6 +115,9 @@ The points and their undo have a module of their own (`placed-points.ts`). In a 
 ## Found by the review of the guide, and mended (26 December 2026)
 
 1. Points saved for QGIS were pixels of a drawing whose sharpness the file did not name. Opened on the same page drawn twice as sharp they fitted each other within 0 m, and the sheet lay kilometres off. The file names the size of the sheet now, in two columns that QGIS passes over, and the window scales the points. For a file without that size it says that the fit was not checked against it. Taking opened points back brings the grid of the old ones back too.
-2. The same file did not name its grid. It does now, as an EPSG number in the first line, as QGIS writes it, and the window takes the grid from there or asks for it.
+2. The same file did not name its grid. It does now, as an EPSG number in the first line, in a form that QGIS reads, and the window takes the grid from there or asks for it.
 3. With two points the window promised a check after one more. It takes two more, because the third changes the model.
-4. After "Move the points…" of a page, "Back" led to a step without a picture of the page and without a way on.
+4. After "Move the points…" of a page, "Back" led to a step without a picture of the page and without a way on. The points are kept there: they move along onto a sharper drawing of the page, and another page starts without them.
+5. A file with a grid of the other side of the equator, or of a sheet whose shape differs by more than the rounding of its pixels, is not taken without a word. What could not be checked stays on the screen for as long as the points do.
+
+Not told apart: another page or file of exactly the same shape. The guide asks for the same page.

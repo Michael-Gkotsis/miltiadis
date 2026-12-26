@@ -49,7 +49,8 @@ export function SheetsPart(props: SheetsPartProps) {
           hasPack={pack !== null}
           onAsk={setAsked}
           onSavePoints={(sheet) => {
-            const bytes = pointsFile(sheet);
+            if (pack === null) return;
+            const bytes = pointsFile(sheet, pack.manifest.frame.hemisphere === 'S');
             if (bytes !== null) void saves.saveFile('points', sheet.name, bytes);
           }}
         />
