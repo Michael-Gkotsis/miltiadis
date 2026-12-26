@@ -68,7 +68,18 @@ export type FileDigest = Pick<MapSheet['file'], 'bytes' | 'sha256'>;
 /** What a process is asked to do, once. */
 export type BuilderTask = Common &
   (
-    | { readonly kind: 'inspect'; readonly paths: readonly string[]; readonly mostFiles: number }
+    | {
+        readonly kind: 'inspect';
+        readonly paths: readonly string[];
+        /** The paths of files that were read before; they are not read again. */
+        readonly known: readonly string[];
+        readonly mostFiles: number;
+        /**
+         * What the files of an area that was begun are known by (`keyOf` in `file-key.ts`); others are not
+         * read, and take no place. Null for a new choice.
+         */
+        readonly only: readonly string[] | null;
+      }
     /** The files that the pack in `packDir` kept. */
     | { readonly kind: 'inspect-kept'; readonly packDir: string }
     | {
@@ -171,6 +182,8 @@ export type BuilderReply =
       readonly kind: 'inspect';
       /** Each file with the first text for its origin. */
       readonly files: readonly ReadFile[];
+      /** There were more new files than `mostFiles`. */
+      readonly isCut: boolean;
     }
   | { readonly kind: 'inspect-kept'; readonly kept: KeptInPack }
   | {

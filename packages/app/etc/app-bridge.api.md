@@ -30,8 +30,8 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.packs.delete`: invoke `packs:delete` with `{ item }`
 - `bridge.packs.addHeights`: invoke `packs:addHeights` with `{ 0 }`
 - `bridge.packs.removeHeights`: invoke `packs:removeHeights` with `{ mountId, patchId }`
-- `bridge.newPack.chooseFiles`: invoke `newPack:chooseFiles` with `{ purpose }`
-- `bridge.newPack.addDropped`: invoke `newPack:addDropped` with `{ purpose, paths }`
+- `bridge.newPack.chooseFiles`: invoke `newPack:chooseFiles` with `{ purpose, kept }`
+- `bridge.newPack.addDropped`: invoke `newPack:addDropped` with `{ purpose, kept, paths }`
 - `bridge.newPack.addKept`: invoke `newPack:addKept` with `{ mountId }`
 - `bridge.newPack.answer`: invoke `newPack:answer` with `{ 0 }`
 - `bridge.newPack.preview`: invoke `newPack:preview` with `{ 0 }`

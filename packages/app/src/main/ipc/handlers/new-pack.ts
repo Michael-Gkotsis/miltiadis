@@ -64,14 +64,15 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
     return places.flatMap(({ item, place }) => (place === null ? [] : [{ item, place }]));
   };
 
-  register(newPackChooseFiles, async ({ purpose }) => {
+  register(newPackChooseFiles, async ({ purpose, kept }) => {
     const paths = await chooseFiles();
-    const added = paths.length === 0 ? err('cancelled' as const) : await makers[purpose].add(paths);
-    return reply(newPackChooseFiles.name, added.ok ? ok({ files: added.value }) : added);
+    const added =
+      paths.length === 0 ? err('cancelled' as const) : await makers[purpose].add(paths, kept);
+    return reply(newPackChooseFiles.name, added);
   });
-  register(newPackAddDropped, async ({ purpose, paths }) => {
-    const added = await makers[purpose].add(paths);
-    return reply(newPackAddDropped.name, added.ok ? ok({ files: added.value }) : added);
+  register(newPackAddDropped, async ({ purpose, kept, paths }) => {
+    const added = await makers[purpose].add(paths, kept);
+    return reply(newPackAddDropped.name, added);
   });
   register(newPackAddKept, async ({ mountId }) => {
     const folder = folderOf(mountId);

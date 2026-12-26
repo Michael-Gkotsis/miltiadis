@@ -44,6 +44,7 @@ export { inspectKept, type KeptInPack } from './from-files/from-pack.ts';
 export {
   listPlannerFiles,
   MAX_FILES,
+  newFiles,
   type FileAnswer,
   type PlannerFile,
 } from './from-files/planner-files.ts';

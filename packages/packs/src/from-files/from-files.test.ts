@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -32,7 +33,7 @@ import { crsName, ELLIPSOID } from './file-facts.ts';
 import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
 import { contoursFor, idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
-import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
+import { listPlannerFiles, MAX_FILES, newFiles, type FileAnswer } from './planner-files.ts';
 import { isPlaceIn } from './position.ts';
 import { previewHeights } from './preview.ts';
 
@@ -88,7 +89,7 @@ function bench(binDir: string): Bench {
       if (!run.ok) throw run.error;
     },
     async inspect(...paths) {
-      const files = await listPlannerFiles(paths, runner, work);
+      const { files } = await listPlannerFiles(paths, runner, work);
       const found: Record<string, InspectedFile> = {};
       for (const file of files)
         found[file.shownName] = await inspectFile(file, { runner, workDir: work });
@@ -116,7 +117,28 @@ test(
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
-    const { folder, gdal, inspect, inspectAs } = bench(binDir);
+    const { folder, runner, gdal, inspect, inspectAs } = bench(binDir);
+    // Files beyond the most of one choice are left out, and it is said.
+    const many = join(folder, 'many');
+    mkdirSync(many);
+    for (let at = 0; at < MAX_FILES + 3; at += 1)
+      writeFileSync(join(many, `${String(at)}.tif`), '');
+    const paths = readdirSync(many).map((name) => join(many, name));
+    // The folder and each of its files are the same files; those that are set aside take no place.
+    const photos = Array.from({ length: 5 }, (_, at) => join(many, `${String(at)}.jpg`));
+    for (const path of photos) writeFileSync(path, '');
+    const listed = (named: string[], most: number) => listPlannerFiles(named, runner, folder, most);
+    for (const named of [[many], [...photos, ...paths]])
+      expect((await listed(named, MAX_FILES)).isCut).toBe(true);
+    const whole = await listed([many, ...paths], MAX_FILES + 3);
+    expect([whole.isCut, whole.files.length]).toEqual([false, MAX_FILES + 4]);
+    // Files that are there already take no second place, and what is set aside only one that is left.
+    const aside = { path: 'c', shownName: 'c', spare: { sort: 'no-position', others: 4 } } as const;
+    const [a, b] = [{ path: 'a', shownName: 'a' } as const, { path: 'b', shownName: 'b' } as const];
+    const three = { files: [a, aside, b], isCut: false };
+    expect(newFiles(three, new Set(['a']), 1)).toEqual({ files: [b], isCut: false });
+    expect(newFiles(three, new Set(), 1)).toEqual({ files: [a], isCut: true });
+    expect(newFiles(three, new Set(['b']), 5)).toEqual({ files: [a, aside], isCut: false });
     const chosen = join(folder, 'chosen');
     mkdirSync(chosen);
     const plain = writeHeights(folder, 'plain');
