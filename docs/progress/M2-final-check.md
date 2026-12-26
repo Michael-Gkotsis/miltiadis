@@ -24,8 +24,8 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | A3 | Welcome without a pack, recent packs | Says what to do first | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A4 | Left panel: strip, open, close, width, groups | Each group; a narrow and a wide window | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A5 | Project bar and its menus | Name, undo, redo, Display, panels | ok, [measured](../performance/whole-app-M2.md) | | | |
-| A6 | Status bar | Position, scale, ground, slope, system, north | | | | |
-| A7 | Looks: Day, Dark, Night | Every panel, window, card and the map itself; contrast | | | | |
+| A6 | Status bar | Position, scale, ground, slope, system, north | ok, [measured](../performance/whole-app-M2.md) | | | |
+| A7 | Looks: Day, Dark, Night | Every panel, window, card and the map itself; contrast | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A8 | Every shortcut, changing one, borrowing a tool | The help says what the key does | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A9 | Touch alone, and keyboard alone | Every feature can be reached | | | | |
 | A10 | Greek and English | No missing, clipped or mixed text; the same word for the same thing | | | | |
@@ -39,7 +39,7 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | B1 | Open a folder or a zip, by button, drop and recent list | Also damaged, unsafe and newer ones | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B2 | Delete a pack | Asks first; the open pack | | | | |
 | B3 | What a pack says of itself | Sources, errors, estimates, credits | | | | |
-| B4 | New pack from files: heights | Every format of the guide; units, ellipsoid heights, gaps, several files | | | | |
+| B4 | New pack from files: heights | Every format of the guide; units, ellipsoid heights, gaps, several files | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B5 | New pack from files: pictures | Every format, JPEG 2000, 16 bits, transparency | | | | |
 | B6 | New pack from files: features | OpenStreetMap, shapefile, GeoPackage and the rest; old Greek letters | | | | |
 | B7 | Laser points, contour lines, spot heights | Sorted and unsorted points; stated error | | | | |
@@ -50,23 +50,23 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | B12 | Every reason why a file is refused | The message says what to do | | | | |
 | B13 | Stop a build, no room on the disk, a build that goes on | Nothing half made is left | | | | |
 | B14 | Neighbouring packs as one map | The edge in 2D, 3D, print and video | finding: the map from far away, [measured](../performance/whole-app-M2.md) | | | |
-| B15 | Join packs, split a large area, overview | Heights at the seam | | | | |
+| B15 | Join packs, split a large area, overview | Heights at the seam | ok, [measured](../performance/whole-app-M2.md) | | | |
 
 ## The map
 
 | | Feature | Look at | Speed | Works | Fits | Makes sense |
 |---|---|---|---|---|---|---|
 | C1 | Move, zoom, turn, tilt, back to north | Mouse, touch, keys; no blank tiles | ok, [measured](../performance/whole-app-M2.md) | | | |
-| C2 | Every layer, its strength, its order | Imagery, hillshade, contours, land cover, roads, water, buildings, names, grids | | | | |
-| C3 | Slope colours, smooth and exact | The key beside them | | | | |
+| C2 | Every layer, its strength, its order | Imagery, hillshade, contours, land cover, roads, water, buildings, names, grids | ok, [measured](../performance/whole-app-M2.md) | | | |
+| C3 | Slope colours, smooth and exact | The key beside them | ok, [measured](../performance/whole-app-M2.md) | | | |
 | C4 | Position under the pointer, copy, go to | MGRS, WGS 84, ED50, Greek Grid; places by name | ok, [measured](../performance/whole-app-M2.md) | | | |
-| C5 | Kind of ground, height, slope under the pointer | Also where the pack says nothing | | | | |
+| C5 | Kind of ground, height, slope under the pointer | Also where the pack says nothing | ok, [measured](../performance/whole-app-M2.md) | | | |
 | C6 | North: grid, true, magnetic | In every figure that uses it | | | | |
 | C7 | Heights from a chosen place | In every figure that uses it | | | | |
-| C8 | Kept views | Also in the studio and in print | | | | |
+| C8 | Kept views | Also in the studio and in print | ok, [measured](../performance/whole-app-M2.md) | | | |
 | C9 | 3D: raise, move round, height factor | Each tool gives the same figures as in 2D | ok, [measured](../performance/whole-app-M2.md) | | | |
 | C10 | Buildings and trees as blocks | The switch, the estimate, tapping a block | ok, [measured](../performance/whole-app-M2.md) | | | |
-| C11 | Map sheets: import, place, check, margin | PDF, picture, points from QGIS, another sharpness | | | | |
+| C11 | Map sheets: import, place, check, margin | PDF, picture, points from QGIS, another sharpness | ok, [measured](../performance/whole-app-M2.md) | | | |
 | C12 | Map sheets: show, order, fade, remove | 2D, 3D, print, video | | | | |
 
 ## Draw and measure
@@ -74,14 +74,14 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | | Feature | Look at | Speed | Works | Fits | Makes sense |
 |---|---|---|---|---|---|---|
 | D1 | Way with legs, bearing, area, range rings, text | Length, area and direction against a separate calculation | ok, [measured](../performance/whole-app-M2.md) | | | |
-| D2 | Curves, roads, bends, fixed angles, joining | Every key that changes them | | | | |
+| D2 | Curves, roads, bends, fixed angles, joining | Every key that changes them | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D3 | Points: add, move, remove, exact entry | On every kind of line | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D4 | Every further kind of line, area and marker | Dashes, arrows, ends, fills, sizes | | | | |
 | D5 | Own types and their meaning | Label, look, card | | | | |
 | D6 | Groups, several at once, order, lock, hide | The list and the map agree | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D7 | Remove, bring back, undo, redo | Each kind of change | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D8 | Send to and bring in from other programs | GeoJSON, KML, GPX, tables; hostile files | ok, [measured](../performance/whole-app-M2.md) | | | |
-| D9 | Ground under a drawing | Heights, climb, steepest part, area figures | | | | |
+| D9 | Ground under a drawing | Heights, climb, steepest part, area figures | ok, [measured](../performance/whole-app-M2.md) | | | |
 
 ## Terrain tools
 
@@ -92,8 +92,8 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | E3 | Viewshed | Ranges, heights of eye and target, dead ground | ok, [measured](../performance/whole-app-M2.md) | | | |
 | E4 | Several observers | The count and who sees | ok, [measured](../performance/whole-app-M2.md) | | | |
 | E5 | What is seen from a line, and of a line | The slider and the whole | ok, [measured](../performance/whole-app-M2.md) | | | |
-| E6 | Results that are kept, named, moved and shown again | After a restart and on another pack | | | | |
-| E7 | Buildings and trees in the results | With and without them | | | | |
+| E6 | Results that are kept, named, moved and shown again | After a restart and on another pack | ok, [measured](../performance/whole-app-M2.md) | | | |
+| E7 | Buildings and trees in the results | With and without them | ok, [measured](../performance/whole-app-M2.md) | | | |
 | E8 | The TypeScript kernels in place of the WebAssembly ones | The same results | | | | |
 
 ## Work and exports
@@ -104,8 +104,8 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | F2 | Project file to another computer | With and without its pack | ok, [measured](../performance/whole-app-M2.md) | | | |
 | F3 | Print: one sheet, several sheets, true scale | Marking, legend, grid, credits; with a ruler | ok, [measured](../performance/whole-app-M2.md) | | | |
 | F4 | Picture of the map: PNG and SVG | The same as the screen | ok, [measured](../performance/whole-app-M2.md) | | | |
-| F5 | Studio: steps, times, ways to appear, looks, views | Every kind of drawing and result | | | | |
-| F6 | Studio: play, scrub, save a video | 2D, 3D, the profile beside the map, several packs | | | | |
+| F5 | Studio: steps, times, ways to appear, looks, views | Every kind of drawing and result | ok, [measured](../performance/whole-app-M2.md) | | | |
+| F6 | Studio: play, scrub, save a video | 2D, 3D, the profile beside the map, several packs | ok, [measured](../performance/whole-app-M2.md) | | | |
 | F7 | Guide: every chapter, link and search | What it says is what the application does | ok, [measured](../performance/whole-app-M2.md) | | | |
 | F8 | Every message and question | Plain words, and what to do next | | | | |
 
@@ -117,7 +117,7 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | Z2 | Everything on at once | All layers, sheets, blocks, 3D, a viewshed, open graph, hundreds of drawings, several packs | ok, [measured](../performance/whole-app-M2.md) | | | |
 | Z3 | Long use | Two hours of changing work: memory comes back, nothing slows down | | | | |
 | Z4 | Changes in the middle | Another pack, look, coordinate system, north or height reference while results, a graph, a build or the studio are open | | | | |
-| Z5 | Two things at the same time | A pack is built or a video saved while the planner goes on working | | | | |
+| Z5 | Two things at the same time | A pack is built or a video saved while the planner goes on working | ok, [measured](../performance/whole-app-M2.md) | | | |
 | Z6 | The heaviest input | 100 by 100 km, a dense city, a fine drone survey, a large photo | | | | |
 | Z7 | The same figure everywhere | A length, height, position or result reads the same on the map, card, list, graph, print, picture and video | | | | |
 
