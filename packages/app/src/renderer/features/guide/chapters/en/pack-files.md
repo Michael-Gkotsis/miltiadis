@@ -114,7 +114,20 @@ Railways, power lines and walls have no sign of their own on the map yet. In a f
 | JPEG 2000, as satellite pictures and many national photos come | `.jp2`, `.j2k` |
 | Picture with its world file | `.jpg` with `.jgw`, `.png` with `.pgw`, `.tif` with `.tfw` |
 
-A plain photograph has no place on the earth and cannot be used. A world file says where the picture lies, but not in which coordinate system: a `.prj` file with the same name says it, or you choose it in the window. Land cover as a grid of codes is shown as a picture only, so give woods and fields as shapes.
+A plain photograph has no place on the earth and cannot be used. A world file says where the picture lies, but not in which coordinate system: a `.prj` file with the same name says it, or you choose it in the window.
+
+## Land cover {#cover}
+
+A land cover map says for each cell what grows or stands there. The application knows these four by the names that their publishers give the files, so leave the names as they are:
+
+| Map | File name |
+|---|---|
+| ESA WorldCover, cells of 10 m, the whole world | `ESA_WorldCover_10m_2021_v200_…_Map.tif` |
+| The yearly map of Esri and Impact Observatory, cells of 10 m | `34T_2023.tif` |
+| CORINE Land Cover, Europe | With `CLC` and the year, such as `U2018_CLC2018_….tif` |
+| CLCplus Backbone, Europe | With `CLCplus` |
+
+It gives the kind of ground at the bottom of the window, wood, fields or sand, where your roads and shapes say nothing. It is not drawn on the map: for woods and fields that you can see, give shapes. With several of them, the one with the smallest cells counts first, and the others fill its gaps. Give them as GeoTIFF or as a grid of ArcGIS, not as JPEG 2000. Any other grid of numbers for land cover is taken for a picture or for heights, so remove it from the list.
 
 ## What cannot be read {#not-read}
 
@@ -141,7 +154,7 @@ QGIS is a free map program that can do most of this. It works without the intern
 
 ::: Technical details
 - GeoTIFF may be compressed with Deflate, LZW, PackBits, JPEG, WebP, LERC or Zstandard. LZMA and JPEG XL are not read.
-- A file with one band that is not 8 bits deep is taken for heights. Several bands, 8 bits, or a palette make it a picture, and so does JPEG 2000.
+- A file with one band that is not 8 bits deep is taken for heights. Several bands, 8 bits, or a palette make it a picture, and so does JPEG 2000. The land cover maps named above are neither.
 - Laser points: LAS 1.0 to 1.4, plain or as LAZ. Points marked as noise, withheld or wires count for nothing. Water counts as ground.
 - Points as text: east, north and height in the first three columns, or columns that the first line names in English or Greek. When it is not certain which column is the height, a `.txt` or `.xyz` is refused: two kinds of height, heights in feet, a name that is not known. A `.csv` with feet in the name of its column is converted, and one with two kinds of height is listed as places.
 - DXF: every version that is text. Greek letters are read by the version and the code page of the drawing. Only the model space counts, and printed sheets are left out. A height of exactly 0 among lines that all lie above 20 m counts as not entered. A drawing that was cut off is refused. What the application cannot read in it, such as some curves, is left out.

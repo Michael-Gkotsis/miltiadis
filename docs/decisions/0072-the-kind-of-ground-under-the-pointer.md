@@ -26,7 +26,8 @@ Option (b), by the owner's card. People drew the map, and it knows a lake from a
 ### Consequences
 - Good, because nearly all ground gets a kind, and the words say when it has none.
 - Bad, because the satellite can be wrong at edges and shows 2021. Nothing that is calculated reads it before M5, which decides for itself.
-- The notice of WorldCover stands in the pack's credits and licence files. "New pack from files" adds no such layer: it takes the planner's files alone.
+- The notice of WorldCover stands in the pack's credits and licence files. "New pack from files" adds no such layer by itself: it takes the planner's files alone.
+- A planner's own land cover file goes into the same layer (T186). Four published maps are known by name: ESA WorldCover, the yearly map of Impact Observatory and Esri, CORINE and CLCplus Backbone. Their numbers become one set of codes (`from-files/land-cover.ts`), of which the application has the words. A file of another kind is not guessed at.
 
 ### Confirmation
 `terrain-tools/model/ground.test.ts` (order, clearing in a wood, shape, nearest place), `terrain-service.test.ts` (the codes of a tile), and the terrain journey (the text in the status bar).

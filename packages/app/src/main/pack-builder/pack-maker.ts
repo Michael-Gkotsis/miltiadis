@@ -254,6 +254,10 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
         crs: file.crs,
         cellMm: file.cellMm,
       };
+    case 'cover': {
+      const { kind, box, crs, cellMm, map } = file;
+      return { ...usable, kind, box: [...box], crs, cellMm, map };
+    }
     case 'heights':
       return {
         ...{ kind: file.kind, ...usable, box: [...file.box] },

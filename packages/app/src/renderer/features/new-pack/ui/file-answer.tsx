@@ -110,7 +110,7 @@ function ShapesAnswer({
   model,
   file,
   state,
-}: AnswerProps & { readonly file: Exclude<NewPackFile, { kind: 'picture' | 'drawing' }> }) {
+}: AnswerProps & { readonly file: Extract<NewPackFile, { mayBe: unknown }> }) {
   const { t } = useTranslation('new-pack');
   const names = useShapeNames();
   const isAsking = file.kind === 'unusable';
@@ -185,7 +185,7 @@ export function FileAnswer({
       {file.kind === 'heights' && hasRole(file) && roles !== undefined && (
         <RoleAnswer file={file} role={roles.shown.get(file.id) ?? 'ground'} onRole={roles.onRole} />
       )}
-      {file.kind !== 'picture' && file.kind !== 'drawing' && file.mayBe.length > 0 && (
+      {'mayBe' in file && file.mayBe.length > 0 && (
         <ShapesAnswer model={model} file={file} state={state} />
       )}
     </div>

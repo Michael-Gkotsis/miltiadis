@@ -128,6 +128,14 @@ const NewPackFile = z.discriminatedUnion('kind', [
     cellMm: Millimetres,
   }),
   z.strictObject({
+    kind: z.literal('cover'),
+    ...usable,
+    crs: z.string(),
+    cellMm: Millimetres,
+    /** The published map of land cover that it is part of. */
+    map: z.enum(['worldcover', 'io-lulc', 'corine', 'clcplus']),
+  }),
+  z.strictObject({
     kind: z.literal('drawing'),
     ...usable,
     crs: z.string(),

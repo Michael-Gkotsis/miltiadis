@@ -1597,10 +1597,12 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "25 Dec 2026: ADR-0089: archive `surface`, map in 3D raised to it, stated error for both; checked on a drone survey and on laser heights of a town: houses and trees stand up, a sight line behind a house is blocked by it. Open: land cover as a raster from the window",
-        "25 Dec 2026: 47413fa2: the heights of the surface are compared with their files too, and their cells count for the grid"
+        "25 Dec 2026: 47413fa2: the heights of the surface are compared with their files too, and their cells count for the grid",
+        "26 Dec 2026: land cover rasters from the window: `from-files/land-cover.ts` knows ESA WorldCover, the yearly map of Impact Observatory and Esri, CORINE and CLCplus Backbone by name. Packs from real files of the first two, 40,000 random cells each compared with the file at the same place by a script outside the repository: 98.1 % and 99.2 % the same kind, the rest at borders; no cell of the frame without a kind. In the packaged application: files dropped, pack built and opened, the status bar says wood and grassland. The numbers of all four are held by `land-cover.test.ts`; CORINE and CLCplus were tried with invented files only. The group in the file list: the owner's card with a picture, 26 Dec 2026, 10:32 UTC, \"Show it like this\"",
+        "26 Dec 2026: on f39261e7: `node ci/check.mjs` by groups: static 22 of 22 steps, unit 5 of 5 (497 tests), gates 4 of 4; `bash ci/full-check.sh package` ok; all 20 journeys by mouse. Not run: the other parts of `check:full` and touch. On 3bbcdc91, joined with the Greek texts and the upright buildings: static 22 of 22, unit 5 of 5 (504 tests), gates 4 of 4, package ok, all 20 journeys by mouse (19 in one run that the time limit of the shell cut off, `terrain` alone after it). Three independent reviews, the last READY; low and left: no test holds that a JPEG 2000 file and a grid folder named as heights are not land cover"
       ]
     },
     {

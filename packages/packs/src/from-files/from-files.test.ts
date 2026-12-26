@@ -156,6 +156,8 @@ test(
     const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', '-r', 'bilinear'];
     await gdal('gdalwarp', ...warp, '-ot', 'Float32', plain, tiff('greek_grid.tif'));
     await gdal('gdalwarp', ...warp, '-ot', 'Byte', plain, tiff('grey.tif'));
+    const numbers = 'ESA_WorldCover_10m_2021_v200_Map.tif';
+    await gdal('gdalwarp', ...warp, '-ot', 'Byte', plain, tiff(numbers));
     writeHeights(chosen, 'nowhere');
     writeFileSync(join(chosen, 'map.osm'), OSM);
     writeFileSync(join(chosen, 'notes.txt'), 'no map file');
@@ -197,6 +199,10 @@ test(
       JSON.stringify({ type: 'Feature', properties: {}, geometry: line }),
     );
     await gdal('gdal', 'vsi', 'copy', '-q', join(folder, 'dromoi.geojson'), inZip);
+    // The name of a zip says nothing of the grids in it.
+    const inNamed = `/vsizip/${join(chosen, 'clc2018.zip')}/N38E024.tif`;
+    await gdal('gdalwarp', ...warp, '-ot', 'Int16', plain, join(folder, 'N38E024.tif'));
+    await gdal('gdal', 'vsi', 'copy', '-q', join(folder, 'N38E024.tif'), inNamed);
     // 30 MB of zeros in 30 kB: 1,000 to 1.
     writeFileSync(join(folder, 'zeros.geojson'), Buffer.alloc(30_000_000));
     const bomb = `/vsizip/${join(chosen, 'bomb.zip')}/zeros.geojson`;
@@ -205,8 +211,10 @@ test(
     const found = await inspect(chosen);
     expect(Object.keys(found).sort()).toEqual([
       '9.kml',
+      'ESA_WorldCover_10m_2021_v200_Map.tif',
       'bomb.zip',
       'broken.tif',
+      'clc2018.zip › N38E024.tif',
       'done.tpack.zip',
       'dtm.asc',
       'dtm.original.asc',
@@ -235,6 +243,8 @@ test(
       kind: 'picture',
       changes: [{ how: 'pick-bands', bands: [1, 1, 1] }],
     });
+    expect(found['clc2018.zip › N38E024.tif']).toMatchObject({ kind: 'heights' });
+    expect(found[numbers]).toMatchObject({ kind: 'cover', map: 'worldcover' });
     expect(found['map.osm']).toMatchObject({
       isOpenStreetMap: true,
       box: [24, 38, 24.01, 38.01],
@@ -665,7 +675,15 @@ test(
     // A coarser picture over the same ground: the finer one lies on top.
     const white = colours.map((band) => new Uint8Array(band.length).fill(255));
     const coarse = writeUtm(folder, 'coarse', { ...place, cell: 6 }, white);
-    const paths = [ground, photo, coarse];
+    // Land cover in the numbers of CORINE: rows of sand (30), of nothing (48) and of a lake (41).
+    const kinds = Uint8Array.from(
+      { length: 40 * 40 },
+      (_, i) => [30, 48, 41][((i / 40) | 0) % 3] ?? 0,
+    );
+    const cover = writeUtm(folder, 'CLC2018', { west: 759_000, north: 4_212_000, cell: 100 }, [
+      kinds,
+    ]);
+    const paths = [ground, photo, coarse, cover];
     const files = Object.values(await inspect(...paths));
     const outDir = join(folder, 'exact');
     const wishes = {
@@ -686,6 +704,12 @@ test(
     const { analysisGrid: grid } = built.value.manifest;
     expect((grid?.frame.cellMm ?? 0) << (grid?.layers[0]?.nativeLevel ?? 0)).toBe(2000);
 
+    // Sand and water at the edge of the frame too, in the codes of a pack, and nothing where the file says nothing.
+    const layer = grid?.layers.find(({ key }) => key === 'landcover');
+    const tile = `${String(layer?.nativeLevel)}/0/0`;
+    const cells = await dumpGrid(join(outDir, 'grid', layer?.file ?? ''), tile);
+    expect([...new Set(cells.flatMap((row) => row.split(' ')))].sort()).toEqual(['-', '130', '80']);
+
     // The measured difference, and the planner's own files, the ones that lie beside them included.
     const { sources, originals } = built.value.manifest;
     expect(sources[0]?.difference).toMatchObject({ rmsMm: 0, p95Mm: 0, largestMm: 0 });
@@ -695,11 +719,13 @@ test(
       ['originals/1/photo.v1.tif', 2],
       ['originals/2/coarse.bin', 2],
       ['originals/2/coarse.hdr', 2],
+      ['originals/3/CLC2018.bin', 3],
+      ['originals/3/CLC2018.hdr', 3],
     ]);
     expect(originals[0]?.name).toBe('Έδαφος 1.tif');
     // Another pack can be made of them: one file for each set, and what the planner said of the heights.
     expect(originals.map(({ said }) => said?.verticalDatum ?? null)).toEqual([
-      ...['EPSG:5716', null, null, null],
+      ...['EPSG:5716', null, null, null, null, null],
     ]);
     const read = () =>
       inspectKept(built.value.manifest, outDir, { runner, workDir: join(folder, 'work') });
@@ -708,6 +734,7 @@ test(
       ['heights', join(outDir, 'originals/0/Edafos_1.tif'), 'ground'],
       ['picture', join(outDir, 'originals/1/photo.v1.tif'), 'ground'],
       ['picture', join(outDir, 'originals/2/coarse.bin'), 'ground'],
+      ['cover', join(outDir, 'originals/3/CLC2018.bin'), 'ground'],
     ]);
     expect(again.files[0]?.file.shownName).toBe('Έδαφος 1.tif');
     expect(again.answers).toMatchObject({ verticalDatum: 'EPSG:5716', verticalErrorMm: 100 });

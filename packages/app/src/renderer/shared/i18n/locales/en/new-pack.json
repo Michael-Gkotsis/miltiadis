@@ -20,6 +20,7 @@
     "tooManyHeights": "Up to {most, number} files can be added at a time. The files beyond that were not added. Add them once these are done.",
     "heights": "Heights",
     "features": "Roads, water, buildings, names",
+    "cover": "Land cover, for the kind of ground",
     "picture": "Picture of the ground (optional)",
     "pictureOnly": "Picture of the ground",
 
@@ -40,6 +41,7 @@
     "heights": "{crs} · cells of {cell} m · {min} to {max} m",
     "heightsSampled": "{crs} · cells of {cell} m · {min} to {max} m in a sample of the file",
     "picture": "{crs} · pixels of {cell} m",
+    "cover": "{map} · {crs} · cells of {cell} m",
     "osm": "OpenStreetMap · {holds}",
     "layersLeftOut": "{holds}. Not used: {layers}",
     "laser": "{crs} · laser or photo points, {cell} m apart · {min} to {max} m · ground, trees and buildings",
