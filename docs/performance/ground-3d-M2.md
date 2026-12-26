@@ -48,11 +48,11 @@ Since 26 December 2026 the tile worker makes the ground with woods on it and the
 | Dense city, flat map | 170 ms, 220 MB, 559 MB | 167 ms, 220 MB, 531 MB |
 | Dense city, 3D, woods and buildings on | 2,514 ms, 554 MB, 571 MB | 2,585 ms, 551 MB, 463 MB |
 | Dense city, 3D, off | 2,443 ms, 533 MB, 508 MB | 2,408 ms, 535 MB, 328 MB |
-| Town with an aerial photo of 10 cm, flat map | 95 ms, 193 MB, 397 MB | 94 ms, 193 MB, 397 MB |
-| The same, 3D, measured buildings on | 1,194 ms, 525 MB, 473 MB | 1,301 ms, 652 MB, 575 MB |
-| The same, 3D, off | 1,210 ms, 530 MB, 497 MB | 1,192 ms, 555 MB, 398 MB |
+| Town with an aerial photo of 10 cm, flat map | 95 ms, 193 MB, 397 MB | 100 ms, 192 MB, 395 MB |
+| The same, 3D, measured buildings on | 1,194 ms, 525 MB, 473 MB | 1,282 ms, 633 MB, 526 MB |
+| The same, 3D, off | 1,210 ms, 530 MB, 497 MB | 1,209 ms, 549 MB, 387 MB |
 
-- **Until the first picture is complete:** 21 s before and 26 s after in the dense city, 16 and 22 s in the town, since the worker shares the processor with the drawing here.
+- **Until the first picture is complete:** 21 s before and 26 s after in the dense city, 16 and 23 s in the town, since the worker shares the processor with the drawing here.
 - **One tile in the worker, alone:** the ground of the dense city 31 ms at zoom 14 and 92 ms at zoom 13, which is made of four tiles; in the mountain town 18 and 23 ms. The bodies of a tile with 490 buildings of the dense city 210 to 320 ms, of the mountain town 40 to 140 ms; the dense city has no measured surface, so its buildings were made here on invented heights.
 - **A tile of bodies** has 10,000 to 110,000 triangles, 48 bytes for each, and a picture of 1024 by 1024 pixels, 5.6 MB with its smaller copies. Up to some 40 tiles are drawn, more only on ground that has more tiles itself, and 12 out of view are kept.
 - Compare within a row. The times differ from the table above, which took other views.
