@@ -2003,7 +2003,9 @@
       "id": "M02-X03",
       "text": "Vectors and the parity property suite are green; the nightly fuzz job has been green for five consecutive nights.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "26 Dec 2026, on 98bcca6c: `pnpm tools kernel:fuzz --minutes 5` ok, both kernel sets gave the same bytes; the vectors and parity tests passed with the unit group on 9f96d785. Five nights in a row cannot be shown without hosted CI (ADR-0043); the owner decides whether runs by command are enough."
+      ]
     },
     {
       "id": "M02-X04",
