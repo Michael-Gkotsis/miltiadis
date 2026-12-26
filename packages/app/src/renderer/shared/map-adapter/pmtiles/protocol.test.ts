@@ -9,7 +9,7 @@ import { DataError, InvariantError, type PackLayer } from '@miltiadis/domain';
 import { boxOf, boxShape } from '@miltiadis/domain/tiles';
 import type { TileJoinRequest } from '../../worker-client/index.ts';
 import { RangeCounter } from './app-range-source.ts';
-import { roofTilesOn } from '../relief/roof-tiles.ts';
+import { roofTilesOn, standInsFor } from '../relief/roof-tiles.ts';
 import { createPackProtocol, sheetTileUrlOf, tileAt, type TilePack } from './protocol.ts';
 
 /** `bytes` compressed as the format `format`, by the runtime's own stream. */
@@ -405,12 +405,15 @@ test(
     const bodiesOn = (heightsZoom: number, z = heightsZoom + 1) =>
       roofTilesOn([{ at: [z, 0, 0], heightsZoom, low: 0, high: 9 }], () => true);
     const noOther = new AbortController().signal;
-    const files = async (z: number) => {
+    const files = async (z: number, isPacked = false) => {
       const names = ['basemap', 'elevation', 'surface'];
       const all = names.map(async (name, i) => {
         // The outlines of the coarsest ground are those of the four tiles in it.
         const own = name === 'basemap' ? Math.max(z, 14) : z;
-        return [`~pack/0a/${name}.pmtiles`, await archive(Uint8Array.of(i), own)] as const;
+        const bytes = await archive(Uint8Array.of(i), own);
+        // The byte of the header that says how the tiles are packed: 2 is gzip, which these are not.
+        if (name === 'basemap' && isPacked) bytes[98] = 2;
+        return [`~pack/0a/${name}.pmtiles`, bytes] as const;
       });
       serve(new Map(await Promise.all(all)));
       const { layers, ...rest } = at(z);
@@ -433,6 +436,34 @@ test(
     expect.soft(new Uint8Array(data as ArrayBuffer)).toEqual(Uint8Array.of(2));
     await expect.soft(protocol.roofs([15, 0, 0], noOther)).rejects.toThrow(DataError);
     expect.soft(told).toEqual(['0a']);
+
+    // Outlines whose bytes are damaged take nothing else away.
+    isDamaged = false;
+    cleared.splice(0);
+    await files(15, true);
+    const { data: plain } = await ground(15);
+    expect.soft(new Uint8Array(plain as ArrayBuffer)).toEqual(Uint8Array.of(2));
+    expect.soft([cleared, told]).toEqual([[], ['0a', '0a']]);
+
+    // Until a tile is made, the one that holds it is drawn, or those in it.
+    const there = [
+      [15, 1, 1],
+      [16, 2, 2],
+      [17, 9, 9],
+      [17, 8, 8],
+      [17, 1, 0],
+    ] as const;
+    const standIns = (z: number, x: number, y: number) =>
+      standInsFor(
+        [z, x, y],
+        there.map((each) => ({ at: each })),
+      ).map((each) => each.at);
+    expect.soft(standIns(17, 5, 5)).toEqual([[16, 2, 2]]);
+    expect.soft(standIns(16, 4, 4)).toEqual([
+      [17, 9, 9],
+      [17, 8, 8],
+    ]);
+    expect.soft(standIns(16, 9, 9)).toEqual([]);
 
     // On a large screen the far ones are taken coarser, and each tile of the ground still has its buildings.
     const wide = Array.from({ length: 60 }, (_, x) => ({

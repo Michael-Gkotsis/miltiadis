@@ -173,5 +173,10 @@ test(
 
     // An outline with nothing on it is no building.
     expect.soft(roofMesh({ ...parts, surface: grid(() => 101) })).toBeNull();
+    // Also right beside one that stands.
+    const yard = area(box(70 / SIDE, 40 / SIDE, 90 / SIDE, 60 / SIDE));
+    const both = roofMesh({ ...parts, outlines: [outline, yard] });
+    expect.soft(sum(read(both).roofs)).toBeCloseTo(builtM2, 1);
+    expect.soft(both?.every((each) => !Number.isNaN(each))).toBe(true);
   },
 );

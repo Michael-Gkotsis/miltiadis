@@ -15,6 +15,7 @@
  *
  * For the picture only: no calculation reads these shapes.
  */
+import { DataError } from '@miltiadis/domain';
 import type { SquarePoint, TileArea } from '@miltiadis/domain/tiles';
 import { fillAreas } from './areas.ts';
 
@@ -31,6 +32,8 @@ const FOOT_M = 5;
 const HEM_M = 1.5;
 /** Cells of a roof along a tile. */
 const CELLS = 256;
+/** The most corners of the triangles of a tile, 48 MB: seven times those of a dense city. */
+const MOST_CORNERS = 3_000_000;
 /** The numbers of a corner: place in the square of the tile, height in metres, light. */
 export const ROOF_FLOATS = 4;
 
@@ -189,6 +192,7 @@ class Corners {
   /** One corner. */
   add(x: number, y: number, z: number, light: number): void {
     if (this.#length + ROOF_FLOATS > this.#data.length) {
+      if (this.#length >= MOST_CORNERS * ROOF_FLOATS) throw new DataError('pack.tile-unknown');
       const larger = new Float32Array(this.#data.length * 2);
       larger.set(this.#data);
       this.#data = larger;
@@ -227,7 +231,11 @@ function cutByCells(a: SquarePoint, b: SquarePoint): SquarePoint[] {
 const lightOn = (x: number, y: number, z: number): number =>
   Math.min(1, Math.max(0.3, 0.62 - 0.14 * x - 0.14 * y + 0.24 * z));
 
-/** The bodies of the buildings of one tile; null when none stands there. */
+/**
+ * The bodies of the buildings of one tile; null when none stands there.
+ *
+ * @throws DataError `pack.tile-unknown` when there are more than any real tile has.
+ */
 export function roofMesh(parts: RoofParts): RoofMesh | null {
   const { times, from, sidePx, pixelM } = parts;
   // The heights are read as they were written, so a tile finds the same roof as its neighbours.
@@ -281,6 +289,8 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
 
   for (const [area, { rings }] of parts.outlines.entries()) {
     const foot = (feet[area] ?? NaN) - FOOT_M;
+    // Nothing stands on it, though a neighbour's roof reaches a little over its edge.
+    if (Number.isNaN(foot)) continue;
     addRoof(rings, roof, hem);
     // The rings of a tile keep the building on their right, those of its courtyards too.
     for (const ring of rings) {

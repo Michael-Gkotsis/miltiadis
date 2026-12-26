@@ -63,7 +63,7 @@ What the 3D map shows depends on what the pack knows:
 
 The blocks appear when you are near: zoom in if you see none. With no tool in hand, press a block or a wood: a line under the map says how high it is and how its height was found.
 
-A measured building stands upright only if the base map has its outline. Any other stays a smooth bump in the ground.
+A measured building stands upright only if the base map has its outline, the heights are finer than about 8 m, and you look from near. Any other stays a smooth bump in the ground.
 
 {{toggle-layers:objects.label}} in {{side-panel:layers}} shows the bare ground instead. That changes only the picture; whether buildings and trees hide what lies behind them is [another switch](#terrain/objects).
 

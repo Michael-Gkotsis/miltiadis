@@ -28,7 +28,7 @@
  * later tile costs one range for its bytes (and one for a leaf directory it has not seen), or none when
  * it was read ahead (`tile-shelf.ts`).
  */
-import { DataError } from '@miltiadis/domain';
+import { DataError, InvariantError } from '@miltiadis/domain';
 import { PMTiles, SharedPromiseCache } from 'pmtiles';
 import type { AreaTile, RoofMesh, TileJoiner, TileJoinRequest } from '../../worker-client/index.ts';
 import { tileSideM } from '../view.ts';
@@ -312,7 +312,19 @@ export function createPackProtocol(
     return joined(KINDS[key], held);
   }
 
-  /** The tiles of a layer of features that lie in the tile `at`, from the zoom `first` on. */
+  /** Null for a tile that cannot be read, whose pack was told of: what lies under it is drawn without it. */
+  async function orNone(tile: Promise<TileBytes>, signal?: AbortSignal): Promise<TileBytes> {
+    try {
+      return await tile;
+    } catch (error) {
+      // A worker that ended says nothing about the tile.
+      const isOfTile = !(error instanceof InvariantError) && !(signal && isAborted(error, signal));
+      if (isOfTile) return null;
+      throw error;
+    }
+  }
+
+  /** The tiles of a layer of features that lie in the tile `at`, from the zoom `first` on; none for one that fails. */
   async function featuresIn(
     from: readonly OpenPack[],
     key: 'basemap' | 'objects',
@@ -334,7 +346,7 @@ export function createPackProtocol(
           z < first
             ? ([z + 1, 2 * x + right, 2 * y + down] as const)
             : ([z - depth, x >> depth, y >> depth] as const);
-        const bytes = await tileOf(from, key, at, signal);
+        const bytes = await orNone(tileOf(from, key, at, signal), signal);
         if (!(bytes instanceof ArrayBuffer)) return [];
         const place = z < first ? [-right / 2, -down / 2] : [x % times, y % times];
         return [{ bytes: new Uint8Array(bytes), times, from: [place[0] ?? 0, place[1] ?? 0] }];
@@ -346,8 +358,8 @@ export function createPackProtocol(
   const isMeasured = ({ layers }: OpenPack): boolean => layers.some(({ key }) => key === 'surface');
 
   /**
-   * `heights` of the tile `at`, with woods and without the buildings that are bodies. The ground stays as it is where
-   * what stands on it cannot be read.
+   * `heights` of the tile `at`, with woods and without the buildings that are bodies. What cannot be read is left out,
+   * and the ground stays.
    */
   async function dressed(
     from: readonly OpenPack[],
@@ -355,39 +367,33 @@ export function createPackProtocol(
     at: TilePart['at'],
     signal?: AbortSignal,
   ): Promise<HeightTile> {
-    try {
-      return await dressedOrNot(from, heights, at, signal);
-    } catch (error) {
-      // An aborted tile is of no use, and a worker that ended says nothing about this one.
-      if (!(error instanceof DataError) || signal?.aborted === true) throw error;
-      blame(from, error);
-      return heights;
-    }
-  }
-
-  async function dressedOrNot(
-    from: readonly OpenPack[],
-    heights: HeightTile,
-    at: TilePart['at'],
-    signal?: AbortSignal,
-  ): Promise<HeightTile> {
     const blocks = from.flatMap(({ layers }) => layerOf(layers, 'objects') ?? []);
-    const objects = await featuresIn(
-      from,
-      'objects',
-      at,
-      Math.min(...blocks.map(({ minZoom }) => minZoom)),
-      signal,
-    );
+    const firstZoom = Math.min(...blocks.map(({ minZoom }) => minZoom));
+    const objects = await featuresIn(from, 'objects', at, firstZoom, signal);
     const hasBodies = at[0] >= CLEARED_ZOOM && from.some(isMeasured);
-    const outlines = hasBodies ? await featuresIn(from, 'basemap', at, OUTLINES_ZOOM, signal) : [];
-    if (objects.length === 0 && outlines.length === 0) return heights;
-    const bare = outlines.length === 0 ? null : await tileOf(from, 'elevation', at, signal);
+    const read = hasBodies ? await featuresIn(from, 'basemap', at, OUTLINES_ZOOM, signal) : [];
+    const bare =
+      read.length === 0 ? null : await orNone(tileOf(from, 'elevation', at, signal), signal);
+    const outlines = bare === null ? [] : read;
+    // When the worker cannot make it whole, it may be the fault of the woods or of the outlines.
+    const tries = [
+      { bare, outlines, objects },
+      { bare, outlines, objects: [] },
+      { bare: null, outlines: [], objects },
+    ].filter((parts) => parts.outlines.length + parts.objects.length > 0);
     try {
-      signal?.throwIfAborted();
-      const tile = await ground({ heights, bare, outlines, objects, sideM: tileSideM(at) });
-      free(heights);
-      return tile;
+      for (const parts of tries) {
+        signal?.throwIfAborted();
+        try {
+          const tile = await ground({ heights, ...parts, sideM: tileSideM(at) });
+          free(heights);
+          return tile;
+        } catch (error) {
+          if (!(error instanceof DataError)) throw error;
+          blame(from, error);
+        }
+      }
+      return heights;
     } finally {
       free(bare);
     }

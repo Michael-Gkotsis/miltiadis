@@ -3,12 +3,12 @@
  *
  * @remarks
  * Owns: `groundOf`: the tiles of that ground and how fine their heights are; `roofTilesOn`: the tiles of buildings
- * on them.
+ * on them; `standInsFor`: what is drawn for one that is not there yet.
  * Does not own: taking the buildings out of the ground (`../pmtiles/protocol.ts`) or drawing them (`roof-layer.ts`).
  * Runs in: Electron renderer.
  *
- * INVARIANT: a building is in the ground or it is a body, never both and never neither. So the tiles of buildings
- * follow the ground that is drawn, not the view: MapLibre takes heights up to two zooms coarser than the map,
+ * INVARIANT: a building is in the ground or it is a body, not both and not neither, but for a
+ * moment while its tile is first made, and in a damaged pack. So the tiles of buildings follow the ground that is drawn, not the view: MapLibre takes heights up to two zooms coarser than the map,
  * coarser still far away and while finer ones are read. Look at `groundOf` at every update of MapLibre.
  */
 import type { Map as MapLibreMap } from 'maplibre-gl';
@@ -72,4 +72,18 @@ export function roofTilesOn(
     for (const at of isFine ? seen : [own]) wanted.set(at.join('/'), at);
   }
   return [...wanted.values()];
+}
+
+/** What of `there` shows the buildings of the tile `at` until it is made: the finest that holds it, else those in it. */
+export function standInsFor<T extends { readonly at: At }>(
+  [z, x, y]: At,
+  there: readonly T[],
+): T[] {
+  const holding = there.filter(
+    ({ at: [tz, tx, ty] }) => tz < z && x >> (z - tz) === tx && y >> (z - tz) === ty,
+  );
+  if (holding.length > 0) return holding.sort((a, b) => b.at[0] - a.at[0]).slice(0, 1);
+  return there.filter(
+    ({ at: [tz, tx, ty] }) => tz > z && tx >> (tz - z) === x && ty >> (tz - z) === y,
+  );
 }

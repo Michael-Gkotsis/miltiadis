@@ -32,6 +32,7 @@ Option (c) carries no photo, and gives a church and its nave one height.
 - Bad, because from far away the buildings are still smooth bumps, and change into bodies as the view comes near.
 - Bad, because on a very large screen the photo on far roofs is half as sharp: beyond 40 tiles the far ones are taken coarser. None is left out.
 - Bad, because which ground is drawn is read from inside MapLibre (`relief/roof-tiles.ts`), to be looked at with each update of it.
+- Bad, because a survey with cells of about 8 m or more has no heights that fine, so its buildings all stay bumps.
 - Bad, because a building without an outline in the base map stays a smooth bump.
 - For the eye only: sight lines and viewsheds go on reading the grid (ADR-0094), whose cells are not these shapes.
 

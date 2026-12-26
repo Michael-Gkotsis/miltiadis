@@ -26,7 +26,7 @@ import type { Archive } from '../frame-ground.ts';
 import { worldFromGeodetic } from '../points/mercator-grid.ts';
 import { tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
 import { inkOf, metresAt, programOf } from './gl.ts';
-import { groundOf, roofTilesOn, type At } from './roof-tiles.ts';
+import { groundOf, roofTilesOn, standInsFor, type At } from './roof-tiles.ts';
 
 const LAYER_ID = 'roofs';
 /** The dots along the picture of a tile, which is some 512 CSS pixels wide on the screen. */
@@ -199,6 +199,8 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
   /** Objects of tiles that were given up while nothing was drawn. */
   let left: NonNullable<RoofTile['held']>[] = [];
   let drawing = 0;
+  /** Tiles that are being made, also those that nobody waits for any more: the worker does not stop at once. */
+  let underWay = 0;
   let isWhole = true;
   const matrix = new Float32Array(16);
 
@@ -221,6 +223,7 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
   const make = async (tile: RoofTile): Promise<void> => {
     const { at, abort } = tile;
     let made: RoofTile['made'] = { mesh: null, photo: null };
+    underWay += 1;
     try {
       const mesh = await protocol.roofs(at, abort.signal);
       // A part of the photo that cannot be read leaves its roofs grey; reading it told of its pack.
@@ -237,9 +240,13 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
         map.triggerRepaint();
         return;
       }
+    } finally {
+      underWay -= 1;
     }
     if (tiles.get(keyOf(at)) !== tile) {
       for (const [, , picture] of made.photo?.pieces ?? []) picture.close();
+      // There is room for another now.
+      map.triggerRepaint();
       return;
     }
     tile.made = made;
@@ -278,10 +285,13 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     return { vao, buffer, count, photo: texture, part: photo?.part ?? NO_PART };
   };
 
-  /** The tiles in view, the nearest first; asks for those that are not there. `up` as in the shader. */
-  const inView = (matrixOfMap: ArrayLike<number>, up: number): RoofTile[] => {
+  /**
+   * The tiles in view, the nearest first, and what is drawn of them now; asks for those that are not there.
+   * `perMetre` turns heights as they are drawn into units of the map.
+   */
+  const inView = (matrixOfMap: ArrayLike<number>, up: number, perMetre: number) => {
     const ats = roofTilesOn(groundOf(map), ([z, x, y], { low, high }) =>
-      isBoxInView(matrixOfMap, [z, x, y], [low * up, (high + TALLEST_M) * up]),
+      isBoxInView(matrixOfMap, [z, x, y], [low * perMetre, (high + TALLEST_M * up) * perMetre]),
     );
     const wanted = new Map(ats.map((at) => [keyOf(at), at]));
     for (const key of wanted.keys()) {
@@ -290,31 +300,29 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     }
     // Those that nobody waits for any more make room for the ones in view.
     for (const [key, { made, last }] of tiles) if (made === null && last !== drawing) giveUp(key);
-    let underWay = [...tiles.values()].filter(({ made }) => made === null).length;
     for (const [key, at] of wanted) {
       if (underWay >= AT_ONCE) break;
       if (tiles.has(key)) continue;
       const tile = { at, abort: new AbortController(), made: null, held: null, last: drawing };
       tiles.set(key, tile);
-      underWay += 1;
       void make(tile);
+    }
+    const there = [...tiles.values()].filter(({ held: isThere }) => isThere !== null);
+    const drawn = new Set<RoofTile>();
+    for (const [key, at] of wanted) {
+      const tile = tiles.get(key);
+      const isReady = tile !== undefined && (tile.held !== null || tile.made?.mesh === null);
+      for (const each of isReady ? [tile] : standInsFor(at, there)) {
+        each.last = drawing;
+        drawn.add(each);
+      }
     }
     const old = [...tiles].filter(([, { last }]) => last !== drawing);
     old.sort(([, a], [, b]) => b.last - a.last);
     for (const [key] of old.slice(SPARE)) giveUp(key);
     isWhole = [...wanted.keys()].every((key) => (tiles.get(key)?.made ?? null) !== null);
-    return [...wanted.keys()].flatMap((key) => tiles.get(key) ?? []);
+    return { wanted: [...wanted.keys()].flatMap((key) => tiles.get(key) ?? []), drawn };
   };
-
-  /** What stands in for a tile that is not there yet: the one that holds it, or those in it. */
-  const insteadOf = ([z, x, y]: At): RoofTile[] =>
-    [...tiles.values()].filter(({ at: [tz, tx, ty], held: isThere }) => {
-      if (isThere === null) return false;
-      const [out, own] = [2 ** Math.max(0, z - tz), 2 ** Math.max(0, tz - z)];
-      return (
-        Math.floor(x / out) === Math.floor(tx / own) && Math.floor(y / out) === Math.floor(ty / own)
-      );
-    });
 
   const isDue = (): boolean => exaggeration() !== null && isWanted();
   const freeLeft = (gl: WebGL2RenderingContext): void => {
@@ -337,7 +345,7 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     const { y: middle } = worldFromGeodetic(map.getCenter().lat, 0);
     // As the ground of the map, whose heights all have the scale of the middle of the view.
     const perMetre = 1 / metresAt(middle);
-    const wanted = inView(m, perMetre);
+    const { wanted, drawn } = inView(m, up, perMetre);
     if (held === null) {
       const program = programOf(gl, VERTEX, FRAGMENT);
       const at = Object.fromEntries(
@@ -356,14 +364,10 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
       // The bytes are on the card now.
       next.made = { mesh: null, photo: null };
     }
-    const isWaiting = (tile: RoofTile): boolean => tile.held === null && tile.made?.mesh !== null;
     if (wanted.some((tile) => tile.made?.mesh)) {
       isWhole = false;
       map.triggerRepaint();
     }
-    const drawn = new Set(
-      wanted.flatMap((tile) => (isWaiting(tile) ? insteadOf(tile.at) : [tile])),
-    );
     const { at, none } = held;
     const { color, opacity, light } = look();
     gl.useProgram(held.program);
