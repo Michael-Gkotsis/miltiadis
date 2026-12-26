@@ -54,7 +54,7 @@ import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-l
 import { writeWoodSteps, type BlockInputs } from './blocks.ts';
 import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
 import { exactCellMm } from '../quality.ts';
-import { utmEpsg, type Frame } from './frame.ts';
+import { isInside, utmEpsg, type Frame } from './frame.ts';
 import {
   buildingsOf,
   drawOutlines,
@@ -289,7 +289,7 @@ export async function grid(
     );
 
     const ids = sourceIds(config);
-    const { dsm, canopy, landcover, classes } = config.grid;
+    const { objects = null, dsm, canopy, landcover, classes } = config.grid;
     const files = ({ path, under = [] }: { path: string; under?: string[] | undefined }) => [
       ...under,
       path,
@@ -307,10 +307,6 @@ export async function grid(
     };
     const measured = await heights('dsm', dsm, false);
     if (!measured.ok) return measured;
-    const isSurveyed =
-      measured.value !== null && isWhole(measured.value, ground.value, [cols, rows]);
-    // Nothing is left to estimate then, and nothing in the pack is to be called an estimate.
-    const objects = isSurveyed ? null : (config.grid.objects ?? null);
     const outlines = objects && (await drawOutlines(objects, place, runner, work));
     if (outlines?.ok === false) return outlines;
     const drawn = outlines?.value ?? null;
@@ -341,6 +337,8 @@ export async function grid(
 
     if (dsm !== null || objects !== null) {
       const estimates = objects === null ? [] : ['buildings', 'canopy'];
+      const isWanted = isInside(config.extent, frame);
+      let isEstimated = dsm === null;
       await writeAbove('surface', ['dsm', ...estimates], (...at) => {
         const bare = ground.value.tile(...at);
         const surface = measured.value?.tile(...at);
@@ -349,9 +347,23 @@ export async function grid(
           if (isNoData(height)) return NaN;
           const top = surface?.[i] ?? NaN;
           // What was measured comes before every estimate.
-          return isNoData(top) ? (estimated?.[i] ?? NaN) : top - height;
+          if (!isNoData(top)) return top - height;
+          const estimate = estimated?.[i] ?? NaN;
+          if (!isEstimated && estimate > 0) {
+            const [col, row] = [i % GRID_TILE_CELLS, Math.floor(i / GRID_TILE_CELLS)];
+            const [x, y] = [at[0] + col + 0.5, at[1] + row + 0.5].map((cell) => cell * place.cellM);
+            isEstimated = isWanted(x ?? 0, y ?? 0);
+          }
+          return estimate;
         });
       });
+      if (objects !== null && !isEstimated) {
+        // The survey left no building and no wood of the area out, so the pack is that of a survey alone:
+        // nothing in it is called an estimate, and its cells are those of its data.
+        for (const raster of open.splice(0)) raster.close();
+        const surveyed = { ...config, grid: { ...config.grid, objects: undefined } };
+        return await grid(surveyed, validated, frame, dem, runner, workDir, outDir, kernelsFile);
+      }
     }
     const treesAlone: Tile | null =
       woods && ((...at) => woodsBesideBuildings(woods(...at), buildings?.(...at) ?? null));
@@ -415,23 +427,6 @@ export async function grid(
     for (const raster of open) raster.close();
     rmSync(work, { recursive: true, force: true });
   }
-}
-
-/** Whether `surface` has a height in every cell in which `ground` has one. */
-function isWhole(
-  surface: RawRaster,
-  ground: RawRaster,
-  [cols, rows]: readonly [number, number],
-): boolean {
-  for (let row0 = 0; row0 < rows; row0 += GRID_TILE_CELLS) {
-    for (let col0 = 0; col0 < cols; col0 += GRID_TILE_CELLS) {
-      const tops = surface.tile(col0, row0);
-      const isGap = (height: number, i: number): boolean =>
-        !isNoData(height) && isNoData(tops[i] ?? NaN);
-      if (ground.tile(col0, row0).some(isGap)) return false;
-    }
-  }
-  return true;
 }
 
 const isNoData = (value: number): boolean => value === DEM_NO_DATA || Number.isNaN(value);

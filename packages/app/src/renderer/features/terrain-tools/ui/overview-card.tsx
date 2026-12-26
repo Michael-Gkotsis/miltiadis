@@ -128,9 +128,11 @@ function Card({
       ? t('problems.outside')
       : problem === 'failed'
         ? t('problems.failed')
-        : isWorking || answer === null
-          ? t('overview.working')
-          : '';
+        : problem === 'memory'
+          ? t('problems.memory')
+          : isWorking || answer === null
+            ? t('overview.working')
+            : '';
   const brief =
     answer === null
       ? status

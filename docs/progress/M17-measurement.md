@@ -125,17 +125,18 @@ On the evening of the same day (T07) the application itself answered: two packs 
 - That is what T01 promised: 51 and 44 %, with 3 to 8 points either way. The dense city is better by the heights that Overture knows for a quarter of its buildings.
 - More of the truly visible places are found than in T01 (73 and 58 %), since the application calls a place uncertain only within the error of its own heights, and T01 took a wider margin.
 - The same sight lines were worked out by another program, which shares no code with the application and made its own raster of blocks. Both say the same for 99.9 % of the lines in the dense city and 99.3 % in the mountain town; where the line clears or misses by more than 1 m, for 99.96 and 99.66 %.
-- A viewshed takes about twice as long with estimates, since it is worked out over the ground alone as well: 66 to 73 ms in place of 30 to 44 ms for a range of 2.5 km, and some 400 in place of 190 ms for 8 km, on this machine with three threads and cells of 4 m. A pack with a measured surface takes no longer.
+- A viewshed takes about twice as long with estimates, since it is worked out over the ground alone as well: 66 to 73 ms in place of 30 to 44 ms for a range of 2.5 km, and some 400 in place of 190 ms for 8 km, cut by the edge of the pack, on this machine with three threads and cells of 4 m. A pack with a measured surface takes no longer.
 
 ### Time and memory
 
-A made-up pack of 30 by 30 km in cells of 4 m, with 3,600 houses, an eye in its middle, and three threads. The memory is that of the smallest setting, 256 MB of working memory; the larger settings took as long.
+Made-up packs of 30 by 30 km, and for the two longest ranges of 43 by 43 km, in cells of 4 m with 3,600 houses, an eye in the middle, and three threads (two for the longest). The memory is that of the smallest setting, 256 MB of working memory; the larger settings took as long and counted the same cells.
 
 | Range | Over the ground alone | With estimates |
 |---|---|---|
 | 2.5 km | 0.04 s | 0.10 s |
 | 8 km | 0.41 s | 0.72 s |
 | 15 km | 0.80 s | 1.5 s |
-| 30 km, cut by the edge of the pack | 0.55 s | 2.1 s |
+| 17 km | not measured | 3.4 s |
+| 30 km | not measured | 3.4 s |
 
-Before the review the ranges from 8 km on failed with estimates on that setting, since the parts on the map stayed in the working memory. Large parts are now copied out of it as soon as they are drawn, which takes up to 270 MB elsewhere while such a view is on the map.
+Before the review the ranges from 8 km on failed with estimates on that setting, since the parts on the map stayed in the working memory. Large parts are now copied out of it as soon as they are drawn, which takes up to some 310 MB elsewhere while such a view is on the map. Where the two runs of a wide band do not fit side by side, the first one steps out of the working memory meanwhile.

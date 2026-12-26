@@ -192,7 +192,7 @@ export function createOverview({ map, terrain, tools, drawn }: OverviewDeps): Ov
       return;
     }
     if (!found.ok) {
-      fail('failed');
+      fail(found.error.code === 'terrain.heap-full' ? 'memory' : 'failed');
       return;
     }
     const { cellMm, originCol, originRow, cols, rows, offset, counts, byView, release } =

@@ -371,7 +371,7 @@
   "block": {
     "label": "Buildings and trees block",
     "off": "Off: only the ground hides.",
-    "costEstimated": "On takes about twice as long: some 0.4 s instead of 0.2 s for a range of 8 km.",
+    "costEstimated": "On takes about twice as long: some 0.7 s instead of 0.4 s for a range of 8 km.",
     "costMeasured": "The speed is the same.",
     "estimated": "Buildings and trees have estimated heights here. In towns, a third to a half of what is shown as visible really is."
   }

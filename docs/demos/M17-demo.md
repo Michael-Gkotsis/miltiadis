@@ -16,7 +16,8 @@ calls them estimated wherever it uses them.
 ## Step 2: what they hide
 
 1. Press `S` and then a street. The legend has a class of its own, **Probably hidden**: places that only an
-   estimated building or wood hides. **Hidden** means that the ground alone hides them.
+   estimated building or wood hides. **Dead ground** means that the ground alone hides
+   them.
 2. Turn **Buildings and trees block** off in the card. The class disappears, and far more is shown as seen.
    The line at the switch says what the calculation costs in time.
 3. Press `W` and draw a line across a few houses. The card says what stands in the way, and that its height
