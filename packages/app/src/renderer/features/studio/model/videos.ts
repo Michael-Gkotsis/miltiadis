@@ -75,33 +75,41 @@ const EMPTY_MS = 10_000;
 const MOST_VIDEOS = 1000;
 const MOST_STEPS = 10_000;
 const MOST_TEXT = 20_000;
+const MOST_HEIGHT_MM = 100_000_000;
+
+function heldChange({
+  targetMm,
+  ...change
+}: NonNullable<SavedStep['change']>): SavedStep['change'] {
+  return {
+    ...change,
+    text: change.text === null ? null : savedText(change.text, MOST_TEXT),
+    widthPx: change.widthPx === null ? null : heldWhole(change.widthPx, 1, 100),
+    strengthPct: change.strengthPct === null ? null : heldWhole(change.strengthPct, 0, 100),
+    sizePx: change.sizePx === null ? null : heldWhole(change.sizePx, 1, 500),
+    radiusMm: change.radiusMm === null ? null : heldWhole(change.radiusMm, 1, DRAWN_LENGTH_MAX_MM),
+    // Left out where there is none: an older version does not know the key.
+    ...(targetMm != null && { targetMm: heldWhole(targetMm, 0, MOST_HEIGHT_MM) }),
+  };
+}
 
 /** `step` as the entry takes it: inside the longest video there is, and no line that ends before it begins. */
 function heldStep(step: SavedStep): SavedStep {
   const startMs = heldWhole(step.startMs, 0, VIDEO_MAX_MS);
   const fromShare = heldWhole(step.fromShare, 0, WHOLE_SHARE);
-  const { change } = step;
   return {
     ...step,
     startMs,
     lengthMs: heldWhole(step.lengthMs, 0, VIDEO_MAX_MS - startMs),
     fromShare,
     toShare: heldWhole(step.toShare, fromShare, WHOLE_SHARE),
-    change: change && {
-      ...change,
-      text: change.text === null ? null : savedText(change.text, MOST_TEXT),
-      widthPx: change.widthPx === null ? null : heldWhole(change.widthPx, 1, 100),
-      strengthPct: change.strengthPct === null ? null : heldWhole(change.strengthPct, 0, 100),
-      sizePx: change.sizePx === null ? null : heldWhole(change.sizePx, 1, 500),
-      radiusMm:
-        change.radiusMm === null ? null : heldWhole(change.radiusMm, 1, DRAWN_LENGTH_MAX_MM),
-    },
+    change: step.change && heldChange(step.change),
   };
 }
 
-/** A thing that cannot change has no step that says so: the entry would refuse it. */
+/** A thing that cannot change has no step that says so, nor one that changes nothing: the entry would refuse it. */
 const isKnown = (step: SavedStep): boolean =>
-  step.kind !== 'changes' || step.thing.of === 'view' || canChange(step);
+  step.kind !== 'changes' || step.thing.of === 'view' || (canChange(step) && step.change !== null);
 
 /**
  * `video` as the entry takes it, long enough for its steps. An entry that could not be read again would hold

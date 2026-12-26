@@ -3,7 +3,7 @@ import { aPackManifest } from '@miltiadis/domain/testing';
 import { expect, test, vi } from 'vitest';
 import { createPackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
-import type { ViewState } from '@/shared/map-adapter/index.ts';
+import { TooManyPacksError, type ViewState } from '@/shared/map-adapter/index.ts';
 import { isDrawable, MOST_BESIDE, nearPacks } from './near-packs.ts';
 import { regionOf, type Region } from './region.ts';
 
@@ -228,5 +228,58 @@ test(
     await vi.waitFor(() => {
       expect(at.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
     });
+
+    // A video over a row of packs, each of them seen alone: as many as can be drawn are there, one more is said.
+    const row = aRegion(Array.from({ length: 20 }, (_, i) => aRow(i + 1, square(20 + i))));
+    row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55 });
+    row.work(1);
+    await row.drawn();
+    const flight = (count: number) =>
+      Array.from({ length: count * 100 }, (_, i) => {
+        const west = 20.45 + i / 100;
+        return { west, east: west + 0.1, south: 40.45, north: 40.55, zoom: 11 };
+      });
+    const letGo = await row.region.cover(flight(MOST_BESIDE));
+    expect(row.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
+    letGo();
+    await row.drawn();
+    // What the window shows elsewhere takes no place from it, and a zoom in opens what it comes to.
+    row.see({ west: 32.45, east: 39.55 });
+    const letGoAgain = await row.region.cover(flight(MOST_BESIDE));
+    letGoAgain();
+    row.see({ west: 20.45, east: 20.55 });
+    await row.drawn();
+    const near = { west: 25.3, east: 25.7, south: 40.3, north: 40.7 };
+    const letGoOfOne = await row.region.cover([
+      { ...near, zoom: 7.9 },
+      { ...near, zoom: 8.1 },
+    ]);
+    expect(row.packs.store.getState().beside.map(({ item }) => item)).toContain(6);
+    letGoOfOne();
+    // Nor do packs that are drawn already count for more, at a zoom where they would only be kept.
+    const far = { west: 20, east: 32, south: 34, north: 46 };
+    row.see({ ...far, zoom: 9 });
+    await vi.waitFor(() => {
+      expect(row.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
+    });
+    const letGoOfFew = await row.region.cover([
+      { ...far, zoom: 7.6 },
+      { west: 32.9, east: 34.1, south: 40.3, north: 40.7, zoom: 9 },
+    ]);
+    const few = row.packs.store.getState().beside.map(({ item }) => item);
+    expect(few).toEqual(expect.arrayContaining([13, 14, 15]));
+    letGoOfFew();
+    row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55, zoom: 11 });
+    await row.drawn();
+    await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);
+    // A crowded view goes without its farthest pack; the view beside it shows that one, and has room for it.
+    const high = { south: 34, north: 46, zoom: 9 };
+    const crowded = [
+      { ...high, west: 20.1, east: 33.9 },
+      { ...high, west: 22.05, east: 33.9 },
+    ];
+    await expect(row.region.cover(crowded)).rejects.toThrow(TooManyPacksError);
+    (await row.region.cover(crowded.slice(0, 1)))();
+    await row.drawn();
   },
 );

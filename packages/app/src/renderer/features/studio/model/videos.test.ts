@@ -75,7 +75,27 @@ test(
     const odd = STUDIO_PART.write(document.get(STUDIO_PART));
     expect(odd && STUDIO_PART.read(odd.data).ok).toBe(true);
 
-    for (let i = 0; i < 6; i += 1) document.undo();
+    // Only a change of what is kept makes an entry that older versions cannot read.
+    const change = {
+      paint: 'red',
+      line: null,
+      widthPx: null,
+      fill: null,
+      strengthPct: null,
+      text: null,
+      sizePx: null,
+      radiusMm: null,
+      place: null,
+    } as const;
+    const saved = () =>
+      new TextDecoder().decode(STUDIO_PART.write(document.get(STUDIO_PART))?.data);
+    videos.changeStep(id, step.id, { kind: 'changes', change: { ...change, targetMm: null } });
+    expect(saved()).toContain('"schemaVersion": 1');
+    expect(saved()).not.toContain('targetMm');
+    videos.addStep(id, { ...kept, kind: 'changes', change: { ...change, targetMm: 9000 } });
+    expect(saved()).toContain('"schemaVersion": 2');
+
+    for (let i = 0; i < 8; i += 1) document.undo();
     expect(document.get(STUDIO_PART).videos).toEqual([]);
     expect(videos.add({ name: '', view: VIEW })).toBeGreaterThan(longer.steps.at(-1)?.id ?? 0);
   },

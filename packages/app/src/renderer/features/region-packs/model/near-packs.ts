@@ -2,7 +2,8 @@
  * Which packs of the library are drawn beside the open one (M16 plan T03).
  *
  * @remarks
- * Owns: the choice for a view: those near the screen, no more than a cap, and the order in which they count.
+ * Owns: the choice for a view: those near the screen, no more than a cap, and the order in which they count;
+ * which views of a video to ask for (`thinned`), and whether the choice for all of them lacks one (`isLacking`).
  * Does not own: opening them (`region.ts`) or drawing them (`shared/map-adapter`).
  * Runs in: Electron renderer. Pure.
  *
@@ -85,6 +86,21 @@ export function byWorth(a: RegionPack, b: RegionPack): number {
   return cell(a) - cell(b) || b.modifiedAtMs - a.modifiedAtMs || a.item - b.item;
 }
 
+/** How far a pack lies from the middle of the nearest of `views`, in views: 0 in it, 0.5 at the edge of the screen. */
+function awayFrom(extent: ExtentE7, views: readonly SeenGround[]): number {
+  const beyond = (at: number, from: number, to: number): number =>
+    Math.max(0, from / 1e7 - at, at - to / 1e7);
+  let least = Infinity;
+  for (const { west, south, east, north } of views) {
+    const away = Math.max(
+      beyond((east + west) / 2, extent.minLonE7, extent.maxLonE7) / (east - west),
+      beyond((north + south) / 2, extent.minLatE7, extent.maxLatE7) / (north - south),
+    );
+    least = Math.min(least, away);
+  }
+  return least;
+}
+
 /** The packs to draw beside the open one, in the order in which they count. */
 export function nearPacks({
   rows,
@@ -93,20 +109,11 @@ export function nearPacks({
   drawn,
   without,
 }: NearRequest): readonly RegionPack[] {
-  /** How far a pack lies from the middle of the nearest view, in views: 0 in it, 0.5 at the edge of the screen. */
   const awayOf = ({ item, extent }: RegionPack): number => {
-    const beyond = (at: number, from: number, to: number): number =>
-      Math.max(0, from / 1e7 - at, at - to / 1e7);
     const zoom = DRAWN_FROM_ZOOM - (drawn.has(item) ? KEPT_ZOOMS : 0);
-    return Math.min(
-      ...views
-        .filter((view) => view.zoom >= zoom)
-        .map(({ west, south, east, north }) =>
-          Math.max(
-            beyond((east + west) / 2, extent.minLonE7, extent.maxLonE7) / (east - west),
-            beyond((north + south) / 2, extent.minLatE7, extent.maxLatE7) / (north - south),
-          ),
-        ),
+    return awayFrom(
+      extent,
+      views.filter((view) => view.zoom >= zoom),
     );
   };
   const isNear = (row: RegionPack): boolean =>
@@ -120,6 +127,63 @@ export function nearPacks({
   }
   const nearest = [...chosen].sort((a, b) => awayOf(a) - awayOf(b)).slice(0, MOST_BESIDE);
   return chosen.filter((row) => nearest.includes(row));
+}
+
+/** Whether ground of the pack lies on the screen of `view`. */
+const isShown = ({ extent }: RegionPack, view: SeenGround): boolean =>
+  awayFrom(extent, [view]) <= 0.5;
+
+/** UNITS: views. Closer than this, two views need the same packs: one is opened from further away. */
+const SAME_VIEW = 0.25;
+
+/**
+ * `views` of a video without those that lie on the one before, so that an hour of them is asked for quickly. One
+ * that shows a pack of `rows` which the one before does not show is kept, however close it lies.
+ */
+export function thinned(
+  views: readonly SeenGround[],
+  rows: readonly RegionPack[],
+): readonly SeenGround[] {
+  const kept: SeenGround[] = [];
+  let lastShown = new Set<RegionPack>();
+  for (const view of views) {
+    const last = kept.at(-1);
+    const shown = view.zoom >= DRAWN_FROM_ZOOM ? rows.filter((row) => isShown(row, view)) : [];
+    const [width, height] = [view.east - view.west, view.north - view.south];
+    const isSame =
+      last !== undefined &&
+      Math.abs(view.west - last.west) + Math.abs(view.east - last.east) < SAME_VIEW * width &&
+      Math.abs(view.south - last.south) + Math.abs(view.north - last.north) < SAME_VIEW * height &&
+      Math.abs(view.zoom - last.zoom) < SAME_VIEW &&
+      shown.every((row) => lastShown.has(row));
+    if (isSame) continue;
+    kept.push(view);
+    lastShown = new Set(shown);
+  }
+  return kept;
+}
+
+/**
+ * Whether one of `views` alone would show a pack that is not among those drawn: together they need more than
+ * the cap. A pack that no view could have, such as one whose files do not answer, is not lacking.
+ */
+export const isLacking = ({ views, drawn, ...request }: NearRequest): boolean =>
+  views.some((view) =>
+    nearPacks({ ...request, views: [view], drawn: new Set() }).some(
+      (row) => !drawn.has(row.item) && isShown(row, view),
+    ),
+  );
+
+/**
+ * `first` with as many of `others` as the cap leaves room for, in the order in which they count: what is being
+ * saved goes before what the window shows.
+ */
+export function withRoomFor(
+  first: readonly RegionPack[],
+  others: readonly RegionPack[],
+): readonly RegionPack[] {
+  const more = others.filter(({ item }) => !first.some((row) => row.item === item));
+  return [...first, ...more.slice(0, MOST_BESIDE - first.length)].sort(byWorth);
 }
 
 /** The overview to draw under the packs: the latest that has ground in one of the views; null without one. */

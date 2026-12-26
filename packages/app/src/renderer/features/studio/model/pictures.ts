@@ -8,8 +8,9 @@
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { FileExport } from '@/shared/api/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { takePicture, type OverlaysFor, type PictureWish } from './take-picture.ts';
+import { viewFrom, type MapAdapter } from '@/shared/map-adapter/index.ts';
+import type { Scene } from './frames.ts';
+import { seenNow, takePicture, type OverlaysFor, type PictureWish } from './take-picture.ts';
 
 export interface PicturesState {
   readonly isOpen: boolean;
@@ -23,6 +24,8 @@ export interface PicturesDeps {
   readonly mapNow: () => MapAdapter | null;
   /** What a picture has of its own: the grid for its view, and the drawings in the colours of pictures. */
   readonly overlaysFor: OverlaysFor;
+  /** Holds what is worked out for a view alone, for that of the picture. */
+  readonly hold: Scene['hold'];
   /** Whose data the map shows. */
   readonly creditsNow: () => readonly string[];
   /** The marking of what the map shows; null for none. */
@@ -55,7 +58,7 @@ const CLOSED: PicturesState = {
 };
 
 export function createPictures(deps: PicturesDeps): Pictures {
-  const { mapNow, overlaysFor, creditsNow, markingNow, saves } = deps;
+  const { mapNow, overlaysFor, hold, creditsNow, markingNow, saves } = deps;
   const store = createStore<PicturesState>()(() => CLOSED);
   let work: AbortController | null = null;
   const close = (): void => {
@@ -78,12 +81,17 @@ export function createPictures(deps: PicturesDeps): Pictures {
       const mine = new AbortController();
       work = mine;
       store.setState({ isBusy: true, hasFailed: false });
-      const outcome = await takePicture(
-        map,
-        overlaysFor,
-        { ...asked, marks: { ...marks, credits: creditsNow(), marking: markingNow() } },
-        mine.signal,
-      )
+      const seen = seenNow(map, asked);
+      // A picture of another shape shows ground beside that of the window.
+      const held = hold(() => [viewFrom(seen.pose, seen.size)]);
+      const outcome = await held
+        .ready()
+        .then(() => {
+          mine.signal.throwIfAborted();
+          // Only now: packs beside the open one may have come, with sources of their own.
+          const present = { ...marks, credits: creditsNow(), marking: markingNow() };
+          return takePicture(map, overlaysFor, { ...asked, marks: present }, mine.signal, seen);
+        })
         .then(async (bytes) => {
           if (mine.signal.aborted) return 'stopped';
           const reply = await saves.saveFile(asked.file === 'svg' ? 'svg' : 'png', name, bytes);
@@ -91,6 +99,7 @@ export function createPictures(deps: PicturesDeps): Pictures {
           return reply.value.saved ? 'saved' : 'cancelled';
         })
         .catch(() => 'failed' as const);
+      held.release();
       // Closed meanwhile, or opened again for another one.
       if (work !== mine) return;
       work = null;

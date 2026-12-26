@@ -30,7 +30,8 @@ along a line, what can be seen from a place (viewshed), and slopes.
   tools), or from the whole line, looked from at most 32 places at even steps. The classes say from how many
   places a cell is seen for certain (ADR-0081). `model/eye-on-line.ts` keeps the eye on the line while it is moved. `model/areas.ts` holds both for a map.
 - `model/slope-layer.ts`, `model/slope-tiles.ts`: the slope tiles in view, at the level whose cells are
-  about as large as a pixel. The edges between classes are smooth unless "Exact cells" is on
+  about as large as a pixel. They are there while the switch is on, or while the video in the studio has a step
+  of theirs; `hold(views)` keeps the ground of many views on the map at once, in cells of one size. The edges between classes are smooth unless "Exact cells" is on
   (`analysis.exactCells`); the figures and the slope under the pointer are always those of the cells.
 - `model/analysis-settings.ts`: heights of eye and target, range, dead ground (`analysis.*` settings).
 - `lib/looks.ts`: the colours and patterns of the classes; `lib/section.ts`, `lib/paint-section.ts`: the
@@ -54,6 +55,8 @@ along a line, what can be seen from a place (viewshed), and slopes.
   moment says: a line up to a part of its length, the colours of a view by their share. `toolsAt(…)` gives the same for
   one frame of a file, `profileBesideAt(…)` the profile that stands beside the map, and `thingsKept(…)` the list for
   the studio.
+- `model/turned.ts`: what the steps of a video change of a kept one: its strength, the height of the target of a view,
+  and the place that a line turns to, with the answer for each place on the way.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
 - The kind of ground along a line is asked of `entities/ground`; what heights count from where they are read is

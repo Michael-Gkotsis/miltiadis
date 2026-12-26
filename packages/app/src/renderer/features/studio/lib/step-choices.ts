@@ -52,6 +52,7 @@ export function waysOf(thing: Thing, sort: SceneThing['sort']): readonly Way[] {
 /** What a step can change of `thing`. */
 export function fieldsOf(thing: Thing, sort: SceneThing['sort']): readonly Field[] {
   if (thing.of === 'words') return ['text'];
+  if (thing.of === 'kept') return [sort === 'area' ? 'targetMm' : 'place', 'strengthPct'];
   if (thing.of !== 'drawing') return [];
   switch (thing.part) {
     case 'label':
@@ -75,6 +76,6 @@ export function fieldsOf(thing: Thing, sort: SceneThing['sort']): readonly Field
   }
 }
 
-/** Whether the thing of a step can change its look or its words on the way; what is kept cannot. */
+/** Whether the thing of a step can change on the way; a layer cannot. */
 export const canChange = ({ thing }: Pick<SavedStep, 'thing'>): boolean =>
-  thing.of === 'drawing' || thing.of === 'words';
+  thing.of !== 'layer' && thing.of !== 'view';

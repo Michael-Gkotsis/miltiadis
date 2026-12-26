@@ -7,7 +7,7 @@
  * Does not own: when they are drawn (`../build-style.ts`) or their heights (the pack builder).
  * Runs in: Electron renderer.
  *
- * The blocks belong to no layer group: the switch "Buildings and trees in 3D" is theirs. MapLibre puts each
+ * The blocks are a group of their own (`../group.ts`), so that they can fade in a video: the switch "Buildings and trees in 3D" is theirs. MapLibre puts each
  * at the height of the ground under its middle and lets its walls reach 10 m into the ground.
  */
 import type {
@@ -15,6 +15,7 @@ import type {
   FillExtrusionLayerSpecification,
   Map as MapLibreMap,
 } from 'maplibre-gl';
+import { inGroup } from '../group.ts';
 import type { MapPalette } from '../look.ts';
 
 /** The source of the blocks, named after the key of their archive. */
@@ -79,8 +80,8 @@ export function blockLayers(
   inTiles: readonly string[],
   times: number,
 ): FillExtrusionLayerSpecification[] {
-  return LOOKS.filter(({ tiles }) => inTiles.includes(tiles)).map(
-    ({ kind, tiles, color, opacity }) => ({
+  const layers = LOOKS.filter(({ tiles }) => inTiles.includes(tiles)).map(
+    ({ kind, tiles, color, opacity }): FillExtrusionLayerSpecification => ({
       id: idOf(kind),
       type: 'fill-extrusion',
       source: BLOCK_SOURCE,
@@ -92,4 +93,5 @@ export function blockLayers(
       },
     }),
   );
+  return inGroup('blocks', layers);
 }

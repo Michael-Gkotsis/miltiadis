@@ -81,6 +81,8 @@ export interface RasterShown {
   readonly opacity: number;
   /** UNITS: mm. How far it has spread from its eye; null for all of it. */
   readonly reachMm: number | null;
+  /** Of a view: another height of the target than that of its style. */
+  readonly targetMm?: number;
 }
 export type ShareOf = (rasterId: string) => RasterShown;
 

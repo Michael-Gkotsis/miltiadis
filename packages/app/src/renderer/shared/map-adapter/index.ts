@@ -130,7 +130,8 @@ export type {
   OverlayPictures,
 } from './style/overlay.ts';
 export { flatCamera } from './flat-camera.ts';
-export { groundSeen, metresPerPixelAt } from './view.ts';
+export { haveBlocks, TooManyPacksError } from './frame-ground.ts';
+export { groundSeen, metresPerPixelAt, viewFrom } from './view.ts';
 export type { AirColor, AirLayer, AirLine, AirPoint } from './relief/air-layer.ts';
 export type { GroundHeights } from './relief/ground-tiles.ts';
 export type { Relief } from './relief/relief.ts';

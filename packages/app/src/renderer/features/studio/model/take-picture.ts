@@ -45,7 +45,10 @@ export interface Seen {
 }
 
 /** All that the window shows, and what is beside it where the picture has another shape. */
-function seenNow(map: MapAdapter, { widthPx, heightPx }: PictureWish): Seen {
+export function seenNow(
+  map: MapAdapter,
+  { widthPx, heightPx }: Pick<PictureWish, 'widthPx' | 'heightPx'>,
+): Seen {
   const pixelRatio = ratioFor(map.getBox(), { widthPx, heightPx });
   return {
     pose: map.camera.pose(),
@@ -63,7 +66,7 @@ function contextOf(canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D {
 }
 
 /**
- * Takes a picture of what is `seen`; without it, of the map as it stands.
+ * Takes a picture of what is `seen`.
  *
  * @throws When the picture cannot be complete, or `signal` stops it.
  */
@@ -72,7 +75,7 @@ export async function takePicture(
   overlaysFor: OverlaysFor,
   wish: PictureWish,
   signal: AbortSignal,
-  seen: Seen = seenNow(map, wish),
+  seen: Seen,
 ): Promise<Uint8Array> {
   const { file, widthPx, heightPx, marks: wanted } = wish;
   const { pose, size } = seen;

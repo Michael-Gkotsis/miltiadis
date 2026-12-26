@@ -102,6 +102,7 @@ function OpenWindow({ saving, video, title }: SaveWindowProps) {
       }
     >
       {phase === 'failed' && <Callout tone="danger">{t('save.failed')}</Callout>}
+      {phase === 'too-many-packs' && <Callout tone="danger">{t('save.tooManyPacks')}</Callout>}
       {phase === 'saved' && (
         <Callout tone="info" role="status">
           {t('save.done')}

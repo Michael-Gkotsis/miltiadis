@@ -42,7 +42,7 @@ import {
   type ProjectMap,
   type ProjectState,
 } from '../schemas/project.ts';
-import { ProjectStudioV1, type ProjectStudio } from '../schemas/studio.ts';
+import { ProjectStudioV2, type ProjectStudio } from '../schemas/studio.ts';
 import { canonicalJson } from './canonical-json.ts';
 import { drawingsFromV1, groupNamesOf, terrainFromV1 } from './named-groups.ts';
 import { readJson, versionOf, type JsonFault } from './read-json.ts';
@@ -235,7 +235,8 @@ export function projectStudioEntry(studio: ProjectStudio): ProjectEntry {
 
 /** Reads the bytes of a `studio.json`. The codes of a `DataError` are those of `readProject`. */
 export const parseProjectStudio = (bytes: Uint8Array): Result<ProjectStudio, DataError> =>
-  readEntry(STUDIO, 'project-studio', ProjectStudioV1, STUDIO_MAX_BYTES, bytes);
+  // Its first version is a second one that uses less.
+  readEntry(STUDIO, 'project-studio', ProjectStudioV2, STUDIO_MAX_BYTES, bytes, (json) => json);
 
 /** `sheets` as an entry of a project. */
 export function projectSheetsEntry(sheets: ProjectSheets): ProjectEntry {

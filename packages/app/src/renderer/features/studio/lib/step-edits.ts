@@ -54,6 +54,7 @@ export function without(steps: Steps, id: number, isClosing = false): Steps {
 
 /** `step` with the way of `like`: how it comes, how long it takes and at what pace, as far as both have it. */
 export function inTheWayOf(step: SavedStep, like: SavedStep): SavedStep {
+  const targetMm = step.change?.targetMm;
   const isSameSort = step.thing.of === like.thing.of;
   const isLine = step.way === 'along' && like.way === 'along';
   return {
@@ -70,6 +71,7 @@ export function inTheWayOf(step: SavedStep, like: SavedStep): SavedStep {
             text: step.change.text,
             place: step.change.place,
             radiusMm: step.change.radiusMm,
+            targetMm,
           }
         : step.change,
   };

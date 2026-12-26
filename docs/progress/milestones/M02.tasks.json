@@ -889,7 +889,7 @@
         "M02-T104"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "`studio.json` is an entry of the project: its schema (`packages/domain/src/schemas/studio.ts`), its page in `docs/formats/project-v1.md`, and its part in the application, so undo, saving by itself and versions hold videos too. `entities/moment` says what a video shows at one moment, from the time alone; `features/studio/model/videos.ts` changes videos, brings what the entry would refuse to its limits, and makes a video from all drawings.",
         "The drawings and range rings are painted at any moment (`features/measure/lib/at-moment.ts`): a line runs on, a shape or a ring grows, letters come one by one, and a look runs to another. Four tests: a video saved, read back and undone; a view that turns the shorter way and zooms about one place; a drawing whose steps are done is the same as without a video; and two changes together do not jump.",
@@ -897,6 +897,11 @@
         "Steps whose thing is gone say so in the time line and stay. Still open: kept sight lines, profiles and views and the layers of the map at a moment (second pull request).",
         "Kept sight lines and views and the layers of the map at a moment: `features/terrain-tools/model/things-on-map.ts` and `follow-tools.ts` (a line runs from the eye to the target and turns where it is blocked, a visible area spreads out), `features/toggle-layers/model/layers-in-video.ts` and `shared/map-adapter/style/group-shares.ts` (each layer fades). Tried in the application on Linux: on the map, as PNG and SVG, and in a WebM file. Open: the profile drawn beside the map, and slopes as a layer with steps of its own. A view that the tools have open is filmed with its dead ground, a closed one without.",
         "The profile beside the map: a kept profile with a step stands in a panel at the upper right that fills as its line runs (`features/studio/lib/chart-marks.ts`, `profileAt` in `things-on-map.ts`); of several the one that was kept last. Tried on Linux in the studio, as PNG and SVG and in a WebM file. Open: slopes as a layer with steps of its own, and the strength or target of a sight line changed in a video.",
+        "The last pieces of the owner's picture. Slopes with steps of their own, held for every view of a video at once (`slope-layer.ts`, `viewsOf` in `frames.ts`); before, pictures and videos had slopes only where the window saw them. The estimated buildings and trees of the 3D map fade like the other layers. A kept sight line, profile or viewshed changes its target or its strength (`turned.ts`): owner's card \"Leave out changing a sight line inside a video?\", 26 December 2026, 02:14 UTC: \"Build it in M2\". `studio.json` is version 2 only where something kept changes; every other project still opens in older versions.",
+        "Tried in the application on Linux: slopes in a WebM whose view moves far away; a line that turned to another place, blocked where the new place says, in the window and in pictures from 2D to 3D; a viewshed for a target of 60 m and at half strength. Two independent looks (milestone-reviewer): nine findings, then six on the mends; all mended, the last six not reviewed again.",
+        "On a770f7a2, joined with milestone/m2 (6c2f787c) and neighbouring packs (fd43a646), 26 December 2026: static, unit and gates ok; all 20 journeys by mouse passed (6.9 min, 25 network logs, 0 findings), `studio.journey.ts` by touch too.",
+        "Three further independent looks after that. The packs that a video shows come before those of the window; a video that needs more than twelve beside the open one is not saved and says why; one that needs fewer is never refused (`near-packs.ts`, `region.ts`). Checked against the real choice with 60,000 random libraries and flights: no false refusal, and no pack missing without a word but where one view alone shows more than twelve, which has the nearest, as the window has.",
+        "On b6c82871 (after it only a test, comments and this file changed; static and unit ran again), joined with milestone/m2 (bb950007, neighbouring packs in final form), 26 December 2026: static, unit (293 of 307 new tests) and gates ok; all 20 journeys by mouse passed (7.7 min, 25 network logs, 0 findings), `studio.journey.ts` by touch too.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -924,11 +929,14 @@
         "M02-T106"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "Pictures and videos of a view in 3D have raised ground, its tilt and grid lines (`picture-map.ts`): an MP4 of 16 frames of a tilted view, looked at. Open: the height of the centre frozen, 2D to 3D as a step, lines in the air, the time said before a long video.",
         "From flat to raised ground as a step, heights times 1 to 3 and the tilt on the card of a view's step; between two raised views that were taken from the map the middle keeps to a straight line (`isHeightHeld`, `camera.ts`), and one that was raised on the card goes with the ground; sight lines in the air run as on the ground; before the first frame of a video with 60 or more frames to draw, three are timed and the time left is said (`lib/time-left.ts`). Tried on Linux without a graphics card: a frame that rises takes 2 to 4 s at 1280 x 720, playing shows 2 to 4 pictures a second there.",
         "Pictures in 3D were blurred on the ground, with stray ticks across the contours: what was painted with few dots, while tiles came in, was kept. It is painted again at full size (`picture-map.ts`, 307cd006). Compared with the window at 1920 x 1080, raised and turned with heights times 2: lines, roads and contours are as sharp as in the window, and the ticks are gone. On 4b9c467a: static, unit (233 of 299 new tests) and gates ok; all 16 journeys by mouse passed (6.7 min), `studio.journey.ts` by touch passed (21 s).",
+        "The estimated buildings and trees rise and fade in a video from 2D to 3D, tried on a real town in the window and as step pictures. On Linux without a graphics card a frame of 1280 x 720 took 3.5 s there; speed on real machines stands with T108.",
+        "On a770f7a2, joined with milestone/m2 (6c2f787c) and neighbouring packs (fd43a646), 26 December 2026: static, unit and gates ok; all 20 journeys by mouse passed (6.9 min, 25 network logs, 0 findings), `studio.journey.ts` by touch too.",
+        "On b6c82871 (after it only a test, comments and this file changed; static and unit ran again), joined with milestone/m2 (bb950007, neighbouring packs in final form), 26 December 2026: static, unit (293 of 307 new tests) and gates ok; all 20 journeys by mouse passed (7.7 min, 25 network logs, 0 findings), `studio.journey.ts` by touch too.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -939,8 +947,13 @@
         "M02-T107"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Used on Linux as a planner would: a map sheet with its marking and slopes over it, at night (files keep the usual colours), as PNG and WebM; buildings and woods from 2D to 3D with a sight line that turns; a video that cuts to a pack beside the open one, which is drawn in the file although the window does not see it. Slopes are of the open pack only, as all calculations; the guide says so. A saved picture in 3D has the lines of the grid but not its numbers.",
+        "The plans of M12 and M14 say what the studio gives them; the guide has its chapter. Open: the owner's try on Windows (an MP4 from 2D to 3D, its time and its colours) and the laptop. The Greek texts come with part 11 of `M2-branches.md`.",
+        "On b6c82871 (after it only a test, comments and this file changed; static and unit ran again), joined with milestone/m2 (bb950007, neighbouring packs in final form), 26 December 2026: static, unit (293 of 307 new tests) and gates ok; all 20 journeys by mouse passed (7.7 min, 25 network logs, 0 findings), `studio.journey.ts` by touch too. The studio offers buildings and trees only where a pack on the map gives them.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T80",
@@ -1477,8 +1490,11 @@
         "M02-T171"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Every key of \"In the studio\" in `docs/design/keys.md` has its action (`features/studio`, PR 39), listed on `F1` in the studio and in the guide. Owner's card for the keys: 25 December 2026, 14:20 UTC. By hand and in `studio.journey.ts` on Linux.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-T180",

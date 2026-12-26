@@ -2,7 +2,7 @@
  * The packs on the map as its tiles are read (M16 plan T03).
  *
  * @remarks
- * Owns: a pack with its frame as ground, made once for each opening, and the archives of several packs seen as one.
+ * Owns: `TooManyPacksError`; a pack with its frame as ground, made once for each opening, and the archives of several packs seen as one.
  * Does not own: the frame as ground (`@miltiadis/domain/tiles`) or the cover outside
  * (`style/fragments/frame.ts`).
  * Runs in: Electron renderer. Pure.
@@ -12,6 +12,11 @@ import { boxGround, frameGround } from '@miltiadis/domain/tiles';
 import { layerOf, type TileLayer } from './pmtiles/pack-ground.ts';
 import type { TilePack } from './pmtiles/protocol.ts';
 import type { BaseOverview, BasePack } from './style/build-style.ts';
+
+/** One map cannot have all the packs that several views need between them. */
+export class TooManyPacksError extends Error {
+  override readonly name = 'TooManyPacksError';
+}
 
 /** What gives the map its ground: the packs and, after them all, an overview. */
 export type GroundOnMap = BasePack | BaseOverview;
@@ -52,9 +57,15 @@ const KEYS = ['basemap', 'contours', 'elevation', 'imagery', 'objects', 'raised'
  * Whether the blocks of a pack may be drawn. A measured surface raises the map itself, and blocks on it would show
  * each house twice. Joining keeps the two apart, so a joined pack may have both.
  */
-const hasFreeBlocks = ({ manifest }: GroundOnMap): boolean =>
+const hasFreeBlocks = ({ manifest }: Pick<GroundOnMap, 'manifest'>): boolean =>
   !manifest.layers.some(isSurface) ||
   (manifest.kind === 'terrain-pack' && manifest.joinedFrom.length > 0);
+
+/** Whether any of `on` gives the map in 3D estimated buildings or trees. */
+export const haveBlocks = (on: readonly Pick<GroundOnMap, 'manifest'>[]): boolean =>
+  on.some(
+    (each) => hasFreeBlocks(each) && each.manifest.layers.some(({ key }) => key === 'objects'),
+  );
 
 /** The layers that at least one of `on` has; `raised` only where it is not the bare ground of every pack. */
 export function archivesOf(on: readonly GroundOnMap[]): ReadonlyMap<TileLayer, Archive> {

@@ -8,7 +8,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | `<name>.miltiadis`, a zip; its files are the entries below |
 | `kind`, `schemaVersion` | `project`, `1`; each entry has a kind and a version of its own |
-| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV2`](../../packages/domain/src/schemas/drawings.ts), [`ProjectGroupsV1`](../../packages/domain/src/schemas/project-groups.ts), [`ProjectTerrainV2`](../../packages/domain/src/schemas/kept-terrain.ts), [`ProjectStudioV1`](../../packages/domain/src/schemas/studio.ts), [`ProjectSheetsV1`](../../packages/domain/src/schemas/map-sheet.ts) |
+| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV2`](../../packages/domain/src/schemas/drawings.ts), [`ProjectGroupsV1`](../../packages/domain/src/schemas/project-groups.ts), [`ProjectTerrainV2`](../../packages/domain/src/schemas/kept-terrain.ts), [`ProjectStudioV2`](../../packages/domain/src/schemas/studio.ts), [`ProjectSheetsV1`](../../packages/domain/src/schemas/map-sheet.ts) |
 | Reader and writer | [`readProject` and `writeProject`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -235,12 +235,12 @@ Of class `map`. Every field is required. The answers are worked out anew at ever
 
 ## `studio.json`
 
-Of class `map`. Every field is required. A step names a thing by its id; one whose thing is gone is kept, and the studio says so. A step that has not what its thing needs is refused, and so is an id that is there twice or above the highest.
+Of class `map`. Every field is required but `targetMm`. Version 2 lets a step change what is kept; without such a step version 1 is written, which an older application reads. A step names a thing by its id; one whose thing is gone is kept, and the studio says so. A step that has not what its thing needs is refused, and so is an id that is there twice or above the highest.
 
 | Field | Value | Meaning |
 |---|---|---|
 | `kind` | `project-studio` | Entry kind; always project-studio. |
-| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `schemaVersion` | `1` or `2` | Version of this entry; 2 where a step changes something kept. |
 | `lastId` | integer, 0 to 1000000000 | The highest id that a video, a step or words have had; no id is used again. |
 | `videos` | list of object, at most 1000 entries | The videos, in their order. |
 | `videos[].id` | integer, 1 to 1000000000 | Identifier in this entry; no other video ever has it. |
@@ -288,16 +288,17 @@ Of class `map`. Every field is required. A step names a thing by its id; one who
 | `videos[].steps[].isBackwards` | true or false | Whether a line runs from its end to its start. |
 | `videos[].steps[].hasRest` | true or false | Whether the part of a line that is not there yet is shown faintly. |
 | `videos[].steps[].hasLength` | true or false | Whether the length so far stands at the tip of a line while it runs. |
-| `videos[].steps[].change` | object or null | What a step that changes a drawing or words gives it; else null. |
+| `videos[].steps[].change` | object or null | What a step that changes a drawing, what is kept or words gives it; else null. |
 | `videos[].steps[].change.paint` | `blue` or `red` or `green` or `yellow` or `orange` or `violet` or `brown` or `black` or `white` or null | Colour. |
 | `videos[].steps[].change.line` | `solid` or `dashed` or `dotted` or `dash-dot` or `dash-dot-dot` or `double` or `ticks` or `arrows` or null | How the line is drawn. |
 | `videos[].steps[].change.widthPx` | integer, 1 to 100 or null | Width of the line, in pixels of the screen. |
 | `videos[].steps[].change.fill` | `none` or `even` or `stripes` or `crossed` or `dots` or null | What an area is filled with. |
-| `videos[].steps[].change.strengthPct` | integer, 0 to 100 or null | How much of the ground the fill covers, in percent. |
+| `videos[].steps[].change.strengthPct` | integer, 0 to 100 or null | How much of the ground the fill covers, or how strongly what is kept is drawn, in percent. |
 | `videos[].steps[].change.text` | text, at most 20000 characters or null | What is written on it. |
 | `videos[].steps[].change.sizePx` | integer, 1 to 500 or null | Height of the letters, in pixels of the screen. |
 | `videos[].steps[].change.radiusMm` | integer, 1 to 40100000000 or null | Radius of the range ring that the step is of, in millimetres. |
-| `videos[].steps[].change.place` | list of integer, -18000000000 to 18000000000, 2 to 2 entries or null | Where a drawing of one point stands, latitude and longitude, in 10^-8 degree. |
+| `videos[].steps[].change.place` | list of integer, -18000000000 to 18000000000, 2 to 2 entries or null | Where a drawing of one point stands or a kept line ends, latitude and longitude, in 10^-8 degree. |
+| `videos[].steps[].change.targetMm` | integer, 0 to 100000000 or null | Height of the target of a kept view above the ground, in millimetres; may be left out. |
 | `videos[].steps[].view` | object or null | Where the map is seen from at the end of a step of the view; else null. |
 | `videos[].steps[].view.latE8` | integer, -9000000000 to 9000000000 | Latitude of the centre on WGS 84, in 10^-8 degree. |
 | `videos[].steps[].view.lonE8` | integer, -18000000000 to 18000000000 | Longitude of the centre on WGS 84, in 10^-8 degree. |

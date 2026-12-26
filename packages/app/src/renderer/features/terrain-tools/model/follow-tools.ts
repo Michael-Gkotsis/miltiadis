@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: the overlay with the lines, the places and what is kept, the lines in the air of the raised ground, and
- * how much of each view is there while a video is shown; `toolsAt` and `profileBesideAt`: the same for one
+ * how much of each view and of the slopes is there while a video is shown; `toolsAt` and `profileBesideAt`: the same for one
  * frame of a video.
  * Does not own: what is drawn (`things-on-map.ts`), its features (`../lib`) or the answers (`terrain-tools.ts`).
  * Runs in: Electron renderer.
@@ -23,15 +23,18 @@ import { featuresOf, toolLayers, type Drawn } from '../lib/overlay.ts';
 import { areasOf } from './areas.ts';
 import { drawnLinesOf } from './drawn-lines.ts';
 import { terrainToolsOf, type TerrainTools } from './terrain-tools.ts';
+import { slopeLayerOf } from './slope-layer.ts';
 import {
   drawnAt,
   drawnNow,
+  hasSlopes,
   keptThings,
   profileAt,
   shareAt,
   type KeptThing,
   type ProfileShown,
 } from './things-on-map.ts';
+import { turnedOf, type Turned } from './turned.ts';
 
 /** The id of the overlay. */
 const TOOLS = 'terrain-tools';
@@ -62,6 +65,11 @@ function withHit(each: Drawn, settings: Settings, i18n: I18n): Drawn {
   };
 }
 
+/** The tools, and the answers for what a video changes of them. */
+export interface ToolsInVideo extends Pick<TerrainTools, 'store'> {
+  readonly turned: Turned;
+}
+
 export interface ToolsAt {
   /** By the ids of the overlays. */
   readonly overlays: ReadonlyMap<string, OverlayData>;
@@ -72,7 +80,7 @@ export interface ToolsAt {
 
 /** What is kept as `moment` shows it, on raised or on flat ground. */
 export function toolsAt(
-  { store }: Pick<TerrainTools, 'store'>,
+  { store, turned }: ToolsInVideo,
   settings: Settings,
   i18n: I18n,
   moment: Moment,
@@ -81,7 +89,7 @@ export function toolsAt(
   const t = i18n.getFixedT(null, 'terrain-tools');
   const state = store.getState();
   const length = (mm: number): string => lengthText(t, i18n.language, mm / 1000);
-  const drawn = drawnAt(state, nameWordsOf(t), moment, length);
+  const drawn = drawnAt(state, nameWordsOf(t), moment, length, turned);
   const all = isRaised ? drawn.map((each) => withHit(each, settings, i18n)) : drawn;
   return {
     overlays: new Map([[TOOLS, featuresOf(all)]]),
@@ -98,13 +106,13 @@ export interface ProfileBeside extends Omit<ProfileShown, 'lengthMm'> {
 
 /** The kept profile that `moment` shows beside the map; null for none. */
 export function profileBesideAt(
-  { store }: Pick<TerrainTools, 'store'>,
+  { store, turned }: ToolsInVideo,
   settings: Settings,
   i18n: I18n,
   moment: Moment,
 ): ProfileBeside | null {
   const t = i18n.getFixedT(null, 'terrain-tools');
-  const profile = profileAt(store.getState(), nameWordsOf(t), moment);
+  const profile = profileAt(store.getState(), nameWordsOf(t), moment, turned);
   if (profile === null) return null;
   const { lengthMm, ...shown } = profile;
   const heights = heightsNow(settings, i18n);
@@ -131,6 +139,8 @@ export function followTools(
 ): void {
   const tools = terrainToolsOf(map, terrain, settings);
   const { overview } = areasOf(map, terrain, settings);
+  const slopes = slopeLayerOf(map, terrain);
+  const turned = turnedOf(tools, terrain);
   const at = momentOnMapOf(map);
   const overlay = map.createGeoJsonOverlay(TOOLS, 'analysis', toolLayers);
 
@@ -154,7 +164,14 @@ export function followTools(
     const { moment } = at.getState();
     const isRaised = map.relief.get() !== null;
     if (moment !== null) {
-      const { overlays, air, shareOf } = toolsAt(tools, settings, i18n, moment, isRaised);
+      const { overlays, air, shareOf } = toolsAt(
+        { store: tools.store, turned },
+        settings,
+        i18n,
+        moment,
+        isRaised,
+      );
+      turned.ask(tools.store.getState().kept, moment);
       const data = overlays.get(TOOLS);
       if (data !== undefined) overlay.setData(data);
       map.air.setLines(air);
@@ -172,11 +189,13 @@ export function followTools(
   };
   draw();
   tools.store.subscribe(draw);
+  turned.onAnswer(draw);
   overview.store.subscribe(({ open }, before) => {
     if (open?.kind !== before.open?.kind) draw();
   });
   at.subscribe(({ moment }, before) => {
     if (isSameOnMap(moment, before.moment)) return;
+    slopes.setInVideo(hasSlopes(moment));
     // Its card takes the single views off the map, and a video is of those.
     const isSeveral = overview.store.getState().open?.kind === 'several';
     if (before.moment === null && isSeveral) overview.close();

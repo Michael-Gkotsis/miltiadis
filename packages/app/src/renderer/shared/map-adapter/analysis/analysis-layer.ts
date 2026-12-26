@@ -304,6 +304,7 @@ export function createAnalysisLayer(
     kind: RasterKind,
     style: AnalysisStyle | undefined,
     share: number,
+    targetMm = style?.targetMm ?? 0,
   ): boolean => {
     if (style === undefined) return false;
     const of = (name: (typeof UNIFORMS)[number]) => uniforms.get(name) ?? null;
@@ -321,7 +322,7 @@ export function createAnalysisLayer(
     margins.set((style.marginsMm ?? []).slice(0, CLASSES));
     gl.uniform1i(of('u_is_view'), kind === 'view' ? 1 : 0);
     gl.uniform1i(of('u_is_unordered'), kind === 'view' || style.isUnordered === true ? 1 : 0);
-    gl.uniform1i(of('u_target_mm'), style.targetMm ?? 0);
+    gl.uniform1i(of('u_target_mm'), targetMm);
     gl.uniform1iv(of('u_margins_mm'), margins);
     gl.uniform4fv(of('u_colors'), colors);
     gl.uniform1iv(of('u_patterns'), patterns);
@@ -410,6 +411,7 @@ export function createAnalysisLayer(
     gl.uniform1i(held.uniforms.get('u_is_smooth') ?? null, isSmooth ? 1 : 0);
     let style: AnalysisStyle | undefined;
     let itsShare = 1;
+    let itsTargetMm: number | undefined;
     let isStyled = false;
     const sorted = [...entries.values()].sort((a, b) => a.raster.order - b.raster.order);
     for (const entry of sorted) {
@@ -417,13 +419,14 @@ export function createAnalysisLayer(
       const shown = isSent ? entry : entry.before;
       if (shown?.loaded == null) continue;
       const { id, kind, style: own } = shown.raster;
-      const { opacity: share, reachMm } = shareOf?.(id) ?? WHOLE_RASTER;
+      const { opacity: share, reachMm, targetMm } = shareOf?.(id) ?? WHOLE_RASTER;
       if (share <= 0) continue;
       const its = own ?? styles.get(kind);
-      if (its !== style || share !== itsShare || !isStyled) {
+      if (its !== style || share !== itsShare || targetMm !== itsTargetMm || !isStyled) {
         style = its;
         itsShare = share;
-        isStyled = setLook(held, kind, its, share);
+        itsTargetMm = targetMm;
+        isStyled = setLook(held, kind, its, share, targetMm);
       }
       if (isStyled) draw(held, shown.raster, shown.loaded, m, reachMm);
     }

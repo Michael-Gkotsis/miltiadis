@@ -3,20 +3,24 @@
  *
  * @remarks
  * Owns: `drawnNow` and `drawnAt`: the lines and places that are drawn; `shareAt`: how much of each raster of a
- * view is there; `profileAt`: the profile beside the map; `keptThings`: what is kept as the studio lists it.
+ * view and of the slopes is there; `profileAt`: the profile beside the map; `keptThings`: what is kept as the studio lists it.
  * Does not own: putting them on the map (`follow-tools.ts`), their features (`../lib/overlay.ts`) or a moment
  * (`entities/moment`).
  * Runs in: Electron renderer, without the DOM.
  *
  * Only what is kept can be in a video, since a step names it by its id.
  */
+import type { Geodetic } from '@miltiadis/domain';
 import { keyOf, shownOf, type Moment } from '@/entities/moment/index.ts';
 import type { RasterShown, ShareOf } from '@/shared/map-adapter/index.ts';
 import { placeNames, titleOf, type NameWords } from '../lib/names.ts';
 import { ALL_SHOWN, type Drawn } from '../lib/overlay.ts';
+import type { LineAnswer } from './answers.ts';
 import { isOffMap, keptIdOf, type Kept } from './kept.ts';
 import { OVERVIEW_RASTER } from './overview.ts';
 import { isRasterOfOpenView, type ToolsState } from './terrain-tools.ts';
+import { isRasterOfSlopes } from './slope-layer.ts';
+import { changedAt, type Turned } from './turned.ts';
 import type { TerrainTool } from './tool-points.ts';
 
 export type ToolsOnMap = Pick<
@@ -76,31 +80,64 @@ export function drawnNow(
   return [...drawn, now];
 }
 
+type LineTo = Pick<Turned, 'lineTo'>;
+
+/** Steps have their places in 10^-8 degree, so a line that turned back is off by less than that. */
+const isSamePlace = (one: Geodetic | null, other: Geodetic | null): boolean =>
+  one === other ||
+  (one !== null &&
+    other !== null &&
+    Math.abs(one.latDeg - other.latDeg) < 1e-8 &&
+    Math.abs(one.lonDeg - other.lonDeg) < 1e-8);
+
+/** Where a kept line ends at `moment`, and its answer there; `line` is the newest one of the open line. */
+function lineAt(
+  { line, openLine }: Pick<ToolsOnMap, 'line' | 'openLine'>,
+  each: Kept,
+  moment: Moment,
+  { lineTo }: LineTo,
+): { readonly b: Geodetic | null; readonly answer: LineAnswer | null } {
+  const { b } = changedAt(each, moment);
+  if (b !== null && b !== each.b) return lineTo(each, b);
+  // The tools have the newest answer of the one that they work on.
+  return { b, answer: each.id === openLine && line !== null ? line : each.line };
+}
+
 /** What of the kept ones is there at `moment`; one without a step is not in the video. */
 export function drawnAt(
-  { kept, line, openLine }: ToolsOnMap,
+  state: ToolsOnMap,
   words: Pick<NameWords, 'observer'>,
   moment: Moment,
   /** UNITS: millimetres. */
   lengthText: (mm: number) => string,
+  turned: LineTo,
 ): readonly Drawn[] {
-  return kept.flatMap((each) => {
+  return state.kept.flatMap((each) => {
     const thing = { of: 'kept', id: each.id } as const;
     if (isOffMap(each) || !moment.shown.has(keyOf(thing))) return [];
     const { opacity, from, to, hasRest, hasLength } = shownOf(moment, thing);
-    // The tools have the newest answer of the one that they work on.
-    const answer = each.id === openLine && line !== null ? line : each.line;
+    const { b, answer } = lineAt(state, each, moment, turned);
     const isTold = hasLength && answer !== null && from <= 0 && to > 0;
     const tipLabel = isTold ? lengthText(answer.section.lengthMm * to) : '';
-    const shown = { ...ALL_SHOWN, opacity, from, to, hasRest, tipLabel };
-    return [{ ...drawnKept({ ...each, line: answer }, words), shown }];
+    const strength = opacity * changedAt(each, moment).strength;
+    const shown = { ...ALL_SHOWN, opacity: strength, from, to, hasRest, tipLabel };
+    // The name that was typed is that of the first target, not of a place on the way or of another one.
+    const names = isSamePlace(b, each.b) ? each.names : { ...each.names, b: '' };
+    return [{ ...drawnKept({ ...each, b, names, line: answer }, words), shown }];
   });
 }
 
 const NONE: RasterShown = { opacity: 0, reachMm: null };
 const ALL: RasterShown = { opacity: 1, reachMm: null };
 
-/** How much of each raster is there at `moment`: of views as their steps say, of other layers all of it. */
+/** The slopes as the thing of a step; they are a layer of the map like those of the pack. */
+export const SLOPES_THING = { of: 'layer', layer: 'slopes' } as const;
+
+/** Whether the video of `moment` has a step of the slopes. */
+export const hasSlopes = (moment: Moment | null): boolean =>
+  moment?.shown.has(keyOf(SLOPES_THING)) === true;
+
+/** How much of each raster is there at `moment`, as the steps say; all of the slopes without a step of theirs. */
 export function shareAt(
   { kept, openView }: Pick<ToolsOnMap, 'kept' | 'openView'>,
   moment: Moment,
@@ -111,9 +148,16 @@ export function shareAt(
     const thing = { of: 'kept', id: view.id } as const;
     if (!moment.shown.has(keyOf(thing))) return NONE;
     const { opacity, grown } = shownOf(moment, thing);
-    return { opacity, reachMm: grown < 1 ? grown * view.radiusM * 1000 : null };
+    const { strength, targetMm } = changedAt(view, moment);
+    return {
+      opacity: opacity * strength,
+      reachMm: grown < 1 ? grown * view.radiusM * 1000 : null,
+      ...(targetMm !== view.targetMm && { targetMm }),
+    };
   };
+  const slopes: RasterShown = { ...ALL, opacity: shownOf(moment, SLOPES_THING).opacity };
   return (rasterId) => {
+    if (isRasterOfSlopes(rasterId)) return slopes;
     if (rasterId === OVERVIEW_RASTER) return NONE;
     if (isRasterOfOpenView(rasterId)) return ofKept(openView);
     const id = keptIdOf(rasterId);
@@ -138,19 +182,22 @@ export interface ProfileShown {
 
 /** The profile that stands beside the map at `moment`: of several the last one that was kept. */
 export function profileAt(
-  { kept, line, openLine }: Pick<ToolsOnMap, 'kept' | 'line' | 'openLine'>,
+  state: Pick<ToolsOnMap, 'kept' | 'line' | 'openLine'>,
   words: NameWords,
   moment: Moment,
+  turned: LineTo,
 ): ProfileShown | null {
-  for (const each of kept.toReversed()) {
+  for (const each of state.kept.toReversed()) {
     const thing = { of: 'kept', id: each.id } as const;
     if (each.kind !== 'profile' || isOffMap(each) || !moment.shown.has(keyOf(thing))) continue;
     const { opacity, from, to, tip, hasRest } = shownOf(moment, thing);
-    const answer = each.id === openLine && line !== null ? line : each.line;
-    if (opacity <= 0 || answer === null) continue;
+    const { answer } = lineAt(state, each, moment, turned);
+    const seen = opacity * changedAt(each, moment).strength;
+    if (seen <= 0 || answer === null) continue;
     const { groundMm, lengthMm } = answer.section;
     if (groundMm.every((mm) => mm === null)) continue;
-    return { name: titleOf(each, words), groundMm, lengthMm, from, to, tip, hasRest, opacity };
+    const name = titleOf(each, words);
+    return { name, groundMm, lengthMm, from, to, tip, hasRest, opacity: seen };
   }
   return null;
 }

@@ -21,6 +21,8 @@ menu, and the studio, in which everything that is drawn appears, changes and lea
 - `model/frames.ts`: one frame of a video at its full size; `model/film.ts` writes them as a video,
   `model/step-pictures.ts` as numbered pictures in a ZIP file (`lib/stored-zip.ts`).
 - `model/take-picture.ts`: one picture as PNG or SVG; `model/pictures.ts`: the state of the window for it.
+- What is worked out for a view alone, such as slopes, is held for all views of the video while it plays or is
+  saved (`Scene.hold`, `viewsOf`), and what belongs to one moment is waited for by its frame (`Scene.ready`).
 - `lib/frame-marks.ts`: the words, the title, the marking, the scale, north and the credits as plain data, in
   units of the frame (`lib/mark.ts`); `lib/chart-marks.ts`: the height profile beside the map;
   `lib/draw-marks.ts` draws them on a canvas or writes them as SVG. The credits cannot be left out.

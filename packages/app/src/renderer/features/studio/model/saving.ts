@@ -11,11 +11,11 @@ import type { SavedMapView, SavedVideo } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { heldPoseOf } from '@/entities/map-project/index.ts';
 import type { FileExport } from '@/shared/api/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { TooManyPacksError, viewFrom, type MapAdapter } from '@/shared/map-adapter/index.ts';
 import { writableFormats, type VideoFormat } from '@/shared/video/index.ts';
 import { dotsOf, FRAMES_PER_S, STAGE, type VideoHeight } from '../lib/video-size.ts';
 import { film } from './film.ts';
-import { createFrames, groundOf, wordsAt, type Scene } from './frames.ts';
+import { createFrames, viewsOf, wordsAt, type Scene } from './frames.ts';
 import { saveStepPictures } from './step-pictures.ts';
 import type { Studio } from './studio.ts';
 import { takePicture, type PictureFile } from './take-picture.ts';
@@ -26,7 +26,8 @@ export type SavingWhat = 'film' | 'moment' | 'steps';
 export interface SavingState {
   readonly isOpen: boolean;
   readonly what: SavingWhat;
-  readonly phase: 'choosing' | 'working' | 'saved' | 'failed';
+  /** `too-many-packs`: it shows more of them than one map can draw. */
+  readonly phase: 'choosing' | 'working' | 'saved' | 'failed' | 'too-many-packs';
   /** UNITS: 0 to 1. */
   readonly share: number;
   /** UNITS: ms. How long a video still takes; null while that is not known. */
@@ -87,6 +88,7 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
   ): Promise<boolean> => {
     const moment = studio.moment();
     if (moment === null) return false;
+    await scene.ready(moment);
     const size = dotsOf(video.shape, heightPx);
     const wish = {
       file,
@@ -112,23 +114,6 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
     wish: SavingWish,
     signal: AbortSignal,
   ): Promise<boolean> => {
-    await scene.settled();
-    signal.throwIfAborted();
-    const letGo = await scene.cover(groundOf(video, scene.placeOn));
-    try {
-      signal.throwIfAborted();
-      return await make(map, video, wish, signal);
-    } finally {
-      letGo();
-    }
-  };
-
-  const make = (
-    map: MapAdapter,
-    video: SavedVideo,
-    wish: SavingWish,
-    signal: AbortSignal,
-  ): Promise<boolean> => {
     const { name, format, heightPx } = wish;
     const makeFrames = () => createFrames(map, scene, video, heightPx, marksOf(video));
     const onProgress = (share: number, leftMs: number | null = null): void => {
@@ -144,6 +129,22 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
         const asked = { format, name, lengthMs: video.lengthMs, widthPx, heightPx };
         return film(asked, makeFrames, saves, signal, onProgress);
       }
+    }
+  };
+  /** With all that the video shows on the map until the file is there: the hidden map takes it from there. */
+  const runHeld: typeof run = async (map, video, wish, signal) => {
+    const seen = store.getState().what === 'moment' ? studio.moment()?.view : undefined;
+    const held = scene.hold(() =>
+      seen === undefined
+        ? viewsOf(video, scene.placeOn)
+        : [viewFrom(heldPoseOf(seen), STAGE[video.shape])],
+    );
+    try {
+      await held.ready();
+      signal.throwIfAborted();
+      return await run(map, video, wish, signal);
+    } finally {
+      held.release();
     }
   };
 
@@ -176,9 +177,9 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
       const mine = new AbortController();
       work = mine;
       store.setState({ phase: 'working', share: 0, leftMs: null });
-      const outcome = await run(map, video, wish, mine.signal).then(
+      const outcome = await runHeld(map, video, wish, mine.signal).then(
         (isSaved) => (isSaved ? 'saved' : 'choosing'),
-        () => 'failed' as const,
+        (error: unknown) => (error instanceof TooManyPacksError ? 'too-many-packs' : 'failed'),
       );
       // Stopped or closed meanwhile.
       if (work !== mine) return;

@@ -33,7 +33,7 @@ The names of the map's sources always stand on the picture, because their licenc
 
 {{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several.
 
-> A sight line, a profile or a viewshed can have steps of its own once it is kept in the project. One that is only open in its tool, and the colours of slopes, stay in the whole video: close them first if you do not want them.
+> A sight line, a profile or a viewshed can have steps of its own once it is kept in the project. One that is only open in its tool is not in the video. Slopes that are switched on stay in the whole video, unless you give them steps under {{studio:list.layers}}.
 
 ## What is where {#parts}
 
@@ -113,7 +113,14 @@ To rise from the flat map into 3D, choose the bar of a view. In its card, set {{
 3. In {{studio:list.label}}, press the plus beside it. The layers stand under {{studio:list.layers}}.
 4. To let it go again, go to a later moment, choose it, and press {{studio:kinds.leaves}}.
 
-A sight line runs out from the eye, a viewshed spreads from it, and a layer fades. They can come and leave, but not change their look on the way.
+A sight line runs out from the eye, a viewshed spreads from it, and a layer fades. {{terrain-tools:slope.label}} can be in a video also while its switch on the map is off. It is there for the pack that you work in, not for the packs beside it. The packs beside it are drawn, up to twelve in one video. {{toggle-layers:objects.label}} fade only while the map is in 3D.
+
+A sight line or a viewshed can also change on the way:
+
+1. Choose it, go to the moment, and press {{studio:kinds.changes}}.
+2. For a sight line, move the map so that the new target is in the middle, and switch on {{studio:change.target}}. The line turns there, and at each moment shows what is really in the way.
+3. For a viewshed, switch on {{studio:change.targetHeight}} and type how tall the target is from then on.
+4. {{studio:change.keptStrength}} makes either fainter.
 
 ## Write on the video {#words}
 

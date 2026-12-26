@@ -22,6 +22,8 @@ import { LAYER_SECTIONS } from './layer-store.ts';
 export const VIDEO_LAYERS = [
   ...LAYER_SECTIONS.ground,
   ...LAYER_SECTIONS.ways,
+  // The estimated buildings and trees of the map in 3D.
+  'blocks',
   'labels',
   // The map sheets of the planner, which lie under the grid.
   'sheets',

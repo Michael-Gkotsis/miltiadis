@@ -2,11 +2,12 @@
  * What the map looks at, as plain numbers (M1 plan 7.2).
  *
  * @remarks
- * Owns: `ViewState` and reading it from the map, the ground that a picture shows, and the size of the world in metres and pixels.
+ * Owns: `ViewState`, read from the map or worked out for a view that no map shows yet (`viewFrom`), roughly the
+ * ground of a picture that need not be exact (`groundSeen`), and the size of the world in metres and pixels.
  * Does not own: moving the view (`camera.ts`).
  * Runs in: Electron renderer.
  */
-import type { Map as MapLibreMap } from 'maplibre-gl';
+import { MercatorCoordinate, type Map as MapLibreMap } from 'maplibre-gl';
 import type { CameraPose } from './camera.ts';
 
 export interface ViewState {
@@ -74,5 +75,56 @@ export function viewOf(map: MapLibreMap): ViewState {
     bearingDeg: map.getBearing(),
     pitchDeg: map.getPitch(),
     metresPerPixel: metresPerPixelAt(map.getCenter().lat, zoom),
+  };
+}
+
+/** MapLibre's camera stands 1.5 heights of the canvas from the middle of the view. */
+export const CAMERA_HEIGHTS = 1.5;
+const RADIANS = Math.PI / 180;
+/** MapLibre takes the ground of a tilted view up to a little below the horizon: so far, and no further. */
+const HORIZON_SHARE = 0.85;
+const HORIZON_DEG = 89.25;
+
+/**
+ * What a map of `size` sees from `pose`, as `viewOf` says it of a map that stands there. The ground is taken as
+ * flat, at the height of the middle of the view.
+ *
+ * UNITS: `size` in CSS pixels.
+ */
+export function viewFrom(
+  { center, zoom, bearingDeg, pitchDeg }: CameraPose,
+  { width, height }: { readonly width: number; readonly height: number },
+): ViewState {
+  const far = CAMERA_HEIGHTS * height;
+  const [pitch, bearing] = [pitchDeg * RADIANS, bearingDeg * RADIANS];
+  const horizon =
+    far *
+    Math.min(
+      Math.tan(Math.PI / 2 - pitch) * HORIZON_SHARE,
+      Math.tan(HORIZON_DEG * RADIANS - pitch),
+    );
+  const middle = MercatorCoordinate.fromLngLat([center.lonDeg, center.latDeg]);
+  const world = WORLD_PX * 2 ** zoom;
+  const corners = [Math.min(height / 2, horizon), -height / 2].flatMap((up) => {
+    // How many times further than the middle of the view the ground of this row is.
+    const times = (far * Math.cos(pitch)) / (far * Math.cos(pitch) - up * Math.sin(pitch));
+    const ahead = times * (far * Math.sin(pitch) + up * Math.cos(pitch)) - far * Math.sin(pitch);
+    return [-width / 2, width / 2].map((side) => {
+      const [right, forward] = [times * side, ahead];
+      const east = right * Math.cos(bearing) + forward * Math.sin(bearing);
+      const south = right * Math.sin(bearing) - forward * Math.cos(bearing);
+      return new MercatorCoordinate(middle.x + east / world, middle.y + south / world).toLngLat();
+    });
+  });
+  const [lons, lats] = [corners.map(({ lng }) => lng), corners.map(({ lat }) => lat)];
+  return {
+    west: Math.min(...lons),
+    south: Math.min(...lats),
+    east: Math.max(...lons),
+    north: Math.max(...lats),
+    zoom,
+    bearingDeg,
+    pitchDeg,
+    metresPerPixel: metresPerPixelAt(center.latDeg, zoom),
   };
 }

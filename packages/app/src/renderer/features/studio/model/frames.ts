@@ -2,7 +2,7 @@
  * The frames of a video, drawn one after the other at their full size (ADR-0080).
  *
  * @remarks
- * Owns: `createFrames`: a hidden map of the size of the file, what a moment puts on it, the grid for its view,
+ * Owns: `viewsOf`: what of the ground a video sees; `createFrames`: a hidden map of the size of the file, what a moment puts on it, the grid for its view,
  * and the marks over it. A frame that shows the same as the one before is not drawn again.
  * Does not own: what a moment is (`entities/moment`), the features of the drawings (their tool gives them), the
  * marks (`../lib`) or the file (`film.ts`, `step-pictures.ts`).
@@ -22,20 +22,26 @@ import {
   type PlaceOn,
 } from '@/entities/moment/index.ts';
 import {
-  groundSeen,
   metresPerPixelAt,
+  viewFrom,
   type AirLine,
   type GroupShares,
   type MapAdapter,
   type OverlayData,
-  type SeenGround,
   type ShareOf,
+  type ViewState,
 } from '@/shared/map-adapter/index.ts';
 import type { FrameChart } from '../lib/chart-marks.ts';
 import { measureText, paintMarks } from '../lib/draw-marks.ts';
 import { dotsToUnit, frameMarks, type Frame, type FrameWords } from '../lib/frame-marks.ts';
 import { dotsOf, STAGE, type VideoHeight } from '../lib/video-size.ts';
 import type { OverlaysFor, PictureWish } from './take-picture.ts';
+
+export interface Held {
+  /** @throws When something could not be worked out. */
+  readonly ready: () => Promise<void>;
+  readonly release: () => void;
+}
 
 /** What the tools of the map say of a moment. */
 export interface Scene {
@@ -51,10 +57,13 @@ export interface Scene {
   readonly chartAt: (moment: Moment) => FrameChart | null;
   /** Calls `heard` whenever a profile may have changed; the result ends it. */
   readonly onChart: (heard: () => void) => () => void;
-  /** Resolves once what the video shows is worked out. */
-  readonly settled: () => Promise<void>;
-  /** Has all packs of some ground drawn; resolves with the function that lets go of them. */
-  readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
+  /**
+   * Holds what depends on the view, such as slopes and the packs beside the open one, for all `views` at once.
+   * `ready` resolves once that and all else that the video shows is there; until `release` it stays. `views` is asked once at most, and only if needed.
+   */
+  readonly hold: (views: () => readonly ViewState[]) => Held;
+  /** Works out what is there at `moment` alone, such as a line on its way to another target. */
+  readonly ready: (moment: Moment) => Promise<void>;
   readonly placeOn: PlaceOn;
   readonly gridFor: OverlaysFor;
 }
@@ -72,18 +81,6 @@ export interface Frames {
   /** Whether the frames at two times show the same. */
   readonly isSame: (atMs: number, otherMs: number) => boolean;
   readonly destroy: () => void;
-}
-
-/** Moments of a video whose ground is asked for: the camera flies over packs that no step stands on. */
-const MOST_LOOKS = 60;
-
-/** The ground that `video` shows. */
-export function groundOf(video: SavedVideo, placeOn: PlaceOn): readonly SeenGround[] {
-  const count = Math.min(MOST_LOOKS, Math.ceil(video.lengthMs / 1000) + 1);
-  return Array.from({ length: count }, (_, i) => {
-    const { view } = momentOf(video, Math.floor((video.lengthMs * i) / count), placeOn);
-    return groundSeen(heldPoseOf(view), STAGE[video.shape]);
-  });
 }
 
 /** The words of `video` as they are at `moment`. */
@@ -128,6 +125,25 @@ export function frameAt(
   };
 }
 
+/** UNITS: ms. Between two of these the view of a video moves on by little. */
+const LOOK_MS = 250;
+
+/** The views from which `video` is seen, close enough to one another that no ground between them is left out. */
+export function viewsOf(video: SavedVideo, placeOn: PlaceOn): readonly ViewState[] {
+  // Between its steps the view stands still, and nothing else moves it.
+  const steps = video.steps.filter(({ thing }) => thing.of === 'view');
+  const times = steps.flatMap(({ startMs, lengthMs }) => [
+    ...Array.from({ length: Math.ceil(lengthMs / LOOK_MS) }, (_, i) => startMs + i * LOOK_MS),
+    startMs + lengthMs,
+  ]);
+  const views = [0, ...times.sort((a, b) => a - b)].map(
+    (atMs) => momentOf({ view: video.view, steps }, atMs, placeOn).view,
+  );
+  return views
+    .filter((view, i) => i === 0 || JSON.stringify(view) !== JSON.stringify(views[i - 1]))
+    .map((view) => viewFrom(heldPoseOf(view), STAGE[video.shape]));
+}
+
 export function createFrames(
   map: Pick<MapAdapter, 'createPictureMap'>,
   scene: Scene,
@@ -162,6 +178,7 @@ export function createFrames(
       const isSameView = before !== null && isSameFrom(before, moment);
       const isSame = before !== null && isSameOnMap(before, moment);
       if (isSame && isSameView) return canvas;
+      await scene.ready(moment);
       const pose = heldPoseOf(moment.view);
       const isScaled = before?.view.zoomMilli !== moment.view.zoomMilli || !isSameView;
       if (!isSame || before?.view.is3d !== moment.view.is3d) {

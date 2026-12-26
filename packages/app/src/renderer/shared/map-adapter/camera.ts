@@ -10,7 +10,7 @@
 import type { Geodetic } from '@miltiadis/domain';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { Relief } from './relief/relief.ts';
-import { viewOf, WORLD_PX, type ViewState } from './view.ts';
+import { CAMERA_HEIGHTS, viewOf, WORLD_PX, type ViewState } from './view.ts';
 
 /** Where the view stands, in full. */
 export interface CameraPose {
@@ -73,8 +73,6 @@ export interface MapCamera {
 
 /** What `project` answers for a place behind the camera. */
 const BEHIND_PX = -100_000;
-/** MapLibre's camera stands 1.5 heights of the canvas from the middle of the view. */
-const CAMERA_HEIGHTS = 1.5;
 /** Nearer to the camera than this part of its distance, a place counts as behind it. */
 const NEAR = 0.05;
 /** The pixels between two places at which a line on the raised ground is looked up. */
