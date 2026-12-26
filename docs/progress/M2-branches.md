@@ -32,6 +32,7 @@ or changes places here first, never by itself.
 | 19 | Buildings and woods as simple estimated blocks ([M17](../plans/M17-buildings-in-towns.md)): the owner chose them on 25 December 2026, 21:38 UTC, after the [measurement](M17-measurement.md), which is *in*; tested with completely free data only; its design was approved at 22:07 UTC. *In, 26 December*, and the packs are built again. Also *in, 26 December* (PR 64): smooth woods and upright measured buildings in 3D ([ADR-0100](../decisions/0100-woods-and-measured-buildings-made-by-the-tile-worker.md)). It owns version 4 of the pack manifest, which holds the new fields of parts 16 and 17 as well | the tasks of M17 | 0094 | `claude/project-thread-emsz4d` |
 | 20 | One performance pass over the whole application (shared decisions 2.23) | Close | none | `milestone/m2` |
 | 21 | Close: the plans M3 to M14 adjusted to what M2 became, the accuracy of every figure once more with all parts in (T65), full check with touch, one independent review of everything, the owner's approval | Close | none | `milestone/m2` |
+| 22 | Names of the map lie over drawn lines and areas (the owner's pictures, 26 December 2026); it comes in before part 21 | T200 | none | `claude/project-thread-03cie1` |
 
 A test version for the owner follows every part that comes in, with a name and a short list of what is new
 (the owner, 25 December 2026, 16:30 UTC). Parts that come in close together share one.

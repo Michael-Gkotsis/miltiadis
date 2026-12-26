@@ -1712,6 +1712,16 @@
       ]
     },
     {
+      "id": "M02-T200",
+      "title": "Names of the map lie over drawn lines and areas, in 2D, 3D, print and videos (the owner's pictures of 26 December 2026)",
+      "needs": [
+        "M02-T80"
+      ],
+      "kind": "task",
+      "status": "todo",
+      "evidence": []
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1867,6 +1877,7 @@
         "M02-T192",
         "M02-T193",
         "M02-T194",
+        "M02-T200",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

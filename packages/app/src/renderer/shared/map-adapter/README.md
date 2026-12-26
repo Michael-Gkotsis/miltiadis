@@ -28,6 +28,11 @@ On the canvas: drag, a drag of the middle button or with `Space` held (also whil
 two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
 down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
 
+**Names over lines.** On every map, flat, raised, printed or in a video, names lie over every line
+and area (`inOrder` in `style/build-style.ts`): the pack, the grid and the drawings, then the names of the pack
+and the grid, then the points, markers and words of the drawings. A point stays on top because it says exactly
+where something is, and a name could hide it whole.
+
 ## Several packs as one map
 
 `setBasePack(pack, beside, overview)` draws the packs `beside` round the open one, and the `overview` under and
@@ -57,9 +62,9 @@ workspace. What differs:
   (`raised` in `pmtiles/pack-ground.ts`; ADR-0089). `relief` is made of it: with estimated woods, and from zoom 13 on without
   the measured buildings that are bodies (ADR-0100). Added heights lie over either. The hillshade is always that of `elevation`.
 - **On the ground.** MapLibre paints lines, fills and the rasters of the analysis into textures, one for each
-  tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
-  points) after what lies flat, once for the pack with the grid and once for the
-  other overlays; an overlay without a feature sleeps. A new overlay needs nothing more.
+  tile of the ground and each run of such layers. `build-style.ts` therefore makes two runs, the pack with the
+  grid and the other overlays, with an empty layer between them (`DIVIDER_LAYER`), and puts what stands upright
+  (names, points) after both; an overlay without a feature sleeps. A new overlay needs nothing more.
 - **Words along lines.** Road names and the heights of contours stand up to the reader when the map is tilted,
   flat or raised. Painted on the ground they would be squashed at a low angle. From straight above it makes no
   difference.
