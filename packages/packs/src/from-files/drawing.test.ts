@@ -103,7 +103,8 @@ test(
     writeFileSync(path, whole.slice(0, whole.length / 2));
     expect(await look('EPSG:32634')).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
 
-    writeFileSync(path, whole);
+    // As old programs end a file: the mark of DOS, and zeros.
+    writeFileSync(path, `${whole.trimEnd()}\x1a\0\0`);
     expect(await look(null)).toMatchObject({ kind: 'unusable', reason: 'no-system' });
     // Metres are no degrees.
     expect(await look('EPSG:4326')).toMatchObject({ kind: 'unusable', reason: 'no-system' });

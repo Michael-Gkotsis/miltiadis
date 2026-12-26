@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
 import { createProcessRunner } from '../gdal/process-runner.ts';
+import { hasThousands } from '../from-shapes/vertices.ts';
 import { gdalBin } from '../testing.ts';
+import { statedDatum, unitsOf } from './file-facts.ts';
 import { heightLayerOf, readableHeights } from './height-shapes.ts';
 import { inspectFile } from './inspect.ts';
 
@@ -125,11 +127,30 @@ test(
     const parted = (height: number): string =>
       height.toLocaleString('en-US', { minimumFractionDigits: 1 });
     expect(await look('EPSG:32634', 'z', parted)).toMatchObject({ minM: 1000, maxM: 1090 });
+    // What stands for "not measured" says nothing of the commas beside it.
+    expect(await hasThousands(['950.5', '1,200', '-9999'])).toBe(true);
+    expect(await hasThousands(['1,234,567', '1,200'])).toBe(true);
+    expect(await hasThousands(['50,125', 'n.a.', '-9999.0'])).toBe(false);
+    expect(await hasThousands(['50,25', '503.5'])).toBe(false);
     // The column names feet; then only the system does; then the column says otherwise.
     const plain = String;
     expect(await look('EPSG:32634', 'elev_ft', plain)).toMatchObject({ minM: 305, maxM: 332 });
     expect(await look(IN_FEET, 'z', plain)).toMatchObject({ minM: 305, maxM: 332 });
     expect(await look(IN_FEET, 'z_m', plain)).toMatchObject({ minM: 1000, maxM: 1090 });
+
+    // The system that a file is bound to by a shift has units of its own.
+    const bound = `BOUNDCRS[SOURCECRS[PROJCRS["Own",CS[Cartesian,2],LENGTHUNIT["ft",0.3048]]],TARGETCRS[
+      GEOGCRS["WGS 84",CS[ellipsoidal,3],LENGTHUNIT["metre",1]]],ABRIDGEDTRANSFORMATION["shift"]]`;
+    expect(unitsOf(bound)).toEqual({ across: 0.3048, up: 0.3048, isUpStated: false });
+    expect(statedDatum(bound)).toBeNull();
+
+    // Numbered places in even rows are places, not a raster.
+    const places = join(folder, 'places.csv');
+    writeFileSync(places, 'lon,lat,id\n21,39,1\n21.1,39,2\n21,39.1,3\n21.1,39.1,4\n');
+    expect(await inspectFile({ path: places, shownName: '' }, context)).toMatchObject({
+      kind: 'features',
+      holds: ['place'],
+    });
 
     // The north of the raster is the north of the points.
     const read = await readableHeights([metres], metres.box, { leastCellMm: 1000 }, context);

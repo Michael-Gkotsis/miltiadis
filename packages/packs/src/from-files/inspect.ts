@@ -257,12 +257,8 @@ async function inspectRaster(
   const middle = (((box[1] + box[3]) / 2) * Math.PI) / 180;
   const across = ((box[2] - box[0]) * METRES_PER_DEGREE * Math.cos(middle)) / raster.size[0];
   const up = ((box[3] - box[1]) * METRES_PER_DEGREE) / raster.size[1];
-  const isInMetres =
-    /^(?:COMPOUNDCRS\["[^"]*",\s*)?PROJCRS\[[^]*?\bCS\[Cartesian[^]*?LENGTHUNIT\["metre",1\b/.test(
-      wkt,
-    );
-  const cellM = isInMetres
-    ? Math.min(Math.hypot(xc, yc), Math.hypot(xr, yr))
+  const cellM = /\bPROJCRS\[/.test(wkt)
+    ? Math.min(Math.hypot(xc, yc), Math.hypot(xr, yr)) * unitsOf(wkt).across
     : Math.min(across, up);
   const cellMm = Math.max(1, Math.round(cellM * 1000));
   const common = { ...file, ...set, crs: crsName(wkt), cellMm, box };
@@ -367,5 +363,7 @@ export async function inspectFile(
   const table = await inspectFeatures(own, asked, runner, workDir);
   if (table.kind === 'heights' || (asked.shapes !== null && asked.shapes !== 'height'))
     return table;
-  return (await inspectRaster(own, asked, runner, workDir)) ?? table;
+  const raster = await inspectRaster(own, asked, runner, workDir);
+  // Places in even rows are a raster too, though none that a pack can use.
+  return raster?.kind === 'heights' || table.kind === 'unusable' ? (raster ?? table) : table;
 }

@@ -119,11 +119,52 @@ const UNMEASURED = new Set([-9999, -32_767, -32_768, -99_999]);
 /** Any number beyond this is one of them too, in every unit. */
 const MOST = 100_000;
 
+/** Whether something was measured where a file states the number `stated`. */
+const isMeasured = (stated: number): boolean => Math.abs(stated) <= MOST && !UNMEASURED.has(stated);
+
 /** The number that a cell of a table holds; NaN without one. Its commas part thousands, or one is a decimal comma. */
 function numberIn(text: string, hasThousands: boolean): number {
   if (!/\d/.test(text)) return NaN;
   const plain = text.replaceAll('"', '').trim();
   return Number(hasThousands ? plain.replaceAll(',', '') : plain.replace(',', '.'));
+}
+
+/** A number whose commas can part thousands. */
+const PARTED = /^[+-]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?$/;
+
+/**
+ * Whether the commas in the numbers of one column part thousands. They do where all of them can, and one number
+ * shows it: by two commas, or by a point for its decimals. Else they are decimal commas.
+ */
+export async function hasThousands(
+  cells: Iterable<string> | AsyncIterable<string>,
+): Promise<boolean> {
+  let [hasComma, isShown] = [false, false];
+  for await (const cell of cells) {
+    const plain = cell.replaceAll('"', '').trim();
+    if (plain.includes(',')) {
+      if (!/\d/.test(plain)) continue;
+      if (!PARTED.test(plain)) return false;
+      hasComma = true;
+      isShown ||= plain.includes('.') || plain.indexOf(',') !== plain.lastIndexOf(',');
+    } else if (!isShown && plain.includes('.')) {
+      isShown = isMeasured(numberIn(plain, false));
+    }
+  }
+  return hasComma && isShown;
+}
+
+/** The shape and the number in each row of the table at `path`. */
+async function* rowsOf(path: string): AsyncGenerator<{ shape: string; cell: string }> {
+  for await (const row of createInterface({ input: createReadStream(path), crlfDelay: Infinity })) {
+    const [shape = '', cell = ''] = row.split('\t');
+    yield { shape, cell };
+  }
+}
+
+/** The numbers beside the shapes in the table at `path`. */
+async function* cellsOf(path: string): AsyncGenerator<string> {
+  for await (const { cell } of rowsOf(path)) yield cell;
 }
 
 /** The parts of a geometry as text: the coordinates between each pair of innermost brackets. */
@@ -136,8 +177,6 @@ const PARTS = /\(([^()]+)\)/g;
  * @param crs - The coordinate system to write in, such as `EPSG:32635`.
  * @param to - The file to write; a table lies beside it for as long as this runs.
  * @param runner - Starts the GDAL programs.
- * @param hasThousands - Commas in numbers part thousands. Found out from the numbers: they do where a number has
- *   a point or two commas; then the file is read once more.
  * @returns What the vertices have in common, or null when no shape has a height.
  */
 export async function writeVertices(
@@ -145,21 +184,19 @@ export async function writeVertices(
   crs: string,
   to: string,
   runner: GdalRunner,
-  hasThousands = false,
 ): Promise<Result<VertexFacts | null, UserError>> {
   const out = new VertexWriter(to);
   const table = `${to}.csv`;
   let [count, points, lengthM, pieces] = [0, 0, 0, 0];
   let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
   let [minM, maxM] = [Infinity, -Infinity];
-  let [hasComma, hasOtherPoint] = [false, false];
 
   const addPart = (part: string, isLine: boolean, own: number, layer: HeightLayer): void => {
     let [lastX, lastY, inPiece] = [NaN, NaN, 0];
     for (const vertex of part.split(',')) {
       const [x = NaN, y = NaN, z = NaN] = vertex.trim().split(' ').map(Number);
       const stated = Number.isNaN(own) ? z : own;
-      if (UNMEASURED.has(stated) || Math.abs(stated) > MOST) continue;
+      if (!isMeasured(stated)) continue;
       if (layer.isZeroUnset === true && stated === 0) continue;
       const height = stated * layer.toMetres;
       if (!Number.isFinite(x + y + height)) continue;
@@ -187,17 +224,11 @@ export async function writeVertices(
         ...['-select', field ?? '', ...source.openWith, table, source.path, name],
       ]);
       if (!run.ok) return run;
-      const rows = createInterface({ input: createReadStream(table), crlfDelay: Infinity });
-      for await (const row of rows) {
-        const [shape = '', cell = ''] = row.split('\t');
+      const isParted = field !== null && (await hasThousands(cellsOf(table)));
+      for await (const { shape, cell } of rowsOf(table)) {
         const isLine = shape.includes('LINESTRING');
         if (!isLine && (isLinesOnly || !shape.includes('POINT'))) continue;
-        if (field !== null && cell.includes(',')) {
-          hasComma = true;
-          hasOtherPoint ||= cell.indexOf(',') !== cell.lastIndexOf(',');
-        }
-        hasOtherPoint ||= field !== null && cell.includes('.');
-        const own = field === null ? NaN : numberIn(cell, hasThousands);
+        const own = field === null ? NaN : numberIn(cell, isParted);
         // A shape without a number in its column has no height, whatever its vertices say.
         if (field !== null && Number.isNaN(own)) continue;
         for (const [, part = ''] of shape.matchAll(PARTS)) addPart(part, isLine, own, layer);
@@ -212,8 +243,6 @@ export async function writeVertices(
     out.close();
     rmSync(table, { force: true });
   }
-  if (hasComma && hasOtherPoint && !hasThousands)
-    return writeVertices(source, crs, to, runner, true);
   if (count === 0) return ok(null);
 
   const box = [west, south, east, north] as const;
