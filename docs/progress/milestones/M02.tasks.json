@@ -1631,7 +1631,8 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "25 Dec 2026: survey built through the window and by the builder; 4.19 million tile pixels compared with the drone's picture by a script outside the repository: 762 differ (ties between two pixels), none of 2.86 million source pixels missing; heights 10 mm RMS, 11 mm for 95 of 100, 2.02 m at most beside sheer edges. Open: owner's own try, sample pack, guide"
+        "25 Dec 2026: survey built through the window and by the builder; 4.19 million tile pixels compared with the drone's picture by a script outside the repository: 762 differ (ties between two pixels), none of 2.86 million source pixels missing; heights 10 mm RMS, 11 mm for 95 of 100, 2.02 m at most beside sheer edges. Open: owner's own try, sample pack, guide",
+        "26 Dec 2026: new sample pack `sample-public-02` (row in `packs/areas.json`, card in `packs/sample-public-01.md`): built and verified by `packs/make.sh`; heights against the source 0.03 m RMS over 154,649 places; opened in the packaged application, in 3D, with a sight line that estimated trees block. `sample-public-01`, which the benchmarks name, was built again: hashes in its card. Open: the owner's own try"
       ]
     },
     {

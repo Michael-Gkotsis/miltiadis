@@ -1,4 +1,10 @@
 {
+  "sample-public-02": {
+    "zone": 34,
+    "box": [23.943, 38.485, 24.057, 38.575],
+    "name": "Sample: eastern Evia, with buildings and woods",
+    "about": "About 10 by 10 km of eastern Evia (Greece) across the 24° E meridian, where UTM zones 34 and 35 meet."
+  },
   "test-pindus": {
     "zone": 34,
     "box": [20.62, 39.86, 21.06, 40.18],

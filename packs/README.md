@@ -50,4 +50,4 @@ The repository is public. An area that says something about real plans or units 
 
 ## The other files
 
-`sample-public-01.*` is the public sample pack: its [data card and procedure](sample-public-01.md), its configuration, from which every area takes its layers and licence texts, and its fetch script, whose rules `fetch_areas.py` uses. The builder is described in [its README](../packages/tools/src/pack/README.md).
+`sample-public-02` in `areas.json` is the public sample pack with buildings, woods and land cover. `sample-public-01.*` is the plain one of the same area, on which the benchmarks were set: its [data card and procedure](sample-public-01.md), its configuration, from which every area takes its layers and licence texts, and its fetch script, whose rules `fetch_areas.py` uses. The builder is described in [its README](../packages/tools/src/pack/README.md).
