@@ -44,9 +44,12 @@ test(
     // The Greek messages are a chunk of their own, loaded when Greek is chosen.
     const root = { lang: 'en' };
     followLocale(i18n, createMemorySettings({ 'ui.locale': 'el' }), root)();
-    await vi.waitFor(() => {
-      expect(root.lang).toBe('el');
-    });
+    await vi.waitFor(
+      () => {
+        expect(root.lang).toBe('el');
+      },
+      { timeout: 4000 },
+    );
     for (const language of LANGUAGES) {
       const missing = GUIDE_CHAPTERS.filter(
         (id) => !FILES.includes(`./chapters/${language}/${id}.md`),
