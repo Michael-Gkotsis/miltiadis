@@ -18,7 +18,7 @@ export type Step = (label: string) => Promise<void>;
 
 /** The part of a worker's global scope that `serve` uses. */
 export interface WorkerScope {
-  postMessage(message: unknown): void;
+  postMessage(message: unknown, transfer?: Transferable[]): void;
   addEventListener(type: 'message', listener: (event: { readonly data: unknown }) => void): void;
   addEventListener(
     type: 'error',
@@ -32,15 +32,17 @@ export interface WorkerScope {
 
 /**
  * Serves the requests that arrive at `scope` with `handle`. An error that `handle` throws is a fault of
- * the worker: a failure the caller can expect is a reply.
+ * the worker: a failure the caller can expect is a reply. What `movedOf` names of a reply moves to the
+ * window instead of being copied.
  */
 export function serve<Reply>(
   scope: WorkerScope,
   handle: (request: unknown, step: Step) => Promise<Reply>,
+  movedOf: (reply: Reply) => Transferable[] = () => [],
 ): void {
   const waiting = new Map<number, () => void>();
-  const send = (message: FromWorker<Reply>): void => {
-    scope.postMessage(message);
+  const send = (message: FromWorker<Reply>, moved: Transferable[] = []): void => {
+    scope.postMessage(message, moved);
   };
 
   scope.addEventListener('message', ({ data }) => {
@@ -58,7 +60,7 @@ export function serve<Reply>(
         send({ type: 'step', id, label });
       });
     void handle(message.body, step).then((body) => {
-      send({ type: 'reply', id, body });
+      send({ type: 'reply', id, body }, movedOf(body));
     });
   });
   // Handled here, where the error object is: the window would see only its message.

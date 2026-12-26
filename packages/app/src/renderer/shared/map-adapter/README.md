@@ -1,7 +1,7 @@
 # shared/map-adapter
 
 The one door to MapLibre and `pmtiles` (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the
-style of the mounted terrain pack and the `pmtiles://` protocol, which reads ranges of the pack's
+style of the mounted terrain packs and the `pmtiles://` protocol, which reads ranges of the pack's
 archives from `app://bundle/~pack/`. The application makes no network request: the style names no
 glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 
@@ -11,8 +11,8 @@ glyphs, sprite or server, and MapLibre draws the names from the bundled Inter.
 `onFrame` (the intervals of a movement, `frame-probe.ts`; a gap over 100 ms is a pause, except
 between `holdMotion` and its release, where a scripted camera or animation never pauses and every
 interval counts), `frameCount`, `repaint`,
-`onMoveEnd` (given the `ViewState`), `onPackReadFailure` (the first read of the shown pack that fails,
-once for each opening; not an aborted read, nor one of a pack that was replaced), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
+`onMoveEnd` (given the `ViewState`), `onPackReadFailure` (the first read of a shown pack that fails, with its
+mount, once for each opening; not an aborted read, nor one of a pack that was taken off), `setLabel`, `panBy`, `getCenterE7`, `getZoomMilli`,
 `setBasePack`, `setGroupVisible`, `destroy`, and two parts of its own: `camera` (`camera.ts`; a
 `jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
 `pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
@@ -28,6 +28,25 @@ On the canvas: drag, a drag of the middle button or with `Space` held (also whil
 two-finger twist and `Shift` with a left or right arrow rotate; `Ctrl` drag (not in draw mode), two fingers dragged up or
 down and `Shift` with an up or down arrow tilt, to 60 degrees, and to 80 in 3D.
 
+## Several packs as one map
+
+`setBasePack(pack, beside, overview)` draws the packs `beside` round the open one, and the `overview` under and
+between them. What is read for work (`pmtiles://packs/...`) never comes from the overview. All share one set of sources, so what
+the map keeps follows the screen and not the number of packs
+([measurement](../../../../../../docs/performance/neighbouring-packs.md)). A source asks for
+`pmtiles://map/<layer>/{z}/{x}/{y}`, and `pmtiles/pack-ground.ts` says which pack has which part of that tile:
+the first in the order given whose frame holds the ground, for every layer alike.
+
+- `setSheets(sheets)` lays map sheets over the packs. Each names the mount of its pack, is a source of its own
+  (`pmtiles://sheet/<key>/{z}/{x}/{y}`) and is drawn while that pack is on the map.
+- A tile that lies in one pack passes through as it is. One that a frame edge crosses is put together by
+  `tile-join.worker.ts` with `@miltiadis/domain/tiles`: lines and areas are cut at the edge, pictures and
+  heights taken by the pixel. A pack whose archive is coarser than its neighbour's is enlarged for that tile.
+- `frame-ground.ts` has the ground of a frame as convex strips, since its sides are curved on the map.
+- When the packs change, `fit-sources.ts` alters the sources in place and only the tiles over changed ground
+  are read again. Working in another pack that is on the map already changes no style and moves no view,
+  unless that pack is out of view.
+
 ## 3D
 
 `relief` (`relief/relief.ts`) is the state of it: `set(times)` raises the ground of a pack with an elevation archive to its heights, 1 to 3 times; `null`
@@ -35,7 +54,7 @@ lays it flat (ADR-0073). The same style is drawn, with a source of the ground an
 workspace. What differs:
 
 - **Which heights.** The archive `surface` (ground with trees and buildings) when the pack has it, else `elevation`
-  (`raisedFrom` in `style/build-style.ts`; ADR-0089). Added heights lie over either. The hillshade is always that of `elevation`.
+  (`raised` in `pmtiles/pack-ground.ts`; ADR-0089). Added heights lie over either. The hillshade is always that of `elevation`.
 - **On the ground.** MapLibre paints lines, fills and the rasters of the analysis into textures, one for each
   tile of the ground and each run of such layers. `build-style.ts` therefore puts what stands upright (names,
   points) after what lies flat, once for the pack with the grid and once for the
@@ -112,6 +131,7 @@ neighbours, so that the edges run on from one to the next. `setShares` says how 
 shows: its opacity, and how far one with an `eye` has spread from it.
 
 ## Pictures of the map
+
 `createPictureMap({ widthPx, heightPx, pixelRatio })` (`picture-map.ts`) makes a second, hidden map of a
 fixed size with what is on the first one now: pack, groups shown, overlays and rasters. `draw(pose)` waits
 until every tile, name and raster is in and gives the frame as a canvas, or rejects; `setData` changes an

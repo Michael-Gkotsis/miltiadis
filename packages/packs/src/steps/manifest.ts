@@ -33,12 +33,23 @@ import { ELEVATION_TILE_PX, readArchive } from '../read-archive.ts';
 import { stableJson } from '../stable-json.ts';
 import type { ElevationArchive, HeightArchives } from './elevation.ts';
 import type { PackFraming } from './frame.ts';
-import type { BuiltGrid } from './grid.ts';
+import { BUILDINGS_ID, type BuiltGrid, type JoinedSource } from './grid.ts';
 import type { ImageryArchive } from './imagery.ts';
-import { TILE_PX } from '../raster/tile-archive.ts';
+import { TILE_PX, type ImageryFormat } from '../raster/tile-archive.ts';
 import type { Originals } from './originals.ts';
 import type { VectorArchive } from './pmtiles-archive.ts';
 import { BUILDER_VERSION, type Validated } from './validate.ts';
+
+/** An archive of photos that was put together from those of other packs, with their source. */
+export interface JoinedImagery {
+  readonly path: string;
+  readonly format: ImageryFormat;
+  readonly sourceCellMm: number | null;
+  readonly source: JoinedSource;
+}
+
+/** Other packs that a pack goes back to, or the large area that it is a part of. */
+export type PackOrigin = Partial<Pick<PackManifest, 'joinedFrom' | 'area'>>;
 
 /** The archives of a build. */
 export interface Archives {
@@ -46,6 +57,10 @@ export interface Archives {
   readonly contours: VectorArchive | null;
   readonly elevation: HeightArchives;
   readonly imagery: ImageryArchive | null;
+  /** The photos of joined packs, which the configuration knows nothing of. */
+  readonly joinedPictures: JoinedImagery | null;
+  /** The outlines behind the estimated buildings of joined packs. */
+  readonly joinedBuildings: JoinedSource | null;
   readonly objects: VectorArchive | null;
   readonly grid: BuiltGrid | null;
   readonly originals: Originals | null;
@@ -73,7 +88,8 @@ type Known = Pick<
   | 'acquiredOn'
 >;
 
-async function layerOf(path: string, known: Known): Promise<PackLayer> {
+/** What the manifest says of the archive at `path`, which is read whole. */
+export async function layerOf(path: string, known: Known): Promise<PackLayer> {
   const facts = await readArchive(path, known.key);
   return {
     ...known,
@@ -152,6 +168,20 @@ async function layersOf(
       }),
     );
   }
+  if (archives.joinedPictures !== null) {
+    const { path, format, sourceCellMm } = archives.joinedPictures;
+    layers.push(
+      await layerOf(path, {
+        key: 'imagery',
+        encoding: format,
+        tileSizePx: TILE_PX,
+        sourceCellMm,
+        demStepInv: null,
+        noDataFilled: false,
+        ...unknown,
+      }),
+    );
+  }
   if (archives.objects !== null) layers.push(await vector('objects', archives.objects));
   return layers;
 }
@@ -169,7 +199,7 @@ function filesOf(
 function sourcesOf(
   config: PackBuildConfig,
   validated: Validated,
-  { grid, originals }: Archives,
+  { grid, originals, joinedPictures, joinedBuildings }: Archives,
 ): PackManifest['sources'] {
   // Beside a survey without gaps no outline gave a height.
   const outlines = grid?.objects == null ? null : outlinesOf(config);
@@ -191,25 +221,56 @@ function sourcesOf(
   const ids = sourceIds(config);
   // The error is stated for all heights of the build: without one of the surface, no sight line has a margin.
   const isHeight = (i: number): boolean => i < config.elevation.length || ids[i] === 'dsm';
-  return inputs.map(({ title, role, licence, attribution, acquiredOn }, i) => ({
-    id: ids[i] ?? '',
-    title,
-    role,
-    licence,
-    attribution,
-    acquiredOn,
-    fileSha256: validated.fileSha256[i] ?? '',
-    fileCount: 1,
-    ...filesOf(originals, ids[i]),
-    verticalErrorMm: isHeight(i) ? verticalErrorMm : null,
-    verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
-    nativeCellMm: validated.cellsMm[i] ?? null,
-    difference: grid?.differences[i] ?? null,
-    // Trees and buildings that nobody surveyed: their heights come from pictures, or from a rule.
-    isEstimate:
-      config.elevation[i]?.isEstimate === true ||
-      (grid?.objects != null && (ids[i] === 'canopy' || ids[i] === 'buildings')),
-  }));
+  const made: PackManifest['sources'] = inputs.map(
+    ({ title, role, licence, attribution, acquiredOn }, i) => ({
+      id: ids[i] ?? '',
+      title,
+      role,
+      licence,
+      attribution,
+      acquiredOn,
+      fileSha256: validated.fileSha256[i] ?? '',
+      fileCount: 1,
+      ...filesOf(originals, ids[i]),
+      verticalErrorMm: isHeight(i) ? verticalErrorMm : null,
+      verticalErrorBasis: isHeight(i) ? verticalErrorBasis : null,
+      nativeCellMm: validated.cellsMm[i] ?? null,
+      difference: grid?.differences[i] ?? null,
+      // Trees and buildings that nobody surveyed: their heights come from pictures, or from a rule.
+      isEstimate:
+        config.elevation[i]?.isEstimate === true ||
+        (grid?.objects != null && (ids[i] === 'canopy' || ids[i] === BUILDINGS_ID)),
+    }),
+  );
+  const unmeasured = {
+    acquiredOn: null,
+    verticalErrorMm: null,
+    verticalErrorBasis: null,
+    difference: null,
+  };
+  // After the others, whose positions the layers of the grid name; the buildings first, as `grid.ts` says.
+  if (joinedBuildings !== null && grid?.objects != null) {
+    made.push({
+      id: BUILDINGS_ID,
+      ...joinedBuildings,
+      role: 'vector',
+      ...unmeasured,
+      nativeCellMm: null,
+      isEstimate: true,
+    });
+  }
+  if (joinedPictures !== null) {
+    const { source, sourceCellMm } = joinedPictures;
+    made.push({
+      id: 'imagery',
+      ...source,
+      role: 'imagery',
+      ...unmeasured,
+      nativeCellMm: sourceCellMm,
+      isEstimate: false,
+    });
+  }
+  return made;
 }
 
 /** The analysis grid as the manifest holds it. */
@@ -250,6 +311,7 @@ export async function writeManifest(
   magnetic: PackManifest['magnetic'],
   archives: Archives,
   times: readonly StepTime[],
+  origin: PackOrigin,
   outDir: string,
 ): Promise<Result<PackManifest, DataError>> {
   const layers = await layersOf(config, validated, archives);
@@ -275,7 +337,8 @@ export async function writeManifest(
     verticalDatum: config.elevation[0]?.verticalDatum ?? '',
     sources,
     licence: config.licence,
-    attribution: [...new Set(sources.map((source) => source.attribution))]
+    // Sources of joined packs name several parties each, and most of them again and again.
+    attribution: [...new Set(sources.flatMap((source) => source.attribution.split('; ')))]
       .filter((text) => text !== '')
       .join('; '),
     layers,
@@ -284,8 +347,8 @@ export async function writeManifest(
       ...file,
       sourceIx: sources.findIndex(({ id }) => id === of),
     })),
-    joinedFrom: [],
-    area: null,
+    joinedFrom: origin.joinedFrom ?? [],
+    area: origin.area ?? null,
   };
   const text = stableJson(storedPackManifest(manifest));
   // The same door as the application's, so a pack that is built can be opened.

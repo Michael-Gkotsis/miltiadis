@@ -1,0 +1,21 @@
+{
+  "title": "On the map",
+  "working": "working here",
+  "hide": "Hide {name}",
+  "show": "Show {name}",
+  "card": {
+    "area": "Area",
+    "size": "{width} × {height} km",
+    "heights": "Heights",
+    "every": "every {metres} m",
+    "zone": "Grid zone",
+    "utm": "UTM {zone}",
+    "work": "Work here",
+    "zoom": "Zoom to it",
+    "close": "Close"
+  },
+  "workIn": "Work in {name}",
+  "joinWith": "Join with {name}…",
+  "join": "Join packs…",
+  "overview": "for orientation"
+}

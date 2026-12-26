@@ -90,6 +90,8 @@ function toSummary(row: PackListRow): PackSummary {
     licence: row.licence,
     bytes: row.bytes,
     extent,
+    // Its manifest was read, or there would be no hash, and yet it has no zone.
+    isOverview: row.content_hash !== null && row.utm_zone === null,
     status: row.status,
     modifiedAtMs: row.modified_at_ms,
   };

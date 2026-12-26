@@ -516,7 +516,7 @@ test(
     const context = { runner: own.runner, workDir: join(own.folder, 'work', 'b'), outDir };
     const outside = { ...wishes, box: [25, 38, 25.01, 38.01] as const };
     expect(await makePack(outside, context)).toMatchObject({
-      error: { code: 'pack.input-invalid' },
+      error: { code: 'pack.no-heights' },
     });
     expect(existsSync(outDir)).toBe(false);
 
@@ -557,13 +557,14 @@ test(
     expect(packDatum([fine, coarse], ELLIPSOID)).toBe('EPSG:5773');
     // A manifest names 64 sources: the sheets of one survey are one, coarser heights below them another.
     const source = { title: '', licence: 'CC0-1.0', attribution: '' };
-    const grounds = (sheets: number) =>
-      [coarse, ...Array.from({ length: sheets }, () => heights(1000, null))].map((file) => {
+    const sizes = (sheets: number) => {
+      const files = [coarse, ...Array.from({ length: sheets }, () => heights(1000, null))];
+      const ground = files.map((file) => {
         if (file.kind !== 'heights') throw new Error(file.kind);
-        return { files: [file], raster: file };
+        return { own: [{ file, source }], path: '' };
       });
-    const sizes = (sheets: number) =>
-      inSurveys(grounds(sheets), () => source).map(({ length }) => length);
+      return inSurveys(ground).map(({ length }) => length);
+    };
     expect(sizes(3)).toEqual([1, 1, 1, 1]);
     expect(sizes(1000)).toEqual([1, 1000]);
     const geoid = createHash('sha256').update(readFileSync(GEOID_FILE)).digest('hex');

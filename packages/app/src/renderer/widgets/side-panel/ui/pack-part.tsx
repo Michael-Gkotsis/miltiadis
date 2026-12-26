@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import {
   AddedHeights,
   AddHeightsButton,
   SmallerCopyButton,
   createAddHeights,
+  createJoinPacks,
   createNewPack,
+  JoinPacks,
   NewPack,
   type AddHeightsDeps,
   type NewPackDeps,
+  type NewPackProps,
 } from '@/features/new-pack/index.ts';
 import { OpenPack, openPackOf, type OpenPackProps } from '@/features/open-pack/index.ts';
+import { byWorth, RegionList, regionOf } from '@/features/region-packs/index.ts';
 import { createIpcNewPack } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import { useCommands } from '@/shared/lib/index.ts';
@@ -37,6 +42,20 @@ const now = (): number => performance.now();
  */
 export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartProps) {
   const [withFiles] = useState(() => ({ ...api, newPack: createIpcNewPack() }));
+  const { t } = useTranslation('join-packs');
+  const [region] = useState(() => regionOf({ api, packs }));
+  const [joinPacks] = useState(() =>
+    createJoinPacks({
+      api: withFiles.newPack,
+      now,
+      nameFor: ([first = '', second = '', ...others]) =>
+        others.length > 0
+          ? t('more', { first, second, count: others.length })
+          : second === ''
+            ? first
+            : t('two', { first, second }),
+    }),
+  );
   const [newPack] = useState(() => createNewPack({ api: withFiles, now }));
   const [addHeights] = useState(() => createAddHeights({ api: withFiles, packs }));
   const isMakingPack = useSyncExternalStore(
@@ -55,9 +74,37 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
     const { isOpen, adding } = addHeights.store.getState();
     return !isOpen && adding !== null;
   });
+  const isJoining = useSyncExternalStore(joinPacks.store.subscribe, () => {
+    const { isOpen, build } = joinPacks.store.getState();
+    return !isOpen && build !== null;
+  });
   useEffect(() => {
-    if (isAtWork || isAddingOn) onWork();
-  }, [isAtWork, isAddingOn, onWork]);
+    if (isAtWork || isAddingOn || isJoining) onWork();
+  }, [isAtWork, isAddingOn, isJoining, onWork]);
+  useEffect(
+    () =>
+      region.onJoin(({ beside, round }) => {
+        const open = packs.store.getState().pack?.item;
+        if (open === undefined) return;
+        joinPacks.show({
+          // As on the map: of two that are alike, the first counts.
+          packs: [...region.store.getState().rows].sort(byWorth).map(({ item, name, extent }) => ({
+            item,
+            name,
+            box: [
+              extent.minLonE7 / 1e7,
+              extent.minLatE7 / 1e7,
+              extent.maxLonE7 / 1e7,
+              extent.maxLatE7 / 1e7,
+            ],
+          })),
+          open,
+          beside,
+          round: round === null ? null : [round.lonDeg, round.latDeg],
+        });
+      }),
+    [region, packs, joinPacks],
+  );
   useCommands({
     openPack() {
       openPackOf(api, packs).show();
@@ -72,6 +119,25 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
     // Asked now, not when this was drawn: a drop can come right after the dialog appeared.
     if (newPack.store.getState().isOpen) newPack.hide();
   });
+  /** Opens the pack in the middle of a large area and shows all of it: the region draws the others beside it. */
+  const openArea: NewPackProps['onOpenArea'] = (items, [west, south, east, north]) => {
+    const [lonE7, latE7] = [((west + east) / 2) * 1e7, ((south + north) / 2) * 1e7];
+    const middle = region.store
+      .getState()
+      .rows.find(
+        ({ item, extent }) =>
+          items.includes(item) &&
+          extent.minLonE7 <= lonE7 &&
+          extent.maxLonE7 >= lonE7 &&
+          extent.minLatE7 <= latE7 &&
+          extent.maxLatE7 >= latE7,
+      );
+    const item = middle?.item ?? items[0];
+    if (item === undefined) return;
+    void openPackOf(api, packs)
+      .open(item)
+      .then(() => map?.camera.fitBox({ west, south, east, north }));
+  };
   const canAddHeights = useSyncExternalStore(
     packs.store.subscribe,
     () => (packs.store.getState().pack?.manifest.analysisGrid ?? null) !== null,
@@ -93,7 +159,16 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
         onOpenPack={(item) => {
           void openPackOf(api, packs).open(item);
         }}
+        onOpenArea={openArea}
       />
+      <JoinPacks
+        model={joinPacks}
+        now={now}
+        onOpenPack={(item) => {
+          void openPackOf(api, packs).open(item);
+        }}
+      />
+      {isOpen && <RegionList region={region} packs={packs} />}
       <OpenPack
         api={api}
         packs={packs}

@@ -47,13 +47,20 @@ function projectOver(sheets: readonly MapSheet[]) {
   const list = createMapSheets({ document, packs, api });
   let drawn: readonly MapSheetLayer[] = [];
   list.follow({
-    setSheets(_, next) {
+    setSheets(next) {
       drawn = next;
     },
   });
   const rows = () =>
     list.store.getState().rows.map(({ shown, sheet }) => [shown.name, sheet?.sheetId ?? 'missing']);
-  return { document, list, rows, drawn: () => drawn.map(({ key }) => key.slice(0, 5)) };
+  return {
+    document,
+    packs,
+    list,
+    rows,
+    drawn: () => drawn.map(({ key }) => key.slice(0, 5)),
+    mounts: () => drawn.map(({ mountId }) => mountId),
+  };
 }
 
 test(
@@ -96,5 +103,18 @@ test(
       ['Sheet b', 'missing'],
       ['Sheet c', 's0001'],
     ]);
+
+    // B lies beside a neighbour, under the number that C has here. What else lies there is not listed.
+    const manifest = { frame: { hemisphere: 'N' } } as PackManifest;
+    const neighbour = { item: 1, mountId: '0b', manifest };
+    const sheets = [sheetOf('s0001', 'b'), sheetOf('s0002', 'd')];
+    other.packs.send({ kind: 'beside', packs: [{ ...neighbour, sheets }] });
+    expect.soft(other.rows()).toEqual([
+      ['Sheet b', 's0001'],
+      ['Sheet c', 's0001'],
+    ]);
+    other.list.change(other.list.store.getState().rows[0]?.shown.sheetId ?? '', { isShown: true });
+    expect.soft(other.drawn()).toEqual(['s0001']);
+    expect.soft(other.mounts()).toEqual(['0b']);
   },
 );

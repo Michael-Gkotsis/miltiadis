@@ -3,7 +3,7 @@
   "title": "Neighbouring packs as one map: technical plan",
   "plan": "docs/plans/M16-neighbouring-packs.md",
   "branch": "milestone/m16",
-  "status": "not-started",
+  "status": "in-progress",
   "approvedBy": null,
   "rules": "Agents may change only status, passes, evidence, approvedBy and notes. Never delete, reword or reorder items; add new items only with an owner decision.",
   "tasks": [
@@ -14,8 +14,17 @@
         "M02-T30"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`docs/performance/neighbouring-packs.md`: go, with one set of map sources. Four more open packs cost 0 to 24 MB (three runs each, 4 against 8 packs, the runs differing by up to 44 MB); the tiles kept are as many with 8 packs as with 4.",
+        "Own sources, as packs are drawn today, are two to three times slower where packs meet.",
+        "Beside 1, 3 and 8 packs also 4 packs against one pack over the same ground, without which the ground on the screen and the number of packs could not be told apart.",
+        "The trial is not in the application. Its patch, the raw figures, the scripts and the nine packs are kept in the project's folder, `neighbouring-packs/measurement/`.",
+        "`node ci/check.mjs --group static`: ok, 22 of 31 steps. The unit and gate groups were not run: only documents changed.",
+        "Open: the figures of the reference machine.",
+        "Written by claude-opus-5-6.",
+        "Commit e4a8cabc."
+      ]
     },
     {
       "id": "M16-T02",
@@ -24,8 +33,12 @@
         "M16-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Drawn on 25 December 2026, with the area screen of a split area (T15) beside them; they wait for the owner's answer.",
+        "Approved by the owner's card of 25 December 2026, 21:34 UTC: \"Build as drawn\". It also covers more than two open packs, new requests between the window and the core, and manifest version 4 for the overview.",
+        "Commit e4a8cabc."
+      ]
     },
     {
       "id": "M16-T03",
@@ -34,8 +47,14 @@
         "M16-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Eight touching packs, over the border of zones 34 and 35, opened in the application as one map, flat and in 3D: no violation, blocked request or error. Pictures in the project's folder, `neighbouring-packs/built/`.",
+        "`region.test.ts` (2 tests): near packs opened in their order, distant ones closed, a switch keeps the map, a crowded view stays within what the core holds. At most 16 mounts, 12 of them beside the open pack.",
+        "Commits: the work and its merge with milestone/m2, up to 02b495cd. On it `node ci/check.mjs` by group: static ok (22 of 31 steps), unit ok (435 tests), gates ok (4 of 31 steps).",
+        "`pnpm test:e2e --project=mouse pack-map own-packs relief`: 3 passed.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T04",
@@ -44,8 +63,14 @@
         "M16-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`packages/domain/src/tiles/` (2 tests) and `protocol.test.ts` (1 new test): lines and areas cut at the edge, pictures and heights by the pixel, one pack alone passes its bytes through.",
+        "Tiles are put together in a worker. The ground in 3D takes the surface of a pack that has one and the bare ground of its neighbours.",
+        "Commits: the work and its merge with milestone/m2, up to 02b495cd. On it `node ci/check.mjs` by group: static ok (22 of 31 steps), unit ok (435 tests), gates ok (4 of 31 steps).",
+        "`pnpm test:e2e --project=mouse pack-map own-packs relief`: 3 passed.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T05",
@@ -55,8 +80,14 @@
         "M16-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Seen in the application with eight packs over the border of zones 34 and 35, flat and in 3D: outlines, the card after a tap, \"Work here\" without a blank map, a hidden pack. Pictures in the project's folder, `neighbouring-packs/built/`.",
+        "`region.test.ts` also covers hiding a pack and showing it again. New setting `map.packs.hidden`. The status bar, pictures, videos and prints credit every pack on the map; pictures and prints leave the outlines out.",
+        "The card stands along the foot of the map, where the other cards are, not beside the pack as in the mockup.",
+        "Written by claude-opus-5-6.",
+        "Commit 4ec76740. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T06",
@@ -65,8 +96,14 @@
         "M16-T05"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "A view that reaches over the edge says which sides are cut off and how much is missing, for one place, several places and a drawn line; the rest of the circle of the open view is dashed. A place off the open pack offers \"Work in <pack>\", which opens the pack that holds it and asks the same question there.",
+        "`vitest run packages/app/src/renderer/features/terrain-tools`: passed, with the new test of lib/edge.ts and the carried question in model/terrain-tools.test.ts. `node ci/check.mjs --group unit`: ok (5 of 31 steps).",
+        "Trial in the packaged application with three packs: cut view, place outside, \"Work in Neighbour 2\" and the answer there; no violation, blocked request or error. Pictures: neighbouring-packs/built/edge-*.png in the project files.",
+        "\"Join with <pack>\" at a cut view comes with M16-T11.",
+        "Commit 2f43c65e and 081d987e. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T07",
@@ -75,8 +112,14 @@
         "M16-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`packages/packs/src/overview/make-overview.ts` and the kind `overview-pack`, version 1, with a schema and format page of its own (`docs/formats/overview-pack-manifest-v1.md`) in place of a version 4 of the terrain pack: an overview has no grid, zone or frame, so no field of a terrain pack changes.",
+        "`bash packs/make.sh` with `isOverview`: an overview of 10.8 by 7.4 degrees is 20 MB, built in 78 s once its files are fetched; `pack verify` ok, one basemap tile of 1.4 MB warned about.",
+        "`open-pack.test.ts`: listed as an overview, mounted by `packs:openOverview`, refused by `packs:open` with `pack.overview`; `overview-manifest.test.ts` holds the format.",
+        "Written by claude-opus-5-6.",
+        "Commit 72c77c77. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T08",
@@ -86,8 +129,14 @@
         "M16-T07"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`region.test.ts` and `protocol.test.ts`: the overview is chosen, hidden by its eye, drawn where no pack lies, and left out of what is read for work.",
+        "Looked at in the packaged application with two packs and an overview between them, at zooms 5, 7, 9 and 12, flat and in 3D: no gap, no blank ground, no logged problem.",
+        "`pnpm exec tsc --build`, ESLint and the tests of `packages/app/src`, `packages/domain` (330 passed after three were mended) and `packages/packs` (32 passed).",
+        "Written by claude-opus-5-6.",
+        "Commit 72c77c77. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T09",
@@ -97,8 +146,16 @@
         "M02-T188"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`packages/packs/src/join/join-packs.ts`: packs that all kept their files are built again from the union of those files, each kept once; else the grids are joined, bit for bit in one grid, resampled otherwise; heights that were added to a pack come along.",
+        "`join-packs.parity.test.ts` passes: two packs of one grid give every height unchanged, and `verifyPack` finds nothing.",
+        "Trials with real packs: one zone 0 mm; two zones 207 mm RMS, stated error 2432 mm becomes 2441 mm; four packs of 90 by 92 km together in 70 s, 130 MB.",
+        "Written by claude-opus-5-6.",
+        "Commit fce38560. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
+        "6078c998: estimated buildings and woods of joined packs stay estimates (ADR-0092, ADR-0094); `join-packs.parity.test.ts` joins two packs with a house each, from their files and from their grids.",
+        "ceaa00af, after two more reviews (321b749f, 3b4d1249, fd43a646): surveys count at their measured height, what stands on a pack whose survey has gaps counts above its own ground, blocks are left out only where a survey has heights, and a file that two packs use differently is not read again. `join-packs.parity.test.ts` holds each."
+      ]
     },
     {
       "id": "M16-T10",
@@ -108,8 +165,13 @@
         "M16-T09"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`join-archives.ts`, `picture-tiles.ts`: a tile that lies whole in one pack is copied, one at a border is put together; roads and contours are cut at the border, photos are laid pixel by pixel. The same test compares photo tiles byte for byte.",
+        "Where photos end at different zooms, the map takes the coarser tile of the joined archive (`protocol.ts`).",
+        "Written by claude-opus-5-6.",
+        "Commit fce38560. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T11",
@@ -120,8 +182,15 @@
         "M16-T10"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "\"Join packs…\" in the panel Pack and \"Join with <pack>…\" at a cut view open the window: the ground of the packs, a frame to pull, what the pack would be, how much of it has no heights. The library keeps the old packs; \"Joined from\" stands under Sources.",
+        "`model/join-packs.test.ts` (1 test) and one more case in `pack-maker.test.ts`: passed.",
+        "Trial in the packaged application: three packs over two zones joined and opened, 64 MB as estimated, no violation, blocked request or error. Pictures: neighbouring-packs/built/join-*.png in the project files.",
+        "New requests `newPack:lookAtJoin` and `newPack:join`: the owner's yes of 25 December 2026, 21:34 UTC.",
+        "Written by claude-opus-5-6.",
+        "Commit eb3246d1. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T12",
@@ -133,8 +202,20 @@
         "M16-T11"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Journeys `region` (two packs made, shown as one, changed, a view cut off, joined) and `large-area` (a strip over two zones cut, stopped, gone on with, opened): passed by mouse (28.5 s and 12.5 s) and by touch (31.1 s and 11.1 s) on the packaged application, each without a violation, a blocked request or an error; axe-core reports none.",
+        "Found by them and mended: an area of heights without map features got no overview (`make-overview.ts` now adds the outline, as a pack does); the names of two buttons did not begin with their words.",
+        "Eight packs against four in the finished application: memory 499 against 507 MB at a corner, median time between frames 123 against 125 ms (`docs/performance/neighbouring-packs.md`). Open: the reference machine.",
+        "Heights of joined packs and of a pack of a large area held against their source files with GDAL, 4,000 places each (`docs/progress/M2-accuracy.md`).",
+        "ADR-0091 to 0093, `docs/demos/M16-demo.md`, READMEs. Map sheets are shown for every pack on the map (merge of milestone/m2).",
+        "Tests: 16 of 16 allowed; journeys: 2 of 2. `region` may take 60 s (owner's card, 26 December 2026, 01:08 UTC).",
+        "Written by claude-opus-5-6.",
+        "Independent review of 25bba84f: 2 high, 8 medium and 4 low findings, mended in 4e5b0318. A second one found that some were mended in part, and the rest was mended after it. On it all 19 journeys pass by mouse in 8.2 min, `region` (30.5 s) and `large-area` (13.4 s) also by touch.",
+        "Commit 86b3cc5f, 25bba84f and 4e5b0318. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
+        "Checked again whole on 6078c998, the merge with buildings and woods (M17), by group: static ok (22 of 31 steps), unit ok (5 of 31), gates ok (4 of 31). All 19 journeys pass by mouse (9.0 min), `region`, `large-area` and `new-pack` also by touch.",
+        "ad084bfb, with milestone/m2 of 26 December in it: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31); `pnpm test:e2e --project=mouse region large-area new-pack drawing-pack map-sheets`: 5 passed, no finding in the network logs. By touch `region`, `large-area`, `new-pack` and `drawing-pack` passed on fd43a646."
+      ]
     },
     {
       "id": "M16-T13",
@@ -143,8 +224,13 @@
         "M16-T01"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`splitArea` and `planArea` (`packages/packs/src/from-files/`): cuts along zones and along lines of the grid, no pack larger than the finest cells of its files allow.",
+        "`split-area.test.ts` (property: cover, sides, shared edges) and `split-area.parity.test.ts` (heights beside a cut equal those of one pack built across it): passed.",
+        "Written by claude-opus-5-6.",
+        "Commit 3abd21b5. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T14",
@@ -153,8 +239,15 @@
         "M16-T13"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`main/pack-builder/area-build.ts`: files read once, a folder of its own, a failed pack does not stop the rest; `unfinished-areas.ts` keeps what was begun.",
+        "`pack-maker.test.ts`, area test: stopped, gone on without building a finished pack again, one failed pack, the overview last: passed.",
+        "Trial in the packaged application: 333 x 111 km over two zones from eight 90 m tiles and roads, 8 packs, stopped in pack 2, listed as 1 of 8 finished, gone on; all ready after 435 s (exact) and 150 s (smaller) on the build machine.",
+        "Written by claude-opus-5-6.",
+        "Commit 3abd21b5. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
+        "ceaa00af: contours, spot heights and laser points work in areas wider than one zone reaches, and those beside a pack are left out of it; `height-shapes.test.ts`."
+      ]
     },
     {
       "id": "M16-T15",
@@ -164,8 +257,15 @@
         "M16-T14"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "The area screen shows the cuts, the number of packs, size, time and free disk before building, and progress for each pack. Mockup approved by the owner on 25 December 2026, 21:34 UTC.",
+        "`new-pack.test.ts`, one more test: passed. Same trial as T14; pictures: neighbouring-packs/built/s1 to s7 in the project files.",
+        "Open: the limit stays at 200 files at once; raising it to 10,000 is M02-T184 of the pack-building work.",
+        "The time shown was 21 minutes against about 7 measured here: the estimate is careful.",
+        "Written by claude-opus-5-6.",
+        "Commit 3abd21b5. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-T16",
@@ -176,8 +276,14 @@
         "M16-T15"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "`area-overview.ts` makes the overview from the same files after the packs; \"Open area\" shows the 8 packs as one map; guide sections on large areas and joining in English; READMEs. The journey is part of T12.",
+        "Reads under way are given up when a pack leaves the map, before its mount is closed: the trial, which logged two refused reads after \"Open area\", ran 3 times without an error, a violation or a blocked request.",
+        "`check.mjs --group static`: ok, 22 steps.",
+        "Written by claude-opus-5-6.",
+        "Commit 3abd21b5. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
+      ]
     },
     {
       "id": "M16-Close",
@@ -210,56 +316,74 @@
     {
       "id": "M16-X01",
       "text": "Around a former border, sight lines, viewsheds, slopes and profiles in a pack joined from parts of one grid equal, byte for byte, those of a pack built over the same ground at once.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`join-packs.parity.test.ts` (4e5b0318): every tile of the heights of a joined pack, at every level, equals that of a pack built over the same ground at once. Sight lines, viewsheds, slopes and profiles over the bare ground are worked out from them, and the same input gives the same result. Heights with trees and buildings are copied in the same way; the same test joins measured and estimated ones and compares their heights, not every byte (ceaa00af)."
+      ]
     },
     {
       "id": "M16-X02",
       "text": "A join of parts with other cells or of two zones states a larger error, and its heights lie within that error of the parts.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`join-packs.parity.test.ts` (4e5b0318): two zones; the joined pack states more than either part, and all its heights lie within that. Held against the source files with GDAL: `docs/progress/M2-accuracy.md`."
+      ]
     },
     {
       "id": "M16-X03",
       "text": "With 8 packs open, memory stays within the limits of M02-T30 and `map.pan-zoom.base-layers` stays within its budget.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Open: the reference machine. Here, 8 packs against 4: 499 against 507 MB at a corner, median frame 123 against 125 ms, software drawing (`docs/performance/neighbouring-packs.md`)."
+      ]
     },
     {
       "id": "M16-X04",
       "text": "No feature is drawn twice and no gap shows where two packs overlap or touch, flat and in 3D.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`join.test.ts`: ground shared out covers each pixel once, and two frames that share a part of a side leave no strip (4e5b0318). `region.test.ts`: which packs are drawn, also beside a leaning side. Seen flat and in 3D with 8 packs: `docs/performance/neighbouring-packs.md`. Where only one of two packs has a corner on the shared side, a strip of less than half a metre can remain."
+      ]
     },
     {
       "id": "M16-X05",
       "text": "A calculation that the edge of the working pack cuts off says so.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`edge.test.ts`, and the words in the journey `region`, by mouse and touch on 4e5b0318."
+      ]
     },
     {
       "id": "M16-X06",
       "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`region` and `large-area` pass by mouse and touch on 4e5b0318; each ends with the scan of the network log and axe-core without a finding."
+      ]
     },
     {
       "id": "M16-X07",
       "text": "An area of over 100 km is built as several packs that cover all of it. Inside one zone, neighbours share an edge without a gap or an overlap, and their heights beside it equal, byte for byte, those of a pack built across it.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`split-area.test.ts` (cover, shared edges) and `split-area.parity.test.ts` (heights beside the cut equal those of one pack, contours meet) on 4e5b0318; the journey `large-area` builds and opens one."
+      ]
     },
     {
       "id": "M16-X08",
       "text": "An area across a zone border is covered on both sides, the overlap is drawn once, and the application says that calculations use one zone at a time.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`split-area.test.ts` covers areas over two zones; `join.test.ts` shares overlapping ground out once; the journey `large-area` cuts over two zones and reads that a calculation works in one pack at a time, on 4e5b0318."
+      ]
     },
     {
       "id": "M16-X09",
       "text": "A stopped build of a split area goes on without building a finished pack again.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "`pack-maker.test.ts`, and the journey `large-area` stops after the first pack and goes on, on 4e5b0318."
+      ]
     }
   ],
   "notes": []

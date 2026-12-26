@@ -8,10 +8,15 @@
  */
 import type { PackManifest } from '@miltiadis/domain';
 import type { i18n as I18n } from 'i18next';
+import type { PackState } from '../model/pack-store.ts';
 
 export const hasEstimates = (manifest: PackManifest): boolean =>
   (manifest.analysisGrid?.objects ?? null) !== null;
 
-/** The line for a map outside the window; none for a pack without estimates. */
-export const estimateNotices = (i18n: I18n, manifest: PackManifest): readonly string[] =>
-  hasEstimates(manifest) ? [i18n.t('estimated', { ns: 'terrain-pack' })] : [];
+/** Whether a pack on the map has such, the open one or one beside it. */
+export const areEstimatesOnMap = ({ pack, beside }: PackState): boolean =>
+  [...(pack === null ? [] : [pack]), ...beside].some(({ manifest }) => hasEstimates(manifest));
+
+/** The line for a map outside the window; none when no pack on the map has estimates. */
+export const estimateNotices = (i18n: I18n, packs: PackState): readonly string[] =>
+  areEstimatesOnMap(packs) ? [i18n.t('estimated', { ns: 'terrain-pack' })] : [];

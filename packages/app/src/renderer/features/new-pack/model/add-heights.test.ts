@@ -36,8 +36,11 @@ function aWorld(files: NewPackFile[]) {
     addDropped: () => Promise.resolve(ok({ files })),
     addKept: () => Promise.reject(new Error('not asked')),
     answer: () => Promise.reject(new Error('not asked')),
-    preview: () => Promise.resolve(ok({ size: null, freeBytes: 9, picture: null })),
+    preview: () => Promise.resolve(ok({ size: null, cuts: null, freeBytes: 9, picture: null })),
     build: () => Promise.reject(new Error('not asked')),
+    unfinished: () => Promise.reject(new Error('not asked')),
+    resume: () => Promise.reject(new Error('not asked')),
+    forgetArea: () => Promise.reject(new Error('not asked')),
     cancel: () => {
       end(stopped);
       return Promise.resolve(ok({}));

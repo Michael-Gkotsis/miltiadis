@@ -93,7 +93,7 @@ To make the smaller one, open the exact pack and press {{new-pack:built.smaller}
 
 ## How large it can be {#size}
 
-A pack can be up to 100 km long. Ask for about 94 km, because the edge is turned to the grid and rounded outward.
+One pack can be up to 100 km long. A larger area is [built as several packs](#pack/large), which the map shows as one.
 
 The window says the size of the pack, the free space and the time before you build. Finer heights cost much more than a larger area: cells half as large make four times as many.
 
@@ -106,6 +106,28 @@ The window says the size of the pack, the free space and the time before you bui
 | Up to 100 km | 2 m |
 
 Finer files are accepted and are brought to these cells. Heights that you [add later](#heights/better) keep cells of 1 m, or of 2 m in a pack over 56 km. So for finer cells, make a small pack that has the fine heights from the start.
+
+## A large area {#large}
+
+An area longer than about 94 km is cut into several packs. You do nothing for that: the picture shows the cuts as blue lines, with a number for each pack.
+
+- {{new-pack:area.packs.label}}: how many packs it becomes. More packs keep all cells of your files. Fewer packs have coarser heights.
+- A part without heights is left out.
+- Where the area crosses from one grid zone into the next, the packs reach a little over the border. Nothing is missing there.
+
+The packs are built one after another, and a coarse map of the whole area at the end. You can press {{new-pack:build.stop}} and go on another day: open this window again, and press {{new-pack:begun.goOn}} beside the area. Finished packs are not built again. Leave your files where they are until all packs are ready.
+
+If one pack fails, the others are built all the same. {{new-pack:builtArea.retry}} tries again.
+
+A calculation works in one pack at a time. To look or measure across a cut, [join the packs](#pack/join) around that place.
+
+## Several packs as one map {#join}
+
+All packs of your library that lie near each other are drawn together. You work in one of them, the one with the yellow edge.
+
+- To work in another, press it on the map, then {{region-packs:card.work}}. The list {{region-packs:title}} in {{side-panel:pack}} does the same, and hides packs that you do not want to see.
+- If a view, a sight line or a profile stops at the edge of the pack, its card says so, and offers the pack beside it.
+- {{region-packs:join}} makes one new pack out of those that you choose, up to 100 km long. The old packs stay.
 
 ## Read how close it came {#result}
 

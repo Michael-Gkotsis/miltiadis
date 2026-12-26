@@ -24,3 +24,6 @@ export type {
 export { createTerrainClient } from './terrain-client.ts';
 export type { ExchangeFormat } from '../../../workers/exchange-messages.ts';
 export { readInWorker, writeInWorker } from './exchange-client.ts';
+export type { JoinedTile, TileJoinRequest } from '../../../workers/tile-join-messages.ts';
+export type { TileJoiner } from './tile-join-client.ts';
+export { createTileJoiner } from './tile-join-client.ts';

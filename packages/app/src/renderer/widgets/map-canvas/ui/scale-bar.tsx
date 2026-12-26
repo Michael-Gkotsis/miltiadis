@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasEstimates } from '@/entities/terrain-pack/index.ts';
+import { areEstimatesOnMap, hasEstimates } from '@/entities/terrain-pack/index.ts';
 import { areasOf, terrainToolsOf } from '@/features/terrain-tools/index.ts';
 import { formatMeasure, scaleLengthOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -16,7 +16,7 @@ function EstimateNote({ map, packs, terrain, api }: MapPartProps & { readonly ma
   const { isRaised } = useRelief(map);
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
   const [{ overview, seenFrom }] = useState(() => areasOf(map, terrain, api.settings));
-  const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+  const shown = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const isAnswered = useSyncExternalStore(tools.store.subscribe, () => {
     const { line, view, kept } = tools.store.getState();
     return line !== null || view !== null || kept.length > 0;
@@ -29,8 +29,14 @@ function EstimateNote({ map, packs, terrain, api }: MapPartProps & { readonly ma
     seenFrom.store.subscribe,
     () => seenFrom.store.getState().line !== null,
   );
-  if (pack === null || !hasEstimates(pack.manifest)) return null;
-  return isRaised || isAnswered || hasOverview || hasLine ? <span>{t('estimated')}</span> : null;
+  // The map in 3D stands on every pack; answers come from the open one.
+  const isWorkedOut =
+    shown.pack !== null &&
+    hasEstimates(shown.pack.manifest) &&
+    (isAnswered || hasOverview || hasLine);
+  return (isRaised && areEstimatesOnMap(shown)) || isWorkedOut ? (
+    <span>{t('estimated')}</span>
+  ) : null;
 }
 
 /** The scale bar (M1 plan 8), at the bottom right of the map. It says when hills are shown too high. */

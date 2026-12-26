@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Settings } from '@miltiadis/domain';
-import { hasEstimates, type PackStore } from '@/entities/terrain-pack/index.ts';
+import { areEstimatesOnMap, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Switch } from '@/shared/ui/index.ts';
@@ -30,14 +30,14 @@ export function ObjectsSwitch({ map, packs, settings }: ObjectsSwitchProps) {
   const { t } = useTranslation('toggle-layers');
   const [chosen] = useState(() => mapSettingsOf(settings));
   const { hasObjects } = useSyncExternalStore(chosen.store.subscribe, chosen.store.getState);
-  const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
+  const shown = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const subscribe = useCallback((onChange: () => void) => map.relief.onChange(onChange), [map]);
   const canShow = useSyncExternalStore(subscribe, () => map.relief.hasObjects());
-  if (pack === null || !canShow) return null;
+  if (shown.pack === null || !canShow) return null;
   return (
     <Switch
       label={t('objects.label')}
-      description={hasEstimates(pack.manifest) ? t('objects.estimated') : t('objects.measured')}
+      description={areEstimatesOnMap(shown) ? t('objects.estimated') : t('objects.measured')}
       isSelected={hasObjects}
       onChange={chosen.setHasObjects}
     />

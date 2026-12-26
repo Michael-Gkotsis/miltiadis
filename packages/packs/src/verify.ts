@@ -17,12 +17,14 @@ import { join } from 'node:path';
 import {
   DataError,
   PACK_MANIFEST_MAX_BYTES,
+  parseOverviewManifest,
   parsePackManifest,
   type GridLayer,
+  type OverviewManifest,
   type PackLayer,
   type PackManifest,
 } from '@miltiadis/domain';
-import { packContentHash } from './content-hash.ts';
+import { overviewContentHash, packContentHash } from './content-hash.ts';
 import { gridLayerFacts } from './grid/read-layer.ts';
 import { readArchive, type ArchiveFacts } from './read-archive.ts';
 import { GRID_FOLDER } from './steps/grid.ts';
@@ -37,7 +39,7 @@ export interface Verification {
   readonly problems: readonly string[];
   readonly warnings: readonly string[];
   /** The manifest, when it could be read. */
-  readonly manifest: PackManifest | null;
+  readonly manifest: PackManifest | OverviewManifest | null;
 }
 
 /** The manifest of a pack folder, or why there is none. */
@@ -50,6 +52,15 @@ export function readManifestOf(folder: string): PackManifest | string {
   const { code, field, data } = parsed.error;
   const reason = typeof data['reason'] === 'string' ? data['reason'] : '';
   return `manifest.json: ${code} ${reason} ${field ?? ''}`.trim();
+}
+
+/** The manifest of an overview pack; null for any other folder, which `readManifestOf` then speaks of. */
+function overviewOf(folder: string): OverviewManifest | null {
+  const file = join(folder, 'manifest.json');
+  const size = statSync(file, { throwIfNoEntry: false })?.size ?? Infinity;
+  if (size > PACK_MANIFEST_MAX_BYTES) return null;
+  const parsed = parseOverviewManifest(readFileSync(file));
+  return parsed?.ok === true ? parsed.value : null;
 }
 
 /** The tile type of each encoding in the PMTiles header (specification section 3.1). */
@@ -76,6 +87,39 @@ function differences(layer: PackLayer, facts: ArchiveFacts): string[] {
     ['header tile count', header.numAddressedTiles, facts.tileCount],
   ];
   return pairs.filter(([, listed, found]) => listed !== found).map(([field]) => field);
+}
+
+/** Reads the archives of `layers`: what is wrong with them, and the layers with the hashes that were found. */
+async function verifyArchives<L extends PackLayer>(
+  folder: string,
+  layers: readonly L[],
+): Promise<{ hashed: L[]; problems: string[]; warnings: string[] }> {
+  const problems: string[] = [];
+  const warnings: string[] = [];
+  const hashed: L[] = [];
+  for (const layer of layers) {
+    const path = join(folder, layer.path);
+    if (!existsSync(path)) {
+      problems.push(`${layer.key}: ${layer.path} is not there`);
+      continue;
+    }
+    let facts: ArchiveFacts;
+    try {
+      facts = await readArchive(path, layer.key);
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      problems.push(`${layer.key}: ${layer.path} cannot be read: ${why}`);
+      continue;
+    }
+    for (const field of differences(layer, facts)) {
+      problems.push(`${layer.key}: ${field} is not what the manifest says`);
+    }
+    hashed.push({ ...layer, contentHash: facts.contentHash });
+    if (facts.largestTileBytes > LARGE_TILE_BYTES) {
+      warnings.push(`${layer.key}: a tile of ${String(facts.largestTileBytes)} bytes`);
+    }
+  }
+  return { hashed, problems, warnings };
 }
 
 /** Reads one file of the analysis grid; returns its content hash, or null when it cannot be read. */
@@ -140,35 +184,20 @@ async function verifyOriginals(
  * @param kernelsFile - The kernel module; that of the repository when left out.
  */
 export async function verifyPack(folder: string, kernelsFile?: string): Promise<Verification> {
+  const overview = overviewOf(folder);
+  if (overview !== null) {
+    const { hashed, problems, warnings } = await verifyArchives(folder, overview.layers);
+    const { extentE7, contentHash } = overview;
+    if (overviewContentHash({ extentE7, layers: hashed }) !== contentHash) {
+      problems.push('pack: contentHash is not that of its layers');
+    }
+    return { problems, warnings, manifest: overview };
+  }
   const manifest = readManifestOf(folder);
   if (typeof manifest === 'string') {
     return { problems: [manifest], warnings: [], manifest: null };
   }
-  const problems: string[] = [];
-  const warnings: string[] = [];
-  const hashed: PackLayer[] = [];
-  for (const layer of manifest.layers) {
-    const path = join(folder, layer.path);
-    if (!existsSync(path)) {
-      problems.push(`${layer.key}: ${layer.path} is not there`);
-      continue;
-    }
-    let facts: ArchiveFacts;
-    try {
-      facts = await readArchive(path, layer.key);
-    } catch (error) {
-      const why = error instanceof Error ? error.message : String(error);
-      problems.push(`${layer.key}: ${layer.path} cannot be read: ${why}`);
-      continue;
-    }
-    for (const field of differences(layer, facts)) {
-      problems.push(`${layer.key}: ${field} is not what the manifest says`);
-    }
-    hashed.push({ ...layer, contentHash: facts.contentHash });
-    if (facts.largestTileBytes > LARGE_TILE_BYTES) {
-      warnings.push(`${layer.key}: a tile of ${String(facts.largestTileBytes)} bytes`);
-    }
-  }
+  const { hashed, problems, warnings } = await verifyArchives(folder, manifest.layers);
   const grid = manifest.analysisGrid;
   const gridLayers: GridLayer[] = [];
   for (const layer of grid?.layers ?? []) {

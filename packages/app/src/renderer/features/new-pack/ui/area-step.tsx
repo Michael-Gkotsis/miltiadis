@@ -1,16 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { GuideLink } from '@/shared/guide-door/index.ts';
-import { Button, Callout, Checkbox, RadioGroup, TextField } from '@/shared/ui/index.ts';
-import { around, fitting, sizeOf, type Box } from '../model/area.ts';
+import { Button, Callout, Checkbox, RadioGroup, Select, TextField } from '@/shared/ui/index.ts';
+import type { AreaCut, PackQuality } from '@/shared/api/index.ts';
+import { around, sizeOf, type Box } from '../model/area.ts';
 import { finestOf, heightsOf, landOf, unstatedOf, usableOf } from '../model/files.ts';
 import {
   costOf,
+  cutOf,
+  cutsOf,
   groundOf,
   hasHeights,
   type NewPackModel,
   type NewPackState,
 } from '../model/new-pack.ts';
-import { AreaPicture } from './area-picture.tsx';
+import { AreaPicture, reachOf } from './area-picture.tsx';
 import { BuildingHeights } from './building-heights.tsx';
 import { DatumField, ErrorField, SourceFields } from './heights-fields.tsx';
 import styles from './new-pack.module.css';
@@ -29,6 +32,9 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
   const { estimate } = state;
   const size = estimate?.size ?? null;
   const cost = costOf(state);
+  const cut = cutOf(state);
+  const zones = cut === null ? [size?.utmZone] : cut.frames.map(({ utmZone }) => utmZone);
+  const known = [...new Set(zones)].filter((zone) => zone !== undefined);
   const [finest] = heightsOf(landOf(state.files, state.roles));
   const rows: readonly (readonly [string, string | null])[] = [
     [
@@ -39,7 +45,10 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
       t('area.fact.cell'),
       finest === undefined ? null : t('area.metres', { value: cell(finest.cellMm) }),
     ],
-    [t('area.fact.zone'), size === null ? null : t('area.zone', { zone: String(size.utmZone) })],
+    [
+      t('area.fact.zone', { count: known.length }),
+      known.length === 0 ? null : t('area.zone', { zone: known.join(', ') }),
+    ],
     [t('area.fact.size'), cost === null ? null : t('area.about', { size: bytes(cost.packBytes) })],
     [t('area.fact.free'), estimate === null ? null : bytes(estimate.freeBytes)],
     [
@@ -63,14 +72,54 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
   );
 }
 
+/** Into how many packs a large area is cut. Fewer packs have coarser heights. */
+function PacksField({ model, state }: StepProps) {
+  const { t } = useTranslation('new-pack');
+  const cut = cutOf(state);
+  if (cut === null) return null;
+  const label = (each: AreaCut): string => {
+    const count = each.frames.length;
+    if (!each.isEveryCell) return t('area.packs.coarser', { count });
+    return state.quality === 'exact'
+      ? t('area.packs.every', { count })
+      : t('area.packs.finest', { count });
+  };
+  const hasZones = new Set(cut.frames.map(({ utmZone }) => utmZone)).size > 1;
+  return (
+    <>
+      <Select
+        label={t('area.packs.label')}
+        value={String(cut.sideM)}
+        onChange={(sideM) => {
+          model.setSide(Number(sideM));
+        }}
+        options={cutsOf(state).map((each) => ({ value: String(each.sideM), label: label(each) }))}
+      />
+      <Callout tone="info">
+        {hasZones && `${t('area.packs.zones')} `}
+        {t('area.packs.asOne')}
+        {cut.emptyParts > 0 && ` ${t('area.packs.empty', { count: cut.emptyParts })}`}
+      </Callout>
+      {state.resumed !== null && (
+        <Callout tone="info">
+          {t('area.packs.resumed', { built: state.resumed.built, count: state.resumed.parts })}
+        </Callout>
+      )}
+    </>
+  );
+}
+
 /** How much of the files the pack keeps, and what that costs. */
 function QualityFields({ model, state }: StepProps) {
   const { t } = useTranslation('new-pack');
   const { t: guide } = useTranslation('guide');
   const { bytes } = useWords();
   const size = state.estimate?.size ?? null;
-  const about = (amount: number | undefined) =>
-    amount === undefined ? {} : { aside: t('area.about', { size: bytes(amount) }) };
+  const originalBytes = cutOf(state)?.originalBytes ?? size?.originalBytes;
+  const about = (quality: PackQuality) => {
+    const cost = costOf({ ...state, quality, isKeepingFiles: false });
+    return cost === null ? {} : { aside: t('area.about', { size: bytes(cost.packBytes) }) };
+  };
   return (
     <>
       <RadioGroup
@@ -83,13 +132,13 @@ function QualityFields({ model, state }: StepProps) {
             value: 'exact',
             label: t('quality.exact'),
             description: t('quality.exactText'),
-            ...about(size?.exact.packBytes),
+            ...about('exact'),
           },
           {
             value: 'smaller',
             label: t('quality.smaller'),
             description: t('quality.smallerText'),
-            ...about(size?.smaller.packBytes),
+            ...about('smaller'),
           },
         ]}
       />
@@ -98,9 +147,9 @@ function QualityFields({ model, state }: StepProps) {
         description={t('quality.keepText')}
         isSelected={state.isKeepingFiles}
         onChange={model.setKeepingFiles}
-        {...(size === null
+        {...(originalBytes === undefined
           ? {}
-          : { aside: t('quality.more', { size: bytes(size.originalBytes) }) })}
+          : { aside: t('quality.more', { size: bytes(originalBytes) }) })}
       />
       <div>
         <GuideLink to="quality" isInWindow>
@@ -128,6 +177,7 @@ export function AreaStep({
   const isMixed = finestOf(land).length < heightsOf(land).length;
   const unstated = unstatedOf(files).length;
   const finestCell = cell(finest.cellMm);
+  const cut = cutOf(state);
   return (
     <div className={styles['columns']}>
       <div className={styles['column']}>
@@ -135,16 +185,19 @@ export function AreaStep({
           view={view}
           area={area}
           picture={picture}
-          files={usableOf(files)}
-          finestCellMm={finest.cellMm}
+          files={reachOf(usableOf(files))}
+          packs={cut?.frames ?? []}
           onArea={model.setArea}
         />
-        <p className={styles['muted']}>{t('area.hint', { cell: finestCell })}</p>
+        <p className={styles['muted']}>
+          {cut === null ? '' : `${t('area.packs.hint')} `}
+          {t('area.hint', { cell: finestCell })}
+        </p>
         <div className={styles['buttons']}>
           {isMixed && whole !== null && (
             <Button
               onPress={() => {
-                model.setArea(fitting(whole), true);
+                model.setArea(whole, true);
               }}
             >
               {t('area.finest', { cell: finestCell })}
@@ -153,14 +206,14 @@ export function AreaStep({
           {everything !== null && (
             <Button
               onPress={() => {
-                model.setArea(fitting(everything), true);
+                model.setArea(everything, true);
               }}
             >
               {t('area.everything')}
             </Button>
           )}
         </div>
-        {estimate !== null && estimate.size === null && (
+        {estimate !== null && estimate.size === null && cut === null && (
           <Callout tone="danger" role="status">
             {hasHeights(state) ? t('area.tooLarge') : t('area.noHeights')}
           </Callout>
@@ -174,6 +227,7 @@ export function AreaStep({
           onChange={model.setName}
           {...(state.name.trim() === '' ? { error: t('area.nameMissing') } : {})}
         />
+        <PacksField model={model} state={state} />
         <DatumField files={land} datum={state.datum} onChange={model.setDatum} />
         <ErrorField
           files={groundOf(state)}

@@ -11,6 +11,7 @@
 import type {
   FilesPurpose,
   HeightsRole,
+  IpcError,
   LayerAnswer,
   NewPack,
   NewPackFile,
@@ -63,6 +64,15 @@ export interface FileAnswer {
   readonly layers: readonly LayerAnswer[];
 }
 
+/** Why files could not be read; `files-missing` is about those of a large area that was begun. */
+export type ReadFailure = 'tools-missing' | 'files-missing' | 'failed';
+
+/** The failure that a refused call shows. */
+export function readFailureOf({ code }: IpcError): ReadFailure {
+  if (code === 'new-pack.tools-missing') return 'tools-missing';
+  return code === 'new-pack.files-missing' ? 'files-missing' : 'failed';
+}
+
 /** The files that were added so far. */
 export interface FilesState {
   /** In the order they were added. */
@@ -77,7 +87,7 @@ export interface FilesState {
     readonly again?: number;
   } | null;
   /** The last files could not be read at all. */
-  readonly readFailure: 'tools-missing' | 'failed' | null;
+  readonly readFailure: ReadFailure | null;
 }
 
 /** Whether the window offers this reference. */
@@ -226,10 +236,17 @@ export function landOf(files: readonly NewPackFile[], said: SaidRoles): NewPackF
   return files.filter(({ id }) => roles.get(id) !== 'canopy');
 }
 
+/**
+ * How much larger the cells of a file may be than the finest ones and still count as such: the sheets of one
+ * product in degrees have wider cells towards the equator.
+ */
+const ALIKE = 1.25;
+
 /** The files with the finest cells. */
 export function finestOf(files: readonly NewPackFile[]): HeightsFile[] {
   const heights = heightsOf(files);
-  return heights.filter(({ cellMm }) => cellMm === heights[0]?.cellMm);
+  const finestMm = heights[0]?.cellMm ?? 0;
+  return heights.filter(({ cellMm }) => cellMm <= finestMm * ALIKE);
 }
 
 export const boxOf = ({ box }: UsableFile): Box => box;
@@ -295,8 +312,7 @@ export async function readInto(
     const known = new Set(files.map(({ id }) => id));
     set({ files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))] });
   } else if (reply.error.code !== 'user.cancelled') {
-    const isMissing = reply.error.code === 'new-pack.tools-missing';
-    set({ readFailure: isMissing ? 'tools-missing' : 'failed' });
+    set({ readFailure: readFailureOf(reply.error) });
   }
 }
 
@@ -325,10 +341,9 @@ export async function answerInto(
     const reply = await newPack.answer({ purpose, id, ...sent, layers: [...sent.layers] });
     if (mine !== round()) return;
     if (!reply.ok) {
-      const isMissing = reply.error.code === 'new-pack.tools-missing';
       set({
         reading: null,
-        readFailure: isMissing ? 'tools-missing' : 'failed',
+        readFailure: readFailureOf(reply.error),
         // The file is still what it was before the answer.
         answers: { ...get().answers, [id]: before },
       });

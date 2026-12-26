@@ -9,7 +9,8 @@
  * on screen (`../ui`) or the drawing (`shared/map-adapter`).
  * Runs in: Electron renderer.
  *
- * A sheet lies beside its pack, so that every project on that pack can show it. Showing, order and strength
+ * A sheet lies beside its pack, so that every project on that pack can show it. With several packs on the map
+ * the sheets of each are shown that the project names. Showing, order and strength
  * belong to the project and can be undone. The name, the source, the marking and the removal belong to the
  * sheet and cannot.
  */
@@ -70,8 +71,12 @@ export interface MapSheetsDeps {
 }
 
 export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapSheets {
-  let from = { part: document.get(SHEETS_PART), sheets: packs.store.getState().sheets };
-  const rowsNow = () => sheetRows(from.part.sheets, from.sheets);
+  const present = () => {
+    const { sheets, beside } = packs.store.getState();
+    return { part: document.get(SHEETS_PART), sheets, beside };
+  };
+  let from = present();
+  const rowsNow = () => sheetRows(from.part.sheets, from.sheets, from.beside);
   const store = createStore<SheetsState>()(() => ({
     isShown: from.part.isShown,
     rows: rowsNow(),
@@ -87,18 +92,16 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
   const draw = (): void => {
     const { pack } = packs.store.getState();
     if (map === null || pack === null) return;
-    const isSouth = pack.manifest.frame.hemisphere === 'S';
     const layers = shownRows()
       .filter(({ shown }) => shown.sheetId !== heldBack)
-      .flatMap((row) => sheetLayer(row, isSouth) ?? []);
-    map.setSheets(pack.mountId, layers.toReversed());
+      .flatMap((row) => sheetLayer(row, pack) ?? []);
+    map.setSheets(layers.toReversed());
   };
   const follow = (): void => {
-    const part = document.get(SHEETS_PART);
-    const { sheets } = packs.store.getState();
-    if (part === from.part && sheets === from.sheets) return;
-    from = { part, sheets };
-    store.setState({ isShown: part.isShown, rows: rowsNow() });
+    const now = present();
+    if (now.part === from.part && now.sheets === from.sheets && now.beside === from.beside) return;
+    from = now;
+    store.setState({ isShown: now.part.isShown, rows: rowsNow() });
     draw();
   };
   document.store.subscribe(follow);
@@ -119,9 +122,12 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
       gesture,
     );
   };
-  const mountOf = (sheetId: string): string | null => {
-    const row = store.getState().rows.find(({ shown }) => shown.sheetId === sheetId);
-    return row?.sheet == null ? null : (packs.store.getState().pack?.mountId ?? null);
+  /** Where the sheet of a row lies, and its number there; null for a missing one. */
+  const placeOf = (rowId: string): { mountId: string; sheetId: string } | null => {
+    const row = store.getState().rows.find(({ shown }) => shown.sheetId === rowId);
+    const mountId = (row?.beside ?? packs.store.getState().pack)?.mountId;
+    if (row?.sheet == null || mountId === undefined) return null;
+    return { mountId, sheetId: row.sheet.sheetId };
   };
 
   return {
@@ -148,13 +154,13 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
       });
     },
     async describe(sheetId, words) {
-      const mountId = mountOf(sheetId);
+      const place = placeOf(sheetId);
       // The rows stand in the order of the entries, whose number can be another one.
       const at = store.getState().rows.findIndex(({ shown }) => shown.sheetId === sheetId);
-      if (mountId === null) return false;
-      const reply = await api.change({ mountId, sheetId, ...words });
+      if (place === null) return false;
+      const reply = await api.change({ ...place, ...words });
       if (!reply.ok) return false;
-      packs.send({ kind: 'sheets-changed', mountId, sheets: reply.value.sheets });
+      packs.send({ kind: 'sheets-changed', mountId: place.mountId, sheets: reply.value.sheets });
       // The name in the project says which sheet is missing, where it is.
       document.note(SHEETS_PART, (state) => ({
         ...state,
@@ -163,21 +169,21 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
       return true;
     },
     async remove(sheetId) {
-      const mountId = mountOf(sheetId);
+      const place = placeOf(sheetId);
       const at = store.getState().rows.findIndex(({ shown }) => shown.sheetId === sheetId);
       const entry = document.get(SHEETS_PART).sheets[at];
-      if (mountId !== null) {
+      if (place !== null) {
         // Off the map first: Windows deletes no file that is being read.
         heldBack = sheetId;
         draw();
-        const reply = await api.remove(mountId, sheetId);
+        const reply = await api.remove(place.mountId, place.sheetId);
         heldBack = null;
         if (!reply.ok) {
           store.setState({ hasFailed: true });
           draw();
           return;
         }
-        packs.send({ kind: 'sheets-changed', mountId, sheets: reply.value.sheets });
+        packs.send({ kind: 'sheets-changed', mountId: place.mountId, sheets: reply.value.sheets });
       }
       if (entry === undefined) return;
       // By its file, since another project can have come meanwhile.
@@ -186,7 +192,7 @@ export function createMapSheets({ document, packs, api }: MapSheetsDeps): MapShe
       );
     },
     take(mountId, sheets, built) {
-      const isAnew = mountOf(built) !== null;
+      const isAnew = placeOf(built) !== null;
       packs.send({ kind: 'sheets-changed', mountId, sheets });
       const sheet = sheets.find((each) => each.sheetId === built);
       if (sheet === undefined || packs.store.getState().pack?.mountId !== mountId) return;

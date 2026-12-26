@@ -16,6 +16,7 @@ export { followTools, profileBesideAt, thingsKept, toolsAt } from './model/follo
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { createAnswerChanges, type AnswerChanges } from './model/changed-answers.ts';
 export { keepInProject } from './model/keep-in-project.ts';
+export { isBareAt } from './lib/under.ts';
 export { areasOf } from './model/areas.ts';
 export { keepQuestions } from './model/keep-questions.ts';
 export { KEPT_PART } from './model/kept-part.ts';
@@ -33,4 +34,5 @@ export { TerrainToolbar } from './ui/terrain-toolbar.tsx';
 export type { TerrainToolsProps } from './ui/tool-props.ts';
 export { useChangedAnswers, type ChangedWords } from './ui/use-changed-answers.ts';
 export { useTerrainMenu } from './ui/use-terrain-menu.ts';
+export type { WayOn } from './ui/edge-notice.tsx';
 export { ViewCard } from './ui/view-card.tsx';

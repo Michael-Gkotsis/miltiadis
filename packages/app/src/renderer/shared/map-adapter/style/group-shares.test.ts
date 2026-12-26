@@ -8,6 +8,7 @@ const byZoom = (a: number, b: number) => ['interpolate', ['linear'], ['zoom'], 1
 
 const SHEET: MapSheetLayer = {
   key: 's0001',
+  mountId: '0a',
   path: 'sheets/s0001/sheet.pmtiles',
   minZoom: 8,
   maxZoom: 16,

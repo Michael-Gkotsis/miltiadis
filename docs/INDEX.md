@@ -107,6 +107,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
+- [Draw all packs with one set of map sources, and work in one of them](decisions/0091-one-set-of-map-sources-for-all-packs.md): A planner has several packs side by side and wants to see them as one map.
+- [Join packs by copying heights where the grids agree, and state the error where they do not](decisions/0092-joining-copies-heights-where-it-can.md): A plan near a border needs one pack over ground that two packs hold.
+- [Cut a large area by zone, then along the grid, into whole packs](decisions/0093-large-areas-cut-by-zone-and-grid.md): One pack is at most 100 km long, because the terrain memory, the grid and the accuracy of one zone are built and tested for that.
 - [Let estimated buildings and woods block, and call what only they hide probably hidden](decisions/0094-estimated-buildings-and-woods.md): Public heights hold no buildings and no trees.
 - [Decode JPEG 2000 and LAZ in a WebAssembly module of their own, tile by tile](decisions/0095-decoders-in-a-webassembly-module-of-their-own.md): Satellite pictures and many national photos are JPEG 2000, and laser points are LAZ.
 - [Make ground and surface out of laser points, and mark an estimated ground as one](decisions/0096-ground-out-of-laser-points.md): A laser survey is a cloud of points.
@@ -159,10 +162,11 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).
 - [features/open-pack](../packages/app/src/renderer/features/open-pack/README.md): Opening a terrain pack: the dialog with the library, the section that says which pack is open, and the reopening of the last pack at start (M1 plan 2.3, 2.5, 8).
 - [features/print-map](../packages/app/src/renderer/features/print-map/README.md): The printed map, true to scale, on A4 and A3 (design; ADR-0082, ADR-0083).
+- [features/region-packs](../packages/app/src/renderer/features/region-packs/README.md): The packs of the library as one map round the open pack: opened when the view comes near, closed when it leaves (M16 plan T03).
 - [features/studio](../packages/app/src/renderer/features/studio/README.md): Pictures and videos of the map (M2 plan 1.11; ADR-0080): a picture of what the map shows, from the "Export" menu, and the studio, in which everything that is drawn appears,...
 - [features/terrain-tools](../packages/app/src/renderer/features/terrain-tools/README.md): What the open pack's heights say, on the map (M2 plan 8): a sight line from A to B, the height profile along a line, what can be seen from a place (viewshed), and slopes.
 - [features/toggle-layers](../packages/app/src/renderer/features/toggle-layers/README.md): Showing and hiding the layer groups of the map, kept in the setting map.layers.visible (settings; M1 plan 7.2, 8).
-- [shared/map-adapter](../packages/app/src/renderer/shared/map-adapter/README.md): The one door to MapLibre and pmtiles (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the style of the mounted terrain pack and the pmtiles:// protocol, which reads...
+- [shared/map-adapter](../packages/app/src/renderer/shared/map-adapter/README.md): The one door to MapLibre and pmtiles (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the style of the mounted terrain packs and the pmtiles:// protocol, which reads...
 - [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
 - [widgets/side-panel](../packages/app/src/renderer/widgets/side-panel/README.md): The left side of the Map workspace (plan): a strip of icons at the edge, and the panel that a press on an icon opens.
 - [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press opens go-to), the name of its coordinate reference system beside it (a press...
@@ -299,6 +303,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Assumptions of the terrain analysis](assumptions/terrain.md): What the application takes for granted when it says that a place is seen, hidden or steep.
 - [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
 - [M1 demo: an offline map that you can measure on](demos/M1-demo.md): For the owner.
+- [M16 demo: several packs as one map](demos/M16-demo.md): For the owner.
 - [M17 demo: buildings and woods](demos/M17-demo.md): For the owner.
 - [M18 demo: more kinds of source files](demos/M18-demo.md): For the owner.
 - [M2 demo: what can be seen from where](demos/M2-demo.md): For the owner.
@@ -314,6 +319,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Map print settings, version 1](formats/map-print-v1.md): What the print window was set to.
 - [Format: map sheet (version 1)](formats/map-sheet-v1.md): A map from a drawing program, a scan or a photograph, placed on the ground beside a terrain pack.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
+- [Format: overview pack manifest (version 1)](formats/overview-pack-manifest-v1.md): A coarse map of a large region, drawn under and between the terrain packs of the library.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.
 - [Format: point instance buffer](formats/point-instance-buffer.md): The binary tick of the point layer: what a producer hands to either point path at each published tick.
 - [Format: project file (version 1)](formats/project-v1.md): Everything a planner made on a map, in one file: drawings, kept sight lines and views, the studio, and later the tactical plan.
@@ -329,6 +335,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
 - [The map in 3D: measurements of M2](performance/ground-3d-M2.md): What the 3D map costs, for the proof of M02-T44, and what is slower than it needs to be.
+- [Neighbouring packs on one map: memory and frame times (M16-T01)](performance/neighbouring-packs.md): Measured on 25 December 2026 with a trial that is not in the application, to decide whether M16 is built as designed (the design).
 - [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).
 - [Terrain analysis: measurements of M2](performance/terrain-M2.md): The figures behind the decisions of M2.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.

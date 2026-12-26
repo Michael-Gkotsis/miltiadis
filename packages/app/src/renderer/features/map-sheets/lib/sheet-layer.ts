@@ -8,6 +8,7 @@
  */
 import { GeoStatus, geodeticFromGrid, type MapSheet } from '@miltiadis/domain';
 import { placeSheet, type Place, type SheetPlacement } from '@miltiadis/domain/georef';
+import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { MapSheetLayer } from '@/shared/map-adapter/index.ts';
 import type { SheetRow } from './sheet-rows.ts';
 
@@ -73,7 +74,7 @@ function outlineOf(
   return places.every((place) => place !== null) ? places : box;
 }
 
-type Fixed = Omit<MapSheetLayer, 'strength' | 'hidesMap'>;
+type Fixed = Omit<MapSheetLayer, 'mountId' | 'strength' | 'hidesMap'>;
 /** What does not change with the strength, since a slider asks many times a second. */
 const known = new WeakMap<MapSheet, Fixed>();
 
@@ -96,10 +97,20 @@ function fixedOf(sheet: MapSheet, isSouth: boolean): Fixed {
   return fixed;
 }
 
-/** The sheet of `row` for the map; null for one that is missing. */
-export const sheetLayer = ({ sheet, shown }: SheetRow, isSouth: boolean): MapSheetLayer | null =>
-  sheet && {
-    ...fixedOf(sheet, isSouth),
+/** The sheet of `row` for the map, where `open` is the open pack; null for one that is missing. */
+export function sheetLayer(
+  { sheet, shown, beside }: SheetRow,
+  open: OpenPack,
+): MapSheetLayer | null {
+  if (sheet === null) return null;
+  const { mountId, manifest } = beside ?? open;
+  const fixed = fixedOf(sheet, manifest.frame.hemisphere === 'S');
+  return {
+    ...fixed,
+    // Two packs can have the same sheet under the same number.
+    key: `${fixed.key}-${mountId}`,
+    mountId,
     strength: shown.strengthPct / 100,
     hidesMap: shown.hidesMap && !sheet.isWhiteClear,
   };
+}

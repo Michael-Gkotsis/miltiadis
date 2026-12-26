@@ -38,10 +38,10 @@ export interface PackFraming {
 }
 
 /** The frame's origin and sides are multiples of this (M1 plan 3.2). */
-const LATTICE_M = 512;
+export const LATTICE_M = 512;
 
 /** UTM coordinates of the pack fit 32 bits in millimetres, with room to spare (M1 plan 4.4). */
-const MAX_SIDE_M = 100_000;
+export const MAX_SIDE_M = 100_000;
 
 /** The points taken along one edge, besides its first: an edge is a curve in the other system. */
 const EDGE_STEPS = 64;
@@ -126,6 +126,8 @@ export function isInside(
 
 /** Metres that `extentOf` stays inside the frame: far below the lattice, far above any rounding. */
 const INSIDE_M = 5;
+/** Nearer than this to the wanted edge is near enough. */
+const CLOSE_M = 0.01;
 
 /**
  * An area whose frame is `wanted` again. The WGS 84 box of a frame is larger than the frame, because the two
@@ -143,11 +145,18 @@ export function extentOf(wanted: Frame, start: Extent): Extent {
   for (let round = 0; round < 12; round += 1) {
     const now = boundsIn(extent, wanted.utmZone, wanted.hemisphere === 'S');
     if (now === null) return start;
+    const off = [
+      west + INSIDE_M - now.minX,
+      south + INSIDE_M - now.minY,
+      west + widthM - INSIDE_M - now.maxX,
+      south + heightM - INSIDE_M - now.maxY,
+    ] as const;
+    if (off.every((metres) => Math.abs(metres) < CLOSE_M)) break;
     extent = {
-      minLon: extent.minLon + (west + INSIDE_M - now.minX) * degreesAcross,
-      minLat: extent.minLat + (south + INSIDE_M - now.minY) * degreesUp,
-      maxLon: extent.maxLon + (west + widthM - INSIDE_M - now.maxX) * degreesAcross,
-      maxLat: extent.maxLat + (south + heightM - INSIDE_M - now.maxY) * degreesUp,
+      minLon: extent.minLon + off[0] * degreesAcross,
+      minLat: extent.minLat + off[1] * degreesUp,
+      maxLon: extent.maxLon + off[2] * degreesAcross,
+      maxLat: extent.maxLat + off[3] * degreesUp,
     };
   }
   return extent;

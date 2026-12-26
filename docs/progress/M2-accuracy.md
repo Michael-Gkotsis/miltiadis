@@ -98,6 +98,17 @@ A drone survey was checked on 25 December 2026, through an exact pack (heights o
 
 A wall stands in one cell of the pack and may stand in the next one of the survey, 0.1 m further: there a single height is off by the height of the wall, and nothing else is. How true the survey itself is, is another matter: see its own note.
 
+Packs that were joined, and one of a large area that was cut, were checked on 26 December 2026 against their source files, read by GDAL at the middle of 4,000 random cells each:
+
+| Heights in the pack | Typical | 95 % | Worst |
+|---|---|---|---|
+| One pack, 30 m source | 0.4 m | 1.0 m | 2.5 m |
+| Joined, one zone and one grid | 0.3 m | 0.6 m | 2.8 m |
+| Joined over two zones | 0.5 m | 1.2 m | 4.5 m |
+| One pack of a large area, 90 m source | 1.4 m | 3.1 m | 9.7 m |
+
+They lie on other ground, so only the size of the errors compares. Joining in one grid adds none: the cells are copied. Joining over two zones turns the heights once more and adds about as much as any pack has from being built. The source of 90 m is coarse, and so is what is read between its cells.
+
 ## What was wrong, and is mended
 
 1. **Heights on the card of a sight line held the curve of the earth.** In the middle of the line they read too high: 0.4 m on a line of 5 km, 1.7 m on 10 km, 15 m on 30 km. The graph, its table, the saved file and the slope along the line had the same fault. Whether a place is seen was always right, and so was the elevation profile.

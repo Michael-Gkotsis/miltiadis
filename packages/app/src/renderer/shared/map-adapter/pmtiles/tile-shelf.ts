@@ -9,8 +9,17 @@
  * A tile leaves the shelf when it is taken: from then on the map has it, and nothing is held twice.
  */
 
-/** A tile as its archive gave it, `null` for one that the archive does not hold. */
-export type TileBytes = ArrayBuffer | null;
+/**
+ * A tile as its archive gave it or, on the edge of a pack, put together: then its pixels are a picture that
+ * is decoded. `null` for one that no archive holds.
+ */
+export type TileBytes = ArrayBuffer | ImageBitmap | null;
+
+/** What a tile takes in memory. UNITS: a pixel has four bytes. */
+const bytesOf = (tile: TileBytes | undefined): number => {
+  if (tile === undefined || tile === null) return 0;
+  return 'byteLength' in tile ? tile.byteLength : 4 * tile.width * tile.height;
+};
 
 export interface TileShelf {
   /** Reads a tile and keeps it; nothing when it is there or on its way. A read that fails leaves nothing. */
@@ -43,7 +52,7 @@ export function createTileShelf(limitBytes: number): TileShelf {
       const tile = await entry.tile;
       if (kept.get(url) !== entry) return;
       if (tile === undefined) kept.delete(url);
-      entry.bytes = tile?.byteLength ?? 0;
+      entry.bytes = bytesOf(tile);
       total += entry.bytes;
       for (const [oldest] of kept) {
         if (total <= limitBytes) break;
