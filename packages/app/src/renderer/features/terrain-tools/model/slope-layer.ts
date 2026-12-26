@@ -25,8 +25,12 @@ export interface SlopeState {
 
 /** The slopes of some views, held on the map. */
 export interface HeldSlopes {
-  /** Resolves once all of them are there. */
-  readonly ready: Promise<void>;
+  /**
+   * Resolves once all of them are there.
+   *
+   * @throws When they could not be worked out, so that no file is saved without them.
+   */
+  readonly ready: () => Promise<void>;
   /** From now on the slopes follow the window again. */
   readonly release: () => void;
 }
@@ -38,9 +42,9 @@ export interface SlopeLayer {
   readonly setInVideo: (isInVideo: boolean) => void;
   /**
    * Keeps the ground of all `views` on the map in place of what the window sees, all of it in cells of one
-   * size, so that no place changes its class while a video moves.
+   * size, so that no place changes its class while a video moves. `views` is asked only when slopes are shown.
    */
-  readonly hold: (views: readonly ViewState[]) => HeldSlopes;
+  readonly hold: (views: () => readonly ViewState[]) => HeldSlopes;
   /** Resolves once the slopes of the view as it is now are on the map. */
   readonly settled: () => Promise<void>;
 }
@@ -66,14 +70,34 @@ function levelsIn(patches: readonly TerrainPatch[], cellMm: number, box: GridBox
   );
 }
 
+interface Ground {
+  readonly box: GridBox;
+  readonly metresPerPixel: number;
+}
+
+/**
+ * A held view takes the ground as flat; from a height, low ground at its edge is seen from further out. This
+ * share of what a tilted view sees is added on every side.
+ */
+const HELD_MARGIN = 0.15;
+
+function widened({ west, south, east, north }: GridBox): GridBox {
+  const by = HELD_MARGIN * Math.max(east - west, north - south);
+  return { west: west - by, south: south - by, east: east + by, north: north + by };
+}
+
 /** The ground of all `views`, and the finest of their scales; null when they show nothing of the grid. */
-function groundOf(
-  frame: PackFrame,
-  views: readonly ViewState[],
-): { readonly box: GridBox; readonly metresPerPixel: number } | null {
+function groundOf(frame: PackFrame, views: readonly ViewState[], isHeld: boolean): Ground | null {
   const seen = views.flatMap((view) => {
     const box = boxInView(frame, view);
-    return box === null ? [] : [{ box, metresPerPixel: view.metresPerPixel }];
+    return box === null
+      ? []
+      : [
+          {
+            box: isHeld && view.pitchDeg > 0 ? widened(box) : box,
+            metresPerPixel: view.metresPerPixel,
+          },
+        ];
   });
   if (seen.length === 0) return null;
   const boxes = seen.map(({ box }) => box);
@@ -95,7 +119,9 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
   let isInVideo = false;
   const isWanted = (): boolean => store.getState().isOn || isInVideo;
   /** What holds the map now; the last one counts. */
-  let held: readonly ViewState[] | null = null;
+  let held: ((frame: PackFrame) => Ground | null) | null = null;
+  /** Whether the last run ended without the slopes that it was to bring. */
+  let hasFailed = false;
   const clear = (kept: ReadonlySet<string> = new Set()): void => {
     for (const id of drawn.keys()) {
       if (kept.has(id)) continue;
@@ -106,6 +132,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
   map.analysis.setStyle('classes', { looks: slopeLooks });
 
   const update = newestOnly(async () => {
+    hasFailed = false;
     const state = terrain.store.getState();
     const layer =
       state.status === 'ready'
@@ -117,7 +144,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
       return;
     }
     const { frame, manifest, patches } = state;
-    const ground = groundOf(frame, held ?? [map.camera.view()]);
+    const ground = held === null ? groundOf(frame, [map.camera.view()], false) : held(frame);
     if (ground === null) return;
     const { box, metresPerPixel } = ground;
     const { cellMm: finest = 1000, levelCount = 1 } = manifest.analysisGrid?.frame ?? {};
@@ -131,7 +158,11 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
     const missing = tiles.filter((tile) => !drawn.has(idOf(tile)));
     const made = await terrain.slopeTiles(missing);
     // Switched off meanwhile, or another pack: the next run, which is waiting, clears the map.
-    if (!made.ok || terrain.store.getState() !== state || !isWanted()) return;
+    if (terrain.store.getState() !== state || !isWanted()) return;
+    if (!made.ok) {
+      hasFailed = true;
+      return;
+    }
     for (const [i, tile] of missing.entries()) {
       const data = made.value[i];
       if (data !== undefined) drawn.set(idOf(tile), { data, neighbours: 'none yet' });
@@ -189,12 +220,23 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
       update(undefined);
     },
     hold(views) {
-      held = views;
+      let last: { readonly frame: PackFrame; readonly ground: Ground | null } | null = null;
+      const mine = (frame: PackFrame): Ground | null => {
+        if (last?.frame !== frame) {
+          const ground = groundOf(frame, views(), true);
+          last = { frame, ground };
+        }
+        return last.ground;
+      };
+      held = mine;
       follow();
       return {
-        ready: update.idle(),
+        async ready() {
+          await update.idle();
+          if (hasFailed) throw new Error('slopes: not worked out');
+        },
         release() {
-          if (held !== views) return;
+          if (held !== mine) return;
           held = null;
           follow();
         },

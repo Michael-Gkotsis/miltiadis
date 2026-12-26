@@ -110,7 +110,9 @@ export function drawnAt(
     const tipLabel = isTold ? lengthText(answer.section.lengthMm * to) : '';
     const strength = opacity * changedAt(each, moment).strength;
     const shown = { ...ALL_SHOWN, opacity: strength, from, to, hasRest, tipLabel };
-    return [{ ...drawnKept({ ...each, b, line: answer }, words), shown }];
+    // The name that was typed is that of the first target, not of a place on the way or of another one.
+    const names = b === each.b ? each.names : { ...each.names, b: '' };
+    return [{ ...drawnKept({ ...each, b, names, line: answer }, words), shown }];
   });
 }
 
@@ -179,10 +181,12 @@ export function profileAt(
     if (each.kind !== 'profile' || isOffMap(each) || !moment.shown.has(keyOf(thing))) continue;
     const { opacity, from, to, tip, hasRest } = shownOf(moment, thing);
     const { answer } = lineAt(state, each, moment, turned);
-    if (opacity <= 0 || answer === null) continue;
+    const seen = opacity * changedAt(each, moment).strength;
+    if (seen <= 0 || answer === null) continue;
     const { groundMm, lengthMm } = answer.section;
     if (groundMm.every((mm) => mm === null)) continue;
-    return { name: titleOf(each, words), groundMm, lengthMm, from, to, tip, hasRest, opacity };
+    const name = titleOf(each, words);
+    return { name, groundMm, lengthMm, from, to, tip, hasRest, opacity: seen };
   }
   return null;
 }

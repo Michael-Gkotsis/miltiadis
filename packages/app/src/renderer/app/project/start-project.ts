@@ -276,12 +276,14 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   const holdFor: Parameters<typeof createPictures>[0]['hold'] = (views) => {
     const map = mapNow();
     const slopes = map && slopeLayerOf(map, terrain).hold(views);
-    const all = async (): Promise<void> => {
-      await tools?.settled();
-      await inVideo?.turned.settled();
-      await slopes?.ready;
+    return {
+      async ready() {
+        await tools?.settled();
+        await inVideo?.turned.settled();
+        await slopes?.ready();
+      },
+      release: () => slopes?.release(),
     };
-    return { ready: all(), release: () => slopes?.release() };
   };
   const pictures = createPictures({
     mapNow,

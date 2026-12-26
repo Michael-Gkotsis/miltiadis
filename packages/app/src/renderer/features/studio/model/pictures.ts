@@ -87,8 +87,9 @@ export function createPictures(deps: PicturesDeps): Pictures {
       };
       const seen = seenNow(map, wish);
       // A picture of another shape shows ground beside that of the window.
-      const held = hold([viewFrom(seen.pose, seen.size)]);
-      const outcome = await held.ready
+      const held = hold(() => [viewFrom(seen.pose, seen.size)]);
+      const outcome = await held
+        .ready()
         .then(() => {
           mine.signal.throwIfAborted();
           return takePicture(map, overlaysFor, wish, mine.signal, seen);

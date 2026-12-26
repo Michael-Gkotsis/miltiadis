@@ -186,12 +186,18 @@ const VideoV1 = z
   })
   .check(z.refine(({ words }) => areIds(words), { path: ['words'] }));
 
-/** The version of the entry that `videos` need: the older one, unless something kept changes in them. */
+/**
+ * The version of the entry that `videos` need: the older one, unless something kept changes in them or a
+ * change has the height of a target, which the older one does not know.
+ */
 export const studioVersionOf = (
   videos: readonly { readonly steps: readonly Pick<Step, 'thing' | 'change'>[] }[],
 ): 1 | 2 =>
   videos.some(({ steps }) =>
-    steps.some(({ thing, change }) => thing.of === 'kept' && change !== null),
+    steps.some(
+      ({ thing, change }) =>
+        change !== null && (thing.of === 'kept' || change.targetMm !== undefined),
+    ),
   )
     ? 2
     : 1;

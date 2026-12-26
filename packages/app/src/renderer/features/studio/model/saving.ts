@@ -132,9 +132,9 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
   };
   /** With all that the video shows on the map until the file is there: the hidden map takes it from there. */
   const runHeld: typeof run = async (map, video, wish, signal) => {
-    const held = scene.hold(viewsOf(video, scene.placeOn));
+    const held = scene.hold(() => viewsOf(video, scene.placeOn));
     try {
-      await held.ready;
+      await held.ready();
       signal.throwIfAborted();
       return await run(map, video, wish, signal);
     } finally {

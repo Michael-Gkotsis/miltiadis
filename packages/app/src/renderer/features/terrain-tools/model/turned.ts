@@ -66,7 +66,11 @@ type Line = Pick<Kept, 'id' | 'kind' | 'a' | 'observerMm' | 'targetMm'>;
 export interface Turned {
   /** `line` with its end at `b`, or at the last place on the way there that has an answer. */
   readonly lineTo: (line: Line, b: Geodetic) => TurnedLine;
-  /** Works out where the lines of `kept` point at `moment`; it resolves once `lineTo` has all of it. */
+  /**
+   * Works out where the lines of `kept` point at `moment`; it resolves once `lineTo` has all of it.
+   *
+   * @throws When an answer failed, or the pack or a setting changed meanwhile: a frame without it would be wrong.
+   */
   readonly ready: (kept: readonly Kept[], moment: Moment) => Promise<void>;
   /** The same for the window, where only the newest moment counts. */
   readonly ask: (kept: readonly Kept[], moment: Moment) => void;
@@ -109,7 +113,11 @@ function createTurned(terrain: Service, settings: Pick<AnalysisSettingsStore, 's
       const chosen = settings.store.getState();
       const found = await answerLine(terrain, state.frame, question);
       // Of another pack, or reckoned in another way.
-      if (terrain.store.getState() !== state || settings.store.getState() !== chosen) return;
+      if (terrain.store.getState() !== state || settings.store.getState() !== chosen) {
+        throw new Error('turned: overtaken');
+      }
+      // Not held, so that the next one to ask tries again.
+      if (found === 'failed') throw new Error('turned: no answer');
       const turned = { b, answer: typeof found === 'string' ? null : found };
       const [oldest] = answers.keys();
       if (answers.size >= MOST_ANSWERS && oldest !== undefined) answers.delete(oldest);
@@ -119,7 +127,8 @@ function createTurned(terrain: Service, settings: Pick<AnalysisSettingsStore, 's
   };
   const asked = newestOnly(async ([kept, moment]: Parameters<Turned['ready']>) => {
     const before = [...answers.keys()].at(-1);
-    await ready(kept, moment);
+    // The window keeps the last place that has an answer.
+    await ready(kept, moment).catch(() => undefined);
     if ([...answers.keys()].at(-1) !== before) for (const heard of listeners) heard();
   });
   return {

@@ -61,6 +61,9 @@ test(
       lengthMs: 700,
       change: { text: 'A', radiusMm: 5000, paint: 'blue' } as const,
     });
+    // An older version does not know this key, so one that was not there does not come by a paste.
+    const pasted = inTheWayOf(mine, { ...like, change: { ...like.change, targetMm: 9000 } });
+    expect(JSON.stringify(pasted)).not.toContain('targetMm');
     // Two steps of one drawing at one time lie under each other in its row.
     expect(rowsOf(STEPS).map(({ lanes }) => lanes.map((lane) => lane.map(({ id }) => id)))).toEqual(
       [[[1], [2]], [[3]], [[4]]],

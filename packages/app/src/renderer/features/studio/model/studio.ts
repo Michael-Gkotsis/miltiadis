@@ -277,7 +277,7 @@ export function createStudio(deps: StudioDeps): Studio {
         direction,
         atMs: isAtEnd ? (direction > 0 ? 0 : present.lengthMs) : atMs,
       });
-      held = scene.hold(viewsOf(present, scene.placeOn));
+      held = scene.hold(() => viewsOf(present, scene.placeOn));
       show(true);
       frame = requestAnimationFrame(tick);
     },

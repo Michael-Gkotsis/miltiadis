@@ -38,7 +38,8 @@ import { dotsOf, STAGE, type VideoHeight } from '../lib/video-size.ts';
 import type { OverlaysFor, PictureWish } from './take-picture.ts';
 
 export interface Held {
-  readonly ready: Promise<void>;
+  /** @throws When something could not be worked out. */
+  readonly ready: () => Promise<void>;
   readonly release: () => void;
 }
 
@@ -58,9 +59,9 @@ export interface Scene {
   readonly onChart: (heard: () => void) => () => void;
   /**
    * Holds what is worked out for a view alone, such as slopes, for all `views` at once. `ready` resolves once
-   * that and all else that the video shows is there; until `release` it stays.
+   * that and all else that the video shows is there; until `release` it stays. `views` is asked only if needed.
    */
-  readonly hold: (views: readonly ViewState[]) => Held;
+  readonly hold: (views: () => readonly ViewState[]) => Held;
   /** Works out what is there at `moment` alone, such as a line on its way to another target. */
   readonly ready: (moment: Moment) => Promise<void>;
   readonly placeOn: PlaceOn;
@@ -129,8 +130,15 @@ const LOOK_MS = 250;
 
 /** The views from which `video` is seen, close enough to one another that no ground between them is left out. */
 export function viewsOf(video: SavedVideo, placeOn: PlaceOn): readonly ViewState[] {
-  const times = Array.from({ length: Math.ceil(video.lengthMs / LOOK_MS) }, (_, i) => i * LOOK_MS);
-  const views = [...times, video.lengthMs].map((atMs) => momentOf(video, atMs, placeOn).view);
+  // Between its steps the view stands still, and nothing else moves it.
+  const steps = video.steps.filter(({ thing }) => thing.of === 'view');
+  const times = steps.flatMap(({ startMs, lengthMs }) => [
+    ...Array.from({ length: Math.ceil(lengthMs / LOOK_MS) }, (_, i) => startMs + i * LOOK_MS),
+    startMs + lengthMs,
+  ]);
+  const views = [0, ...times.sort((a, b) => a - b)].map(
+    (atMs) => momentOf({ view: video.view, steps }, atMs, placeOn).view,
+  );
   return views
     .filter((view, i) => i === 0 || JSON.stringify(view) !== JSON.stringify(views[i - 1]))
     .map((view) => viewFrom(heldPoseOf(view), STAGE[video.shape]));

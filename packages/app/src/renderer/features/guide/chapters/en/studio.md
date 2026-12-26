@@ -33,7 +33,7 @@ The names of the map's sources always stand on the picture, because their licenc
 
 {{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several.
 
-> A sight line, a profile or a viewshed can have steps of its own once it is kept in the project. A viewshed that is only open in its tool stays in the whole video: close it first if you do not want it. Slopes that are switched on stay as well, unless you give them steps under {{studio:list.layers}}.
+> A sight line, a profile or a viewshed can have steps of its own once it is kept in the project. One that is only open in its tool is not in the video. Slopes that are switched on stay in the whole video, unless you give them steps under {{studio:list.layers}}.
 
 ## What is where {#parts}
 
