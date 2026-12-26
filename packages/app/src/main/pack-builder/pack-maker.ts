@@ -31,20 +31,21 @@ import type {
 } from '@miltiadis/packs';
 import type { RequestOf, ResponseOf } from '../../ipc-contract/define-channel.ts';
 import type { packsAddHeights } from '../../ipc-contract/packs.ts';
-import type {
-  BuildFailureCode,
-  Compared,
-  newPackAddKept,
-  newPackBuild,
-  newPackJoin,
-  newPackResume,
-  newPackUnfinished,
-  NewPackFile,
-  newPackLookAtJoin,
-  NewPackDrawing,
-  NewPackHeights,
-  newPackPreview,
-  NewPackProgress,
+import {
+  MAX_FILES,
+  type BuildFailureCode,
+  type Compared,
+  type newPackAddKept,
+  type newPackBuild,
+  type newPackJoin,
+  type newPackResume,
+  type newPackUnfinished,
+  type NewPackFile,
+  type newPackLookAtJoin,
+  type NewPackDrawing,
+  type NewPackHeights,
+  type newPackPreview,
+  type NewPackProgress,
 } from '../../ipc-contract/new-pack.ts';
 import { folderNameOf } from '../packs/unpack-pack.ts';
 import type { ShelfPlace } from '../packs/beside-pack.ts';
@@ -175,8 +176,6 @@ type KeptFile = ResponseOf<typeof newPackAddKept>['files'][number];
 const BUILDING = '.building-';
 /** Where the application remembers the large areas that are not finished. */
 const UNFINISHED = '.unfinished-areas';
-/** The most files of one pack (`../../ipc-contract/new-pack.ts`). */
-const MOST_FILES = 200;
 /** Left free beside what a build is estimated to need. */
 const SPARE_BYTES = 256 * 1024 * 1024;
 
@@ -223,7 +222,10 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
   const usable = { ...facts, source };
   switch (file.kind) {
     case 'unusable':
-      return { kind: file.kind, ...facts, reason: file.reason, mayBe: [...file.mayBe] };
+      return {
+        ...{ kind: file.kind, ...facts, reason: file.reason, mayBe: [...file.mayBe] },
+        others: file.spare?.others ?? 0,
+      };
     case 'features': {
       const { isOpenStreetMap, box } = file;
       return {
@@ -691,7 +693,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         kind: 'inspect',
         workDir: join(filesFolder, randomUUID().slice(0, 8)),
         paths: chosenPaths,
-        mostFiles: MOST_FILES - files.size,
+        mostFiles: MAX_FILES - files.size,
       },
       signal,
     );
@@ -806,7 +808,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           if (!reply.ok) return reply;
           if (reply.value.kind !== 'inspect-kept') return err('failed');
           const { files: kept, answers } = reply.value.kept;
-          const described = kept.slice(0, MOST_FILES).map(({ file, source, role }) => {
+          const described = kept.slice(0, MAX_FILES).map(({ file, source, role }) => {
             const id = (lastId += 1);
             files.set(id, { file, source });
             return { file: describe(id, file, source), role, ...saidOf(file) };

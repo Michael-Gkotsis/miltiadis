@@ -81,7 +81,11 @@ Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with dr
 | B14 | Open the second beside the first | in view after 1.5 s, longest block 202 ms, the window from 350 to 570 MB |
 | B14 | Nothing touched for 3 s | 0.00 s of work |
 | E3, B14 | Viewshed of 8 km at the edge | 0.8 to 0.9 s; the card says what is cut off |
-| B15 | The window before joining | says about 6 minutes and 207 MB for 90 by 90 km; the joining itself is still to be measured |
+| B15 | Join two packs of 91 by 87 and 96 by 96 km to one of 90 by 90 km | 5 min 40 s, the window had said about 7 minutes; GDAL took up to 0.8 GB |
+| Z5 | Zoom, viewshed, sight line and drawing while the packs are joined | no block over 50 ms |
+| B14 | Change the pack one works in | 0.26 s, longest block 90 ms |
+| E4 | Add a second to fifth place, range 3 km | 0.1 to 0.2 s each, no block |
+| E5 | What is seen along a line of 5.3 km, then 20 steps of the slider | 0.17 s, then 21 ms a step, no block |
 
 ## Memory and long use
 
@@ -104,9 +108,10 @@ Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with dr
 | Where magnetic north lies to the west, its arm ran into the last figure of the scale bar | F3 | Mended, 3baa9e6a |
 | A view that the edge of a pack cuts off offered only to join, also where the pack beside it holds the whole view | B14 | Mended, a8b0fd8e |
 | The heading of the viewshed card broke into two lines beside a scroll bar | E3 | Mended, a8b0fd8e |
-| A disk that fills up while GDAL writes ends the build with "the map program failed" instead of "the disk is full" | B13 | Open: with the next part of the pack builder |
+| A disk that fills up while GDAL writes ends the build with "the map program failed" instead of "the disk is full" | B13 | Mended, 0445390b |
+| Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Open: with the next part of the pack builder |
 | Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the next part of the pack builder, before the packs are built again |
 
 ## Still to measure
 
-Packs: building of every kind, joining and splitting, more than two packs on one map. Map sheets. Exports as picture, video and project file, and what they leave free for other work. Start with a large project. Day and night looks, Greek. Several observers, and what is seen along a line. The situations Z1, Z2, Z4, Z5 and Z6. The reference machine for every row, when the owner is at it.
+Packs: building of every kind, splitting, more than three packs on one map. Map sheets. Exports as picture, video and project file, and what they leave free for other work. Start with a large project. Day and night looks, Greek. The situations Z1, Z2, Z4 and Z6, and Z5 with a video. The reference machine for every row, when the owner is at it.

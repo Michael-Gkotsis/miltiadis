@@ -17,7 +17,9 @@ import * as z from 'zod/mini';
 import { hasRoom } from '../disk-room.ts';
 import { isInDataset, mainFileOf, stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { pointsInTextFile } from '../point-cloud/other-points.ts';
 import type { ShapeAnswer } from './feature-rules.ts';
+import { isWorkingFolder, spareIn, type SpareSort } from './spare-files.ts';
 
 /** What the planner says of a file that does not say it itself. */
 export interface FileAnswer {
@@ -47,10 +49,12 @@ export interface PlannerFile {
   readonly isList?: true;
   /** A folder or zip that is a finished pack already; it is not looked into. */
   readonly isPack?: true;
+  /** It holds nothing for a map and is not looked into; it stands for this many others of its sort too. */
+  readonly spare?: { readonly sort: SpareSort; readonly others: number };
 }
 
 /** The most files of one choice; a folder with more is not a set of map files. */
-export const MAX_FILES = 200;
+export const MAX_FILES = 2000;
 
 /** How deep a folder is looked through. */
 const MAX_DEPTH = 4;
@@ -75,19 +79,50 @@ function isPackOf(names: readonly string[]): boolean {
   });
 }
 
+/** The files of a choice: those to look into, and those of each sort that hold nothing for a map. */
+interface Found {
+  readonly files: string[];
+  readonly spare: Map<SpareSort, string[]>;
+}
+
+const nothingFound = (): Found => ({ files: [], spare: new Map() });
+
+function setAside(path: string, sort: SpareSort, { spare }: Found): void {
+  const same = spare.get(sort);
+  if (same === undefined) spare.set(sort, [path]);
+  else same.push(path);
+}
+
+/** Whether the file at `path` has the ending of a companion, and is no text full of points. */
+const isLeftToOthers = (path: string): boolean =>
+  COMPANION.test(path) &&
+  !(/\.txt$/i.test(path) && statSync(path).isFile() && pointsInTextFile(path) !== null);
+
+/** One file of each sort that was set aside. */
+const spareOf = ({ spare }: Found, nameOf: (path: string) => string): PlannerFile[] =>
+  [...spare].flatMap(([sort, [path = '', ...others]]) => ({
+    ...{ path, shownName: nameOf(path) },
+    spare: { sort, others: others.length },
+  }));
+
 /** The files below `path`, companions left out. */
-function below(path: string, depth: number, found: string[]): void {
-  if (found.length > MAX_FILES) return;
+function below(path: string, depth: number, found: Found): void {
+  if (found.files.length > MAX_FILES) return;
   const isFolder = statSync(path).isDirectory();
   const main = isFolder ? mainFileOf(path) : path;
   if (main !== null) {
-    found.push(main);
+    found.files.push(main);
     return;
   }
   if (depth === 0) return;
-  for (const name of readdirSync(path).sort()) {
-    if (name.startsWith('.') || name === '__MACOSX' || COMPANION.test(name)) continue;
-    below(join(path, name), depth - 1, found);
+  const names = readdirSync(path).sort();
+  const sortOf = spareIn(names);
+  for (const name of names) {
+    const inside = join(path, name);
+    if (name.startsWith('.') || name === '__MACOSX' || isLeftToOthers(inside)) continue;
+    const sort = isWorkingFolder(name) ? 'no-map' : sortOf(inside, name);
+    if (sort === null) below(inside, depth - 1, found);
+    else setAside(inside, sort, found);
   }
 }
 
@@ -123,7 +158,7 @@ export function filesOfSet({ path: read, ownPath, parts = [] }: PlannerFile): st
 
 /** Whether `path` only belongs to another file: a file with its name that is no companion lies beside it. */
 function isCompanion(path: string): boolean {
-  if (!COMPANION.test(path)) return false;
+  if (!isLeftToOthers(path)) return false;
   const stem = stemOf(path);
   const own = basename(path);
   return readdirSync(dirname(path)).some(
@@ -182,6 +217,7 @@ export async function listPlannerFiles(
   workDir: string,
 ): Promise<PlannerFile[]> {
   const files: PlannerFile[] = [];
+  const all = nothingFound();
   for (const named of paths.map((path) => resolve(path))) {
     // Any file of a grid of Esri stands for the whole grid.
     const chosen = /\.adf$/i.test(named) ? (mainFileOf(dirname(named)) ?? named) : named;
@@ -194,16 +230,24 @@ export async function listPlannerFiles(
       files.push({ path: chosen, shownName: basename(chosen), isPack: true });
       continue;
     }
-    const found: string[] = [];
-    below(chosen, MAX_DEPTH, found);
-    for (const path of found) {
+    // Of photographs that are chosen one by one too, one stands for the others.
+    if (!statSync(chosen).isDirectory()) {
+      const sort = spareIn(readdirSync(dirname(chosen)))(chosen, basename(chosen));
+      if (sort === 'no-position') {
+        setAside(chosen, sort, all);
+        continue;
+      }
+    }
+    const from = all.files.length;
+    below(chosen, MAX_DEPTH, all);
+    for (const path of all.files.slice(from)) {
       if (!/\.(?:zip|kmz)$/i.test(path) || /\.gdb\.zip$/i.test(path)) {
         files.push({ path, shownName: shownNameOf(path) });
         continue;
       }
       // GDAL wants forward slashes on every system.
-      const from = `/vsizip/${path.replaceAll('\\', '/')}/`;
-      const holds = await judgeZip(path, from, runner, workDir);
+      const zip = `/vsizip/${path.replaceAll('\\', '/')}/`;
+      const holds = await judgeZip(path, zip, runner, workDir);
       if (holds === 'pack') {
         files.push({ path, shownName: basename(path), isPack: true });
         continue;
@@ -212,15 +256,19 @@ export async function listPlannerFiles(
       mkdirSync(folder, { recursive: true });
       const isCopied =
         holds === 'files' &&
-        (await runner.run('gdal', ['vsi', 'copy', '-q', '-r', from, folder])).ok;
-      const inside: string[] = [];
+        (await runner.run('gdal', ['vsi', 'copy', '-q', '-r', zip, folder])).ok;
+      const inside = nothingFound();
       if (isCopied) below(folder, MAX_DEPTH, inside);
-      if (inside.length === 0) files.push({ path, shownName: basename(path) });
-      for (const file of inside) {
-        files.push({ path: file, shownName: `${basename(path)} › ${shownNameOf(file)}` });
+      const nameOf = (file: string): string => `${basename(path)} › ${shownNameOf(file)}`;
+      files.push(...spareOf(inside, nameOf));
+      if (inside.files.length === 0 && inside.spare.size === 0)
+        files.push({ path, shownName: basename(path) });
+      for (const file of inside.files) {
+        files.push({ path: file, shownName: nameOf(file) });
       }
     }
   }
+  files.push(...spareOf(all, shownNameOf));
   const seen = new Set<string>();
   return files
     .filter(({ path }) => {

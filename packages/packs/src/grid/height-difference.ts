@@ -53,7 +53,32 @@ const COUNTED_MM = 65_536;
 const Info = z.object({
   size: z.tuple([z.number(), z.number()]),
   geoTransform: z.optional(z.array(z.number())),
+  coordinateSystem: z.optional(z.object({ wkt: z.string() })),
 });
+type Info = z.infer<typeof Info>;
+
+/** What GDAL says of the raster at `path`. */
+async function infoOf(path: string, runner: GdalRunner): Promise<Result<Info, UserError>> {
+  const run = await runner.run('gdalinfo', ['-json', '-nomd', '-noct', path]);
+  return run.ok ? ok(Info.parse(JSON.parse(run.value.stdout))) : run;
+}
+
+/** Whether `other` may hold a cell in `one` or beside it: not when two straight rasters of one system lie apart. */
+function mayTouch(one: Info, other: Info): boolean {
+  const [a, b] = [one.geoTransform, other.geoTransform];
+  if (a === undefined || b === undefined) return true;
+  if (one.coordinateSystem?.wkt !== other.coordinateSystem?.wkt) return true;
+  return ([0, 1] as const).every((axis) => {
+    const spanOf = (transform: readonly number[], size: Info['size']) => {
+      const [from = 0, x = 0, y = 0] = transform.slice(3 * axis, 3 * axis + 3);
+      const ends = [from, from + x * size[0], from + y * size[1], from + x * size[0] + y * size[1]];
+      return { least: Math.min(...ends), most: Math.max(...ends), cell: Math.abs(x) + Math.abs(y) };
+    };
+    const [own, its] = [spanOf(a, one.size), spanOf(b, other.size)];
+    const near = 2 * Math.max(own.cell, its.cell);
+    return its.least <= own.most + near && its.most >= own.least - near;
+  });
+}
 
 const isNoData = (value: number): boolean => value === NO_DATA || Number.isNaN(value);
 
@@ -114,22 +139,16 @@ interface Window {
   readonly rows: number;
 }
 
-/** The part of `source` that lies around the pack; null when none does. */
+/** The part of `source`, of which GDAL says `whole`, that lies around the pack; null when none does. */
 async function windowOf(
   source: string,
+  whole: Info,
   { crs, box }: ComparedHeights,
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<Window | null, UserError>> {
-  const infoOf = async (path: string): Promise<Result<z.infer<typeof Info>, UserError>> => {
-    const run = await runner.run('gdalinfo', ['-json', '-nomd', '-noct', path]);
-    return run.ok ? ok(Info.parse(JSON.parse(run.value.stdout))) : run;
-  };
-  const whole = await infoOf(source);
-  if (!whole.ok) return whole;
-  const [cols, rows] = whole.value.size;
-  const [west = 0, across = 1, xr = 0, north = 0, yc = 0, down = -1] =
-    whole.value.geoTransform ?? [];
+  const [cols, rows] = whole.size;
+  const [west = 0, across = 1, xr = 0, north = 0, yc = 0, down = -1] = whole.geoTransform ?? [];
   // GDAL clips a straight raster only by a box.
   if (xr !== 0 || yc !== 0) return ok({ col0: 0, row0: 0, cols, rows });
   // The box may reach far beyond the source: a virtual raster of any size costs nothing.
@@ -139,7 +158,7 @@ async function windowOf(
     ...['--bbox', box.join(','), '--bbox-crs', crs, source, clip],
   ]);
   if (!run.ok) return run;
-  const around = await infoOf(clip);
+  const around = await infoOf(clip, runner);
   if (!around.ok) return around;
   const [left = 0, , , top = 0] = around.value.geoTransform ?? [];
   const from = [Math.round((left - west) / across), Math.round((top - north) / down)] as const;
@@ -186,13 +205,19 @@ class Differences {
 /** Compares the heights of the pack with those of the source at `index`. */
 async function compareOne(
   heights: ComparedHeights,
+  infos: readonly Info[],
   index: number,
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<HeightDifference, UserError>> {
   const source = heights.sources[index] ?? '';
-  const above = heights.sources.slice(index + 1);
-  const window = await windowOf(source, heights, runner, workDir);
+  const whole = infos[index];
+  if (whole === undefined) return ok(null);
+  const above = heights.sources.filter((_, i) => {
+    const other = infos[i];
+    return i > index && other !== undefined && mayTouch(whole, other);
+  });
+  const window = await windowOf(source, whole, heights, runner, workDir);
   if (!window.ok) return window;
   const found = new Differences();
   if (window.value === null) return ok(null);
@@ -278,9 +303,15 @@ export async function heightDifferences(
   workDir: string,
 ): Promise<Result<HeightDifference[], UserError>> {
   const figures: HeightDifference[] = [];
+  const infos: Info[] = [];
   try {
+    for (const source of heights.sources) {
+      const info = await infoOf(source, runner);
+      if (!info.ok) return info;
+      infos.push(info.value);
+    }
     for (const index of heights.sources.keys()) {
-      const one = await compareOne(heights, index, runner, workDir);
+      const one = await compareOne(heights, infos, index, runner, workDir);
       if (!one.ok) return err(one.error);
       figures.push(one.value);
     }

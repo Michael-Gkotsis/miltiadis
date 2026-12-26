@@ -174,10 +174,11 @@
         "M15-T08"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "MBTiles is read by GDAL in the builder process and placed by its own coordinates.",
         "26 Dec 2026: folders of XYZ and TMS tiles, PMTiles with pictures, and the pieces of a cut sheet, by the row and column in their names or by their own coordinates. Each set becomes one file first (`packages/packs/src/sheet/gather-sheet.ts`); a damaged or hostile one is refused (`sheet.contract.test.ts`).",
+        "Read three times by an agent that wrote none of it, 26 Dec 2026; the findings are mended (`M15-reconcile.md`, last section), last verdict ready. On 7bf9553c: `node ci/check.mjs` 31 of 31 steps, 491 tests; `pnpm test:e2e --project=mouse` 20 passed, 25 network logs with 0 findings.",
         "Written by claude-opus-5-6."
       ]
     },

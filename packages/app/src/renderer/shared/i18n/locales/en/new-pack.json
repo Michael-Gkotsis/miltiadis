@@ -20,6 +20,8 @@
     "features": "Roads, water, buildings, names",
     "picture": "Picture of the ground (optional)",
     "pictureOnly": "Picture of the ground",
+
+    "andOthers": "{name} and {count} more",
     "unusable": "Cannot be used",
     "used": "Will be used",
     "leftOut": "Left out",
@@ -37,7 +39,7 @@
     "picture": "{crs} · pixels of {cell} m",
     "osm": "OpenStreetMap · {holds}",
     "layersLeftOut": "{holds}. Not used: {layers}",
-    "laser": "{crs} · laser points, {cell} m apart · {min} to {max} m · ground, trees and buildings",
+    "laser": "{crs} · laser or photo points, {cell} m apart · {min} to {max} m · ground, trees and buildings",
     "groundEstimated": "Nobody marked the ground in this file, so it is an estimate. A few spots can be metres off.",
     "contours": "{crs} · contour lines · {min} to {max} m",
     "spots": "{crs} · points with heights · {min} to {max} m",
@@ -68,6 +70,8 @@
     "empty": "There is nothing in this file.",
     "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel.",
     "onePiece": "This picture is stored in one piece that is too large to unpack. Save it as GeoTIFF, or in tiles, and add it again.",
+    "noMap": "No map can be made of this: a 3D model, a film or a working file of the program that calculated the survey, or it holds the same points as a file beside it.",
+    "noHeights": "This file does not hold heights. Its name says that it shows plants, warmth or brightness, which the map has no use for. If it does hold heights, give it another name.",
     "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {

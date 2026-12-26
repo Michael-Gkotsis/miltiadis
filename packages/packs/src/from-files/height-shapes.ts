@@ -61,7 +61,7 @@ const LINE_WORDS = /contour|isoline|isohypse|hypso|isoyps|ισουψ|υψομε�
 const POINT_WORDS = /spot|height|elevation|levels|survey|trig|υψομετρ|ypsometr/;
 /** The columns of a bare table of points: coordinates, a height and a number for each row. */
 const BARE_FIELD =
-  /^(?:x|y|lon|lng|long|longitude|lat|latitude|easting|northing|east|north|e|n|x_?coord|y_?coord|point_[xy]|id|fid|ogc_fid|nr|no|point|gpkg_fid)$/;
+  /^(?:x|y|lon|lng|long|longitude|lat|latitude|easting|northing|east|north|e|n|x_?coord|y_?coord|point_[xy]|id|fid|ogc_fid|nr|no|point|code|class|classification|gpkg_fid)$/;
 
 /** Whether `name` calls lines contours, or points heights. */
 export const isNamedHeights = (name: string, isLines: boolean): boolean =>
@@ -77,11 +77,14 @@ export function heightLayerOf(
 ): Pick<HeightLayer, 'name' | 'field'> | null {
   const type = layer.geometry.toUpperCase();
   const fields = layer.fields.map((name) => ({ name, said: plain(name) }));
-  const field = fields.find(({ said }) => HEIGHT_FIELD.test(said))?.name ?? null;
+  const heights = fields.filter(({ said }) => HEIGHT_FIELD.test(said));
+  const field = heights[0]?.name ?? null;
   const has3d = / ?Z|25D|3D/.test(type.replace(/^(?:MULTI)?(?:POINT|LINESTRING)/, ''));
   if (field === null && !has3d) return null;
   if (isSaid) return type.includes('POLYGON') ? null : { name: layer.name, field };
   const isLine = type.includes('LINE');
+  // Points with two kinds of height, as above the sea and above the ground: the planner says that they are any.
+  if (!isLine && heights.length > 1) return null;
   const isBare =
     type.includes('POINT') &&
     field !== null &&

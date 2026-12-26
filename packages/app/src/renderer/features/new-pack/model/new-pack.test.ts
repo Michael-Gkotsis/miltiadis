@@ -39,6 +39,7 @@ const letter: NewPackFile = {
   name: 'letter.txt',
   reason: 'unreadable',
   mayBe: [],
+  others: 0,
 };
 /** The numbers of the files that show what stands on the ground. */
 const surfacesOf = (files: readonly NewPackFile[], said: SaidRoles): number[] =>
@@ -230,8 +231,28 @@ test(
 
     expect(surfacesOf(get().files, {})).toEqual([5]);
     expect(surfacesOf([dsm], {})).toEqual([]);
+    // Finer than its ground by far, a surface is still no ground.
+    expect(surfacesOf([heights(12, { cellMm: 300 }), { ...dsm, cellMm: 50 }], {})).toEqual([5]);
     const world = { ...dsm, verticalErrorMm: 2430 };
     expect(surfacesOf([dtm, world], {})).toEqual([]);
+    // Points whose ground is a guess say what stands on a finished ground, as far as that reaches.
+    const cloud = heights(8, { name: 'model.laz', from: 'laser-unmarked' });
+    const beyond = heights(9, { name: 'wide.laz', from: 'laser-unmarked', box: [25, 40, 27, 42] });
+    expect(surfacesOf([dtm, cloud, beyond], {})).toEqual([8]);
+    expect(surfacesOf([dsm, cloud], {})).toEqual([5]);
+    // Two sheets lie under them together, one alone does not.
+    const [left, right] = [heights(10, { name: 'dtm_1.tif' }), heights(11, { name: 'dtm_2.tif' })];
+    left.box = [26, 41, 26.1, 41.2];
+    right.box = [26.1, 41, 26.2, 41.2];
+    expect(surfacesOf([left, right, cloud], {})).toEqual([8]);
+    expect(surfacesOf([left, cloud], {})).toEqual([]);
+    // Marked ground gives way only to a finished one that is as fine.
+    const marked = heights(8, { name: 'model.laz', from: 'laser' });
+    expect(surfacesOf([dtm, marked], {})).toEqual([8]);
+    expect(surfacesOf([{ ...dtm, cellMm: marked.cellMm * 2 }, marked], {})).toEqual([]);
+    // Heights that are not called bare ground may have the trees on them.
+    expect(surfacesOf([heights(4, { name: 'site_DEM.tif' }), cloud], {})).toEqual([]);
+    expect(surfacesOf([dtm, cloud], { 8: 'ground' })).toEqual([]);
     model.setRole(5, 'ground');
     expect(groundOf(get())).toHaveLength(3);
     // The files that a pack kept make a smaller one on the same ground, without asking anything again.

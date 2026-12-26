@@ -116,7 +116,7 @@ In another program, export the DSM or DTM as GeoTIFF with 32-bit heights, and th
 | `odm_dem/dtm.tif` | Heights of the bare ground: slopes, and where an observer stands | Yes |
 | `odm_dem/dsm.tif` | Heights with roofs and trees: what stands in the way, and houses in 3D | Yes |
 | `odm_orthophoto/odm_orthophoto.tif` | The aerial picture, for the map | Yes |
-| `odm_georeferencing/odm_georeferenced_model.laz` | The points that the heights were made from | Only [without the two height files](#drone/some). Together with them, its ground takes the place of `dtm.tif`, although `dtm.tif` is the better one |
+| `odm_georeferencing/odm_georeferenced_model.laz` | The points that the heights were made from | It does no harm, but the pack gets larger. The ground stays that of `dtm.tif`. [Without the two height files](#drone/some) it takes their place |
 | The photographs, and the 3D model in `odm_texturing` | | No, they cannot be read. Keep the photographs, to calculate again |
 
 ## If you have only some of them {#some}
@@ -132,6 +132,8 @@ A pack needs heights. The rest can be missing.
 | `dsm.tif` alone | Roofs and trees count as ground: sight lines stop at them, but slopes show every house, and an observer in a wood stands on the tree tops |
 | The picture alone | No pack yet. Add heights of the area from [another source](#heights/cells) |
 | The photographs alone | No pack yet. [Calculate](#drone/calculate) first |
+
+Points of other programs work in the same way, also as `.ply`, `.xyz`, `.txt`, `.pcd` or `.e57`. These mostly do not say their coordinate system, so the window asks for it.
 
 A `.laz` that was made without `--dtm`, or by another program, often does not say which points are ground. Then the application [estimates it](#pack-files/points), and says so.
 
@@ -149,7 +151,7 @@ Before you rely on them, compare them with something that you know. The quickest
 
 ## Build the pack {#build}
 
-1. Drop `dtm.tif`, `dsm.tif` and the picture on the map together, with roads and names if you have them. Drop these files, not the whole folder of the survey: its photographs count as files too.
+1. Drop `dtm.tif`, `dsm.tif` and the picture on the map together, with roads and names if you have them. You can also drop the whole folder of the survey: photographs, 3D models and working files are set aside, and the list says so.
 2. Check the list: `dtm.tif` is {{new-pack:role.ground}}, `dsm.tif` is {{new-pack:role.surface}}, and the picture stands under {{new-pack:files.picture}}. Press {{new-pack:files.next}}.
 3. Type a {{new-pack:area.name}}. Else the pack is called after the file, such as "dtm".
 4. For {{new-pack:area.datum}}, choose what the ground points were measured from. Without ground points: {{new-pack:datums.ellipsoid}} if the heights were tens of metres off and this puts them right, else {{new-pack:datums.msl}}.
@@ -169,7 +171,7 @@ OpenDroneMap calculated these files with the options above, for an area of 630 b
 | `dtm.tif`, `dsm.tif`, picture | 4 minutes | 481 MB | Ground within 1.1 cm at 95 of 100 places |
 | `.laz` alone | 5 minutes | 226 MB | Ground within 34 cm of `dtm.tif` at 95 of 100 places, counted from the same reference |
 | `.laz` and picture | 6 minutes | 564 MB | The same |
-| All four | 8 minutes | 655 MB | The ground is that of the `.laz` |
+| All four | 8 minutes | 655 MB | The ground is that of `dtm.tif` |
 | `dtm.tif` alone | 1 minute | 75 MB | Ground within 1.1 cm |
 
 - No pixel of the picture was lost.

@@ -428,6 +428,14 @@
       "tier": "local"
     },
     {
+      "path": "packages/packs/fixtures/slope.e57",
+      "bytes": 9216,
+      "sha256": "e415f15f69b54da7f94c7d53add5e02f5fec4987ccfd3736a22233d6d4691c39",
+      "url": null,
+      "licence": "made in this repository",
+      "tier": "local"
+    },
+    {
       "path": "packages/packs/fixtures/slope.laz",
       "bytes": 1831,
       "sha256": "bafa22b89a78967f73bf74a8e3e6f211baf2466094363b6a3fabaccb648a5204",

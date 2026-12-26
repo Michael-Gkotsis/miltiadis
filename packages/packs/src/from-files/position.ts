@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { ok, type Result, type UserError } from '@miltiadis/domain';
 import { stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { isLikeUtm } from './file-facts.ts';
 
 /** Whether `text` names a coordinate system as the planner may: `EPSG:2100`. */
 export const isSystem = (text: string): boolean => /^EPSG:\d{4,6}$/.test(text);
@@ -32,6 +33,11 @@ export function prjBeside(path: string): string | null {
   return found === undefined ? null : join(dirname(path), found);
 }
 
+/** In metres: numbers this small both ways are those of a drawing that counts from a corner of its own. */
+const OWN_CORNER = 20_000;
+/** The eastings, in metres, at which systems like UTM are used; Norway and Sweden go far beyond a zone. */
+const UTM_REACH = [-500_000, 1_500_000] as const;
+
 /**
  * Whether numbers from `[west, south, east, north]` can be places in the system `wkt`. Numbers as small as
  * degrees do not count as metres, nor metres as degrees, and a system of heights alone places nothing.
@@ -39,7 +45,13 @@ export function prjBeside(path: string): string | null {
 export function isPlaceIn(wkt: string, extent: readonly number[]): boolean {
   const [west = NaN, south = NaN, east = NaN, north = NaN] = extent;
   const isLikeDegrees = west >= -360 && east <= 360 && south >= -90 && north <= 90;
-  if (/\bPROJCRS\[/.test(wkt)) return extent.every(Number.isFinite) && !isLikeDegrees;
+  if (/\bPROJCRS\[/.test(wkt)) {
+    // In a zone of UTM they would lie in the sea off Africa; other systems have their origin inland.
+    const isOwn = Math.max(...extent.map(Math.abs)) < OWN_CORNER && isLikeUtm(wkt);
+    // North before east: 4,200,000 m to the east is half way round the earth from every zone.
+    const isTurned = isLikeUtm(wkt) && (west < UTM_REACH[0] || east > UTM_REACH[1]);
+    return extent.every(Number.isFinite) && !isLikeDegrees && !isOwn && !isTurned;
+  }
   return /\bGEOGCRS\[/.test(wkt) && isLikeDegrees;
 }
 

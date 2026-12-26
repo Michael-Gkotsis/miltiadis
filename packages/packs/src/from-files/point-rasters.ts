@@ -240,7 +240,7 @@ async function eachRun(
   each: (run: PointRun) => void,
 ): Promise<boolean> {
   const decoders = await openDecoders(decodersFile);
-  return withFile(file.ownPath ?? file.path, async (bytes) => {
+  return withFile(file.points?.las ?? file.path, async (bytes) => {
     const las = openLas(bytes);
     if (las === null) throw new DataError('pack.input-invalid', { field: 'elevation' });
     const reader = pointsOf(bytes, las, decoders);

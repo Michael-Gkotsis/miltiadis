@@ -35,6 +35,13 @@ import { inspectFeatures } from './inspect-features.ts';
 import { framePacked, isPackedPicture } from './packed-pictures.ts';
 import type { FileAnswer, PlannerFile } from './planner-files.ts';
 import { isLas, lookAtPoints, type PointFacts } from './point-files.ts';
+import {
+  isCloud,
+  isHeightTable,
+  isTextPoints,
+  pointFormatOf,
+  type PointFormat,
+} from '../point-cloud/other-points.ts';
 import { isPlaceIn, isSystem, placedRaster, prjBeside } from './position.ts';
 
 /** West, south, east and north, in WGS 84 degrees. */
@@ -55,7 +62,11 @@ export type UnusableReason =
   /** It is a finished pack already. */
   | 'finished-pack'
   /** Its pixels come in one piece that is too large to unpack. */
-  | 'one-piece';
+  | 'one-piece'
+  /** A 3D model, a film or a working file of a program: no map is made of it. */
+  | 'no-map'
+  /** Its numbers are how green, warm or bright the ground is, and no heights. */
+  | 'no-heights';
 
 /** What is known of a published elevation model. */
 export interface KnownSource {
@@ -214,6 +225,20 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
   SRTMHGT: 'EPSG:5773',
 };
 
+/** How drone programs name maps of plants, of warmth and of brightness, which are grids of numbers as heights are. */
+const MEASUREMENT =
+  /(?<![a-z])(?:g?ndvi|ndre|ndwi|osavi|reflectance|thermal|temperature)(?![a-z])/i;
+/** Names that may mean something else too: they count only for numbers as small as those of an index. */
+const INDEX = /(?<![a-z])(?:lci|savi|evi|vari|index|indices)(?![a-z])/i;
+const MOST_INDEX = 1.5;
+const HEIGHTS_NAME = /(?<![a-z])(?:d[ts]m|dem|dgm|dom|chm|elevation|heights?)(?![a-z])/i;
+
+/** Whether the numbers of a grid with this name, `least` to `most`, are no heights. */
+const isMeasurement = (name: string, least: number, most: number): boolean =>
+  !HEIGHTS_NAME.test(name) &&
+  (MEASUREMENT.test(name) ||
+    (INDEX.test(name) && Math.max(Math.abs(least), Math.abs(most)) <= MOST_INDEX));
+
 const isEightBits = ({ type }: { readonly type: string }): boolean =>
   type === 'Byte' || type === 'UInt8';
 
@@ -289,6 +314,10 @@ async function inspectRaster(
     return { ...picture, kind: 'picture', changes: pictureChanges(raster.bands) };
   }
 
+  const [least, most] = [band.minimum ?? band.min ?? 0, band.maximum ?? band.max ?? 0];
+  if (isMeasurement(basename(file.ownPath ?? file.path), least, most))
+    return unusableFor(file, 'no-heights');
+
   // A grid whose system names no unit for heights has metres, also where its coordinates are in feet.
   const units = unitsOf(wkt);
   const perUnit = metresPer(band.unit ?? '') ?? (units.isUpStated ? units.up : 1);
@@ -323,8 +352,9 @@ async function inspectPoints(
   file: PlannerFile,
   answer: FileAnswer,
   context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile'>,
+  format?: PointFormat,
 ): Promise<HeightsFile | UnusableFile> {
-  const found = await lookAtPoints(file, answer, context);
+  const found = await lookAtPoints(file, answer, context, format);
   if (typeof found === 'string') return unusableFor(file, found);
   const { points, minZ, maxZ } = found;
   const frame = await inspectRaster(found.file, answer, context.runner, context.workDir);
@@ -352,25 +382,45 @@ export async function inspectFile(
 ): Promise<InspectedFile> {
   const { runner, workDir } = context;
   if (file.isPack === true) return unusableFor(file, 'finished-pack');
+  if (file.spare !== undefined) return { ...unusableFor(file, file.spare.sort), spare: file.spare };
   const asked = answer.crs !== null && !isSystem(answer.crs) ? { ...answer, crs: null } : answer;
   const isSaid = asked.crs !== null || asked.shapes !== null || asked.layers !== undefined;
   const own = isSaid ? { ...file, said: asked } : file;
   if (isDrawing(file.path)) return inspectDrawing(own, asked, runner, workDir);
   if (isLas(file.path)) return inspectPoints(own, asked, context);
+  const format = pointFormatOf(file.path);
+  if (format !== null) return inspectPoints(own, asked, context, format);
   if (isPackedPicture(file.path)) {
     const framed = await framePacked(own, asked, runner, workDir);
     if (typeof framed === 'string') return unusableFor(own, framed);
     return (await inspectRaster(framed, asked, runner, workDir)) ?? unusableFor(own, 'unreadable');
   }
   if (!/\.csv$/i.test(file.path)) {
+    const isText = isTextPoints(file.path);
+    if (isText && !(await isHeightTable(file.path))) {
+      return inspectPoints(own, asked, context, 'text');
+    }
     const raster = await inspectRaster(own, asked, runner, workDir);
-    return raster ?? inspectFeatures(own, asked, runner, workDir);
+    if (raster !== null) return raster;
+    // Points that do not stand in even rows, which would make a raster.
+    if (isText) return inspectPoints(own, asked, context, 'text');
+    return inspectFeatures(own, asked, runner, workDir);
+  }
+  if (asked.shapes === null && (await isCloud(file.path))) {
+    const points = await inspectPoints(own, asked, context, 'text');
+    if (points.kind === 'heights' || points.reason === 'no-system') return points;
   }
   // GDAL takes a table in even rows for a raster, however its numbers are written and whatever unit its column
   // names. So its columns are looked at first.
   const table = await inspectFeatures(own, asked, runner, workDir);
+  // Columns without a name that GDAL knows, as `//X`, make a table without places.
+  if (table.kind === 'unusable' && table.reason === 'empty') {
+    const points = await inspectPoints(own, asked, context, 'text');
+    return points.kind === 'unusable' && points.reason === 'unreadable' ? table : points;
+  }
   if (table.kind === 'heights' || (asked.shapes !== null && asked.shapes !== 'height'))
     return table;
+  if (!(await isHeightTable(file.path))) return table;
   const raster = await inspectRaster(own, asked, runner, workDir);
   // Places in even rows are a raster too, though none that a pack can use.
   return raster?.kind === 'heights' || table.kind === 'unusable' ? (raster ?? table) : table;

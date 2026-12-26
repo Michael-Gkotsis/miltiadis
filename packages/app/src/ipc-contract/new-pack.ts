@@ -23,8 +23,8 @@ const Count = z.number().check(z.int(), z.gte(0));
 export const FileId = z.number().check(z.int(), z.positive());
 const Millimetres = z.number().check(z.int(), z.positive());
 
-/** The most files of one pack. */
-export const MAX_FILES = 200;
+/** The most files of one pack: sheets of 1 km for an area of 45 km by 45 km. */
+export const MAX_FILES = 2000;
 
 /** West, south, east and north, in WGS 84 degrees. */
 const Box = z.tuple([
@@ -158,7 +158,13 @@ const NewPackFile = z.discriminatedUnion('kind', [
       'finished-pack',
       /** Its pixels come in one piece that is too large to unpack. */
       'one-piece',
+      /** No map is made of it, such as a 3D model or a working file of a program. */
+      'no-map',
+      /** A grid of something else, such as warmth or how green the plants are. */
+      'no-heights',
     ]),
+    /** How many more files of the same sort it stands for, such as the photographs of a survey. */
+    others: Count,
     /** What its shapes may be, for the person to say; empty where that does not help. */
     mayBe: z.array(Shapes),
   }),
