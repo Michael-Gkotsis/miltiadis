@@ -27,7 +27,9 @@ const MARK = /^(?:\uFEFF|\u00EF\u00BB\u00BF)/;
 const COMMENT = /^(?:\/\/|[#%])\s*/;
 /** Columns of the places from which photographs were taken, and how the camera was turned: no ground. */
 const CAMERA = /^(?:omega|phi|kappa|yaw|pitch|roll|label|image|imagename|filename|photo)$/i;
-const FEET = /[^a-z](?:us-?)?(?:ft|feet)\b/i;
+const FEET = /[^a-z](?:us)?[- ]?(?:survey[- ]?)?(?:ft|feet|foot)(?:[- ]?us)?(?![a-z])/i;
+/** A line drawn under a header. */
+const RULE = /^[-=+|_\s]+$/;
 
 interface Layout {
   readonly columns: Columns;
@@ -83,7 +85,9 @@ function layoutOf(head: string): Layout | null {
     const width = Math.max(...body.map(filled));
     const widest = Math.max(...body.map((cells) => cells.length));
     // A line with the number of points may stand between the names and the points.
-    const above = lines.slice(0, first).filter((line) => !split(line).every(isCell));
+    const above = lines
+      .slice(0, first)
+      .filter((line) => !RULE.test(plain(line)) && !split(line).every(isCell));
     const header = above.at(-1);
     const rest = { width, lines: body.length, split };
     if (header !== undefined) {
@@ -97,8 +101,8 @@ function layoutOf(head: string): Layout | null {
         return { columns: known, names, ...rest };
       }
       // Names that do not fit the numbers; only a title in a comment says nothing of them.
-      if (known !== null || (width > 3 && !COMMENT.test(header.replace(MARK, '').trim())))
-        return null;
+      const isNames = SPLITS.some((other) => columnsOf(other(header)) !== null);
+      if (isNames || (width > 3 && !COMMENT.test(header.replace(MARK, '').trim()))) return null;
     }
     if (body.some((cells) => filled(cells) !== width)) return null;
     return { columns: [0, 1, 2, -1], names: [], ...rest };

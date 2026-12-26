@@ -162,6 +162,8 @@ test(
     });
     // Heights in feet, and the places of a camera, are no ground in metres.
     expect(await cloudOf('feet.txt', 'X,Y,Z (ft),Red', same)).toBe('unreadable');
+    expect(await cloudOf('survey.txt', 'X,Y,Z(ftUS),Red', same)).toBe('unreadable');
+    expect(await cloudOf('blanks.txt', 'N E Z', same)).toBe('unreadable');
     expect(await cloudOf('twice.txt', 'E,N,h,H', same)).toBe('unreadable');
     expect(await cloudOf('cameras.txt', 'X,Y,Z,Omega', same)).toBe('unreadable');
     expect(await isCloud(write('classes.csv', `x,y,z,class\n${lines(',')}`))).toBe(false);

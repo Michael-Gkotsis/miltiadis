@@ -190,6 +190,8 @@ test(
 
     expect(surfacesOf(get().files, {})).toEqual([5]);
     expect(surfacesOf([dsm], {})).toEqual([]);
+    // Finer than its ground by far, a surface is still no ground.
+    expect(surfacesOf([heights(12, { cellMm: 300 }), { ...dsm, cellMm: 50 }], {})).toEqual([5]);
     const world = { ...dsm, verticalErrorMm: 2430 };
     expect(surfacesOf([dtm, world], {})).toEqual([]);
     // Points whose ground is a guess say what stands on a finished ground, as far as that reaches.

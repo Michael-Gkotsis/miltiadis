@@ -144,6 +144,8 @@ const GROUND_NAME = /(?<![a-z])(dtm|dgm|ground|terrain)(?![a-z])/i;
 const CANOPY_NAME = /(?<![a-z])(chm|canopy|ndsm|ndom)(?![a-z])/i;
 /** Ground whose cells are larger than this many of the surface says nothing about what stands on it. */
 const MOST_COARSER = 4;
+/** Cells of a laser survey: ground as fine as this lies under every surface, however fine that is. */
+const FINE_MM = 2000;
 /** Cells of finished ground up to this many times as large count before points whose ground is marked. */
 const SAME_DETAIL = 1.5;
 
@@ -186,7 +188,10 @@ export function rolesOf(
   const land = heights.filter((file) => !trees.includes(file));
   const ground = land.filter((file) => said[file.id] !== 'surface' && !isNamed(file, SURFACE_NAME));
   const hasGround = ({ box, cellMm }: HeightsFile): boolean =>
-    ground.some((under) => overlaps(under.box, box) && under.cellMm <= cellMm * MOST_COARSER);
+    ground.some(
+      (under) =>
+        overlaps(under.box, box) && under.cellMm <= Math.max(FINE_MM, cellMm * MOST_COARSER),
+    );
   const isAboveFinished = (file: HeightsFile): boolean => {
     if (file.from !== 'laser' && file.from !== 'laser-unmarked') return false;
     if (said[file.id] !== undefined) return false;

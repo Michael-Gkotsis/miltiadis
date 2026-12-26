@@ -78,8 +78,11 @@ export function columnsOf(names: readonly string[]): Columns | null {
     known.reduce((found, name) => (found < 0 ? plain.indexOf(name) : found), -1),
   );
   if (x < 0 || y < 0 || z < 0) return null;
-  // `h` and `H` are heights from two places: nothing says which one is wanted.
-  const isTwice = [x, y, z].some((column) => plain.lastIndexOf(plain[column] ?? '') !== column);
+  // `h` and `H`, or `height` and `elevation`, count from two places: nothing says which one is wanted.
+  const heights = plain.filter((name) => NAMES[2].some((one) => one === name));
+  const isTwice =
+    heights.length > 1 ||
+    [x, y].some((column) => plain.lastIndexOf(plain[column] ?? '') !== column);
   return isTwice ? null : [x, y, z, kind];
 }
 

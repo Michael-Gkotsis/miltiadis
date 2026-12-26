@@ -14,7 +14,7 @@ import { DataError } from '@miltiadis/domain';
 const [HEADER_BYTES, NOTE_BYTES, RECORD_BYTES] = [375, 60, 20];
 const PER_UNIT = 1000;
 /** What programs write for a height that was not measured. */
-const NO_HEIGHT = new Set([-9999, -32_767, -32_768, -99_999]);
+const NO_HEIGHT = new Set([-999, -9999, -32_767, -32_768, -99_999]);
 const RECORDS_AT_ONCE = 100_000;
 /** The class of a point that nobody sorted. */
 export const UNSORTED = 1;
