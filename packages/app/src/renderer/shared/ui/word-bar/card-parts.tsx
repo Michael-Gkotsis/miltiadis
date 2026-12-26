@@ -25,7 +25,7 @@ export interface CardSectionProps {
 export function CardSection({ title, as = 'rows', children }: CardSectionProps) {
   return (
     <div className={styles['section']} role="group" {...(title && { 'aria-label': title })}>
-      {title !== undefined && <h3 className={styles['title']}>{title}</h3>}
+      {title !== undefined && <h2 className={styles['title']}>{title}</h2>}
       <div className={styles[as]}>{children}</div>
     </div>
   );
@@ -33,7 +33,7 @@ export function CardSection({ title, as = 'rows', children }: CardSectionProps) 
 
 interface CardItemProps {
   readonly label: string;
-  /** A 24-unit stroke glyph with `aria-hidden`, or a short word in its place. */
+  /** A 24-unit stroke glyph, or a short word that is drawn by a style. */
   readonly icon?: ReactNode;
   /** The key that does the same. */
   readonly shortcut?: string | undefined;
@@ -81,7 +81,9 @@ export function CardTile(props: CardTileProps) {
             onPress();
           }}
         >
-          <span className={styles['glyph']}>{icon}</span>
+          <span className={styles['glyph']} aria-hidden="true">
+            {icon}
+          </span>
           {label}
         </Element>
       )}
@@ -107,7 +109,9 @@ export function CardRow(props: CardRowProps) {
         onPress();
       }}
     >
-      <span className={styles['glyph']}>{icon}</span>
+      <span className={styles['glyph']} aria-hidden="true">
+        {icon}
+      </span>
       <span className={styles['words']}>
         {label}
         {description !== undefined && (

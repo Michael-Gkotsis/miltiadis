@@ -54,6 +54,10 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
   const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const wasPressHere = useRef(false);
+  /** What had the focus before a card was opened: the map, or the word itself for who works by keys. */
+  const before = useRef<Element | null>(null);
+  /** The word whose card came because the pointer passed: the press that follows is meant to open it. */
+  const hovered = useRef<Id | null>(null);
   const cardId = `${base}-card`;
   const wordId = (id: Id): string => `${base}-${id}`;
   const open = words.find(({ id }) => id === openId);
@@ -69,12 +73,23 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
   });
   // Who works by keys goes on in the card.
   useEffect(() => {
-    if (openId !== null) card.current?.querySelector<HTMLElement>(CAN_FOCUS)?.focus();
+    if (openId === null) {
+      before.current = null;
+      return;
+    }
+    before.current ??= document.activeElement;
+    card.current?.querySelector<HTMLElement>(CAN_FOCUS)?.focus();
   }, [openId]);
 
-  /** The word takes the focus, so that a window that is opened from the card gives it back to the word. */
+  /**
+   * The focus goes back to where it was, so that a window that is opened from the card gives it back there:
+   * after a press by the pointer the map has its keys again, and `Space` presses no word.
+   */
   const close = (): void => {
-    if (openId !== null) document.getElementById(wordId(openId))?.focus();
+    const isWord = root.current?.contains(before.current) === true;
+    const place =
+      isWord && openId !== null ? document.getElementById(wordId(openId)) : before.current;
+    if (place instanceof HTMLElement && place !== document.body) place.focus();
     onOpen(null);
   };
 
@@ -159,13 +174,22 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
             key={word.id}
             id={wordId(word.id)}
             className={styles['word'] ?? ''}
+            preventFocusOnPress
             aria-expanded={word.id === openId}
             {...(word.id === openId ? { 'aria-controls': cardId } : {})}
             onPress={() => {
-              onOpen(word.id === openId ? null : word.id);
+              const isWanted = word.id !== openId || hovered.current === word.id;
+              hovered.current = null;
+              if (isWanted) onOpen(word.id);
+              else close();
             }}
             onHoverStart={() => {
-              if (openId !== null) onOpen(word.id);
+              if (openId === null || openId === word.id) return;
+              hovered.current = word.id;
+              onOpen(word.id);
+            }}
+            onHoverEnd={() => {
+              hovered.current = null;
             }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') onOpen(word.id);

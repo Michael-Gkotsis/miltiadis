@@ -53,7 +53,7 @@ export function ToolChip(props: MapCardProps & { readonly map: MapAdapter }) {
     map.focus();
   };
   return (
-    <Tooltip text={label} hint={hand === null ? t('chip.takeUp') : t('chip.putDown')}>
+    <Tooltip text={label} isUnder hint={hand === null ? t('chip.takeUp') : t('chip.putDown')}>
       {(describedBy) => (
         <ToggleButton
           className={styles['chip'] ?? ''}

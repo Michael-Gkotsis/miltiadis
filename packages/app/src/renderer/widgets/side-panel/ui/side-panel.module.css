@@ -43,6 +43,10 @@
     }
   }
 
+  .name {
+    margin: 0;
+  }
+
   .header {
     display: flex;
     flex-shrink: 0;

@@ -147,7 +147,7 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await shell.press(beside.getByRole('button', { name: 'The first ten minutes' }));
       await shell.press(beside.getByRole('button', { name: 'Measure a way', exact: true }));
       // The words of the button and of its key are the application's own.
-      await expect(beside).toContainText('Press D, or Distance at the left of the map.');
+      await expect(beside).toContainText('Press D, or open Measure at the top and press Distance.');
       await expectAccessible(page);
       // The button in the chapter puts the tool in the hand, and the guide stays.
       await shell.press(beside.getByRole('button', { name: /Start this tool/ }));

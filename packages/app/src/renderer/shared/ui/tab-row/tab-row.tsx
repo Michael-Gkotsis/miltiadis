@@ -24,7 +24,7 @@ export function TabRow<Id extends string>({ label, items, selected, onSelect }: 
   return (
     <Toolbar aria-label={label} className={styles['tabs'] ?? ''}>
       {items.map(({ id, label: name, shortcut }) => (
-        <Tooltip key={id} text={name} {...(shortcut === undefined ? {} : { shortcut })}>
+        <Tooltip key={id} text={name} isUnder {...(shortcut === undefined ? {} : { shortcut })}>
           {() => (
             <ToggleButton
               className={styles['tab'] ?? ''}

@@ -35,7 +35,7 @@ export function ViewCard({ map, packs, api }: MapCardProps) {
           {...commandOf('relief')}
           label={tm('controls.relief')}
           hint={canRaise ? tm('controls.reliefHint') : tm('controls.noHeights')}
-          icon={tm('controls.reliefWord')}
+          icon={<span className={styles['word']} data-word={tm('controls.reliefWord')} />}
           isSelected={isRaised}
           isDisabled={!canRaise}
           staysOpen

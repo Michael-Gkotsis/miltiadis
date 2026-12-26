@@ -4,7 +4,7 @@ The measuring tools say how far and how large. The tools on the {{tool:draw}} ca
 
 ## Draw something {#new}
 
-1. Press {{key:draw}}, or {{tool:draw}} at the left of the map.
+1. Press {{key:draw}}, or {{top-bar:words.draw}} at the top.
 2. In the card, press the kind of drawing. The card closes, and the map is free.
 3. Draw on the map as the table says.
 4. Finish with {{key:finish}}, where you put point after point.
@@ -112,8 +112,8 @@ Choose a line or an area. Its card has a part {{terrain-tools:tells.title}}: low
 
 ## Send drawings to another program {#send}
 
-1. In the bar at the top, press {{exchange:export.button}}.
-2. Choose the format, then where to save the file.
+1. In the bar at the top, open {{top-bar:words.export}}.
+2. Choose the format under {{top-bar:export.drawings}}, then where to save the file.
 
 | Format | For |
 |---|---|
@@ -127,7 +127,7 @@ Drawings that you hid with the eye, or whose group is hidden, are left out. Thos
 
 ## Bring drawings in {#bring}
 
-1. Press the name of the project, then {{exchange:bringIn}}.
+1. Open {{top-bar:words.project}} at the top, and press {{exchange:bringIn}}
 2. Choose a KML, KMZ, GeoJSON or GPX file.
 3. Look through the list. It says what lies outside the map, and what cannot be drawn.
 4. Press the button that brings them in.

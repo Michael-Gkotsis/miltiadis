@@ -12,6 +12,11 @@
     width: var(--size-menu);
   }
 
+  /* Drawn, since the name of the button already says it (`icon-button.module.css`). */
+  .word::before {
+    content: attr(data-word);
+  }
+
   .pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

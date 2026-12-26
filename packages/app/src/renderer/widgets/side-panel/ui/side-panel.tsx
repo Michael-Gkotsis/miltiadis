@@ -6,7 +6,14 @@ import type { MapSheets, Placing } from '@/features/map-sheets/index.ts';
 import { ViewsPart, type NamedViews } from '@/features/named-views/index.ts';
 import { PANEL_BUTTON, useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { CLOSE_GLYPH, IconButton, SplitEdge, TabRow, watchSize } from '@/shared/ui/index.ts';
+import {
+  CLOSE_GLYPH,
+  IconButton,
+  SplitEdge,
+  TabRow,
+  VisuallyHidden,
+  watchSize,
+} from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
 import { panelsOf, LEAST_WIDTH_PX, type PanelId } from '@/shared/config/index.ts';
 import { DrawingsPart } from './drawings-part.tsx';
@@ -127,6 +134,9 @@ export function SidePanel(props: SidePanelProps) {
       <div ref={element} className={styles['panels']} style={style}>
         {SHOWN.map((id) => (
           <section key={id} className={styles['panel']} aria-label={names[id]} hidden={id !== open}>
+            <h2 className={styles['name']}>
+              <VisuallyHidden>{names[id]}</VisuallyHidden>
+            </h2>
             {id === open && (
               <header className={styles['header']}>
                 <TabRow

@@ -6,7 +6,7 @@ Open a map, measure a way, and ask the ground a question. Leave this guide open 
 
 Everything on the map comes from a **map pack**: a folder with the heights, roads, water and names of one area. Nothing is loaded from the internet.
 
-1. Open {{side-panel:pack}} at the left edge, and press {{open-pack:switcher.openLabel}}.
+1. Open {{top-bar:words.data}} at the top, and press {{top-bar:data.open}}
 2. Choose a pack in the list, or press {{open-pack:actions.openZip}} for a pack that you were given as a zip.
 3. The whole map appears. The next time, the same pack opens by itself.
 
@@ -25,7 +25,7 @@ At the bottom left you read the position under the pointer, and beside it the he
 
 ## Measure a way {#measure}
 
-1. Press {{key:distance}}, or {{tool:distance}} at the left of the map.
+1. Press {{key:distance}}, or open {{top-bar:words.measure}} at the top and press {{tool:distance}}.
 2. Press on the map where the way begins, then at each turn.
 3. Press {{key:finish}} to finish.
 

@@ -23,6 +23,8 @@ function answers(own: OwnKeys): string[][] {
   }
   return [...byKey.values()];
 }
+const withoutKey = (own: OwnKeys): string[] =>
+  Object.entries(pressesOf(own)).flatMap(([name, presses]) => (presses.length === 0 ? [name] : []));
 const held = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
 
 test('no key ever does two things, whatever keys a planner chooses', { tags: ['hot:view'] }, () => {
@@ -46,7 +48,8 @@ test('no key ever does two things, whatever keys a planner chooses', { tags: ['h
         own = withKey(own, name, key);
     }
     expect(answers(own).filter((each) => each.length > 1)).toEqual([]);
-    expect(Object.values(pressesOf(own)).every((presses) => presses.length > 0)).toBe(true);
+    // None is left without a key but the commands of the bar that never had one.
+    expect(withoutKey(own)).toEqual(withoutKey({}));
   }
 });
 

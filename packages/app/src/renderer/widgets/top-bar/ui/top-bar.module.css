@@ -47,7 +47,7 @@
     color: var(--ink-2);
     font-size: var(--type-tab-font-size);
     line-height: var(--type-tab-line-height);
-    white-space: nowrap;
+    text-align: left;
     cursor: pointer;
   }
 
@@ -73,9 +73,9 @@
     stroke-linejoin: round;
   }
 
+  /* A long name takes two lines where the bar is full, as in Greek on a small screen. */
   .chipName {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
   }
 
   @media (hover: hover) {

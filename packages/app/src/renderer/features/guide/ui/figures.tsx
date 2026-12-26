@@ -57,11 +57,10 @@ function ScreenFigure() {
   return (
     <Frame label={t('figures.screen.label')} height={250}>
       <Box at={[0, 0, 400, 28]}>{t('figures.screen.bar')}</Box>
-      <rect className={styles['plain']} x={0} y={32} width={20} height={186} rx={6} />
-      <Box at={[24, 32, 72, 186]}>{t('figures.screen.panels')}</Box>
+      <Box at={[0, 32, 96, 186]}>{t('figures.screen.panels')}</Box>
       <rect className={styles['map']} x={100} y={32} width={300} height={186} rx={6} />
-      <Box at={[108, 40, 88, 116]}>{t('figures.screen.tools')}</Box>
-      <Box at={[292, 40, 100, 116]}>{t('figures.screen.controls')}</Box>
+      <Box at={[124, 24, 100, 116]}>{t('figures.screen.tools')}</Box>
+      <Box at={[300, 40, 92, 84]}>{t('figures.screen.controls')}</Box>
       <Box at={[108, 166, 284, 44]}>{t('figures.screen.results')}</Box>
       <Box at={[0, 222, 400, 28]}>{t('figures.screen.status')}</Box>
     </Frame>
