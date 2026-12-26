@@ -29,6 +29,9 @@ interface KeysProps {
 const TIME_LINE = 'data-time-line';
 /** An open list of choices, and the button that opens it, use letters, arrows and `Space` themselves. */
 const CHOICES = '[role="listbox"], [aria-haspopup="listbox"]';
+/** The arrows go through a choice of several that has the focus, not through the video. */
+const goesThroughChoices = ({ key, ctrlKey, altKey, shiftKey, metaKey }: KeyboardEvent): boolean =>
+  key.startsWith('Arrow') && !ctrlKey && !altKey && !shiftKey && !metaKey;
 /** The guide beside the studio or over it scrolls by keys and closes with `Esc`. */
 const GUIDE = '[data-guide]';
 /** `Space` presses what has the focus. */
@@ -189,6 +192,7 @@ export function useStudioKeys(props: KeysProps): void {
       if (saving().store.getState().isOpen) return;
       if (!(target instanceof Element) || target.closest(`${CHOICES}, ${GUIDE}`) !== null) return;
       if (event.key === ' ' && target.closest(PRESSED) !== null) return;
+      if (goesThroughChoices(event) && target.matches('input[type="radio"]')) return;
       const name = shortcutIn(STUDIO_KEYS, event);
       const isAnswered = name !== null && (hasLetters || !STUDIO_KEYS[name].every(isLetter));
       const action = isAnswered ? actions[name] : project[shortcutOf(event) ?? ''];
