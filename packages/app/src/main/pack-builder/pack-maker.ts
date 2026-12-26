@@ -35,6 +35,7 @@ import {
   MAX_FILES,
   type BuildFailureCode,
   type Compared,
+  type newPackAddDropped,
   type newPackAddKept,
   type newPackBuild,
   type newPackJoin,
@@ -61,6 +62,7 @@ import {
   type MakerFault,
 } from './builder-call.ts';
 import type { BuilderTask, PlacedPack } from './builder-messages.ts';
+import { keyOf } from './file-key.ts';
 import { createUnfinishedAreas } from './unfinished-areas.ts';
 
 /** Why a call gave nothing: as for every maker, or files of an area that is gone on with are not there. */
@@ -105,7 +107,11 @@ export interface PackMakerDeps extends BuilderCallDeps {
 
 /** What the handlers and the end of the application call. */
 export interface PackMaker {
-  readonly add: (paths: readonly string[]) => Promise<Result<NewPackFile[], PackFault>>;
+  /** Reads the files at `paths`; of those of before only the numbers in `kept` stay. */
+  readonly add: (
+    paths: readonly string[],
+    kept: readonly number[],
+  ) => Promise<Result<ResponseOf<typeof newPackAddDropped>, PackFault>>;
   /** Reads the files that the pack in `packDir` kept; those that were there before are forgotten. */
   readonly addKept: (
     packDir: string,
@@ -482,11 +488,8 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     });
   }
 
-  /** What a file is known by after a restart: its path, or its name for one that was unpacked from a zip. */
-  const keyOf = (file: InspectedFile): string => {
-    const path = ownPathOf(file);
-    return path.startsWith(filesFolder) ? file.shownName : path;
-  };
+  const keyOfRead = (file: InspectedFile): string =>
+    keyOf({ path: ownPathOf(file), shownName: file.shownName }, filesFolder);
 
   /** Builds the packs of a large area into a folder of their own below `library`. */
   async function areaInto(
@@ -496,7 +499,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     signal: AbortSignal,
   ): Promise<Result<AnyAnswer, PackFault>> {
     const { sideM } = cut;
-    const id = await areaIdOf(wishes, sideM, keyOf);
+    const id = await areaIdOf(wishes, sideM, keyOfRead);
     const known = wishes.files.map(({ file }) => file);
     // An area that was begun goes on in its folder, whichever is chosen now.
     const folder = (await areas.get(id))?.folder ?? join(library, areaFolderOf(wishes.name, id));
@@ -527,7 +530,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         sideM,
         paths,
         files: wishes.files.map(({ file, source, role = 'ground' }) => ({
-          key: keyOf(file),
+          key: keyOfRead(file),
           source,
           role,
           ...saidOf(file),
@@ -682,10 +685,11 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     }
   }
 
-  /** Reads what the person chose and gives each file its number. */
+  /** Reads what the person chose, or `only` the files with these keys of it, and gives each file its number. */
   async function readChosen(
     chosenPaths: readonly string[],
-  ): Promise<Result<NewPackFile[], PackFault>> {
+    only: readonly string[] | null = null,
+  ): Promise<Result<ResponseOf<typeof newPackAddDropped>, PackFault>> {
     const { signal } = stop;
     cleaned ??= rm(filesFolder, { recursive: true, force: true });
     await cleaned;
@@ -694,7 +698,9 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         kind: 'inspect',
         workDir: join(filesFolder, randomUUID().slice(0, 8)),
         paths: chosenPaths,
+        known: [...files.values()].map(({ file }) => ownPathOf(file)),
         mostFiles: MAX_FILES - files.size,
+        only,
       },
       signal,
     );
@@ -709,7 +715,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       files.set(id, { file, source });
       added.push(describe(id, file, source));
     }
-    return ok(added);
+    return ok({ files: added, isCut: reply.value.isCut });
   }
 
   /** Reads the file with this number again, with what the person says of it. */
@@ -742,11 +748,12 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     if (area === null) return err('failed');
     files.clear();
     paths = [];
-    const read = await readChosen(area.paths);
+    const keys = area.files.map(({ key }) => key);
+    const read = await readChosen(area.paths, keys);
     if (!read.ok) return read;
     const kept: ResponseOf<typeof newPackResume>['files'] = [];
     for (const [number, { file }] of [...files]) {
-      const known = area.files.find(({ key }) => key === keyOf(file));
+      const known = area.files.find(({ key }) => key === keyOfRead(file));
       if (known === undefined) {
         // The person had taken it off the list.
         files.delete(number);
@@ -791,7 +798,10 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     },
     resume: (id) => track(resumed(id)),
     forgetArea: (id) => areas.remove(id),
-    add: (chosenPaths) => track(readChosen(chosenPaths)),
+    add(chosenPaths, kept) {
+      for (const id of [...files.keys()]) if (!kept.includes(id)) files.delete(id);
+      return track(readChosen(chosenPaths));
+    },
 
     addKept: (packDir) =>
       track(

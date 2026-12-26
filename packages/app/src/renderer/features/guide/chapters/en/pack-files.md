@@ -134,7 +134,7 @@ QGIS is a free map program that can do most of this. It works without the intern
 
 ## Many files, folders and zips {#many}
 
-- A pack takes up to 2,000 files. Any beyond that are left out.
+- A pack takes up to 2,000 files. Any beyond that are left out, and the window says so. Build another pack from them: the map shows packs side by side as one.
 - Of a folder, the files in it and in three folders below one another are read. Deeper ones are left out.
 - A zip is unpacked for you. Its files count like any others.
 - Drop the parts of one file together: without its `.prj`, a file may not say its coordinate system, and the window has to ask you.

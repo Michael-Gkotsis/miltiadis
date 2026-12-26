@@ -88,8 +88,8 @@ function aWorld(files: NewPackFile[]) {
   };
   let found: Pick<Previewed, 'size' | 'cuts'> = { size, cuts: null };
   const newPack = {
-    chooseFiles: vi.fn(() => Promise.resolve(ok({ files }))),
-    addDropped: vi.fn(() => Promise.resolve(ok({ files }))),
+    chooseFiles: vi.fn(() => Promise.resolve(ok({ files, isCut: true }))),
+    addDropped: vi.fn(() => Promise.resolve(ok({ files, isCut: false }))),
     addKept: vi.fn<NewPack['addKept']>(() => {
       const kept = { crs: null, shapes: null, layers: [] };
       const usable = files.filter(({ kind }) => kind !== 'unusable');
@@ -169,6 +169,12 @@ test(
     const { model, newPack, get } = aWorld([wide, letter, heights(1)]);
     await model.chooseFiles();
     expect(unstatedOf(get().files).map(({ id }) => id)).toEqual([2, 1]);
+    // Files that were left out stay so when more are added.
+    model.takeDropped([]);
+    await vi.waitFor(() => {
+      expect(get().reading).toBeNull();
+    });
+    expect(get().isCut).toBe(true);
     model.toArea();
     expect(get()).toMatchObject({
       step: 'area',
