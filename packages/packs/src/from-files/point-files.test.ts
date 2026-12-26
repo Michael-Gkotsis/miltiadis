@@ -180,15 +180,12 @@ test(
     );
     expect(second?.equals(first ?? Buffer.alloc(0))).toBe(true);
 
-    // The header states a box somewhere else, 300 km wide.
-    const lying = Buffer.from(plain);
+    // 300 to 309 feet, which would look like metres, under a header that states a box 300 km wide.
+    const lying = lasOf(plainSlope, WITH_FEET);
     lying.writeDoubleLE(WEST + 300_000, 179);
     lying.writeDoubleLE(WEST + 100, 187);
-    expect(await look(lying)).toMatchObject({ kind: 'heights', cellMm: 500 });
-
-    // 300 to 309 feet; a planner who is not asked would see them as metres.
-    const inFeet = await look(lasOf(plainSlope, WITH_FEET));
-    expect(inFeet).toMatchObject({ minM: 91, maxM: 94, verticalDatum: 'EPSG:6360' });
+    const inFeet = await look(lying);
+    expect(inFeet).toMatchObject({ cellMm: 500, minM: 91, maxM: 94, verticalDatum: 'EPSG:6360' });
 
     for (const whole of [plain, packed]) {
       for (const share of [0.02, 0.5, 0.98]) {

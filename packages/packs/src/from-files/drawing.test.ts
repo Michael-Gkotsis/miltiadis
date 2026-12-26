@@ -88,7 +88,7 @@ test(
       codes([0, 'SECTION'], [2, name]) + body + codes([0, 'ENDSEC']);
     // Together their names are longer than the arguments of a program may be.
     const others = Array.from({ length: 1000 }, (_, i) =>
-      line(`XREF-${String(i)}`.padEnd(150, '-'), across(i)),
+      line(`XREF-${String(i)}`.padEnd(150, '-'), across(i).slice(0, 2)),
     );
     const drawn = (own: readonly string[]): string =>
       section('HEADER', header) + section('ENTITIES', own.join('')) + codes([0, 'EOF']);

@@ -85,7 +85,7 @@
       "kind": "task",
       "status": "done",
       "evidence": [
-        "25 Dec 2026: contour lines and spot heights of several files become one surface over triangles (GDAL, which ships already), in blocks of about 400,000 points. 10 m contours of 100 km2 of mountains, 487,036 vertices, made from a height model: 1.41 m root mean square from that model, 3.42 m for 95 of 100; stated error 3.35 m. Read in 16 s, preview 2 s, exact pack 26 s, `pack verify` ok. vitest height-shapes.test.ts 1 of 1",
+        "25 Dec 2026: contour lines and spot heights of several files become one surface over triangles (GDAL, which ships already), in blocks of about 400,000 points. 10 m contours of 100 km2 of mountains, 487,036 vertices, made from a height model: 1.41 m root mean square from that model, 3.42 m for 95 of 100; stated error 3.35 m (3.16 m since 26 Dec, from smaller blocks). Read in 16 s, preview 2 s, exact pack 26 s, `pack verify` ok. vitest height-shapes.test.ts 1 of 1",
         "Open: the planner's own answer for a file that is not recognised (`height` in version 4 of the manifest, written by M17), and what the window says of the error and of the comparison with the files (T07): today it compares the pack with the raster, not with the lines",
         "25 Dec 2026: the planner's own answer `height` and what the window says of the error are in; the comparison after a build is still with the raster and not with the lines",
         "26 Dec 2026, after the independent review: heights in the unit of the system or of the column, thousands and -9999 read right, tables in even rows no longer read as rasters (height-shapes.test.ts)",
