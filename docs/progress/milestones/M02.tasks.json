@@ -1738,7 +1738,7 @@
         "`shared/ui/word-bar` and `shared/lib/open-card.ts`. Two unit tests in `neighbour.test.ts` (the nearest tile by arrow, and the halves of a card), and a step of `map-input.journey.ts`: words, cards, arrows, `Esc`, focus.",
         "Two faults found while trying it and mended: a press on a word that hovering had opened closed its card; after a card that the pointer opened, `Space` pressed the word and a shortcut was typed into the search field. Commits 2dc5238d, 9cefbbff, b66d55b0.",
         "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
-        "Two independent reviews (46abdd02, 41bc439c) found faults by keys: arrows changed a choice they passed, `Esc` put the tool down or closed a card behind a window, a tab lost the focus. Mended in 41bc439c and cc60fc5c, with steps in `map-input.journey.ts`; with them a resting pointer that opened a card and shortcuts that slept while a choice had the focus. The next two reviews (e96cf445, c4371d5e) found that the studio took the arrows of its choices, mended in c4371d5e with a step in `studio.journey.ts`. `map-input.journey.ts` by touch found that a tap on another word closed its card, mended in 813c8953.",
+        "Two independent reviews (46abdd02, 41bc439c) found faults by keys: arrows changed a choice they passed, `Esc` put the tool down or closed a card behind a window, a tab lost the focus. Mended in 41bc439c and cc60fc5c, with steps in `map-input.journey.ts`; with them a resting pointer that opened a card and shortcuts that slept while a choice had the focus. The next two reviews (e96cf445, c4371d5e) found that the studio took the arrows of its choices, mended in c4371d5e with a step in `studio.journey.ts`. `map-input.journey.ts` by touch found that a tap on a word that the mouse pointer had just opened closed its card, mended in 813c8953; a finger alone never did.",
         "Written by claude-opus-5-6."
       ]
     },
@@ -1850,9 +1850,12 @@
         "M02-T208"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
-        "Speed: `docs/performance/whole-app-M2.md`, row A5: a card opens in 11 to 29 ms, no block over 50 ms. `node ci/check.mjs --group gates` ok at 9cefbbff, entry chunk 444,740 of 450,000 bytes."
+        "Speed: `docs/performance/whole-app-M2.md`, row A5: a card opens in 11 to 29 ms, no block over 50 ms. `node ci/check.mjs --group gates` ok at 9cefbbff, entry chunk 444,740 of 450,000 bytes.",
+        "Pictures of the running application before (98bcca6c) and after, and of each card in English and Greek, were shown to the owner on 26 Dec 2026; they are not in the repository.",
+        "Five independent reviews by the milestone-reviewer: 46abdd02, 41bc439c, e96cf445 and c4371d5e not ready, all findings mended; 53536395 READY FOR OWNER REVIEW, 0 FAIL items. Left for the close: `--group gates` on the joined state, eight journeys by touch, a second reader for the new Greek sentences. Seen beside it, older than this part: in the studio the choice Appears, Changes, Leaves loses the focus once it is changed.",
+        "Written by claude-opus-5-6."
       ]
     },
     {
