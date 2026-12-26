@@ -73,6 +73,7 @@ A map in 3D prints flat, and is in 3D again when you close the window. The sheet
 | {{print-map:window.tooLarge}} | Do one of the two, or print two maps |
 | {{print-map:refused.pageTooFull}} | Hide the track, or [make it lighter](#drawings/several) |
 | {{print-map:refused.noPrinter}} | Take the PDF to a computer with a printer |
+| The ground of some packs will be missing | Take a larger scale with more sheets, or [join packs](#pack/join) first. What is missing on the overview alone still prints on the sheets |
 | It has fewer dots per inch | Nothing. The grid, the drawings and the scale stay exact |
 | The system does not reach this place | Close the window, choose {{status-bar:systems.wgs84.name}} in the status bar, and open it again |
 

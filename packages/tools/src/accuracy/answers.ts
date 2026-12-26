@@ -27,7 +27,7 @@ import {
   type SheetGridId,
 } from '@miltiadis/domain';
 import { readManifestOf } from '@miltiadis/packs';
-import type { GridPoint, TerrainService, ViewshedLayer } from '@miltiadis/terrain';
+import type { BlockMode, GridPoint, TerrainService, ViewshedLayer } from '@miltiadis/terrain';
 import { u32At } from '@miltiadis/terrain/kernels';
 import { openTerrain } from '../terrain/thread-pool.ts';
 
@@ -174,7 +174,15 @@ async function slopesOf(
 /** Cells of whole viewsheds, with the least height in millimetres of a target that is seen there. */
 async function viewsOf(
   service: TerrainService,
-  { observers, radiusMm }: { readonly observers: readonly GridPoint[]; readonly radiusMm: number },
+  {
+    observers,
+    radiusMm,
+    blockMode,
+  }: {
+    readonly observers: readonly GridPoint[];
+    readonly radiusMm: number;
+    readonly blockMode: BlockMode;
+  },
   random: () => number,
 ) {
   const views = [];
@@ -186,7 +194,7 @@ async function viewsOf(
         observerHeightMm: EYE_MM,
         targetHeightMm: TARGET_MM,
         radiusMm,
-        blockMode: 'surface',
+        blockMode,
         isCurved: true,
       },
       (layer) => layers.push(layer),
@@ -209,11 +217,15 @@ async function viewsOf(
   return views;
 }
 
-/** `accuracy:answers <pack> --out <file> [--seed 1]`. */
+/** `accuracy:answers <pack> --out <file> [--seed 1] [--bare]`. */
 export async function runAccuracyAnswers(args: readonly string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: [...args],
-    options: { out: { type: 'string' }, seed: { type: 'string', default: '1' } },
+    options: {
+      out: { type: 'string' },
+      seed: { type: 'string', default: '1' },
+      bare: { type: 'boolean', default: false },
+    },
     allowPositionals: true,
   });
   const [folder] = positionals;
@@ -231,6 +243,8 @@ export async function runAccuracyAnswers(args: readonly string[]): Promise<numbe
   const frame = packFrameOf(manifest);
   const random = randomOf(seed);
   const { at, pair } = placesOf(frame, random);
+  // No file outside the pack holds the estimated heights of its buildings and trees.
+  const blockMode = values.bare ? 'bare' : 'surface';
   const heights = { observerHeightMm: EYE_MM, targetHeightMm: TARGET_MM };
   const service = await openTerrain(folder, { threads: 3, kernels: 'wasm' });
   try {
@@ -249,7 +263,7 @@ export async function runAccuracyAnswers(args: readonly string[]): Promise<numbe
           a,
           b,
           ...heights,
-          blockMode: 'surface',
+          blockMode,
           isCurved: true,
           hasProfile: i < LINES,
         }),
@@ -274,7 +288,7 @@ export async function runAccuracyAnswers(args: readonly string[]): Promise<numbe
       slopes: await slopesOf(service, frame, { level, cellMm }, random),
       lines,
       sights,
-      views: await viewsOf(service, { observers, radiusMm }, random),
+      views: await viewsOf(service, { observers, radiusMm, blockMode }, random),
       ...geometryOf(frame, random),
     };
     writeFileSync(values.out, JSON.stringify(answers));

@@ -16,7 +16,7 @@ pages out and makes the PDF.
 - `lib/print-plan.ts`: the sheets that the settings ask for, moving them and fitting them to places;
   `lib/preview-fit.ts`: a page or the ground of all sheets in the room of the window.
 - `model/print-pages.ts`: a page with its map and drawings; `model/print-session.ts`: the window's state and
-  the one job; `model/print-part.ts`: `print.json` of a project.
+  the one job, which has the packs of all sheets drawn, or page by page where they are too many; `model/print-part.ts`: `print.json` of a project.
 - `ui/`: the window (`print-window.tsx`), its choices, the preview and the entry of the Export menu.
 
 ## Must not import

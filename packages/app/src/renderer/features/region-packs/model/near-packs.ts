@@ -3,7 +3,8 @@
  *
  * @remarks
  * Owns: the choice for a view: those near the screen, no more than a cap, and the order in which they count;
- * which views of a video to ask for (`thinned`), and whether the choice for all of them lacks one (`isLacking`).
+ * which views of a video to ask for (`thinned`), whether the choice for all of them lacks one
+ * (`isLacking`), and which ones a crowded view goes without (`leftOutOf`).
  * Does not own: opening them (`region.ts`) or drawing them (`shared/map-adapter`).
  * Runs in: Electron renderer. Pure.
  *
@@ -101,14 +102,11 @@ function awayFrom(extent: ExtentE7, views: readonly SeenGround[]): number {
   return least;
 }
 
-/** The packs to draw beside the open one, in the order in which they count. */
-export function nearPacks({
-  rows,
-  views,
-  working,
-  drawn,
-  without,
-}: NearRequest): readonly RegionPack[] {
+/** The packs to draw beside the open one, `most` of them at most, in the order in which they count. */
+export function nearPacks(
+  { rows, views, working, drawn, without }: NearRequest,
+  most = MOST_BESIDE,
+): readonly RegionPack[] {
   const awayOf = ({ item, extent }: RegionPack): number => {
     const zoom = DRAWN_FROM_ZOOM - (drawn.has(item) ? KEPT_ZOOMS : 0);
     return awayFrom(
@@ -125,7 +123,7 @@ export function nearPacks({
     const isHidden = [open, ...chosen].some((above) => isUnder(row, above));
     if (row.contentHash !== working.contentHash && !isHidden) chosen.push(row);
   }
-  const nearest = [...chosen].sort((a, b) => awayOf(a) - awayOf(b)).slice(0, MOST_BESIDE);
+  const nearest = [...chosen].sort((a, b) => awayOf(a) - awayOf(b)).slice(0, most);
   return chosen.filter((row) => nearest.includes(row));
 }
 
@@ -173,6 +171,15 @@ export const isLacking = ({ views, drawn, ...request }: NearRequest): boolean =>
       (row) => !drawn.has(row.item) && isShown(row, view),
     ),
   );
+
+/** The packs with ground on the screen of a view that the cap leaves no room for, when nothing else is drawn. */
+export function leftOutOf(request: Omit<NearRequest, 'drawn'>): readonly RegionPack[] {
+  const alone = { ...request, drawn: new Set<ItemId>() };
+  const taken = nearPacks(alone);
+  return nearPacks(alone, Infinity).filter(
+    (row) => !taken.includes(row) && request.views.some((view) => isShown(row, view)),
+  );
+}
 
 /**
  * `first` with as many of `others` as the cap leaves room for, in the order in which they count: what is being
