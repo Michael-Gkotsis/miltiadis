@@ -131,7 +131,7 @@ QGIS is a free map program that can do most of this. It works without the intern
 - DXF: every version that is text. Greek letters are read by the version and the code page of the drawing. Only the model space counts, and printed sheets are left out. A height of exactly 0 among lines that all lie above 20 m counts as not entered. A drawing that was cut off is refused. What the application cannot read in it, such as some curves, is left out.
 - Every coordinate system that states its EPSG code or its full definition is converted.
 - Heights in international or US survey feet, and scaled heights, are converted to metres when the file says so. Laser points, contour lines, spot heights and drawings without a unit for their heights have that of their coordinate system, unless a column names one, such as `elev_ft` or `z_m`. Look at the lowest and highest height in the list.
-- A comma in a number is a decimal comma, unless the numbers of the column show that commas part thousands, such as 1,200.5. Best write 1200 without one. The numbers −9999, −32767, −32768 and −99999 count as not measured.
+- A comma in a number is a decimal comma, unless most numbers of the column can only be read with commas that part thousands, such as 1,200.5. Best write 1200 without one. The numbers −9999, −32767, −32768 and −99999 count as not measured.
 - Heights must lie between −1,000 and 9,000 m.
 - Greek letters in old Shapefiles are found out even without a `.cpg` file.
 - A zip may hold up to 10,000 files. It is unpacked only while 512 MB of the disk stay free.

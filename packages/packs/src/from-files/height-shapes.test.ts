@@ -132,6 +132,11 @@ test(
     expect(await hasThousands(['1,234,567', '1,200'])).toBe(true);
     expect(await hasThousands(['50,125', 'n.a.', '-9999.0'])).toBe(false);
     expect(await hasThousands(['50,25', '503.5'])).toBe(false);
+    expect(await hasThousands(['50,125', '0.0', '52.125'])).toBe(false);
+    // Nor does a label, or one number that was written in another way than the others.
+    expect(await hasThousands(['950.5', '1,200', 'BM 3, old', '1,203.5 m'])).toBe(true);
+    expect(await hasThousands(['1,200.5', '1,201.5', '12,5', '0,000.0'])).toBe(true);
+    expect(await hasThousands(['50,25', '51,75', '1,200.5'])).toBe(false);
     // The column names feet; then only the system does; then the column says otherwise.
     const plain = String;
     expect(await look('EPSG:32634', 'elev_ft', plain)).toMatchObject({ minM: 305, maxM: 332 });

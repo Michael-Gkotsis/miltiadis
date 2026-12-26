@@ -129,29 +129,35 @@ function numberIn(text: string, hasThousands: boolean): number {
   return Number(hasThousands ? plain.replaceAll(',', '') : plain.replace(',', '.'));
 }
 
-/** A number whose commas can part thousands. */
+/** A number and nothing else, and one whose commas can part thousands. */
+const NUMBER = /^[+-]?[\d.,]+$/;
 const PARTED = /^[+-]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?$/;
 
 /**
- * Whether the commas in the numbers of one column part thousands. They do where all of them can, and one number
- * shows it: by two commas, or by a point for its decimals. Else they are decimal commas.
+ * Whether the commas in the numbers of one column part thousands. Numbers that can be read in one way decide,
+ * the greater part of them: 1,200.5 or 1,234,567 against 50,25. Where all are like 1,200, other numbers with a
+ * point show that the comma is not the decimal sign. Labels and what was not measured say nothing.
  */
 export async function hasThousands(
   cells: Iterable<string> | AsyncIterable<string>,
 ): Promise<boolean> {
-  let [hasComma, isShown] = [false, false];
+  let [parted, decimal, hasPoint] = [0, 0, false];
   for await (const cell of cells) {
     const plain = cell.replaceAll('"', '').trim();
-    if (plain.includes(',')) {
-      if (!/\d/.test(plain)) continue;
-      if (!PARTED.test(plain)) return false;
-      hasComma = true;
-      isShown ||= plain.includes('.') || plain.indexOf(',') !== plain.lastIndexOf(',');
-    } else if (!isShown && plain.includes('.')) {
-      isShown = isMeasured(numberIn(plain, false));
+    if (!NUMBER.test(plain)) continue;
+    const commas = plain.split(',').length - 1;
+    const isParted = PARTED.test(plain);
+    if (commas > 1 || (commas === 1 && plain.includes('.'))) {
+      if (isParted) parted += 1;
+    } else if (commas === 1) {
+      if (!isParted) decimal += 1;
+    } else if (!hasPoint && /\.(?!\d{3}$)/.test(plain)) {
+      // 52.125 may be parted by a point itself, and 0.0 often stands for no height.
+      const value = Number(plain);
+      hasPoint = value !== 0 && isMeasured(value);
     }
   }
-  return hasComma && isShown;
+  return parted + decimal > 0 ? parted > decimal : hasPoint;
 }
 
 /** The shape and the number in each row of the table at `path`. */
