@@ -110,14 +110,16 @@ export interface PictureMap {
   destroy(): void;
 }
 
-/** The rasters and the lines in the air, which are no layers of the style. */
+/** The rasters, the buildings and the lines in the air, which are no layers of the style. */
 export interface OwnLayers {
   readonly setShares: (shareOf: ShareOf) => void;
   readonly setAir: (lines: readonly AirLine[]) => void;
   /** After the ground was raised or laid flat. */
   readonly restore: () => void;
-  /** Whether every raster is on the graphics card. */
+  /** Whether every raster and every building is on the graphics card. */
   readonly isSent: () => boolean;
+  /** Ends what is still being read. */
+  readonly destroy: () => void;
 }
 
 /** What `index.ts` puts on every new map. */
@@ -406,8 +408,8 @@ export function createPictureMap(
         }
         if (own.isSent()) return;
       }
-      // Rasters are sent a piece with each drawing, and nothing tells of them.
-      if (!isIdle) await news();
+      // Rasters are sent a piece with each drawing, and nothing tells of them. Buildings come from a worker.
+      if (!isIdle || own?.isSent() === false) await news();
     }
   };
 
@@ -486,6 +488,7 @@ export function createPictureMap(
       return steps.length === 0 ? null : Math.min(...steps);
     },
     destroy() {
+      own?.destroy();
       map.remove();
       host.remove();
       // Else their dots are held until the next garbage collection, which does not know how large they are.

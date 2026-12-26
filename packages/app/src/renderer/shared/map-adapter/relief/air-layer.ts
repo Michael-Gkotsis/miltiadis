@@ -11,7 +11,6 @@
  * INVARIANT: as in `../points/instanced-layer.ts`: WebGL is called in `render` only, and the objects live as
  * long as the context, not as the layer.
  */
-import { InvariantError } from '@miltiadis/domain';
 import type {
   CustomLayerInterface,
   CustomRenderMethodInput,
@@ -19,18 +18,13 @@ import type {
 } from 'maplibre-gl';
 import { worldFromGeodetic, type WorldPoint } from '../points/mercator-grid.ts';
 import type { MapColor, MapPalette } from '../style/look.ts';
-import { EQUATOR_M, WORLD_PX } from '../view.ts';
+import { WORLD_PX } from '../view.ts';
+import { inkOf, metresAt, programOf } from './gl.ts';
 
 const LAYER_ID = 'air';
 
 /** The colours of these lines, by token name; the values are those of the map's look. */
 export type AirColor = Extract<MapColor, 'map-seen' | 'map-drawing' | 'map-blocked'>;
-
-/** `#rrggbb` as the graphics card takes it: red, green and blue, 0 to 1. */
-const inkOf = (hex: string): readonly [number, number, number] => {
-  const part = (at: number): number => Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-  return [part(1), part(3), part(5)];
-};
 
 /** A place of a line. UNITS: heights are metres as the ground of the pack counts them, not raised. */
 export interface AirPoint {
@@ -104,29 +98,6 @@ const CORNERS = [
 ] as const;
 type Uniform = 'u_matrix' | 'u_viewport' | 'u_up' | 'u_strength' | 'u_dash_m';
 
-function programOf(gl: WebGL2RenderingContext): WebGLProgram {
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (shader === null) throw new InvariantError('air-layer.no-shader');
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS) === false && !gl.isContextLost()) {
-    throw new InvariantError('air-layer.program');
-  }
-  return program;
-}
-
-/** How much smaller than at the equator a metre of the world is at `y` of the world square. */
-const latitudeScale = (y: number): number => 1 / Math.cosh(Math.PI * (1 - 2 * y));
-
 /** Vertices of `lines`, walls first, as offsets from `origin`. */
 function verticesOf(lines: readonly AirLine[], origin: WorldPoint, palette: MapPalette) {
   const walls: number[] = [];
@@ -140,7 +111,7 @@ function verticesOf(lines: readonly AirLine[], origin: WorldPoint, palette: MapP
     const first = places[0];
     const last = places.at(-1);
     if (first === undefined || last === undefined) continue;
-    const metres = EQUATOR_M * latitudeScale(origin.y);
+    const metres = metresAt(origin.y);
     let alongM = 0;
     for (let i = 1; i < places.length; i += 1) {
       const [p, q] = [places[i - 1], places[i]];
@@ -218,7 +189,7 @@ export function createAirLayer(
       gl.vertexAttribPointer(at, size, gl.FLOAT, false, FLOATS * 4, from * 4);
     }
     gl.bindVertexArray(null);
-    const program = programOf(gl);
+    const program = programOf(gl, VERTEX, FRAGMENT);
     const at = (name: Uniform) => gl.getUniformLocation(program, name);
     return {
       program,
@@ -263,12 +234,12 @@ export function createAirLayer(
         (m[row] ?? 0) * origin.x + (m[4 + row] ?? 0) * origin.y + (m[12 + row] ?? 0);
     }
     const { at } = held;
-    const metres = EQUATOR_M * latitudeScale(origin.y);
+    const metres = metresAt(origin.y);
     gl.useProgram(held.program);
     gl.uniformMatrix4fv(at.u_matrix, false, matrix);
     // As the ground of the map: heights are of the scale of the middle of the view, not of the line's place.
     const { y: middle } = worldFromGeodetic(map.getCenter().lat, 0);
-    gl.uniform1f(at.u_up, up / (EQUATOR_M * latitudeScale(middle)));
+    gl.uniform1f(at.u_up, up / metresAt(middle));
     const canvas = map.getCanvas();
     gl.uniform2f(at.u_viewport, canvas.clientWidth, canvas.clientHeight);
     // In steps of twice the length, so that the dashes stand still while the map is zoomed a little.

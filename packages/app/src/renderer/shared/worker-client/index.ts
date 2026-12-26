@@ -27,3 +27,5 @@ export { readInWorker, writeInWorker } from './exchange-client.ts';
 export type { JoinedTile, TileJoinRequest } from '../../../workers/tile-join-messages.ts';
 export type { TileJoiner } from './tile-join-client.ts';
 export { createTileJoiner } from './tile-join-client.ts';
+export type { RoofMesh } from '../../../workers/standing/roofs.ts';
+export type { AreaTile } from '../../../workers/standing/areas.ts';
