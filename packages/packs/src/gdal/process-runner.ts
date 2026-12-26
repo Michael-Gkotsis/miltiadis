@@ -1,5 +1,5 @@
 /**
- * The child-process adapter of `GdalRunner`: one GDAL program at a time, without a shell, with a small
+ * The child-process adapter of `GdalRunner`: one GDAL program for each call, without a shell, with a small
  * environment and a time limit (M1 plan 4.9, 11).
  *
  * @remarks
@@ -16,7 +16,7 @@
  * that a planner chose may do that, those that another person's pack kept are looked at before
  * (`../from-files/from-pack.ts`).
  *
- * DETERMINISM: one thread, C locale, UTC.
+ * DETERMINISM: one thread in each program, C locale, UTC.
  */
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -75,7 +75,7 @@ export interface ProcessRunnerOptions {
   readonly timeoutMs?: number;
   /** The date of the build in seconds since 1970, for tools that stamp their output. */
   readonly sourceDateEpoch?: number;
-  /** Ends the program that runs, and every later one before it starts. */
+  /** Ends the programs that run, and every later one before it starts. */
   readonly signal?: AbortSignal;
   /** The environment of this process. */
   readonly env: Readonly<Record<string, string | undefined>>;

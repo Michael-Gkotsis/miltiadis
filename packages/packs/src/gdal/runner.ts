@@ -20,7 +20,7 @@ export interface GdalOutput {
   readonly stderr: string;
 }
 
-/** Runs GDAL programs, one call at a time. */
+/** Runs GDAL programs. Calls may overlap when none reads or writes a file that another writes. */
 export interface GdalRunner {
   /**
    * Runs `program` with `args`, each passed as one argument, never through a shell. A failure is
@@ -41,21 +41,18 @@ export const MIN_GDAL = [3, 8] as const;
 /** `gdal raster tile`, which cuts imagery, is new in GDAL 3.11. */
 export const MIN_GDAL_IMAGERY = [3, 11] as const;
 
+/** What each runner answered: a build asks several times, and every question starts two programs. */
+const answered = new WeakMap<GdalRunner, GdalVersions>();
+
 /** Reads the version of GDAL and of PROJ, and refuses a GDAL older than `minimum`. */
 export async function probeGdal(
   runner: GdalRunner,
   minimum: readonly [number, number] = MIN_GDAL,
 ): Promise<Result<GdalVersions, UserError>> {
-  const version = await runner.run('gdalinfo', ['--version']);
-  if (!version.ok) return version;
-  const found = /^GDAL (\d+)\.(\d+)(\.\d+)?/.exec(version.value.stdout);
-  if (found === null) {
-    return err(
-      new UserError('pack.gdal-failed', { message: 'gdalinfo --version names no GDAL version' }),
-    );
-  }
-  const [, major, minor, patch = ''] = found;
-  const gdal = `${String(major)}.${String(minor)}${patch}`;
+  const versions = await versionsOf(runner);
+  if (!versions.ok) return versions;
+  const { gdal } = versions.value;
+  const [major, minor] = gdal.split('.');
   const [needMajor, needMinor] = minimum;
   if (Number(major) * 1000 + Number(minor) < needMajor * 1000 + needMinor) {
     const need = `${String(needMajor)}.${String(needMinor)}`;
@@ -66,8 +63,25 @@ export async function probeGdal(
       }),
     );
   }
+  return versions;
+}
+
+/** The versions as the programs of `runner` say them, asked once. */
+async function versionsOf(runner: GdalRunner): Promise<Result<GdalVersions, UserError>> {
+  const known = answered.get(runner);
+  if (known !== undefined) return ok(known);
+  const version = await runner.run('gdalinfo', ['--version']);
+  if (!version.ok) return version;
+  const gdal = /^GDAL (\d+\.\d+(?:\.\d+)?)/.exec(version.value.stdout)?.[1];
+  if (gdal === undefined) {
+    return err(
+      new UserError('pack.gdal-failed', { message: 'gdalinfo --version names no GDAL version' }),
+    );
+  }
   const build = await runner.run('gdalinfo', ['--build']);
   if (!build.ok) return build;
   const proj = /^PROJ_RUNTIME_VERSION=(\S+)/m.exec(build.value.stdout)?.[1] ?? 'unknown';
-  return ok({ gdal, proj });
+  const versions = { gdal, proj };
+  answered.set(runner, versions);
+  return ok(versions);
 }

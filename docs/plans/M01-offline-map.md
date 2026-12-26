@@ -111,7 +111,7 @@ Nothing in the build plan's M1 section is dropped.
 | Renderer main thread | React, MapLibre drawing, measure tool, MGRS readout and grid generation, live overlay | Per-frame work budgeted in section 5.2 |
 | MapLibre worker (one) | Vector tile parsing, symbol layout, GeoJSON tiling | One worker is MapLibre's default on Chromium (R2 thread table). A second is measured on 6 cores and recorded, not adopted without evidence |
 | GPU process | Compositing, raster decode | Not ours |
-| Builder (separate program) | Node 24 running GDAL child processes one at a time | Single-threaded on purpose (SIM-GEO-06) |
+| Builder (separate program) | Node 24 running GDAL child processes, each on one thread | Single-threaded on purpose (SIM-GEO-06). Since M2 contours, blocks and base map are made side by side, each from files of its own, so the bytes stay the same |
 
 No terrain, sim or symbology worker runs at M1, so the map has three cores to itself. The gates must still hold when those workers arrive; the R-1000 benchmark is the first evidence.
 

@@ -2,7 +2,7 @@
 The terrain pack builder: a `.tpack` folder from elevation rasters, vector data and optional pictures, by the programs of a GDAL of 3.8 or newer.
 
 ## Runs in
-Node 24 and 26, and an Electron utility process; never in main or the renderer. GDAL programs are started one at a time, only through `gdal/runner.ts`, with no network.
+Node 24 and 26, and an Electron utility process; never in main or the renderer. GDAL programs are started only through `gdal/runner.ts`, with no network, each on one thread; only contours, blocks and base map are made side by side.
 
 ## Public interface
 - `@miltiadis/packs`: `src/index.ts`. `buildPack` runs every step, `buildGrid` only those of the analysis grid, `verifyPack` reads a finished pack again, `parsePackBuildConfig` reads a configuration, `forLargeAreas` changes the calls of GDAL for a pack of up to 100 by 100 km.
