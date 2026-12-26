@@ -260,7 +260,12 @@ async function fromKeptFiles(
       const key = originals.map(({ sha256 }) => sha256).join();
       const known = files.get(key);
       // What was said of one and the same file may differ, and then neither answer counts for all.
-      if (known !== undefined && !isDeepStrictEqual(known.file.said, file.said)) return null;
+      if (
+        known !== undefined &&
+        (known.role !== role || !isDeepStrictEqual(known.file.said, file.said))
+      ) {
+        return null;
+      }
       if (known === undefined) files.set(key, { file, source, role });
     }
     verticalDatum ??= answers.verticalDatum;
@@ -287,11 +292,13 @@ async function fromKeptFiles(
   );
 }
 
-/** A raster of a pack that the build reads, and the box in the zone of the pack in which it has values. */
+/** A raster of a pack that the build reads, and the boxes in the zone of the pack in which it has values. */
 interface PackRaster {
   readonly path: string;
   readonly pack: JoinedPack;
-  readonly box: MetreBox;
+  readonly boxes: readonly MetreBox[];
+  /** For a survey whose gaps estimates fill: the same as heights above the ground of the pack. */
+  readonly above?: string;
 }
 
 /** The rasters of the packs, the lowest first; those with trees and buildings by where these come from. */
@@ -343,7 +350,17 @@ async function rastersOf(
         key === 'landcover' ? codes[i] : undefined,
       );
       if (!isMade.ok) return isMade;
-      if (isMade.value !== null) made[kind].push({ path, pack, box: isMade.value });
+      if (isMade.value === null) continue;
+      const raster: PackRaster = { path, pack, boxes: isMade.value };
+      if (kind !== 'mixed') {
+        made[kind].push(raster);
+        continue;
+      }
+      const above = join(workDir, `above-${String(i)}.tif`);
+      const alone = { file: join(grid, layer.file), level: layer.nativeLevel };
+      const isAlone = await gridRaster(alone, box, above, to);
+      if (!isAlone.ok) return isAlone;
+      made.mixed.push({ ...raster, above });
     }
   }
   return ok(made);
@@ -530,7 +547,7 @@ function estimatesOf(
   const pathOf = ({ path }: PackRaster): string => path;
   return {
     surveys: surveys.map(pathOf),
-    mixed: mixed.map(pathOf),
+    mixed: mixed.map(({ above, path }) => above ?? path),
     above: estimated.map(pathOf),
     cellMm: Math.min(...having.map(heightCellMm)),
     objects: {
@@ -594,11 +611,11 @@ async function fromPacks(
   if (!config.ok) return config;
   const used = rasters.value.elevation.map(({ pack }) => pack);
   // A measured surface raises the ground of the map in 3D, and blocks on it would show each house twice. So blocks
-  // are left out in the box around each survey, which may be a corner of its pack. A pack without either hides
+  // are left out where a survey has heights, which may be a corner of its pack. A pack without either hides
   // nothing of what another one estimates there. The rasters come with the lowest first, the tiles with the highest.
   const { surveys, mixed, estimated } = rasters.value;
   const withObjects = [
-    ...surveys.map(({ pack, box }) => framedBy(pack, box)),
+    ...surveys.flatMap(({ pack, boxes }) => boxes.map((box) => framedBy(pack, box))),
     ...[...estimated, ...mixed].reverse().map(({ pack }) => pack),
   ];
   return buildPack(config.value, {

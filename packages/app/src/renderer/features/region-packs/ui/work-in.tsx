@@ -10,8 +10,6 @@ export interface WorkInProps {
   readonly region: Region;
   readonly packs: PackStore;
   readonly places: readonly Geodetic[];
-  /** The open pack holds the first place and is cut off before the others, so only joining gives it all. */
-  readonly isCutOff: boolean;
   /** Opens a pack to work in. */
   readonly onWork: (item: ItemId) => void;
 }
@@ -20,11 +18,11 @@ export interface WorkInProps {
  * A button that goes on in the pack that holds all of `places`, or that joins the open pack with one that holds
  * some of those it lacks; nothing where there is none.
  */
-export function WorkIn({ region, packs, places, isCutOff, onWork }: WorkInProps) {
+export function WorkIn({ region, packs, places, onWork }: WorkInProps) {
   const { t } = useTranslation('region-packs');
   const state = useSyncExternalStore(region.store.subscribe, region.store.getState);
   const open = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
-  const whole = isCutOff ? null : packOver(state, open, places);
+  const whole = packOver(state, open, places);
   if (whole !== null) {
     return (
       <Button

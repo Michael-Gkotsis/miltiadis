@@ -334,5 +334,9 @@ export async function sampledGround(
   const reachM = Math.max(GROUND_REACH_M, 4 * cell);
   const path = await rasterOfTriangles(samples, raster, runner, workDir, { ...options, reachM });
   if (!path.ok) return path;
+  if (path.value === null) {
+    const message = 'the points give no height';
+    return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
+  }
   return ok(rasterFile(first, path.value, Math.round((first.cellMm * cell) / points.cell)));
 }

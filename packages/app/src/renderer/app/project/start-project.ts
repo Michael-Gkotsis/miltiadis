@@ -20,7 +20,12 @@ import {
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
-import { creditsOf, estimateNotices, type PackStore } from '@/entities/terrain-pack/index.ts';
+import {
+  areEstimatesOnMap,
+  creditsOf,
+  estimateNotices,
+  type PackStore,
+} from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
@@ -372,8 +377,12 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     things,
     layers: () => {
       const { system, hasObjects } = mapSettings.store.getState();
-      const manifest = packs.store.getState().pack?.manifest;
-      return videoLayers({ manifest, system, hasObjects, hasSheets: sheets.isAnyShown() }, i18n);
+      const onMap = packs.store.getState();
+      const hasBlocks = hasObjects && areEstimatesOnMap(onMap);
+      return videoLayers(
+        { manifest: onMap.pack?.manifest, system, hasBlocks, hasSheets: sheets.isAnyShown() },
+        i18n,
+      );
     },
     paints: FILES.paints,
     marksOf: marksOfVideos(i18n, creditsNow, markingNow),

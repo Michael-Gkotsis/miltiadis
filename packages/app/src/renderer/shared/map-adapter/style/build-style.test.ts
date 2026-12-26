@@ -2,6 +2,7 @@ import { LAYER_GROUP_IDS, parsePackManifest, type PackManifest } from '@miltiadi
 import { expect, test } from 'vitest';
 import manifestText from '../../../../../e2e/fixtures/packs/fixture-tiny.tpack/manifest.json?raw';
 import { buildStyle, type StyleOptions } from './build-style.ts';
+import { forPaper } from './for-paper.ts';
 import { groupOf } from './group.ts';
 import type { MapLook, MapPalette } from './look.ts';
 import { createOverlays, isUpright, type OverlayData } from './overlay.ts';
@@ -45,6 +46,9 @@ test(
     // Only the ground and the cover outside the frame cannot be switched off.
     const fixed = style.layers.filter((layer) => groupOf(layer) === undefined);
     expect.soft(fixed.map(({ id }) => id)).toEqual(['background', 'frame-outside', 'frame-edge']);
+    // On paper that cover is blank, and nothing of its colour is left.
+    const onPaper = forPaper(style.layers, { hasLighterHills: false });
+    expect.soft(JSON.stringify(onPaper)).not.toContain('map-outside');
 
     // The builder splits contours into three disjoint layers, so all three are drawn.
     const drawn = style.layers.map((layer) =>
@@ -87,12 +91,14 @@ test(
     const surface = { ...bare, key: 'surface', path: 'surface.pmtiles' } as const;
     const built = { ...pack, manifest: { ...manifest, layers: [...manifest.layers, surface] } };
     expect.soft(buildStyle(built, OPTIONS)).toEqual(style);
-    expect.soft(buildStyle(built, { ...OPTIONS, relief: 1 }).sources['terrain']).toMatchObject({
+    const onSurface = buildStyle(built, { ...OPTIONS, relief: 1 });
+    expect.soft(onSurface.sources[onSurface.terrain?.source ?? '']).toMatchObject({
       tiles: ['pmtiles://map/raised/{z}/{x}/{y}'],
     });
-    // Unless the bare ground is wanted.
+    // Unless the bare ground is wanted; under one name for both, MapLibre would keep the ground that it has.
     const bared = buildStyle(built, { ...OPTIONS, relief: 1, hasObjects: false });
-    expect.soft(bared.sources['terrain']).toEqual(raised.sources['elevation']);
+    expect.soft(bared.sources[bared.terrain?.source ?? '']).toEqual(raised.sources['elevation']);
+    expect.soft(bared.terrain?.source).not.toBe(onSurface.terrain?.source);
     // Added heights bring a source of their own; the hillshade keeps that of the pack.
     const ground = { id: 'ground-1', tileUrl: 'ground://1/{z}/{x}/{y}', maxZoom: 17 };
     const better = buildStyle(pack, { ...OPTIONS, relief: 1, ground });

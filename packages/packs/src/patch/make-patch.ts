@@ -182,6 +182,7 @@ async function build(
   const extent: Box = [minLonE7 / 1e7, minLatE7 / 1e7, maxLonE7 / 1e7, maxLatE7 / 1e7];
   const readable = await readableHeights(files, extent, { leastCellMm: cellMm }, context);
   if (!readable.ok) return readable;
+  if (readable.value.length === 0) return refuse('patch.outside', 'the files lie beside the pack');
   const paths: string[] = [];
   for (const [i, { raster: file }] of readable.value.entries()) {
     const isToSea = !isPackOnEllipsoid && isOnEllipsoid(file);

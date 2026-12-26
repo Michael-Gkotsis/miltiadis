@@ -1,0 +1,111 @@
+# The performance pass over the whole application: M2
+
+What was measured for the column *Speed* of [the final check](../progress/M2-final-check.md), row by row, what was found and what was changed. The pass is open: rows that are not here have not been measured yet.
+
+**Where.** 26 December 2026, commit 4764d25d, on the build machine: a cloud container with 4 cores and no graphics card, window of 1280 by 800 pixels, the end-to-end build. The pack is a dense city of 10.8 by 9.2 km with outlines of all buildings, the heaviest ground there is for the map.
+
+**How.** The application was driven as a planner would. A program draws in place of the graphics card here and takes 0.1 to 0.6 s for a frame of this city, which hides everything else. So most rows were measured with the draw calls of WebGL left out: what stays is the application's own work. *Blocks* are the moments in which the window could not answer for more than 50 ms. *Work* is processor time of the window. Frame times with a graphics card belong to the reference machine.
+
+## At rest and in the window
+
+| Row | What was done | Time | Longest block | Work | Finding |
+|---|---|---|---|---|---|
+| A1 | Window until its first content | 0.4 s | | | |
+| A3, A1 | Nothing touched for 5 s, without and with a pack, in 2D and 3D | | none | 0.00 s | Uses no processor time at all |
+| A4 | Change between the four panels | | none | 0.05 s | |
+| A5, F7, A8 | Open Export, Display, the guide, the shortcuts | under 0.1 s | none | 0.06 s | |
+| C4 | Search a place, 5 letters | | none | 0.2 s | |
+| B1 | Open the pack: from the answer of the dialog to the new view | 0.07 s | none | | |
+
+**Nothing is drawn for nothing.** The draw calls of the map were counted: 0 for opening and typing in the search, 0 for moving the pointer, for the menus and for changing panels, 0 while a line is pulled with the mouse (it lies on its own canvas). Opening or closing the panel changes the size of the map and takes 3 to 4 frames.
+
+## The map
+
+| Row | What was done | Longest block | Work of the window |
+|---|---|---|---|
+| C1 | Zoom in by 4 steps | none | 3.0 s in 1.8 s, on several threads |
+| C1 | Zoom out by 4 steps | none | 1.7 s |
+| C1 | Pull the map in 60 small movements | none | 1.8 s |
+| C9 | In 3D: zoom in by 4 steps | 99 ms | 3.5 s |
+| C9 | In 3D: pull the map in 60 small movements | 75 ms | 2.7 s |
+
+What 3D costs the graphics card stands in [its own document](ground-3d-M2.md), with a list of what could be made lighter.
+
+## Drawings
+
+300 and 2,300 lines, areas and markers, brought in from a GeoJSON file.
+
+| Row | What was done | 300 drawings | 2,300 drawings |
+|---|---|---|---|
+| D8 | Read the file and show the list | 0.6 s, block 198 ms | 0.6 s, block 189 ms |
+| D8 | Bring them in | 0.4 s, no block | 0.5 s, block 81 ms |
+| D6 | Open the panel, scroll it, search in it | no block | no block |
+| C1 | Zoom and pull the map | as without drawings | as without drawings |
+| D1 | Draw a line of two points | | blocks up to 80 ms |
+| D3 | Pull a point of a line, 30 steps | | blocks up to 102 ms |
+| D7 | Undo, redo | no block | block 81 ms |
+
+With 2,300 drawings a step of pulling a point takes about 15 ms of the window. About a quarter of it looks for places near by to join to. That is far more than a plan holds, so nothing was changed.
+
+## Terrain tools
+
+| Row | What was done | Time |
+|---|---|---|
+| E3 | Viewshed of 400 and 800 m | 29 to 49 ms |
+| E3 | Viewshed of 1.6 km | 77 ms |
+| E3 | Viewshed of 3 km | 0.27 s |
+| E3 | Viewshed of 6 and 8 km | 0.8 and 1.1 s |
+| E3 | The same again | taken from memory |
+| E1, E2 | Sight line, profile with its graph | answer with the click, no block |
+
+One terrain worker ran, as on every machine with 4 threads; the reference machine has 8 and runs 2. All with estimated buildings and trees in the way.
+
+The card says how long a view took from the question to the picture. Without a graphics card that holds two frames of the map, so it said 0.75 s for 800 m. On a computer with one the difference is some 20 ms.
+
+## Studio and print
+
+| Row | What was done | With 300 drawings |
+|---|---|---|
+| F5 | Open the studio | 0.07 s, block 53 ms |
+| F5 | Make a video from all drawings | 0.5 s, block 179 ms |
+| F6 | Play for 4 s, go to the end, step | no block |
+| F3 | Open the print window | 1.2 s, with drawing |
+| F3 | Save an A4 sheet as PDF | 7.5 s, with drawing; 1.1 MB |
+
+## Several packs
+
+Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with drawing.
+
+| Row | What was done | Result |
+|---|---|---|
+| B14 | Open the second beside the first | in view after 1.5 s, longest block 202 ms, the window from 350 to 570 MB |
+| B14 | Nothing touched for 3 s | 0.00 s of work |
+| E3, B14 | Viewshed of 8 km at the edge | 0.8 to 0.9 s; the card says what is cut off |
+| B15 | The window before joining | says about 6 minutes and 207 MB for 90 by 90 km; the joining itself is still to be measured |
+
+## Memory and long use
+
+| Row | What was done | Window | Graphics process |
+|---|---|---|---|
+| A3 | Without a pack | 200 MB | 90 MB |
+| B1 | With the dense city | 400 MB | 150 MB |
+| Z3 | 39 rounds of mixed work, 5 min: sight line, profile, viewshed, zoom, 3D on and off, a line and undo | 716 MB, 564 MB after a pause | 198 MB |
+| C9 | 3D, zoomed in | 1,050 MB | 640 MB |
+
+- **No round took longer than the first**: 7.8 s each, from the first to the 39th.
+- **No leak.** The heap of JavaScript stays at 68 to 70 MB, nodes and listeners do not grow. What grows is the store of finished viewsheds, which has a limit of its own (M2 plan, section 3), and tiles that are given back at rest.
+- Two hours, as row Z3 asks, are still to be run.
+
+## Found and changed
+
+| What | Row | State |
+|---|---|---|
+| Ground outside the pack printed in the dark colour of the screen, a sheet full of ink; the design says that it prints as empty ground | F3 | Mended, 3baa9e6a |
+| Where magnetic north lies to the west, its arm ran into the last figure of the scale bar | F3 | Mended, 3baa9e6a |
+| A view that the edge of a pack cuts off offered only to join, also where the pack beside it holds the whole view | B14 | Mended, a8b0fd8e |
+| The heading of the viewshed card broke into two lines beside a scroll bar | E3 | Mended, a8b0fd8e |
+| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the packs that are built again |
+
+## Still to measure
+
+Packs: building of every kind, joining and splitting, more than two packs on one map. Map sheets. Exports as picture, video and project file, and what they leave free for other work. Start with a large project. Day and night looks, Greek. Several observers, and what is seen along a line. The situations Z1, Z2, Z4, Z5 and Z6. The reference machine for every row, when the owner is at it.

@@ -45,6 +45,16 @@ export function cutsOf(frame: PackFrame, places: readonly Geodetic[], radiusM: n
 /** UNITS: degrees between two points of the circle. */
 const STEP_DEG = 3;
 
+/** The circle of `radiusM` round `at`, closed. */
+function circleOf(at: Geodetic, radiusM: number): readonly Geodetic[] {
+  const points: Geodetic[] = [];
+  for (let deg = 0; deg <= 360; deg += STEP_DEG) {
+    const found = geodesicDirect(at, trueBearingFromDegrees(deg), radiusM);
+    if (found.ok) points.push(found.value);
+  }
+  return points;
+}
+
 /** The parts of the circle of `radiusM` round `at` that lie beyond the pack, as lines. */
 export function arcsBeyond(
   frame: PackFrame,
@@ -54,9 +64,8 @@ export function arcsBeyond(
   if (cutsOf(frame, [at], radiusM).size === 0) return [];
   const arcs: Geodetic[][] = [];
   let arc: Geodetic[] = [];
-  for (let deg = 0; deg <= 360; deg += STEP_DEG) {
-    const found = geodesicDirect(at, trueBearingFromDegrees(deg), radiusM);
-    if (found.ok && gridPointOf(frame, found.value) === null) arc.push(found.value);
+  for (const point of circleOf(at, radiusM)) {
+    if (gridPointOf(frame, point) === null) arc.push(point);
     else {
       if (arc.length > 1) arcs.push(arc);
       arc = [];
@@ -67,17 +76,18 @@ export function arcsBeyond(
 }
 
 /**
- * The first of `places` whose view the edge cuts off, and after it the ground beyond the edge that its view would
- * reach; empty where no view is cut off.
+ * All ground that the views from `places` need when the edge cuts one of them off: each place with the circle that
+ * its view reaches, those that are cut off first. A pack that holds all of it gives every view whole. Empty where no
+ * view is cut off.
  */
-export function placesBeyond(
+export function groundOfViews(
   frame: PackFrame,
   places: readonly Geodetic[],
   radiusM: number,
 ): readonly Geodetic[] {
-  for (const at of places) {
-    const beyond = arcsBeyond(frame, at, radiusM).flat();
-    if (beyond.length > 0) return [at, ...beyond];
-  }
-  return [];
+  const isCut = (at: Geodetic): boolean => cutsOf(frame, [at], radiusM).size > 0;
+  const cut = places.filter(isCut);
+  if (cut.length === 0) return [];
+  const whole = places.filter((at) => !isCut(at));
+  return [...cut, ...whole].flatMap((at) => [at, ...circleOf(at, radiusM)]);
 }

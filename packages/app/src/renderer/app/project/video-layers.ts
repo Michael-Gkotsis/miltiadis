@@ -19,13 +19,13 @@ export interface LayersOf {
   readonly system: ReferenceSystemId;
   /** Whether a map sheet is on the map. */
   readonly hasSheets: boolean;
-  /** Whether the map in 3D is to show buildings and trees. */
-  readonly hasObjects: boolean;
+  /** Whether the map in 3D is to show buildings and trees, and a pack on it has estimated ones. */
+  readonly hasBlocks: boolean;
 }
 
 /** From the ground up. */
 export function videoLayers(
-  { manifest, system, hasSheets, hasObjects }: LayersOf,
+  { manifest, system, hasSheets, hasBlocks }: LayersOf,
   i18n: I18n,
 ): readonly { readonly layer: VideoLayer; readonly name: string }[] {
   const has = (key: string): boolean =>
@@ -36,8 +36,8 @@ export function videoLayers(
     imagery: has('imagery'),
     slopes: hasHeights,
     sheets: hasSheets,
-    // A measured surface raises the ground itself, which cannot fade.
-    blocks: hasObjects && has('objects') && !has('surface'),
+    // Measured ones raise the ground itself, which cannot fade.
+    blocks: hasBlocks,
   };
   const t = i18n.getFixedT(null, 'toggle-layers');
   const texts = textsOf(t, system);

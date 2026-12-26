@@ -139,7 +139,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md)
 - [Measure on the map](../packages/app/src/renderer/features/guide/chapters/en/draw.md): These tools say how far, how large and in which direction.
 - [Lines, areas and markers](../packages/app/src/renderer/features/guide/chapters/en/drawings.md): The measuring tools say how far and how large.
-- [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): Miltiadis does not read the photographs themselves.
+- [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): The photographs themselves cannot go into the application.
 - [The first ten minutes](../packages/app/src/renderer/features/guide/chapters/en/first-steps.md): Open a map, measure a way, and ask the ground a question.
 - [Heights](../packages/app/src/renderer/features/guide/chapters/en/heights.md): Every answer of the terrain tools rests on the heights.
 - [Every key](../packages/app/src/renderer/features/guide/chapters/en/keys.md): The letters work whenever you are not typing in a field.
@@ -334,9 +334,11 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: a cell of a viewshed (version 1)](formats/viewshed-texel.md): The 32-bit word that the viewshed kernels write for each cell, that the layer cache keeps, and that the shader of the map reads.
 - [Glossary](glossary.md): The domain terms that comments, names and screens use (STD-CMT-14).
 - [Budgets restated for the measured machine (M0)](performance/budgets-restated-M0.md): Written by pnpm tools probe:report; not edited by hand.
+- [The map in 3D: measurements of M2](performance/ground-3d-M2.md): What the 3D map costs, for the proof of M02-T44, and what is slower than it needs to be.
 - [Neighbouring packs on one map: memory and frame times (M16-T01)](performance/neighbouring-packs.md): Measured on 25 December 2026 with a trial that is not in the application, to decide whether M16 is built as designed (the design).
 - [R-1000 at M1: both point paths](performance/r1000-M1.md): 1,000 moving points on the map, by two ways of drawing them (M1 plan 4.12, 5.1, 10.6).
 - [Terrain analysis: measurements of M2](performance/terrain-M2.md): The figures behind the decisions of M2.
+- [The performance pass over the whole application: M2](performance/whole-app-M2.md): What was measured for the column Speed of the final check, row by row, what was found and what was changed.
 - [Runbook: a run on the reference machine](runbooks/reference-machine.md): For the owner.
 - [M0 spike report](spikes/M0-spike-report.md): What the M0 spikes asked, the answers on Linux and Windows, and the decision taken for every fallback (M0 plan 3.10 and 10.4).
 - [Terrain packs from public data](../packs/README.md): One command makes a pack of any area up to 100 by 100 km: Copernicus GLO-30 elevation, OpenStreetMap features, building outlines of Microsoft, ESA WorldCover land cover and the...

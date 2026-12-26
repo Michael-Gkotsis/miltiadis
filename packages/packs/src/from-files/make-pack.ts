@@ -175,6 +175,11 @@ export const together = (texts: readonly string[], most: number): string =>
 const meets = (own: Box, other: Box): boolean =>
   own[0] < other[2] && own[2] > other[0] && own[1] < other[3] && own[3] > other[1];
 
+function noHeightsHere(): Result<never, DataError> {
+  const message = 'no file has heights in the area';
+  return err(new DataError(PACK_NO_HEIGHTS, { field: 'elevation' }, { message }));
+}
+
 /** What `files` give to a pack: a drawing gives a part for each sort of thing in it. */
 export const partsIn = (files: readonly PackFile[]): SinglePart[] =>
   files.flatMap((entry) => partsOf(entry.file).map((file) => ({ ...entry, file })));
@@ -233,10 +238,7 @@ async function gathered(
       new DataError('pack.input-invalid', { field: 'elevation' }, { message: 'no heights' }),
     );
   }
-  if (!ground.some((file) => meets(file.box, box))) {
-    const message = 'no file has heights in the area';
-    return err(new DataError(PACK_NO_HEIGHTS, { field: 'elevation' }, { message }));
-  }
+  if (!ground.some((file) => meets(file.box, box))) return noHeightsHere();
   let packs = frames;
   if (packs === undefined) {
     const own = framingOf(box, 'auto');
@@ -251,6 +253,7 @@ async function gathered(
   mkdirSync(workDir, { recursive: true });
   const grounds = await readableHeights(ground, box, detail, context);
   if (!grounds.ok) return grounds;
+  if (grounds.value.length === 0) return noHeightsHere();
   const above = await readableHeights(surface, box, detail, context);
   if (!above.ok) return above;
   // Laser points give the heights of trees and buildings too.
@@ -326,8 +329,12 @@ function configOf(
   const { box, name, part } = wishes;
   const everyPart = partsIn(wishes.files);
   // A pack of a large area takes the files that reach into it, and no others are named in it.
-  const isHere = ({ file }: SinglePart): boolean =>
-    part === undefined || (file.kind !== 'unusable' && meets(file.box, box));
+  // Points and lines beside the area of a single pack gave no raster either (`readableHeights`).
+  const isHere = ({ file }: SinglePart): boolean => {
+    const isShape = file.kind === 'heights' && (file.points ?? file.shapes) !== undefined;
+    const isAsked = part !== undefined || isShape;
+    return !isAsked || (file.kind !== 'unusable' && meets(file.box, box));
+  };
   const files = everyPart.filter(isHere);
   /** The rasters of files that are here, with those files. */
   const here = (rasters: readonly GatheredRaster[]) =>
@@ -339,10 +346,7 @@ function configOf(
   const surfaces = heightsOf(files, 'surface');
   const canopies = heightsOf(files, 'canopy');
   const finest = heights.at(-1);
-  if (finest === undefined) {
-    const message = 'no file has heights in the area';
-    return err(new DataError(PACK_NO_HEIGHTS, { field: 'elevation' }, { message }));
-  }
+  if (finest === undefined) return noHeightsHere();
 
   const [west, south, east, north] = box;
   const joined = (entries: readonly PackFile[], none: string): SourceText => ({
@@ -368,6 +372,7 @@ function configOf(
       (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
   const ground = here(gathered.ground);
+  if (ground.length === 0) return noHeightsHere();
   const elevation: PackBuildConfig['elevation'] = ground.map(({ own, path }) => ({
     ...joined(own, ''),
     path,
