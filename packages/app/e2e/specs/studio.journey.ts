@@ -130,6 +130,8 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
     await card.getByRole('radio', { name: 'Appears' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(card.getByRole('radio', { name: 'Changes' })).toBeChecked();
+    // Or the next arrow would move the video.
+    await expect(card.getByRole('radio', { name: 'Changes' })).toBeFocused();
     await page.keyboard.press('Control+z');
     await press(page.getByRole('button', { name: 'Video…', exact: true }));
     await page.getByLabel('Length in seconds').fill('0.1');

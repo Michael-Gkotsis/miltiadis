@@ -1,4 +1,5 @@
 import { WHOLE_SHARE, type SavedStep, type SavedVideo } from '@miltiadis/domain';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -252,6 +253,24 @@ function ViewFields({ studio, step }: StepProps) {
   );
 }
 
+/** Whether the thing appears, changes or leaves. Another choice is another step of it. */
+function KindChoice({ studio, step }: Pick<StepProps, 'studio' | 'step'>) {
+  const { t } = useTranslation('studio');
+  return (
+    <RadioGroup
+      label={t('kinds.label')}
+      isBar
+      value={step.kind}
+      onChange={studio.turnTo}
+      options={[
+        { value: 'appears', label: t('kinds.appears') },
+        { value: 'changes', label: t('kinds.changes'), isDisabled: !canChange(step) },
+        { value: 'leaves', label: t('kinds.leaves') },
+      ]}
+    />
+  );
+}
+
 /** What a step of a drawing or of words does. */
 function ThingFields(props: StepProps) {
   const { studio, video, step } = props;
@@ -269,17 +288,6 @@ function ThingFields(props: StepProps) {
   };
   return (
     <>
-      <RadioGroup
-        label={t('kinds.label')}
-        isBar
-        value={kind}
-        onChange={studio.turnTo}
-        options={[
-          { value: 'appears', label: t('kinds.appears') },
-          { value: 'changes', label: t('kinds.changes'), isDisabled: !canChange(step) },
-          { value: 'leaves', label: t('kinds.leaves') },
-        ]}
-      />
       {step.thing.of === 'words' && kind !== 'changes' && <WordsFields {...props} />}
       {parts.length > 1 && (
         <Select
@@ -361,18 +369,22 @@ export function StepCard({ studio }: StepCardProps) {
       {video === null || step === null ? (
         <p className={styles['note']}>{t('step.none')}</p>
       ) : (
-        // Another step has fields of its own: what was typed for one does not stay for the next.
-        <div key={step.id} className={styles['fields']}>
+        <div className={styles['fields']}>
           <h2 className={styles['heading']}>{thingName(step, video)}</h2>
           <StepChoice studio={studio} video={video} step={step} />
-          {step.thing.of === 'view' ? (
-            <>
-              <ViewFields studio={studio} video={video} step={step} />
-              <TimeFields studio={studio} video={video} step={step} />
-            </>
-          ) : (
-            <ThingFields studio={studio} video={video} step={step} />
-          )}
+          {step.thing.of !== 'view' && <KindChoice studio={studio} step={step} />}
+          {/* Another step has fields of its own: what was typed for one does not stay for the next. The
+              choices above stay, or the keyboard would lose its place in them. */}
+          <Fragment key={step.id}>
+            {step.thing.of === 'view' ? (
+              <>
+                <ViewFields studio={studio} video={video} step={step} />
+                <TimeFields studio={studio} video={video} step={step} />
+              </>
+            ) : (
+              <ThingFields studio={studio} video={video} step={step} />
+            )}
+          </Fragment>
           <Button
             variant="danger"
             onPress={() => {
