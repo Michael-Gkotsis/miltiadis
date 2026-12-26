@@ -86,7 +86,7 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'newPack:chooseFiles': { purpose: 'pack' },
   'newPack:addDropped': { purpose: 'heights', paths: ['/x/heights.tif'] },
   'newPack:addKept': { mountId: '0123456789abcdef' },
-  'newPack:answer': { purpose: 'pack', id: 1, crs: 'EPSG:2100', shapes: null },
+  'newPack:answer': { purpose: 'pack', id: 1, crs: 'EPSG:2100', shapes: null, layers: [] },
   'newPack:preview': {
     purpose: 'pack',
     files: [1, 2],
@@ -224,6 +224,7 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
     id: 1,
     crs,
     shapes: null,
+    layers: [],
   })),
   'newPack:preview': [
     { purpose: 'pack', files: ['/x'], area: [24, 38, 24.1, 38.1], rootId: null, picture: null },

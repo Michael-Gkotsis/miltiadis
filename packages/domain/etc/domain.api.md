@@ -136,6 +136,7 @@ export interface CoordinateText {
     ];
     readonly uncertaintyM: number;
 }
+export declare const DRAWING_LAYERS_MAX = 1024;
 export declare const DRAWN_LENGTH_MAX_MM = 40100000000;
 export declare class DataError extends CodedError {
     readonly name: string;
@@ -1421,6 +1422,20 @@ export declare const PackManifestV4: z.ZodMiniObject<{
         said: z.ZodMiniNullable<z.ZodMiniObject<{
             crs: z.ZodMiniNullable<z.ZodMiniString<string>>;
             verticalDatum: z.ZodMiniNullable<z.ZodMiniString<string>>;
+            layers: z.ZodMiniOptional<z.ZodMiniArray<z.ZodMiniObject<{
+                name: z.ZodMiniString<string>;
+                shapes: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    building: "building";
+                    height: "height";
+                    path: "path";
+                    peak: "peak";
+                    place: "place";
+                    road: "road";
+                    water: "water";
+                    waterway: "waterway";
+                    wood: "wood";
+                }>>;
+            }, z.core.$strict>>>;
             shapes: z.ZodMiniNullable<z.ZodMiniEnum<{
                 building: "building";
                 height: "height";

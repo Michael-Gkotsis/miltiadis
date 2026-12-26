@@ -10,7 +10,7 @@
  * Runs in: Node 24 and 26, and an Electron utility process.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, statfsSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DataError, err, PACK_ATTRIBUTION_MAX, UserError, type Result } from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
@@ -24,14 +24,18 @@ import type { PackError } from '../steps/validate.ts';
 import { convertedErrorMm, EGM96 } from './above-sea.ts';
 import { gatherFeatures, OUTLINES_SQL } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, plainPictures } from './gather-rasters.ts';
+import { readableHeights } from './height-shapes.ts';
+import { ELLIPSOID } from './file-facts.ts';
 import {
-  ELLIPSOID,
   type Box,
   type FeaturesFile,
   type HeightsFile,
   type InspectedFile,
   type PictureFile,
+  partsOf,
+  type SingleFile,
 } from './inspect.ts';
+import { unpackPictures } from './packed-pictures.ts';
 import { filesOfSet } from './planner-files.ts';
 
 /** What is said about one source: its title, its licence and the notice that the licence asks for. */
@@ -54,6 +58,9 @@ export interface PackFile {
   /** For a file with heights; the ground when left out. */
   readonly role?: HeightsRole;
 }
+
+/** One thing that a file gives to the pack. */
+type SinglePart = PackFile & { readonly file: SingleFile };
 
 /** What the planner decides about a pack. */
 export interface PackWishes {
@@ -129,29 +136,39 @@ function contoursFor(cellMm: number): PackBuildConfig['contours'] {
 const together = (texts: readonly string[], most: number): string =>
   [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
 
-/** Kept free of the disk that takes the pack, in bytes. */
-const SPARE_BYTES = 512 * 1024 * 1024;
-
-/** Whether `folder` has room for `bytes` and something to spare. */
-export function hasRoom(folder: string, bytes: number): boolean {
-  const { bavail, bsize } = statfsSync(folder);
-  return bavail * bsize >= bytes + SPARE_BYTES;
-}
-
 /** The configuration of `wishes`; the inputs that have to be changed first are written into `workDir`. */
 async function configOf(
   wishes: PackWishes,
   context: BuildContext,
 ): Promise<Result<PackBuildConfig, PackError>> {
   const { runner, workDir } = context;
-  const { files, box, name } = wishes;
-  const of = <K extends InspectedFile['kind']>(kind: K) =>
+  const { box, name } = wishes;
+  // A drawing gives a part for each sort of thing in it.
+  const files: readonly SinglePart[] = wishes.files.flatMap((entry) =>
+    partsOf(entry.file).map((file) => ({ ...entry, file })),
+  );
+  const of = <K extends SingleFile['kind']>(kind: K) =>
     files.filter(
-      (entry): entry is PackFile & { file: Extract<InspectedFile, { kind: K }> } =>
+      (entry): entry is SinglePart & { file: Extract<SingleFile, { kind: K }> } =>
         entry.file.kind === kind,
     );
-  const textOf = (file: InspectedFile): SourceText =>
-    files.find((entry) => entry.file === file)?.source ?? sourceTextOf(file);
+  const entryOf = (file: InspectedFile): PackFile =>
+    files.find((entry) => entry.file === file) ?? { file, source: sourceTextOf(file) };
+  const joined = (entries: readonly PackFile[], none: string): SourceText => ({
+    title:
+      together(
+        entries.map(({ source }) => source.title),
+        200,
+      ) || none,
+    licence: together(
+      entries.map(({ source }) => source.licence),
+      120,
+    ),
+    attribution: together(
+      entries.map(({ source }) => source.attribution),
+      PACK_ATTRIBUTION_MAX,
+    ),
+  });
   const ofHeights = (role: HeightsRole) =>
     of('heights').filter((entry) => (entry.role ?? 'ground') === role);
   const [heights, surfaces, canopies] = (['ground', 'surface', 'canopy'] as const).map((role) =>
@@ -178,21 +195,42 @@ async function configOf(
     (file) =>
       isToSea(file) || (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
+  // Very fine heights over a large area: the grid takes the finest cells that such a pack can have.
+  const extent = { minLon: west, minLat: south, maxLon: east, maxLat: north };
+  const framed = frame({ extent, utmZone: 'auto' });
+  if (!framed.ok) return framed;
+  const leastMm = leastGridCellMm(framed.value.frame);
+  const detail = { leastCellMm: leastMm };
+
+  const ground = await readableHeights(heights, box, detail, context);
+  if (!ground.ok) return ground;
   const elevation: PackBuildConfig['elevation'] = [];
-  for (const [i, file] of heights.entries()) {
-    const path = await heightsInMetres(file, `heights-${String(i)}`, isToSea(file), context);
+  for (const [i, { files: own, raster }] of ground.value.entries()) {
+    const path = await heightsInMetres(raster, `heights-${String(i)}`, isToSea(raster), context);
     if (!path.ok) return path;
     elevation.push({
-      ...textOf(file),
+      ...joined(own.map(entryOf), ''),
       path: path.value,
       verticalDatum,
       acquiredOn: null,
+      ...(own.some(({ points }) => points?.isEstimate) ? { isEstimate: true } : {}),
     });
   }
 
   const surfacePaths: string[] = [];
-  for (const [i, file] of surfaces.entries()) {
-    const path = await heightsInMetres(file, `surface-${String(i)}`, isToSea(file), context);
+  const above = await readableHeights(surfaces, box, detail, context);
+  if (!above.ok) return above;
+  // Laser points give the heights of trees and buildings too.
+  const withPoints = ofHeights('ground').filter(({ file }) => file.points !== undefined);
+  const withSurface = ground.value.flatMap(({ surface }) =>
+    surface === undefined ? [] : [surface],
+  );
+  const tops = coarsestFirst([
+    ...withSurface,
+    ...above.value.map(({ raster, surface }) => surface ?? raster),
+  ]);
+  for (const [i, raster] of tops.entries()) {
+    const path = await heightsInMetres(raster, `surface-${String(i)}`, isToSea(raster), context);
     if (!path.ok) return path;
     surfacePaths.push(path.value);
   }
@@ -212,43 +250,25 @@ async function configOf(
   );
   if (!features.ok) return features;
   const pictures = of('picture');
-  const picture = await plainPictures(
-    coarsestFirst(pictures.map(({ file }) => file satisfies PictureFile)),
-    runner,
-    workDir,
-  );
+  const sheets = coarsestFirst(pictures.map(({ file }) => file satisfies PictureFile));
+  const unpacked = await unpackPictures(sheets, box, context);
+  if (!unpacked.ok) return unpacked;
+  const picture = await plainPictures(sheets, runner, workDir);
   if (!picture.ok) return picture;
   const under = picture.value.slice(0, -1);
   const onTop = picture.value.at(-1);
-  const joined = (entries: readonly PackFile[], none: string): SourceText => ({
-    title:
-      together(
-        entries.map(({ source }) => source.title),
-        200,
-      ) || none,
-    licence: together(
-      entries.map(({ source }) => source.licence),
-      120,
-    ),
-    attribution: together(
-      entries.map(({ source }) => source.attribution),
-      PACK_ATTRIBUTION_MAX,
-    ),
-  });
-
-  // Very fine heights over a large area: the grid takes the finest cells that such a pack can have.
-  const extent = { minLon: west, minLat: south, maxLon: east, maxLat: north };
-  const framed = frame({ extent, utmZone: 'auto' });
-  if (!framed.ok) return framed;
-  const leastMm = leastGridCellMm(framed.value.frame);
 
   /** The rasters at `paths`, from coarse to fine, as one source of the grid; nothing without any. */
-  const rasterOf = (key: 'dsm' | 'canopy', role: HeightsRole, paths: readonly string[]) =>
+  const rasterOf = (
+    key: 'dsm' | 'canopy',
+    entries: readonly PackFile[],
+    paths: readonly string[],
+  ) =>
     paths.length === 0
       ? {}
       : {
           [key]: {
-            ...joined(ofHeights(role), ''),
+            ...joined(entries, ''),
             path: paths.at(-1),
             ...(paths.length > 1 ? { under: paths.slice(0, -1) } : {}),
           },
@@ -270,18 +290,27 @@ async function configOf(
     ...wishes.buildingHeights,
   };
 
+  const keptBefore = new Set<string>();
   const setOf = (of: string, file: InspectedFile) => {
-    const { shownName, isList = false, said = { crs: null, shapes: null } } = file;
+    const { shownName, isList = false } = file;
+    const { crs = null, shapes = null, layers = {} } = file.said ?? {};
+    const [main = '', ...others] = filesOfSet(file);
+    // A drawing gives several things and is kept once.
+    const isKeptBefore = keptBefore.has(main);
+    keptBefore.add(main);
     const isSilent =
       file.kind === 'heights' && file.verticalDatum === null && !canopies.includes(file);
-    const answers = { ...said, verticalDatum: isSilent ? wishes.verticalDatum : null };
-    const isSaid = Object.values(answers).some((answer) => answer !== null);
+    const answers = { crs, shapes, verticalDatum: isSilent ? wishes.verticalDatum : null };
+    const ofLayers = Object.entries(layers).map(([name, shown]) => ({ name, shapes: shown }));
+    const isSaid = ofLayers.length > 0 || Object.values(answers).some((answer) => answer !== null);
     return {
       of,
       name: shownName,
-      files: filesOfSet(file),
-      isLeftOut: isList,
-      ...(isSaid ? { said: answers } : {}),
+      files: [main, ...others],
+      isLeftOut: isList || isKeptBefore,
+      ...(isSaid
+        ? { said: { ...answers, ...(ofLayers.length > 0 ? { layers: ofLayers } : {}) } }
+        : {}),
     };
   };
   const config = {
@@ -320,8 +349,8 @@ async function configOf(
         : wishes.verticalErrorMm,
       verticalErrorBasis: wishes.verticalErrorBasis,
       ...(finest.cellMm < leastMm ? { frameCellMm: leastMm } : {}),
-      ...rasterOf('dsm', 'surface', surfacePaths),
-      ...rasterOf('canopy', 'canopy', treePaths),
+      ...rasterOf('dsm', [...ofHeights('surface'), ...withPoints], surfacePaths),
+      ...rasterOf('canopy', ofHeights('canopy'), treePaths),
       ...(hasEstimates ? { objects } : {}),
     },
     licence: together(
@@ -331,7 +360,9 @@ async function configOf(
     originals: {
       isKept: wishes.isKeepingFiles ?? false,
       sets: [
-        ...heights.map((file, i) => setOf(`elevation-${String(i + 1)}`, file)),
+        ...ground.value.flatMap(({ files: own }, i) =>
+          own.map((file) => setOf(`elevation-${String(i + 1)}`, file)),
+        ),
         ...featureFiles.map(({ file }) => setOf('vector', file)),
         ...pictures.map(({ file }) => setOf('imagery', file)),
         ...surfaces.map((file) => setOf('dsm', file)),

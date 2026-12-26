@@ -29,9 +29,15 @@ import type {
 } from '@miltiadis/packs';
 import type { NewPackProgress } from '../../ipc-contract/new-pack.ts';
 
-interface Common {
+/** What this build of the application brings along to read files with. */
+interface Readers {
   /** The folder of the GDAL programs; `null` takes those on `PATH`, which only a development build does. */
   readonly gdal: string | null;
+  /** The module of the decoders for JPEG 2000 and laser points. */
+  readonly decodersFile: string;
+}
+
+interface Common {
   /** A folder for intermediate files, made when it is not there. */
   readonly workDir: string;
 }
@@ -45,7 +51,7 @@ export type SheetOrigin =
 export type FileDigest = Pick<MapSheet['file'], 'bytes' | 'sha256'>;
 
 /** What a process is asked to do, once. */
-export type BuilderRequest = Common &
+export type BuilderTask = Common &
   (
     | { readonly kind: 'inspect'; readonly paths: readonly string[]; readonly mostFiles: number }
     /** The files that the pack in `packDir` kept. */
@@ -99,6 +105,9 @@ export type BuilderRequest = Common &
         readonly copyPath: string | null;
       }
   );
+
+/** A task as a process gets it. */
+export type BuilderRequest = BuilderTask & Readers;
 
 /** A file with the text for its origin. */
 export interface ReadFile {

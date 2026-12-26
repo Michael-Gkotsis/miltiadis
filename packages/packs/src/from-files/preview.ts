@@ -8,9 +8,10 @@
  */
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { ok, type Result, type UserError } from '@miltiadis/domain';
-import type { GdalRunner } from '../gdal/runner.ts';
+import { ok, type DataError, type Result, type UserError } from '@miltiadis/domain';
+import type { BuildContext } from '../pipeline.ts';
 import { coarsestFirst } from './gather-rasters.ts';
+import { readableHeights } from './height-shapes.ts';
 import type { Box, HeightsFile } from './inspect.ts';
 
 /** Pixels in rows from the north, 4 bytes each: red, green, blue and alpha. */
@@ -24,6 +25,9 @@ export interface Preview {
 const NOTHING = -32_768;
 
 const METRES_PER_DEGREE = 111_320;
+
+/** Points of contour lines that give the picture: more would not show at its size. */
+const MOST_POINTS = 100_000;
 
 /** The colour of flat ground: the paper of the map. */
 const PAPER = [216, 212, 194] as const;
@@ -77,9 +81,9 @@ export async function previewHeights(
   files: readonly HeightsFile[],
   box: Box,
   width: number,
-  runner: GdalRunner,
-  workDir: string,
-): Promise<Result<Preview, UserError>> {
+  context: Pick<BuildContext, 'runner' | 'workDir'>,
+): Promise<Result<Preview, UserError | DataError>> {
+  const { runner, workDir } = context;
   const [west, south, east, north] = box;
   const narrowing = Math.cos((((south + north) / 2) * Math.PI) / 180);
   const cellX = ((east - west) * METRES_PER_DEGREE * narrowing) / width;
@@ -88,9 +92,13 @@ export async function previewHeights(
     Math.max(1, Math.round(((north - south) * METRES_PER_DEGREE) / cellX)),
   );
   const cellY = ((north - south) * METRES_PER_DEGREE) / height;
+  const detail = { leastCellMm: Math.max(1, Math.round(cellX * 1000)), mostPoints: MOST_POINTS };
+  const readable = await readableHeights(files, box, detail, context);
+  if (!readable.ok) return readable;
+  const rasters = readable.value.map(({ raster }) => raster);
   const heights = new Float32Array(width * height).fill(NOTHING);
   const raw = join(workDir, 'preview.bin');
-  for (const run of runsOf(files)) {
+  for (const run of runsOf(rasters)) {
     const read = await runner.run('gdalwarp', [
       ...['-q', '-overwrite', '-of', 'ENVI', '-ot', 'Float32', '-r', 'near'],
       ...['-t_srs', 'EPSG:4326', '-te_srs', 'EPSG:4326', '-te', ...box.map(String)],

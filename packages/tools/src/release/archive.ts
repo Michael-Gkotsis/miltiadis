@@ -104,6 +104,7 @@ const ALLOWED: readonly RegExp[] = [
   /^gdal-files\.json$/,
   /^out\/main\/[\w-]+\.js$/,
   /^out\/main\/egm96-15\.tif$/,
+  /^out\/main\/decoders\.wasm$/,
   // What the PDF reader loads while it reads: character maps, a colour profile, fonts and decoders (ADR-0098).
   /^out\/main\/pdf-data\/cmaps\/[\w-]+\.bcmap$/,
   /^out\/main\/pdf-data\/iccs\/[\w-]+\.icc$/,
@@ -126,6 +127,7 @@ const REQUIRED: readonly string[] = [
   'out/main/utility-entry.js',
   'out/main/pack-builder-entry.js',
   'out/main/egm96-15.tif',
+  'out/main/decoders.wasm',
   'out/main/pdf-data/iccs/CGATS001Compat-v2-micro.icc',
   'out/renderer/assets/pdf-page.js',
   'out/renderer/index.html',

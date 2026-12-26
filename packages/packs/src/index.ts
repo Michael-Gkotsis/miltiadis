@@ -9,15 +9,18 @@
  *
  * @packageDocumentation
  */
+export { hasRoom } from './disk-room.ts';
 export { parsePackBuildConfig, type PackBuildConfig } from './config.ts';
 export { datacard } from './datacard.ts';
 export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';
 export type { GdalOutput, GdalProgram, GdalRunner } from './gdal/runner.ts';
 export { estimatePack, type PackEstimate } from './from-files/estimate.ts';
 export type { FeatureKind, ShapeAnswer } from './from-files/feature-rules.ts';
+export type { DrawingFile } from './from-files/drawing.ts';
+export { ELLIPSOID } from './from-files/file-facts.ts';
 export {
-  ELLIPSOID,
   inspectFile,
+  partsOf,
   type Box,
   type FeaturesFile,
   type HeightsFile,
@@ -26,7 +29,6 @@ export {
   type UnusableFile,
 } from './from-files/inspect.ts';
 export {
-  hasRoom,
   makePack,
   packDatum,
   sourceTextOf,

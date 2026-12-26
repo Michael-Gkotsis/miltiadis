@@ -23,7 +23,7 @@ import {
   errorMm,
   heightsOf,
   likelyDatum,
-  likelyErrorMm,
+  firstErrorMm,
   nameFrom,
   NO_FILES,
   PICTURE_WIDTH,
@@ -215,7 +215,7 @@ export function createAddHeights({ api, packs }: AddHeightsDeps): AddHeightsMode
       set({ step: 'details' });
       if (used === filledFor) return;
       filledFor = used;
-      const mm = finest.verticalErrorMm ?? likelyErrorMm(finest.cellMm);
+      const mm = firstErrorMm(finest);
       set({
         name: nameFrom(finest.name),
         datum: likelyDatum(finest),

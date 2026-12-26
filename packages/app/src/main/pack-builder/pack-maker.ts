@@ -28,6 +28,8 @@ import type {
   newPackAddKept,
   newPackBuild,
   NewPackFile,
+  NewPackDrawing,
+  NewPackHeights,
   newPackPreview,
   NewPackProgress,
 } from '../../ipc-contract/new-pack.ts';
@@ -104,11 +106,41 @@ export interface PackMaker {
   readonly cancel: (forget: boolean) => Promise<void>;
 }
 
+type KeptFile = ResponseOf<typeof newPackAddKept>['files'][number];
+
 const BUILDING = '.building-';
 /** The most files of one pack (`../../ipc-contract/new-pack.ts`). */
 const MOST_FILES = 200;
 /** Left free beside what a build is estimated to need. */
 const SPARE_BYTES = 256 * 1024 * 1024;
+
+/** What gives the heights of `file`. */
+function givenBy({ points, shapes }: HeightsFile): NewPackHeights['from'] {
+  if (points !== undefined) return points.isEstimate ? 'laser-unmarked' : 'laser';
+  if (shapes === undefined) return 'cells';
+  return shapes.written.facts.isLines ? 'lines' : 'points';
+}
+
+/** The heights among `files`, those that drawings give included. */
+const heightsIn = (files: readonly InspectedFile[]): HeightsFile[] =>
+  files
+    .flatMap((file): readonly InspectedFile[] => (file.kind === 'drawing' ? file.gives : [file]))
+    .filter((file): file is HeightsFile => file.kind === 'heights');
+
+function heightFactsOf(file: HeightsFile): Omit<NonNullable<NewPackDrawing['heights']>, 'box'> {
+  const { crs, cellMm, minM, maxM, verticalDatum, known, points, shapes } = file;
+  return {
+    ...{ crs, cellMm, minM, maxM, verticalDatum, from: givenBy(file) },
+    verticalErrorMm: known?.verticalErrorMm ?? null,
+    foundErrorMm: points?.errorMm ?? shapes?.errorMm ?? null,
+  };
+}
+
+/** What the person said of a file, as the window holds it. */
+const saidOf = ({ said }: InspectedFile): Pick<KeptFile, 'crs' | 'shapes' | 'layers'> => ({
+  ...{ crs: said?.crs ?? null, shapes: said?.shapes ?? null },
+  layers: Object.entries(said?.layers ?? {}).map(([name, shapes]) => ({ name, shapes })),
+});
 
 const describe = (id: number, file: InspectedFile, source: SourceText): NewPackFile => {
   const facts = { id, name: file.shownName };
@@ -137,11 +169,22 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
         crs: file.crs,
         cellMm: file.cellMm,
       };
-    case 'heights': {
-      const { crs, cellMm, minM, maxM, box, verticalDatum, known } = file;
-      const verticalErrorMm = known?.verticalErrorMm ?? null;
-      const range = { minM, maxM, verticalDatum, verticalErrorMm };
-      return { kind: file.kind, ...usable, box: [...box], crs, cellMm, ...range };
+    case 'heights':
+      return {
+        ...{ kind: file.kind, ...usable, box: [...file.box] },
+        ...heightFactsOf(file),
+        mayBe: [...(file.mayBe ?? [])],
+      };
+    case 'drawing': {
+      const [heights] = heightsIn([file]);
+      const buildings = file.gives.find((part) => part.kind === 'features' && part.buildings);
+      return {
+        ...{ kind: file.kind, ...usable, box: [...file.box], crs: file.crs },
+        layers: file.layers.map(({ mayBe, ...layer }) => ({ ...layer, mayBe: [...mayBe] })),
+        heights:
+          heights === undefined ? null : { box: [...heights.box], ...heightFactsOf(heights) },
+        buildings: buildings?.kind === 'features' ? buildings.buildings : null,
+      };
     }
   }
 };
@@ -196,7 +239,7 @@ const FAILURES: Readonly<Record<string, BuildFailureCode>> = {
 export function createPackMaker(deps: PackMakerDeps): PackMaker {
   const { packsFolder, filesFolder } = deps;
   const call = createBuilderCall(deps);
-  const send: BuilderCall = (request, signal) => call(request, signal, deps.tell);
+  const send: BuilderCall = (task, signal) => call(task, signal, deps.tell);
   const freeBytes = deps.freeBytes ?? systemFreeBytes;
   const files = new Map<number, { file: InspectedFile; source: SourceText }>();
   let lastId = 0;
@@ -255,16 +298,13 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     request: HeightsRequest,
     signal: AbortSignal,
   ): Promise<Result<AddedAnswer | FailedAnswer, MakerFault>> {
-    const used = chosen(request.files).filter(
-      (file): file is HeightsFile => file.kind === 'heights',
-    );
+    const used = heightsIn(chosen(request.files));
     const { name, source, acquiredOn, verticalDatum, verticalErrorMm, isPublishedError } = request;
     const outDir = join(temporary, 'patch');
     try {
       const reply = await send(
         {
           kind: 'patch',
-          gdal: null,
           workDir: join(temporary, 'work'),
           outDir,
           kernelsFile: deps.kernelsFile,
@@ -310,7 +350,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     const looked = await send(
       {
         kind: 'preview',
-        gdal: null,
         workDir: filesFolder,
         files: entries.filter(({ role }) => role !== 'canopy').map(({ file }) => file),
         trees: entries.filter(({ role }) => role === 'canopy').map(({ file }) => file),
@@ -339,7 +378,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       const reply = await send(
         {
           kind: 'build',
-          gdal: null,
           workDir: join(temporary, 'work'),
           outDir,
           kernelsFile: deps.kernelsFile,
@@ -391,7 +429,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const reply = await send(
             {
               kind: 'inspect',
-              gdal: null,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
               paths,
               mostFiles: MOST_FILES - files.size,
@@ -421,7 +458,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const reply = await send(
             {
               kind: 'inspect-kept',
-              gdal: null,
               packDir,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
             },
@@ -433,8 +469,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const described = kept.slice(0, MOST_FILES).map(({ file, source, role }) => {
             const id = (lastId += 1);
             files.set(id, { file, source });
-            const { crs, shapes } = file.said ?? { crs: null, shapes: null };
-            return { file: describe(id, file, source), role, crs, shapes };
+            return { file: describe(id, file, source), role, ...saidOf(file) };
           });
           return ok({ files: described, answers: { ...answers, area: [...answers.area] } });
         })(),
@@ -449,7 +484,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const reply = await send(
             {
               kind: 'inspect-again',
-              gdal: null,
               answer,
               workDir: join(filesFolder, randomUUID().slice(0, 8)),
               file: { path: ownPathOf(known.file), shownName },
@@ -470,11 +504,10 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
           const library = await libraryFolder(rootId);
           if (library === null) return err('failed');
           const used = chosen(ids);
-          const heights = used.filter((file): file is HeightsFile => file.kind === 'heights');
+          const heights = heightsIn(used);
           const reply = await send(
             {
               kind: 'preview',
-              gdal: null,
               workDir: join(filesFolder, 'preview'),
               files: used,
               trees: chosen(trees),
