@@ -42,7 +42,7 @@ export const sheetImportCase: MeasuredCase = {
     context.note(
       `sheet-import on ${id}: the page ${each(pages)} s, the picture ${each(pictures)} s, until it can be placed + until it lies on the map; the window that draws had ${memory.toFixed(0)} MiB at most`,
     );
-    const common = { samples: runs.length, processRuns: runs.length, checksum, counters: {} };
+    const common = { samples: runs.length, processRuns: 1, checksum, counters: {} };
     const time = (budgetId: string, of: readonly Import[]): Measurement => ({
       ...common,
       budgetId,

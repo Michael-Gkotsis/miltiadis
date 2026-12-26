@@ -144,7 +144,9 @@ A file of QGIS says less, and one saved here before this was added does too. The
 | Pictures, `.png`, `.jpg`, `.tif`, `.bmp`, `.webp` | Scan at 300 dots per inch or more. `.png` and `.tif` keep thin lines cleaner than `.jpg` |
 | GeoTIFF, `.tif` | It says itself where it lies, so it needs no points. Look at the map to check it |
 | A picture with a world file, such as `.pgw` | Its corners are filled in as points. Choose the grid, as the file does not name it |
-| Ready-made map tiles, `.mbtiles` | They need no points |
+| Ready-made map tiles, `.mbtiles` or `.pmtiles` | They need no points |
+| A folder of map tiles, as QGIS and GDAL write it: `zoom/column/row.png` | Choose any one tile, or drop the folder on the window. It needs no points |
+| A sheet cut into pieces, with row and column in the names, such as `map_r02_c05.png` | Choose any one piece, or drop the folder. The pieces are put together, then you set points as for one picture |
 
 ::: Limits
 - A sheet that is placed by points can have up to 400 million pixels, such as an A0 scan at 400 dots per inch, and up to 65,536 on one side. One that says itself where it lies can be larger.

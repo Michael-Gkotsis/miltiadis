@@ -14,19 +14,11 @@
 import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Shell } from '../../fixtures/app.ts';
-import {
-  choose,
-  forgetPack,
-  handOver,
-  openPack,
-  PACK,
-  packOf,
-  resize,
-} from '../../fixtures/bench.ts';
+import { choose, handOver, openPack, PACK, packOf, resize } from '../../fixtures/bench.ts';
 import { writeLargePdf, writeLargePng } from '../../fixtures/large-sheets.ts';
 import { showPanel } from '../../fixtures/pack.ts';
 
-const LAUNCHES = 3;
+const RUNS = 3;
 const LONGEST_MS = 400_000;
 const SAMPLE_MS = 250;
 /** Between places at 0.3 and 0.7 of the height of A0 at 1:50 000, which is 59.4 km. */
@@ -98,28 +90,27 @@ async function importSheet(shell: Shell, path: string, isPage: boolean) {
 test('bench sheet-import: a large page and a large picture come onto the map @exit:M02-X06', async ({
   launch,
 }) => {
-  test.setTimeout(LAUNCHES * 2 * LONGEST_MS);
+  test.setTimeout(RUNS * 2 * LONGEST_MS);
   const { frame } = packOf(PACK);
+  const shell = await launch();
+  const files = join(shell.userData, '..');
+  // Sheets are kept beside their pack, so the bench has one of its own.
+  const own = join(files, 'bench.tpack');
+  cpSync(PACK, own, { recursive: true });
+  const [page, picture] = [join(files, 'large.pdf'), join(files, 'large.png')];
+  writeLargePdf(page);
+  writeLargePng(picture, [frame.originEastingM, frame.originNorthingM]);
+  await resize(shell);
+  await openPack(shell, own);
   const runs = [];
-  for (let run = 0; run < LAUNCHES; run += 1) {
-    // The project of the run before opens its pack again.
-    const shell = await launch({ reopensPack: run > 0 });
-    const files = join(shell.userData, '..');
-    // Sheets are kept beside their pack, so the bench has one of its own.
-    const own = join(files, `bench-${String(run)}.tpack`);
-    cpSync(PACK, own, { recursive: true });
-    const [page, picture] = [join(files, 'large.pdf'), join(files, 'large.png')];
-    writeLargePdf(page);
-    writeLargePng(picture, [frame.originEastingM, frame.originNorthingM]);
-    await resize(shell);
-    await openPack(shell, own);
+  for (let run = 1; run <= RUNS; run += 1) {
     const ofPage = await importSheet(shell, page, true);
     const ofPicture = await importSheet(shell, picture, false);
+    // The first sheets stay on the map: a page is drawn and a sheet built in processes that start anew.
     await expect(
       shell.page.getByRole('list', { name: 'Map sheets' }).getByRole('listitem'),
-    ).toHaveCount(2);
+    ).toHaveCount(2 * run);
     runs.push({ page: ofPage, picture: ofPicture });
-    await shell.quit();
   }
   handOver({ runs });
 });
