@@ -97,9 +97,11 @@ export async function buildPack(
   const times: StepTime[] = [];
   const step = async <T>(name: string, run: () => T | Promise<T>): Promise<T> => {
     context.onStep?.(name);
+    // Steps that run side by side keep the order in which they started.
+    const at = times.push({ name, ms: 0 }) - 1;
     const start = performance.now();
     const made = await run();
-    times.push({ name, ms: Math.round(performance.now() - start) });
+    times[at] = { name, ms: Math.round(performance.now() - start) };
     return made;
   };
 
@@ -125,16 +127,18 @@ export async function buildPack(
     ),
   );
   if (!analysis.ok) return analysis;
-  const lines = await step('contours', () => contours(config, dem.value, runner, workDir, outDir));
-  if (!lines.ok) return lines;
   const standing = analysis.value?.blocks ?? null;
-  const objects = await step('blocks', () =>
-    standing === null ? ok(null) : blocks(standing, runner, workDir, outDir),
-  );
+  // Three archives of shapes, each made on one core from files of its own, so they are made side by side.
+  // All three end before a fault is returned: no program is left writing into a folder that is removed.
+  const [lines, objects, map] = await Promise.all([
+    step('contours', () => contours(config, dem.value, runner, workDir, outDir)),
+    step('blocks', () =>
+      standing === null ? ok(null) : blocks(standing, runner, workDir, outDir),
+    ),
+    step('basemap', () => basemap(config, validated.value, framing.value, runner, workDir, outDir)),
+  ]);
+  if (!lines.ok) return lines;
   if (!objects.ok) return objects;
-  const map = await step('basemap', () =>
-    basemap(config, validated.value, framing.value, runner, workDir, outDir),
-  );
   if (!map.ok) return map;
   const native = analysis.value?.layers.find(({ key }) => key === 'elevation')?.nativeLevel ?? 0;
   const gridCellMm = analysis.value === null ? null : analysis.value.frame.cellMm << native;
