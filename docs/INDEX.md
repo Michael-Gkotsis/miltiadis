@@ -107,6 +107,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
+- [Draw all packs with one set of map sources, and work in one of them](decisions/0091-one-set-of-map-sources-for-all-packs.md): A planner has several packs side by side and wants to see them as one map.
+- [Join packs by copying heights where the grids agree, and state the error where they do not](decisions/0092-joining-copies-heights-where-it-can.md): A plan near a border needs one pack over ground that two packs hold.
+- [Cut a large area by zone, then along the grid, into whole packs](decisions/0093-large-areas-cut-by-zone-and-grid.md): One pack is at most 100 km long, because the terrain memory, the grid and the accuracy of one zone are built and tested for that.
 - [Let estimated buildings and woods block, and call what only they hide probably hidden](decisions/0094-estimated-buildings-and-woods.md): Public heights hold no buildings and no trees.
 - [Work out the place of a map sheet ourselves, and let GDAL put it there](decisions/0097-map-sheets-placed-by-our-fit-and-built-by-gdal.md): A planner lays a map that was made in CorelDRAW or LibreOffice Draw, or scanned, over the pack, by a few known points.
 - [Read PDF files with pdf.js in a hidden window that can reach nothing](decisions/0098-a-closed-window-that-reads-pdf-files.md): CorelDRAW and LibreOffice Draw save a map as PDF.
@@ -295,6 +298,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Assumptions of the terrain analysis](assumptions/terrain.md): What the application takes for granted when it says that a place is seen, hidden or steep.
 - [M0 demo: what the foundations do](demos/M0-demo.md): For the owner.
 - [M1 demo: an offline map that you can measure on](demos/M1-demo.md): For the owner.
+- [M16 demo: several packs as one map](demos/M16-demo.md): For the owner.
 - [M2 demo: what can be seen from where](demos/M2-demo.md): For the owner.
 - [Format: benchmark result (version 1)](formats/benchmark-result.md): The outcome of one run of the benchmark harness: the machine and runtime, two calibration numbers, and one result per budget measured.
 - [Format: budget file (version 1)](formats/budget-file.md): The list of performance budgets: what is measured, the limit, and how the gate compares a result with it.

@@ -257,9 +257,9 @@
     "title": "Large areas that are not finished",
     "built": "{built} of {count, plural, one {# pack} other {# packs}} finished",
     "goOn": "Go on…",
-    "goOnNamed": "Go on with {name}",
+    "goOnNamed": "Go on… {name}",
     "forget": "Take off the list",
-    "forgetNamed": "Take {name} off the list",
+    "forgetNamed": "Take off the list: {name}",
     "text": "Finished packs stay in your library, also when an area is taken off this list."
   }
 }

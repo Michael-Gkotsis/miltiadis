@@ -191,8 +191,16 @@
         "M16-T11"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Journeys `region` (two packs made, shown as one, changed, a view cut off, joined) and `large-area` (a strip over two zones cut, stopped, gone on with, opened): passed by mouse (28.5 s and 12.5 s) and by touch (31.1 s and 11.1 s) on the packaged application, each without a violation, a blocked request or an error; axe-core reports none.",
+        "Found by them and mended: an area of heights without map features got no overview (`make-overview.ts` now adds the outline, as a pack does); the names of two buttons did not begin with their words.",
+        "Eight packs against four in the finished application: memory 499 against 507 MB at a corner, median time between frames 123 against 125 ms (`docs/performance/neighbouring-packs.md`). Open: the reference machine.",
+        "Heights of joined packs and of a pack of a large area held against their source files with GDAL, 4,000 places each (`docs/progress/M2-accuracy.md`).",
+        "ADR-0091 to 0093, `docs/demos/M16-demo.md`, READMEs. Map sheets are shown for every pack on the map (merge of milestone/m2).",
+        "Tests: 14 of 16 allowed; journeys: 2 of 2. `region` needs a longer limit than 30 s by touch: asked for.",
+        "Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M16-T13",

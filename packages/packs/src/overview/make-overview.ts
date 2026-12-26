@@ -26,6 +26,7 @@ import {
   type OverviewManifest,
   type Result,
 } from '@miltiadis/domain';
+import { BOUNDARY_LAYER } from '../config.ts';
 import { overviewContentHash } from '../content-hash.ts';
 import { MIN_GDAL, probeGdal, type GdalRunner } from '../gdal/runner.ts';
 import { PmtilesWriter } from '../pmtiles/writer.ts';
@@ -34,7 +35,7 @@ import { tileElevation } from '../raster/dem-tiler.ts';
 import { pixelMetres, tileRange } from '../raster/mercator.ts';
 import { ELEVATION_TILE_PX } from '../read-archive.ts';
 import { stableJson } from '../stable-json.ts';
-import { selectLayers, type Selections } from '../steps/basemap.ts';
+import { addOutline, selectLayers, type Selections } from '../steps/basemap.ts';
 import { warpToTiles } from '../steps/elevation.ts';
 import { layerOf } from '../steps/manifest.ts';
 import { hashFile } from '../steps/originals.ts';
@@ -167,13 +168,25 @@ export async function makeOverview(
   const features = larger(wishes.features);
   const selected = await selectLayers(features, extentE7, layered, runner);
   if (!selected.ok) return selected;
+  const [west, south, east, north] = [
+    extentE7.minLonE7 / 1e7,
+    extentE7.minLatE7 / 1e7,
+    extentE7.maxLonE7 / 1e7,
+    extentE7.maxLatE7 / 1e7,
+  ];
+  const outline = { west, south, east, north, crs: 'EPSG:4326' };
+  const outlined = await addOutline(layered, outline, context);
+  if (!outlined.ok) return outlined;
   const basemap = await writeArchive(runner, layered, {
     path: join(outDir, 'basemap.pmtiles'),
     name: 'basemap',
     zooms: { min: OVERVIEW_MIN_ZOOM, max: OVERVIEW_ZOOM_MAX },
-    layers: Object.fromEntries(
-      Object.entries(features.layers).map(([name, { minZoom }]) => [name, minZoom]),
-    ),
+    layers: {
+      ...Object.fromEntries(
+        Object.entries(features.layers).map(([name, { minZoom }]) => [name, minZoom]),
+      ),
+      [BOUNDARY_LAYER]: OVERVIEW_MIN_ZOOM,
+    },
   });
   if (!basemap.ok) return basemap;
 

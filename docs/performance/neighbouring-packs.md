@@ -61,3 +61,15 @@ Median time between two frames in ms while the map pans, zooms and turns, flat; 
 To be looked at again: frame times with 8 packs on the reference machine, with those of M02-T30, and `map.pan-zoom.base-layers` in T12.
 
 In the trial features were not cut at a frame edge, so roads were drawn twice in an overlap, and heights beyond all packs were 0 m. T04 does both properly.
+
+## The finished application
+
+Measured on 26 December 2026 on the same machine with the packaged application, one run each, flat, window of 1,440 by 900. Four packs are those that meet at the corner; eight are all.
+
+| | 4 packs | 8 packs |
+|---|---|---|
+| Memory, the whole region in view (8 packs show more ground) | 598 MB | 681 MB |
+| Memory at the corner of four packs, after the scripted camera path | 507 MB | 499 MB |
+| Time between frames on that path, median and 95 % | 125 and 160 ms | 123 and 176 ms |
+
+So the finished application behaves as the trial did: what is in view counts, not how many packs there are. Frame times on a graphics card, and those of the reference machine, are open.

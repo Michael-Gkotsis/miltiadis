@@ -3,8 +3,7 @@
  * to drop it on the window, a file that is no pack says so, and the pack stays in the library.
  *
  * @remarks
- * Main's dialog is answered in main. A drop comes from Chromium's own input, with the path of the file, as
- * a drop from the file manager does.
+ * Main's dialog is answered in main.
  */
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +11,7 @@ import { zipOf } from '../../src/main/packs/zip.testing.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
 import { answerFolder, PACK, PACK_NAME, showPanel } from '../fixtures/pack.ts';
+import { dropFiles } from '../fixtures/planner-files.ts';
 
 test('own-packs: a zipped pack opens from the dialog and dropped on the window @journey @touch', async ({
   launch,
@@ -33,22 +33,12 @@ test('own-packs: a zipped pack opens from the dialog and dropped on the window @
   const terrain = page.getByRole('region', { name: 'Terrain pack' });
   const dialog = page.getByRole('dialog', { name: 'Open terrain pack' });
 
-  /** Drops the file at `path` on the middle of the window. */
-  const drop = async (path: string): Promise<void> => {
-    const session = await page.context().newCDPSession(page);
-    const data = { items: [], files: [path], dragOperationsMask: 1 };
-    for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {
-      await session.send('Input.dispatchDragEvent', { type, x: 400, y: 300, data });
-    }
-    await session.detach();
-  };
-
   await showPanel(shell, 'Pack');
 
   await test.step('a file that is no pack says so, and nothing is left of it', async () => {
     const letter = join(place, 'letter.zip');
     writeFileSync(letter, 'no pack');
-    await drop(letter);
+    await dropFiles(page, [letter]);
     await expect(page.getByRole('alert')).toContainText('The zip is damaged or incomplete.');
     await expect(dialog).toContainText('Drop a pack here, as a folder or as a zip.');
     await expectAccessible(page);
@@ -74,7 +64,7 @@ test('own-packs: a zipped pack opens from the dialog and dropped on the window @
     await press(dialog.getByRole('button', { name: 'New pack from files…' }));
     const making = page.getByRole('dialog', { name: 'New pack from files' });
     await expect(making).toBeVisible();
-    await drop(copy);
+    await dropFiles(page, [copy]);
     await expect(making).toBeHidden();
     await expect(dialog).toBeHidden();
     await expect(terrain).toContainText(PACK_NAME);

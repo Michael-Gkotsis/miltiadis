@@ -16,17 +16,23 @@ import { join } from 'node:path';
 import { ok, type ExtentE7, type Result } from '@miltiadis/domain';
 import { BASEMAP_ZOOMS, BOUNDARY_LAYER, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
-import { utmEpsg, type Frame, type PackFraming } from './frame.ts';
+import { utmEpsg, type PackFraming } from './frame.ts';
 import { writeArchive, type VectorArchive } from './pmtiles-archive.ts';
 import type { PackError, Validated } from './validate.ts';
 
 /** The outline gets a vertex at least this often, so it bends with the grid. */
 const OUTLINE_STEP_M = 512;
 
-/** The frame as a closed line in its own zone. */
-function outline({ originEastingM: west, originNorthingM: south, widthM, heightM }: Frame) {
-  const east = west + widthM;
-  const north = south + heightM;
+/** A box as a line round it, in units of its own. */
+interface Outline {
+  readonly west: number;
+  readonly south: number;
+  readonly east: number;
+  readonly north: number;
+  readonly crs: string;
+}
+
+function lineOf({ west, south, east, north }: Outline) {
   const coordinates = [
     [west, south],
     [east, south],
@@ -74,6 +80,27 @@ export async function selectLayers(
   return ok(undefined);
 }
 
+/**
+ * Adds the outline of what is shown to the GeoPackage `layered` as the layer `BOUNDARY_LAYER`. So the archive that is made of it holds something, also where there is no map feature: GDAL
+ * writes none without.
+ */
+export async function addOutline(
+  layered: string,
+  outline: Outline,
+  { runner, workDir }: { readonly runner: GdalRunner; readonly workDir: string },
+): Promise<Result<void, PackError>> {
+  const boundary = join(workDir, 'boundary.geojson');
+  writeFileSync(boundary, JSON.stringify(lineOf(outline)));
+  const outlined = await runner.run(
+    'ogr2ogr',
+    ['-f', 'GPKG', '-update', '-append', layered, boundary].concat(
+      ['-nln', BOUNDARY_LAYER, '-s_srs', outline.crs],
+      ['-segmentize', String(OUTLINE_STEP_M), '-t_srs', 'EPSG:4326'],
+    ),
+  );
+  return outlined.ok ? ok(undefined) : outlined;
+}
+
 /** Writes `basemap.pmtiles` into `outDir`. */
 export async function basemap(
   config: PackBuildConfig,
@@ -84,8 +111,6 @@ export async function basemap(
   outDir: string,
 ): Promise<Result<VectorArchive, PackError>> {
   const layered = join(workDir, 'basemap.gpkg');
-  const boundary = join(workDir, 'boundary.geojson');
-  writeFileSync(boundary, JSON.stringify(outline(framing.frame)));
   const layers = Object.entries(config.vector.layers).sort(([a], [b]) => (a < b ? -1 : 1));
   const selected = await selectLayers(
     { ...config.vector, isLonLat: validated.isVectorLonLat },
@@ -94,13 +119,15 @@ export async function basemap(
     runner,
   );
   if (!selected.ok) return selected;
-  const outlined = await runner.run(
-    'ogr2ogr',
-    ['-f', 'GPKG', '-update', '-append', layered, boundary].concat(
-      ['-nln', BOUNDARY_LAYER, '-s_srs', utmEpsg(framing.frame)],
-      ['-segmentize', String(OUTLINE_STEP_M), '-t_srs', 'EPSG:4326'],
-    ),
-  );
+  const { originEastingM: west, originNorthingM: south, widthM, heightM } = framing.frame;
+  const outline = {
+    west,
+    south,
+    east: west + widthM,
+    north: south + heightM,
+    crs: utmEpsg(framing.frame),
+  };
+  const outlined = await addOutline(layered, outline, { runner, workDir });
   if (!outlined.ok) return outlined;
 
   return writeArchive(runner, layered, {
