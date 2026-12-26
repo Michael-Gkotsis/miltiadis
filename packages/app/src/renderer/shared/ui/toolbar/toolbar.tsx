@@ -5,7 +5,7 @@ import styles from './toolbar.module.css';
 export interface ToolbarProps {
   /** The accessible name. */
   readonly label: string;
-  /** `vertical` for the tool rail and the map controls. */
+  /** `vertical` for the map controls. */
   readonly orientation?: 'horizontal' | 'vertical';
   /** `IconButton`s; one with `isSelected` is a toggle. */
   readonly children: ReactNode;

@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+import { openCard, pressInCard, toolChip } from '../fixtures/bar.ts';
 import { drawn, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
 
 /** Longer than the press that opens the menu of a place. */
@@ -68,8 +69,8 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     y: alpha.y + south * wide,
   });
   const choose = async (name: string): Promise<void> => {
-    await press(page.getByRole('button', { name: 'Draw (X)' }));
-    await press(page.getByRole('button', { name, exact: true }));
+    const card = await openCard(shell, 'Draw');
+    await press(card.getByRole('button', { name, exact: true }));
     await expect(page.getByRole('region', { name: 'Draw', exact: true })).toBeHidden();
   };
   const tells = page.getByRole('region', { name: 'What it tells you' });
@@ -84,10 +85,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     // The letter in its corner takes a tool: `L` here is the line, whatever `L` does on the map.
     await page.keyboard.press('l');
     await expect(page.getByRole('region', { name: 'Draw', exact: true })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Draw (X)' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(toolChip(page, 'Line')).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('v');
   });
 
@@ -321,7 +319,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
       drawn(() => page.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } }));
     const [ground, marker] = [at(-0.15, 0.1), at(-0.3, 0.1)];
     const choose = async (name: string): Promise<void> => {
-      await press(page.getByRole('button', { name: 'Display' }));
+      await openCard(shell, 'Project');
       await press(page.getByText(name, { exact: true }));
       await expect(page.getByRole('radio', { name })).toBeChecked();
       await page.keyboard.press('Escape');
@@ -347,9 +345,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await showPanel(shell, 'Layers');
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
     await expect(page.getByRole('list', { name: 'Classes of slope' })).toBeVisible();
-    const bar = page.getByRole('region', { name: 'Project bar' });
-    await press(bar.getByRole('button', { name: 'Export' }));
-    await press(page.getByRole('menuitem', { name: /PNG or SVG/ }));
+    await pressInCard(shell, 'Export', /PNG or SVG/);
     const window = page.getByRole('dialog', { name: 'Save a picture of the map' });
     await press(window.getByText('1920 × 1080'));
     await press(window.getByText('SVG', { exact: true }));

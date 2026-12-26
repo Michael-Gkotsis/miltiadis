@@ -9,6 +9,7 @@
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+import { pressInCard } from '../fixtures/bar.ts';
 import { closeGraphicsNotice, drawn, pointOf, showPanel } from '../fixtures/pack.ts';
 import { buildPack, writeHeights } from '../fixtures/planner-files.ts';
 
@@ -70,7 +71,7 @@ test('region: two packs lie on one map, a view leads over the edge, and they are
   await test.step('a view says what the edge cuts off, and offers the pack beyond', async () => {
     // Without a panel the map has room for the card.
     await press(page.getByRole('button', { name: 'Close the panel' }));
-    await press(page.getByRole('button', { name: /^Whole map/ }));
+    await pressInCard(shell, 'View', /^Whole map/);
     await drawn(() => map.screenshot());
     await page.keyboard.press('s');
     const viewshed = page.getByRole('region', { name: 'Viewshed', exact: true });

@@ -1,17 +1,18 @@
 /**
- * The buttons of the terrain tools (M2 plan 8).
+ * The terrain tools, as the card "Measure" of the bar at the top shows them (M2 plan 8, ADR-0101).
  *
  * @remarks
- * Owns: the three buttons and the input of the map.
+ * Owns: the tiles of the three tools and of the slopes, and the input of the map.
  * Does not own: what the tools draw on the map (`../model/follow-tools.ts`), what they find
- * (`section-card.tsx`, `view-card.tsx`) or where the buttons stand (`widgets/map-canvas`).
+ * (`section-card.tsx`, `view-card.tsx`) or the card with the tiles (`widgets/top-bar`).
  * Runs in: Electron renderer.
  */
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
-import { useKeyOf } from '@/shared/lib/index.ts';
-import { IconButton, Toolbar } from '@/shared/ui/index.ts';
+import { useCommandOf, useKeyOf } from '@/shared/lib/index.ts';
+import { CardTile } from '@/shared/ui/index.ts';
+import { slopeLayerOf } from '../model/slope-layer.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import type { TerrainTool } from '../model/tool-points.ts';
 import type { TerrainToolsProps } from './tool-props.ts';
@@ -38,17 +39,21 @@ const GLYPHS: Readonly<Record<TerrainTool, ReactNode>> = {
 };
 const TOOLS: readonly TerrainTool[] = ['sight', 'profile', 'view'];
 
+const SLOPE = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 19h18L15 6zM15 6v13" />
+  </svg>
+);
+
 const glyphOf = (tool: TerrainTool): ReactNode => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     {GLYPHS[tool]}
   </svg>
 );
 
-export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
-  const { t } = useTranslation('terrain-tools');
-  const keyOf = useKeyOf();
+/** Feeds the tools from the map and the keys; it draws nothing, and is there as long as the map. */
+export function TerrainInput({ map, terrain, api }: TerrainToolsProps) {
   const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
-  const tool = useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().tool);
   const unready = useUnready(terrain);
   const isReady = unready === null;
   useToolsInput(map, tools, unready);
@@ -67,36 +72,69 @@ export function TerrainToolbar({ map, terrain, api }: TerrainToolsProps) {
     [map, tools, isReady],
   );
   useGuideOffers(offers);
+  return null;
+}
 
+/** Gives the name and the glyph of a terrain tool. */
+export function useTerrainFace(): (tool: TerrainTool) => {
+  readonly label: string;
+  readonly icon: ReactNode;
+} {
+  const { t } = useTranslation('terrain-tools');
   // A key is written out where it is used.
   const names: Readonly<Record<TerrainTool, string>> = {
     sight: t('tools.sight'),
     profile: t('tools.profile'),
     view: t('tools.view'),
   };
+  return (tool) => ({ label: names[tool], icon: glyphOf(tool) });
+}
+
+/** The three tools and the slopes. */
+export function TerrainTiles({ map, terrain, api }: TerrainToolsProps) {
+  const { t } = useTranslation('terrain-tools');
+  const keyOf = useKeyOf();
+  const commandOf = useCommandOf();
+  const faceOf = useTerrainFace();
+  const [tools] = useState(() => terrainToolsOf(map, terrain, api.settings));
+  const [slopes] = useState(() => slopeLayerOf(map, terrain));
+  const tool = useSyncExternalStore(tools.store.subscribe, () => tools.store.getState().tool);
+  const hasSlopes = useSyncExternalStore(
+    slopes.store.subscribe,
+    () => slopes.store.getState().isOn,
+  );
+  const unready = useUnready(terrain);
+  const isReady = unready === null;
   const hints: Readonly<Record<TerrainTool, string>> = {
     sight: t('hints.sight'),
     profile: t('hints.profile'),
     view: t('hints.view'),
   };
   return (
-    <Toolbar label={t('tools.label')} orientation="vertical">
+    <>
       {TOOLS.map((each) => (
-        <IconButton
+        <CardTile
           key={each}
-          label={names[each]}
+          {...faceOf(each)}
           shortcut={keyOf(each)}
           hint={unready ?? hints[each]}
-          icon={glyphOf(each)}
           isSelected={tool === each}
           isDisabled={!isReady}
           onPress={() => {
-            // A second press of a tool puts it down.
-            tools.choose(tool === each ? null : each);
+            tools.choose(each);
             map.focus();
           }}
         />
       ))}
-    </Toolbar>
+      <CardTile
+        {...commandOf('slopesLayer')}
+        label={t('slope.label')}
+        hint={unready ?? t('slope.description')}
+        icon={SLOPE}
+        isSelected={hasSlopes && isReady}
+        isDisabled={!isReady}
+        staysOpen
+      />
+    </>
   );
 }

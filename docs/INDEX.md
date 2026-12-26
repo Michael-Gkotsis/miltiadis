@@ -107,7 +107,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Give keys in families that a planner can change, and show them on the buttons](decisions/0087-keys-in-families-that-a-planner-can-change.md): The owner asked for shortcuts for everything, for the studio too, now and later: "productivity, speed, and correctness".
 - [Keep every pixel and the finest worthwhile cells in an exact pack, and leave the smaller pack as it was](decisions/0088-exact-packs-beside-smaller-ones.md): The owner wants a pack with exactly the quality of the files, and a smaller one as a choice.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
-- [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
+- [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): The icon strip and its places are replaced by ADR-0101 (26 December 2026).
 - [Draw all packs with one set of map sources, and work in one of them](decisions/0091-one-set-of-map-sources-for-all-packs.md): A planner has several packs side by side and wants to see them as one map.
 - [Join packs by copying heights where the grids agree, and state the error where they do not](decisions/0092-joining-copies-heights-where-it-can.md): A plan near a border needs one pack over ground that two packs hold.
 - [Cut a large area by zone, then along the grid, into whole packs](decisions/0093-large-areas-cut-by-zone-and-grid.md): One pack is at most 100 km long, because the terrain memory, the grid and the accuracy of one zone are built and tested for that.
@@ -118,6 +118,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Read PDF files with pdf.js in a hidden window that can reach nothing](decisions/0098-a-closed-window-that-reads-pdf-files.md): CorelDRAW and LibreOffice Draw save a map as PDF.
 - [Keep map sheets beside their pack, and how they are shown in the project](decisions/0099-map-sheets-beside-the-pack-shown-by-the-project.md): A sheet takes from some to several hundred megabytes and is the same for every project on its pack.
 - [Raise the ground to woods and stand measured buildings upright, made in the tile worker from what a pack holds](decisions/0100-woods-and-measured-buildings-made-by-the-tile-worker.md): In 3D, a measured surface raised the ground to its roofs (ADR-0089): every wall was a slope with the photo smeared down it, and the slope colours and paths ran over the roofs.
+- [Every function under a word in one bar at the top, whose words open cards](decisions/0101-every-function-under-a-word-in-a-bar-at-the-top.md): Functions stood in five places: a menu under the project's name, buttons in the top bar, a strip of icons, a rail of tools on the map, and controls at its right.
 
 ## Decision sources
 
@@ -138,7 +139,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
 - [features/guide](../packages/app/src/renderer/features/guide/README.md): The guide inside the application: how it is used, and how map packs are made (ADR-0086).
 - [The chapters of the guide](../packages/app/src/renderer/features/guide/chapters/README.md): One Markdown file for each chapter, in a folder for each language.
-- [Όλα τα κουμπιά](../packages/app/src/renderer/features/guide/chapters/el/buttons.md)
+- [Όλα τα κουμπιά](../packages/app/src/renderer/features/guide/chapters/el/buttons.md): Κάθε λέξη ανοίγει μια κάρτα.
 - [Μετρήσεις στον χάρτη](../packages/app/src/renderer/features/guide/chapters/el/draw.md): Αυτά τα εργαλεία λένε πόσο μακριά, πόσο μεγάλο και προς ποια κατεύθυνση.
 - [Γραμμές, περιοχές και σημάδια](../packages/app/src/renderer/features/guide/chapters/el/drawings.md): Τα εργαλεία μέτρησης λένε πόσο μακριά και πόσο μεγάλο.
 - [Φτιάξτε πακέτο από αποτύπωση με drone](../packages/app/src/renderer/features/guide/chapters/el/drone.md): Οι ίδιες οι φωτογραφίες δεν μπαίνουν στην εφαρμογή.
@@ -158,7 +159,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Βίντεο και εικόνες](../packages/app/src/renderer/features/guide/chapters/el/studio.md): Το στούντιο κάνει βίντεο από όσα σχεδιάσατε: μια διαδρομή γεμίζει κατά μήκος της, κύκλοι μεγαλώνουν, ονόματα εμφανίζονται με τη σειρά τους.
 - [Εργαλεία εδάφους](../packages/app/src/renderer/features/guide/chapters/el/terrain.md): Αυτά τα εργαλεία υπολογίζουν με τα υψόμετρα του ανοιχτού πακέτου.
 - [Λέξεις](../packages/app/src/renderer/features/guide/chapters/el/words.md)
-- [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md)
+- [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md): Each word opens a card.
 - [Measure on the map](../packages/app/src/renderer/features/guide/chapters/en/draw.md): These tools say how far, how large and in which direction.
 - [Lines, areas and markers](../packages/app/src/renderer/features/guide/chapters/en/drawings.md): The measuring tools say how far and how large.
 - [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): The photographs themselves cannot go into the application.
@@ -191,9 +192,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [features/toggle-layers](../packages/app/src/renderer/features/toggle-layers/README.md): Showing and hiding the layer groups of the map, kept in the setting map.layers.visible (settings; M1 plan 7.2, 8).
 - [shared/map-adapter](../packages/app/src/renderer/shared/map-adapter/README.md): The one door to MapLibre and pmtiles (M0 plan 7.8; M1 plan 3.4, 3.5, 7.2, 7.3): the one canvas, the style of the mounted terrain packs and the pmtiles:// protocol, which reads...
 - [widgets/map-canvas](../packages/app/src/renderer/widgets/map-canvas/README.md): The map region of a workspace and what stands on it (M1 plan 8).
-- [widgets/side-panel](../packages/app/src/renderer/widgets/side-panel/README.md): The left side of the Map workspace (plan): a strip of icons at the edge, and the panel that a press on an icon opens.
+- [widgets/side-panel](../packages/app/src/renderer/widgets/side-panel/README.md): The lists at the left of the Map workspace (where they stand, groups and rows): one panel with four tabs.
 - [widgets/status-bar](../packages/app/src/renderer/widgets/status-bar/README.md): The 28 px bar across the foot of a workspace (M1 plan 8): the reference under the pointer (a press opens go-to), the name of its coordinate reference system beside it (a press...
-- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top: the mark and the name of the application, the open project with its menu, undo, redo, whether the last change is saved, the button of the studio,...
+- [widgets/top-bar](../packages/app/src/renderer/widgets/top-bar/README.md): The 48 px bar across the top (plan, ADR-0101): the button of the lists, six words that open cards, the tool in hand, and at the right the project's name, whether the last...
 - [@miltiadis/domain: instructions for coding agents](../packages/domain/AGENTS.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [@miltiadis/domain](../packages/domain/README.md): The domain core shared by every runtime: brands, Result, errors, byte helpers, the Hasher port, exact Math and the schemas of the persisted files.
 - [API report: @miltiadis/domain](../packages/domain/etc/domain.api.md): Every name that @miltiadis/domain exports, with its declaration (STD-CMT-18).
@@ -247,6 +248,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [The printed map: A4 and A3, true to scale](plans/map-print.md): Written 25 December 2026.
 - [Map projects: what the map part saves, and how it stands apart from the tactical part](plans/map-projects.md): Written 25 December 2026.
 - [Test strategy: few tests, each one earning its place](plans/test-strategy.md): Status: adopted by Michael on 10 Dec 2026 (decision card, "Adopt all of it").
+- [The bar at the top: every function under a word](plans/top-bar.md): Written 26 December 2026.
 
 ## Research
 

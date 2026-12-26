@@ -122,6 +122,12 @@ export function useShortcutWords(): ShortcutWords {
     newPack: ['application', t('shortcuts.newPack')],
     export: ['application', t('shortcuts.export')],
     bringIn: ['application', t('shortcuts.bringIn')],
+    projectDetails: ['application', t('shortcuts.projectDetails')],
+    versions: ['application', t('shortcuts.versions')],
+    picture: ['application', t('shortcuts.picture')],
+    betterHeights: ['application', t('shortcuts.betterHeights')],
+    joinPacks: ['application', t('shortcuts.joinPacks')],
+    mapSheet: ['application', t('shortcuts.mapSheet')],
   };
   return { titles, words };
 }

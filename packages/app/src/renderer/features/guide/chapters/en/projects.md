@@ -7,21 +7,20 @@ In it are your drawings and types, your [videos](#studio), what you chose for [p
 ## Name your project {#name}
 
 1. In the bar at the top, press the name of the project. A project without a name says {{manage-projects:unnamed}}.
-2. Choose {{manage-projects:menu.details}}.
-3. Type the name, and press {{manage-projects:details.apply}}.
+2. Type the name, and press {{manage-projects:details.apply}}.
 
 The same window has {{manage-projects:details.marking}}: a line such as who may see the map. It stands at the top of [printed sheets](#print), [pictures and videos](#studio), and is written into the files of [drawings that you export](#drawings/send). The picture of a profile carries it too. Its table does not.
 
 ## Open another project {#open}
 
-1. Press {{key:projects}}, or choose {{manage-projects:menu.projects}} in the menu of the project.
+1. Press {{key:projects}}, or open {{top-bar:words.project}} at the top and press {{manage-projects:menu.projects}}
 2. Find the project and press {{manage-projects:projects.open}}.
 
 {{start:projects}}
 
 A project remembers its map pack and opens it, if it is on this computer. On another pack the application says so. Drawings stay at the same places, but a line along roads follows the roads of that pack, so its length can change. Kept sight lines and viewsheds are worked out again with the heights of this pack, and {{manage-projects:otherPack.show}} lists the answers that are different now.
 
-{{manage-projects:menu.new}} in the menu, or {{key:newProject}}, begins an empty one. In the list, {{manage-projects:projects.duplicate}} makes a copy to try something out, and {{manage-projects:projects.remove}} deletes a project.
+{{manage-projects:menu.new}} in the same card, or {{key:newProject}}, begins an empty one. In the list, {{manage-projects:projects.duplicate}} makes a copy to try something out, and {{manage-projects:projects.remove}} deletes a project.
 
 ## Undo {#undo}
 
@@ -31,7 +30,7 @@ A project remembers its map pack and opens it, if it is on this computer. On ano
 
 The application keeps a version every 30 minutes of work, and one when a project is closed. Of these it keeps the latest 50, and the last of each day for 60 days.
 
-1. In the menu of the project, choose {{manage-projects:menu.versions}}.
+1. Open {{top-bar:words.project}} at the top, and press {{manage-projects:menu.versions}}.
 2. Choose a version in the list.
 3. Press the button that goes back to it, or {{manage-projects:versions.openAsNew}} to have both.
 
@@ -39,7 +38,7 @@ Going back keeps today's work as a version too, so nothing is lost. {{manage-pro
 
 ## Take a project to another computer {#file}
 
-1. Press {{key:saveFile}}, or choose {{manage-projects:menu.save}}.
+1. Press {{key:saveFile}}, or open {{top-bar:words.project}} at the top and press {{manage-projects:menu.save}}.
 2. Choose a place. The file ends in `.miltiadis`.
 3. On the other computer, open {{manage-projects:menu.projects}} and press {{manage-projects:projects.openFile}}.
 

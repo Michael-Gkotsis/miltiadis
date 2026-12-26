@@ -16,3 +16,5 @@ export { mapSettingsOf } from './map-settings.ts';
 export { LEAST_STRENGTH, strengthsOf } from './strengths.ts';
 export type { Strengths, StrengthStore } from './strengths.ts';
 export type { BearingReference, MapSettings, MapSettingsStore } from './map-settings.ts';
+export { LEAST_WIDTH_PX, panelsOf } from './panel-setting.ts';
+export type { PanelId, PanelStore } from './panel-setting.ts';

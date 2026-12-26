@@ -5,16 +5,14 @@ import type { Api } from '@/shared/api/index.ts';
 import { followKeysOnButtons, keymapSettingsOf } from '@/shared/config/index.ts';
 import {
   isChangeable,
-  runCommand,
   textOfPress,
   useKeymap,
   useCommands,
-  useKeyOf,
   WINDOW_SHORTCUTS,
   type Shortcut,
   type WindowShortcut,
 } from '@/shared/lib/index.ts';
-import { Button, Dialog, IconButton, Switch, Toolbar } from '@/shared/ui/index.ts';
+import { Button, Dialog, Switch } from '@/shared/ui/index.ts';
 import { OwnKey } from './own-key.tsx';
 import styles from './shortcuts-help.module.css';
 import { useShortcutWords, type GroupId } from './use-shortcut-words.ts';
@@ -33,19 +31,6 @@ interface Group {
   readonly title: string;
   readonly rows: readonly Row[];
 }
-
-const LENS = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="M15.5 15.5L21 21" />
-  </svg>
-);
-const HELP = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.5" />
-    <circle cx="12" cy="12" r="9" />
-  </svg>
-);
 
 const isOfWindow = (name: string): name is WindowShortcut => name in WINDOW_SHORTCUTS;
 
@@ -115,7 +100,8 @@ function useGroups(): {
   const groups = Object.entries(titles).map(([id, title]) => ({
     id,
     title,
-    rows: rows.filter(({ group }) => group === id),
+    // Some commands have no key and take none: they are for the bar and the search box.
+    rows: rows.filter((row) => row.group === id && (row.ways.length > 0 || 'shortcut' in row)),
   }));
   // SAFETY: one entry for each shortcut, as `keyed` holds them.
   const names = Object.fromEntries(entries.map(([name, [, label]]) => [name, label])) as Record<
@@ -139,14 +125,13 @@ function Ways({ ways }: Pick<Row, 'ways'>) {
   ));
 }
 
-/** The button with the question mark and the list of every shortcut, where the keys can be changed. */
+/** The window with every shortcut, where the keys can be changed; its key and the card "Project" open it. */
 export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
   const { t } = useTranslation('map-canvas');
   const [isOpen, setIsOpen] = useState(false);
   const { groups, names } = useGroups();
   const [settings] = useState(() => keymapSettingsOf(api.settings));
   const { hasLetters, isOnButtons } = useStore(settings.store);
-  const keyOf = useKeyOf();
 
   // From here and not from the start of the window: the keys are no part of the entry chunk.
   useEffect(() => followKeysOnButtons(api.settings, document.documentElement), [api]);
@@ -158,82 +143,57 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
   });
 
   return (
-    <>
-      <Toolbar label={t('shortcuts.group')} orientation="vertical">
-        <IconButton
-          label={t('find.button')}
-          shortcut={keyOf('find')}
-          icon={LENS}
-          preventFocusOnPress
-          onPress={() => runCommand('find')}
-        />
-        <IconButton
-          label={t('shortcuts.button')}
-          shortcut={keyOf('help')}
-          icon={HELP}
-          preventFocusOnPress
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={setIsOpen}
+      title={t('shortcuts.title')}
+      closeLabel={t('shortcuts.close')}
+      size="wide"
+      footer={
+        <Button
           onPress={() => {
-            setIsOpen(true);
+            settings.setOwn({});
           }}
-        />
-      </Toolbar>
-      <Dialog
-        isOpen={isOpen}
-        onOpenChange={setIsOpen}
-        title={t('shortcuts.title')}
-        closeLabel={t('shortcuts.close')}
-        size="wide"
-        footer={
-          <Button
-            onPress={() => {
-              settings.setOwn({});
-            }}
-          >
-            {t('ownKeys.allBack')}
-          </Button>
-        }
-      >
-        <div className={styles['switches']}>
-          <Switch
-            label={t('ownKeys.letters')}
-            description={t('ownKeys.lettersHelp')}
-            isSelected={hasLetters}
-            onChange={settings.setLetters}
-          />
-          <Switch
-            label={t('ownKeys.onButtons')}
-            isSelected={isOnButtons}
-            onChange={settings.setOnButtons}
-          />
-        </div>
-        {/* Takes the focus, so that the arrow keys scroll a list longer than the window. */}
-        <div
-          className={styles['groups']}
-          role="group"
-          aria-label={t('shortcuts.title')}
-          tabIndex={0}
         >
-          {groups.map(({ id, title, rows }) => (
-            <section key={id} className={styles['group']}>
-              <h3 className={styles['title']}>{title}</h3>
-              <dl className={styles['rows']}>
-                {rows.map(({ label, ways, shortcut }) => (
-                  <div key={shortcut ?? label} className={styles['row']}>
-                    <dt>{label}</dt>
-                    <dd className={styles['ways']}>
-                      {shortcut === undefined ? (
-                        <Ways ways={ways} />
-                      ) : (
-                        <OwnKey shortcut={shortcut} names={names} settings={settings} />
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
-      </Dialog>
-    </>
+          {t('ownKeys.allBack')}
+        </Button>
+      }
+    >
+      <div className={styles['switches']}>
+        <Switch
+          label={t('ownKeys.letters')}
+          description={t('ownKeys.lettersHelp')}
+          isSelected={hasLetters}
+          onChange={settings.setLetters}
+        />
+        <Switch
+          label={t('ownKeys.onButtons')}
+          isSelected={isOnButtons}
+          onChange={settings.setOnButtons}
+        />
+      </div>
+      {/* Takes the focus, so that the arrow keys scroll a list longer than the window. */}
+      <div className={styles['groups']} role="group" aria-label={t('shortcuts.title')} tabIndex={0}>
+        {groups.map(({ id, title, rows }) => (
+          <section key={id} className={styles['group']}>
+            <h3 className={styles['title']}>{title}</h3>
+            <dl className={styles['rows']}>
+              {rows.map(({ label, ways, shortcut }) => (
+                <div key={shortcut ?? label} className={styles['row']}>
+                  <dt>{label}</dt>
+                  <dd className={styles['ways']}>
+                    {shortcut === undefined ? (
+                      <Ways ways={ways} />
+                    ) : (
+                      <OwnKey shortcut={shortcut} names={names} settings={settings} />
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    </Dialog>
   );
 }

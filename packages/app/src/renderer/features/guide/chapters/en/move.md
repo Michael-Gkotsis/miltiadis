@@ -15,7 +15,7 @@ The arrows and the plus and minus keys work once you have pressed on the map. By
 
 ## Choose what the map shows {#layers}
 
-In {{side-panel:layers}}, at the left edge, each switch shows or hides one thing. Your choice is remembered.
+Under {{top-bar:words.view}} at the top, each layer has a button that shows or hides it. {{top-bar:view.allLayers}} opens {{side-panel:layers}} at the left, with every switch and how strong a layer is. Your choice is remembered.
 
 - {{toggle-layers:hillshade.label}} gives the ground its shape, with light from the north-west.
 - {{toggle-layers:contours.label}} are the lines of equal height. Every fifth one is heavier and says its height. They lie 1 m apart in a pack whose heights are all finer than 1 m, as those of a drone survey, and 5, 10 or 20 m apart in others. A pack joined from others can show the lines of each of them.
@@ -79,7 +79,7 @@ The status bar now says the height from that spot, with the elevation beside it.
 A view is a place, a scale and a tilt with a name, so that one press brings you back.
 
 1. Move the map until it shows what you want.
-2. Open {{side-panel:views}} at the left edge, and press {{named-views:keep}}.
+2. Open {{top-bar:words.view}} at the top, and press {{top-bar:view.keep}}
 3. Type a name, and press {{named-views:save}}.
 
 Press a view in the list to go there. The menu at the end of its row renames it, puts the present view in its place, moves it in the list or deletes it. Views are saved with the project.

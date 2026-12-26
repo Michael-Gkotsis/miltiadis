@@ -1,5 +1,4 @@
 {
-  "strip": "Panels",
   "close": "Close the panel",
   "width": "Width of the panel",
   "drawings": "Drawings",
@@ -19,7 +18,7 @@
     "label": "Everything drawn and kept on the map",
     "find": "Find a drawing",
     "findNone": "Nothing has this in its name.",
-    "empty": "Nothing drawn yet. Choose a tool beside the map and draw: it appears here.",
+    "empty": "Nothing drawn yet. Choose a tool under Draw or Measure at the top and draw: it appears here.",
     "emptyGroup": "empty",
     "newGroup": "New group",
     "choose": "Choose several",
@@ -84,5 +83,6 @@
     "locked": "Locked: unlock it first",
     "hidden": "{count, plural, one {1 hidden} other {{count} hidden}}",
     "allShown": "Everything is shown"
-  }
+  },
+  "tabs": "Lists"
 }

@@ -23,5 +23,8 @@ export { useDistances, type DrawnDistance } from './ui/use-distances.ts';
 export { useMeasureMenu } from './ui/use-measure-menu.ts';
 export { MeaningCard, type MeaningCardProps } from './ui/meaning-card.tsx';
 export { MeasureTools, type MeasureToolsProps } from './ui/measure-tools.tsx';
+export { DrawTiles, type ToolTilesProps } from './ui/draw-tiles.tsx';
+export { MeasureTiles } from './ui/measure-tiles.tsx';
+export { useToolFace, type MeasureTool } from './ui/use-tool-face.tsx';
 export { BringInWindow } from './ui/bring-in-window.tsx';
 export { useExportItems } from './ui/use-export-items.ts';

@@ -11,13 +11,12 @@ import { useTranslation } from 'react-i18next';
 import { MeaningCard } from '@/features/measure/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
-import { formatMeasure, useCommands, useKeyOf, watchGestures } from '@/shared/lib/index.ts';
+import { useCommands, useKeyOf, useRelief, watchGestures } from '@/shared/lib/index.ts';
 import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import { nextTiltDeg, RAISED_TILT_DEG } from '../lib/map-readings.ts';
 import styles from './map-controls.module.css';
 import type { MapPartProps } from './part-props.ts';
-import { useRelief } from './use-relief.ts';
 import { ShortcutsHelp } from './shortcuts-help.tsx';
 
 /** Degrees of turn for each pixel that the compass is dragged, as for a right drag on the map. */
@@ -30,34 +29,25 @@ const glyph = (path: string) => (
 );
 const PLUS = glyph('M12 5v14M5 12h14');
 const MINUS = glyph('M5 12h14');
-/** Four corners round a sheet. */
-const WHOLE = glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z');
-const TILT = glyph('M3 18l6-12h6l6 12zM6 12h12');
-
-/** Zoom, the whole map, north, 3D (M2 plan, T39) and tilt, and the help (M1 plan 8), at the top right of the map. */
+/**
+ * What is wanted at any moment, at the top right of the map: zoom, north and 3D (M1 plan 8; M2 plan, T39).
+ * The whole map, the tilt and the heights are in the card "View"; their commands are here, with the map.
+ */
 export const MapControls: FC<MapPartProps> = ({ map, api }) => {
-  const { t, i18n } = useTranslation('map-canvas');
+  const { t } = useTranslation('map-canvas');
   const keyOf = useKeyOf();
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { reliefTimes } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
-  const { isRaised, times, canRaise } = useRelief(map);
-  const [pitchDeg, setPitchDeg] = useState(0);
+  const { isRaised, canRaise } = useRelief(map);
   const needle = useRef<SVGPathElement>(null);
   const compass = useRef<HTMLDivElement>(null);
   const wasDragged = useRef(false);
 
   useEffect(() => {
     if (map === null) return undefined;
-    const stopView = followView(map, (view) => {
+    return followView(map, (view) => {
       needle.current?.setAttribute('transform', `rotate(${String(-view.bearingDeg)} 12 12)`);
     });
-    const stopMoves = map.onMoveEnd((view) => {
-      setPitchDeg(Math.round(view.pitchDeg));
-    });
-    return () => {
-      stopView();
-      stopMoves();
-    };
   }, [map]);
 
   // Raised hills are seen from the side only, and the flat map is read from above.
@@ -162,14 +152,6 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
             preventFocusOnPress
             onPress={() => map?.camera.zoomBy(-1)}
           />
-          <IconButton
-            label={t('controls.wholeMap')}
-            shortcut={keyOf('wholeMap')}
-            icon={WHOLE}
-            isDisabled={isDisabled}
-            preventFocusOnPress
-            onPress={() => map?.camera.fitFrame()}
-          />
         </Toolbar>
         <Toolbar label={t('controls.view')} orientation="vertical">
           <div ref={compass} className={styles['compass']}>
@@ -199,25 +181,6 @@ export const MapControls: FC<MapPartProps> = ({ map, api }) => {
             isSelected={isRaised}
             isDisabled={!canRaise}
             onPress={toggleRelief}
-          />
-          {times !== null && (
-            <IconButton
-              label={t('controls.times', { times })}
-              shortcut={keyOf('heights')}
-              hint={t('controls.timesHint')}
-              icon={<span className={styles['word']} data-word={`×${String(times)}`} />}
-              isSelected={times !== 1}
-              onPress={nextTimes}
-            />
-          )}
-          <IconButton
-            label={t('controls.tilt', { degrees: formatMeasure(i18n.language, pitchDeg) })}
-            shortcut={keyOf('tilt')}
-            icon={TILT}
-            isSelected={pitchDeg > 0}
-            isDisabled={isDisabled}
-            preventFocusOnPress
-            onPress={() => map?.camera.setPitch(nextTiltDeg(map.camera.view().pitchDeg, isRaised))}
           />
         </Toolbar>
         <ShortcutsHelp api={api} />

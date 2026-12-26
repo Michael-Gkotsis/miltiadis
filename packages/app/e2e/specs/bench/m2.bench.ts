@@ -13,6 +13,7 @@
 // The declaration of `window.perfScenarios` comes with the contract.
 import type {} from '../../../src/renderer/app/perf-scenarios/api.ts';
 import { expect, test } from '../../fixtures/app.ts';
+import { pressInCard, terrainToolsReady } from '../../fixtures/bar.ts';
 import {
   forgetPack,
   handOver,
@@ -38,9 +39,8 @@ test('bench profile-drag: the height profile follows the pointer @exit:M02-X06',
     const { page } = shell;
     await resize(shell);
     await openPack(shell, PACK);
-    const tool = page.getByRole('button', { name: /^Elevation profile \(/ });
-    await expect(tool).toBeEnabled();
-    await tool.click();
+    await terrainToolsReady(shell);
+    await pressInCard(shell, 'Measure', /^Elevation profile \(/);
     const box = await page.getByRole('application', { name: 'Map' }).boundingBox();
     if (box === null) throw new Error('bench: the map has no box');
     const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
@@ -73,7 +73,7 @@ test('bench viewshed-running: the frame times while the terrain workers work @ex
     const { page } = shell;
     await resize(shell);
     await openPack(shell, PACK);
-    await expect(page.getByRole('button', { name: /^Viewshed \(/ })).toBeEnabled();
+    await terrainToolsReady(shell);
     size = await sizeOf(page);
     await page.evaluate((of) => window.perfScenarios?.keepTerrainBusy(of), frame);
     const figures = await page.evaluate(

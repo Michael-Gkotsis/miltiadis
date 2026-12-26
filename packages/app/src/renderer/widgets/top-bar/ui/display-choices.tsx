@@ -3,20 +3,17 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lookSettingOf, type LookId } from '@/shared/config/index.ts';
 import { useCommands } from '@/shared/lib/index.ts';
-import { Button, Popover, RadioGroup, type RadioOption } from '@/shared/ui/index.ts';
+import { RadioGroup, type RadioOption } from '@/shared/ui/index.ts';
 
 type Locale = SettingValue<'ui.locale'>;
 
-const HALF_LIT = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="8" />
-    <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
-  </svg>
-);
+interface DisplayProps {
+  readonly settings: Settings;
+}
 
-/** The button for how the application looks and the language it speaks: a choice is shown at once, behind the open menu. */
-export function DisplayMenu({ settings }: { readonly settings: Settings }) {
-  const { t, i18n } = useTranslation('top-bar');
+/** The looks, by name and by what they are for. */
+function useLooks({ settings }: DisplayProps) {
+  const { t } = useTranslation('top-bar');
   const { store, set } = lookSettingOf(settings);
   const { look } = useSyncExternalStore(store.subscribe, store.getState);
   const options: readonly RadioOption<LookId>[] = [
@@ -32,13 +29,13 @@ export function DisplayMenu({ settings }: { readonly settings: Settings }) {
       description: t('display.looks.night.use'),
     },
   ];
-  // Each by its own name, so that it is found by who cannot read the other one.
-  const languages: readonly RadioOption<Locale>[] = [
-    { value: 'en', label: t('display.languages.en') },
-    { value: 'el', label: t('display.languages.el') },
-  ];
+  return { options, look, set };
+}
+
+/** The key of the looks: the next one, and after the last the first; the short line names it. */
+export function useDisplayCommand(props: DisplayProps): void {
+  const { options, look, set } = useLooks(props);
   useCommands({
-    // The next one, and after the last the first; the short line names it.
     display() {
       const now = options.findIndex(({ value }) => value === look);
       const next = options[(now + 1) % options.length];
@@ -46,11 +43,19 @@ export function DisplayMenu({ settings }: { readonly settings: Settings }) {
       return next?.label;
     },
   });
+}
+
+/** How the application looks and the language it speaks: a choice is shown at once, behind the open card. */
+export function DisplayChoices({ settings }: DisplayProps) {
+  const { t, i18n } = useTranslation('top-bar');
+  const { options, look, set } = useLooks({ settings });
+  // Each by its own name, so that it is found by who cannot read the other one.
+  const languages: readonly RadioOption<Locale>[] = [
+    { value: 'en', label: t('display.languages.en') },
+    { value: 'el', label: t('display.languages.el') },
+  ];
   return (
-    <Popover
-      label={t('display.button')}
-      trigger={<Button icon={HALF_LIT}>{t('display.button')}</Button>}
-    >
+    <>
       <RadioGroup label={t('display.look')} value={look} onChange={set} options={options} />
       <RadioGroup
         label={t('display.language')}
@@ -58,6 +63,6 @@ export function DisplayMenu({ settings }: { readonly settings: Settings }) {
         onChange={(locale) => void settings.set('ui.locale', locale)}
         options={languages}
       />
-    </Popover>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { MeasureSession } from '@/features/measure/index.ts';
 import type { TerrainTools } from '@/features/terrain-tools/index.ts';
-import { isToolShortcut, shortcutOf } from '@/shared/lib/index.ts';
+import { cardOnShow, isToolShortcut, shortcutOf } from '@/shared/lib/index.ts';
 import { createBorrowing } from '../model/borrow-tool.ts';
 import { hasOnlyBegun } from '../model/only-begun.ts';
 
@@ -44,8 +44,8 @@ export function useBorrowing(measure: MeasureSession, tools: TerrainTools): void
       'keydown',
       (event) => {
         if (event.key === 'Escape' && measure.store.getState().typingId === null) borrowing.drop();
-        // With the card of the drawing tools open a letter is the card's.
-        if (measure.store.getState().isPaletteOpen) return;
+        // With a card of the bar open a letter is the card's, or takes the tool up for good.
+        if (cardOnShow.getState().id !== null) return;
         const isOfTool = isToolShortcut(shortcutOf(event));
         if (!borrowing.keyDown(event.code, isOfTool, event.repeat)) return;
         event.preventDefault();

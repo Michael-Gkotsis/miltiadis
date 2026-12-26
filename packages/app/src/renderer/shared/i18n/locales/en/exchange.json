@@ -36,7 +36,6 @@
     "notWritten": "Check that the drive is connected and that you may write there, and try again."
   },
   "export": {
-    "button": "Export",
     "kml": "Drawings as KML…",
     "kmlFor": "For Google Earth and other map viewers",
     "geojson": "Drawings as GeoJSON…",

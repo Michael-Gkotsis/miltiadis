@@ -103,7 +103,7 @@ test(
     expect.soft(ends.filter((lons) => lons.at(-1) === 24).length).toBeGreaterThan(0);
     expect.soft(ends.filter((lons) => lons[0] === 24).length).toBeGreaterThan(0);
 
-    // Every value stands on an edge of the view, clear of the tool rail, and each square is named.
+    // Every value stands on an edge of the view, clear of the map controls, and each square is named.
     const labels = fake.labels();
     const [top, bottom] = [start.north - (0.02 * 14) / 800, start.north - (0.02 * 776) / 800];
     const [left, right] = [start.west + 0.03 * 0.076, start.west + 0.03 * 0.924];

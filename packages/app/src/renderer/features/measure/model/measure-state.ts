@@ -112,8 +112,6 @@ export interface MeasureState extends DrawingsState {
   readonly nextRings: readonly Ring[];
   /** What is known of the climb and the descent of distances, by their ids. */
   readonly rises: ReadonlyMap<number, Rise>;
-  /** The card with the drawing tools is open. */
-  readonly isPaletteOpen: boolean;
   /** Another tool of the map is in use: until one of these is chosen, they take no input. */
   readonly isSuspended: boolean;
   /** True while the tools are worked by key: the centre of the view is then marked. */
@@ -157,7 +155,6 @@ export const initialState = (nextRings: readonly Ring[]): MeasureState => ({
   nextRings,
   isByKeys: false,
   rises: new Map(),
-  isPaletteOpen: false,
   isSuspended: false,
   isByNumbers: false,
   typedLeg: null,

@@ -6,7 +6,7 @@ These tools calculate with the heights in the open pack. They are off while no p
 
 {{tool:sight}} draws a line between two places and says whether the ground is in the way. If the pack has [heights of roofs and trees](#heights/which), they count too.
 
-1. Press {{key:sight}}, or {{tool:sight}} at the left of the map.
+1. Press {{key:sight}}, or open {{top-bar:words.measure}} at the top and press {{tool:sight}}.
 2. Press the place of the eye, then the place it looks at. They become **A** and **B**. They can be up to 30 km apart.
 3. In the card, set {{terrain-tools:fields.eye}} and {{terrain-tools:fields.target}}. A standing person's eye is about 1.7 m up.
 4. Drag **A** or **B**. The answer follows while you drag.
@@ -91,7 +91,7 @@ Draw a line first. Then right click it, or hold a finger on it.
 
 ## See how steep the ground is {#slopes}
 
-In {{side-panel:layers}}, switch on {{terrain-tools:slope.label}}. The classes are 6 to 13°, 13 to 24° and over 24°. The status bar reads the slope under the pointer.
+Open {{top-bar:words.measure}} at the top and press {{terrain-tools:slope.label}}, or switch it on in {{side-panel:layers}}. The classes are 6 to 13°, 13 to 24° and over 24°. The status bar reads the slope under the pointer.
 
 {{terrain-tools:strength.slopes}} makes the colours fainter. {{terrain-tools:exact.label}} shows the squares that were calculated instead of smooth edges.
 

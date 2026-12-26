@@ -1,4 +1,4 @@
-/* The design system's `ToolRail` and `MapControls`: a `FloatingPanel` of icon buttons. */
+/* The design system's `MapControls`: a `FloatingPanel` of icon buttons. */
 @layer components {
   .toolbar {
     display: inline-flex;

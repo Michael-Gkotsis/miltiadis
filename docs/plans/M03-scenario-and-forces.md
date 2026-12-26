@@ -1044,7 +1044,7 @@ No Wasm export is added. Commands (all read and write files only, never the cata
 
 ### 8.1 Screens
 
-The layouts follow the approved mock-ups "Order of battle editor" and "Capability data tables" (`mockups-generator/s_orbat.py`, `s_caps.py`). Both sit under the "Forces" entry of the top bar.
+The layouts follow the approved mock-ups "Order of battle editor" and "Capability data tables" (`mockups-generator/s_orbat.py`, `s_caps.py`). Both open from the card "Forces" of the bar at the top ([top-bar.md](top-bar.md)).
 
 | Screen | Regions | M3 delivers | Shown in the mock-up, delivered later |
 |---|---|---|---|

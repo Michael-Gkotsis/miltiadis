@@ -49,6 +49,9 @@ export {
   type Presses,
   type Shortcut,
 } from './keys/shortcuts.ts';
+export { cardOnShow, PANEL_BUTTON, showCard, toggleCard, type CardId } from './open-card.ts';
+export { useCommandOf, type CommandProps } from './keys/use-command.ts';
+export { useRelief } from './use-relief.ts';
 export { STUDIO_KEYS, studioKeyText, type StudioKey } from './keys/studio-keys.ts';
 export { WINDOW_SHORTCUTS, type WindowShortcut } from './keys/window-shortcuts.ts';
 export type { Gesture, PointerKind } from './gesture/recognizer.ts';

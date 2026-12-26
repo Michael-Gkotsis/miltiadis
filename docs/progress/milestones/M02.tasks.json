@@ -1727,6 +1727,138 @@
       ]
     },
     {
+      "id": "M02-T201",
+      "title": "The bar of words with cards: tiles, rows, focus, arrows, `Esc`, the pointer (`top-bar.md` section 2)",
+      "needs": [
+        "M02-T194"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`shared/ui/word-bar` and `shared/lib/open-card.ts`. Two unit tests in `neighbour.test.ts` (the nearest tile by arrow, and the halves of a card), and a step of `map-input.journey.ts`: words, cards, arrows, `Esc`, focus.",
+        "Two faults found while trying it and mended: a press on a word that hovering had opened closed its card; after a card that the pointer opened, `Space` pressed the word and a shortcut was typed into the search field. Commits 2dc5238d, 9cefbbff, b66d55b0.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Two independent reviews (46abdd02, 41bc439c) found faults by keys: arrows changed a choice they passed, `Esc` put the tool down or closed a card behind a window, a tab lost the focus. Mended in 41bc439c and cc60fc5c, with steps in `map-input.journey.ts`; with them a resting pointer that opened a card and shortcuts that slept while a choice had the focus. The next two reviews (e96cf445, c4371d5e) found that the studio took the arrows of its choices, mended in c4371d5e with a step in `studio.journey.ts`. `map-input.journey.ts` by touch found that a tap on a word that the mouse pointer had just opened closed its card, mended in 813c8953; a finger alone never did.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T202",
+      "title": "Project, Draw and Measure: their cards, the tool in hand in the bar, commands without a key",
+      "needs": [
+        "M02-T201"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Cards Project, Draw and Measure in `widgets/top-bar/ui/cards`, the tool in hand in `tool-chip.tsx`. Commit 2dc5238d.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T203",
+      "title": "View, Map data and Export: their cards, the layers as switches",
+      "needs": [
+        "M02-T201"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Cards View, Map data and Export; the layers are switches that leave the card open. Commit 2dc5238d.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T204",
+      "title": "The lists as tabs of one panel, without the icon strip; the tools without the rail (`top-bar.md` section 3)",
+      "needs": [
+        "M02-T202",
+        "M02-T203"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "The side panel has four tabs and no icon strip, the map no tool rail. Token `size-strip` removed. Commit 2dc5238d.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T205",
+      "title": "The guide in English and Greek: where every function stands, the picture of the window",
+      "needs": [
+        "M02-T204"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Twelve chapters and the figure of the window, in both languages; `guide.test.ts` passes. The new Greek sentences have had no second reader. Commit 90f6ff70.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T206",
+      "title": "The journeys and benchmarks take their tools from the cards; tests of the bar",
+      "needs": [
+        "M02-T204"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`e2e/fixtures/bar.ts`; every journey and benchmark goes through the cards, with the same assertions as before. No journey added, two unit tests. Commits 90f6ff70, 9cefbbff.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T207",
+      "title": "Documents: `top-bar.md`, ADR-0101, keys, the plans of later milestones, READMEs, demo",
+      "needs": [
+        "M02-T204"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "`docs/plans/top-bar.md`, ADR-0101, `docs/design/keys.md`, plans M3, M4 and M2 1.12, READMEs, demo. `pnpm tools docs:check` ok. Commit 5abe1514.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T208",
+      "title": "Every row of `M2-final-check.md` reached by mouse, keys and touch, in English and Greek, at 1280 by 720 and larger",
+      "needs": [
+        "M02-T205",
+        "M02-T206"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "26 Dec 2026: a script pressed every row and tile of the six cards and noted what opened: by mouse at 1280 by 720 and 1920 by 1080, by touch at 1280 by 720; all did what they say, two were rightly off (aerial imagery and joining packs, which the fixture lacks). In each of the three, every open card passed axe-core, 44 by 44 px and no clipped text in English and Greek. What stands in lists, menus and tool cards is reached by the journeys.",
+        "By touch the journeys drawings, startup, relief, terrain, meanings, measure, navigate, pack-map, positions, print, projects and map-input passed; the other eight run by touch at the close. By keys: `shortcuts.test.ts` holds that every command has its key but the six that never had one, and the step of `map-input.journey.ts` goes through cards, windows and tabs by keys; not every row was pressed by keys.",
+        "At 813c8953, 26 Dec 2026: `node ci/check.mjs --group static` ok (22 steps), `--group unit` ok (506 tests), `--group gates` ok (entry chunk 444,740 of 450,000 bytes); all 20 journeys by mouse passed, 0 findings in their network logs. At b497862b, joined with T200: static and unit ok; the journeys drawings, studio, print, relief, pack-map, map-input, terrain and region by mouse, map-input by touch.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
+      "id": "M02-T209",
+      "title": "Speed of the changed parts against before; pictures before and after; independent review",
+      "needs": [
+        "M02-T208"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "Speed: `docs/performance/whole-app-M2.md`, row A5: a card opens in 11 to 29 ms, no block over 50 ms. `node ci/check.mjs --group gates` ok at 9cefbbff, entry chunk 444,740 of 450,000 bytes.",
+        "Pictures of the running application before (98bcca6c) and after, and of each card in English and Greek, were shown to the owner on 26 Dec 2026; they are not in the repository.",
+        "Five independent reviews by the milestone-reviewer: 46abdd02, 41bc439c, e96cf445 and c4371d5e not ready, all findings mended; 53536395 READY FOR OWNER REVIEW, 0 FAIL items. Left for the close: `--group gates` on the joined state, eight journeys by touch, a second reader for the new Greek sentences. Seen beside it, older than this part: in the studio the choice Appears, Changes, Leaves loses the focus once it is changed.",
+        "Written by claude-opus-5-6."
+      ]
+    },
+    {
       "id": "M02-StopB",
       "title": "REVIEW STOP: The owner sees the ways to show neighbouring packs with their cost and mockup, and decides. Nothing of it is built before, and what is chosen gets tasks of its own",
       "needs": [
@@ -1883,6 +2015,15 @@
         "M02-T193",
         "M02-T194",
         "M02-T200",
+        "M02-T201",
+        "M02-T202",
+        "M02-T203",
+        "M02-T204",
+        "M02-T205",
+        "M02-T206",
+        "M02-T207",
+        "M02-T208",
+        "M02-T209",
         "M02-StopB",
         "M02-T26",
         "M02-T28"

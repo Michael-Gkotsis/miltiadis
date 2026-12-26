@@ -11,7 +11,14 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Geodetic } from '@miltiadis/domain';
-import { useCommands, type Commands, type Shortcut } from '@/shared/lib/index.ts';
+import {
+  cardOnShow,
+  showCard,
+  toggleCard,
+  useCommands,
+  type Commands,
+  type Shortcut,
+} from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import {
   boxOf,
@@ -76,6 +83,8 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
       return its.length === 0 ? t('said.locked') : act(its);
     };
   const choose = (tool: Extract<Shortcut, MeasureState['draft']['tool']>) => (): undefined => {
+    // A card that is still open would lie over the place of the first point.
+    showCard(null);
     session.send({ type: 'choose', tool }, true);
     map.focus();
   };
@@ -150,9 +159,8 @@ export function useDrawingCommands(map: MapAdapter, session: MeasureSession): vo
     freehand: choose('freehand'),
     marker: choose('marker'),
     draw() {
-      const { isPaletteOpen } = store.getState();
-      store.setState({ isPaletteOpen: !isPaletteOpen });
-      if (isPaletteOpen) map.focus();
+      toggleCard('draw');
+      if (cardOnShow.getState().id === null) map.focus();
       return undefined;
     },
     addLeg: ofLine(() => {

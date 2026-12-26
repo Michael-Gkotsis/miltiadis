@@ -1,6 +1,6 @@
 # Every key
 
-The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. Most buttons show their key in the corner. {{key:help}}, or {{map-canvas:shortcuts.button}} at the right of the map, shows the list of all keys, where you can also [change the keys](#keys/own). This guide always names the keys as you have set them. The studio has [keys of its own](#studio/keys).
+The letters work whenever you are not typing in a field. They are the places of the keys, so they work with a Greek keyboard too. Most buttons show their key in the corner. {{key:help}}, or {{top-bar:project.keys}} under {{top-bar:words.project}} at the top, shows the list of all keys, where you can also [change the keys](#keys/own). This guide always names the keys as you have set them. The studio has [keys of its own](#studio/keys).
 
 ## Choose a tool {#tools}
 
@@ -119,7 +119,7 @@ Each of these can be taken back with {{key:undo}}. A key that cannot do its work
 | {{key:drawingsLayer}} | {{map-canvas:shortcuts.drawingsLayer}} |
 | {{key:ringsLayer}} | {{map-canvas:shortcuts.ringsLayer}} |
 
-## Panels at the left {#panels}
+## Lists at the left {#panels}
 
 | Key | What it does |
 |---|---|
@@ -157,7 +157,7 @@ Each of these can be taken back with {{key:undo}}. A key that cannot do its work
 
 ## Change the keys {#own}
 
-1. Press {{key:help}}, or {{map-canvas:shortcuts.button}} at the right of the map.
+1. Press {{key:help}}, or open {{top-bar:words.project}} at the top and press {{top-bar:project.keys}}
 2. Press the key beside the action that you want to change.
 3. Press the new key: a letter, alone or with Ctrl, Shift, Ctrl and Shift, or Alt. {{key:cancel}} leaves it as it was.
 4. If another action has that key, press {{map-canvas:ownKeys.swap}} and the two change places, or press a different key.
@@ -166,7 +166,7 @@ Each of these can be taken back with {{key:undo}}. A key that cannot do its work
 
 | Switch in the list | What it does |
 |---|---|
-| {{map-canvas:ownKeys.letters}} | Off, a letter, a digit or a sign does nothing alone or with Shift, so that a slip of the hand starts nothing, in the studio too. On the map, the list then opens with its button. Only keys with Ctrl or Alt can then be chosen |
+| {{map-canvas:ownKeys.letters}} | Off, a letter, a digit or a sign does nothing alone or with Shift, so that a slip of the hand starts nothing, in the studio too. On the map, the list then opens only from {{top-bar:words.project}}. Only keys with Ctrl or Alt can then be chosen |
 | {{map-canvas:ownKeys.onButtons}} | Shows or hides the keys on the buttons |
 
 > Only keys on a letter can be changed, and not those of undo and redo. {{key:diagnostics}}, {{key:overlay}} and keys on a digit, on a sign or with a name, such as {{key:finish}}, stay as they are. Ctrl with Q, R or W is kept free, because it closes or reloads things in other programs.

@@ -1,8 +1,16 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+
+/** What of the map this reads; not the adapter itself, whose module brings MapLibre with it. */
+interface RaisedMap {
+  readonly relief: {
+    readonly get: () => number | null;
+    readonly canRaise: () => boolean;
+    readonly onChange: (onChange: () => void) => () => void;
+  };
+}
 
 /** Whether the ground of the map is raised, how many times its height, and whether it can be. */
-export function useRelief(map: MapAdapter | null): {
+export function useRelief(map: RaisedMap | null): {
   readonly isRaised: boolean;
   readonly times: number | null;
   readonly canRaise: boolean;

@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FC } from 'reac
 import { useTranslation } from 'react-i18next';
 import { areEstimatesOnMap, hasEstimates } from '@/entities/terrain-pack/index.ts';
 import { areasOf, terrainToolsOf } from '@/features/terrain-tools/index.ts';
-import { formatMeasure, scaleLengthOf } from '@/shared/lib/index.ts';
+import { formatMeasure, scaleLengthOf, useRelief } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { VisuallyHidden } from '@/shared/ui/index.ts';
 import { followView } from '../lib/follow-view.ts';
 import type { MapPartProps } from './part-props.ts';
 import styles from './scale-bar.module.css';
-import { useRelief } from './use-relief.ts';
 
 /** Says that heights of buildings and trees are estimates, as long as the map shows something of them. */
 function EstimateNote({ map, packs, terrain, api }: MapPartProps & { readonly map: MapAdapter }) {

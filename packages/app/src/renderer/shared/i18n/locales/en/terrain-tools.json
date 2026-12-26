@@ -4,7 +4,6 @@
   "kilometres": "{value} km",
   "share": "{percent} %",
   "tools": {
-    "label": "Terrain tools",
     "sight": "Line of sight",
     "profile": "Elevation profile",
     "view": "Viewshed"

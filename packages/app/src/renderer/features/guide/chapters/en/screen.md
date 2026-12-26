@@ -6,23 +6,40 @@
 
 | Part | What it is for |
 |---|---|
-| **1 Project bar** | The name of your project with its menu, undo and redo, whether the project is saved, the [studio](#studio), the exports, how the application [looks](#screen/look), and this guide |
-| **2 Panels** | Four buttons at the left edge, each with [its panel](#screen/panels) |
-| **3 Tools** | Drawing and measuring on top, the terrain tools under them |
-| **4 Map controls** | Zoom, whole map, north, [3D](#relief), tilt, and the list of keys |
+| **1 Bar at the top** | Everything that you can do, under six words. Then the tool in your hand, the name of your project, whether it is saved, undo and redo, the search and this guide |
+| **2 Lists** | [One panel](#screen/panels) with your drawings, the layers, the pack and the views |
+| **3 Card** | What a word of the bar opens. It closes when you have chosen a tool or a window, or when you press the map. Switches, and the look and the language, leave it open |
+| **4 Map controls** | Zoom, north, [3D](#relief) |
 | **5 Results** | The answers of the terrain tools, as cards that fold |
 | **6 Status bar** | Position, height, slope and kind of ground under the pointer, scale, and which north bearings count from |
 
-## The panels at the left {#panels}
+## The bar at the top {#bar}
 
-| Button | What its panel holds |
+| Word | What its card holds |
+|---|---|
+| {{top-bar:words.project}} | [Your projects](#projects), versions and files, the look, the language, the list of keys |
+| {{top-bar:words.draw}} | [Lines, areas, markers and notes](#drawings), and your own types |
+| {{top-bar:words.measure}} | [Distances, directions and areas](#draw), [what the ground shows and hides](#terrain), and the search |
+| {{top-bar:words.view}} | [3D](#relief), tilt, the layers, [views that you keep](#move/views), the coordinate system |
+| {{top-bar:words.data}} | [Map packs](#pack), better heights, [map sheets](#sheets) |
+| {{top-bar:words.export}} | [Print](#print), [picture and video](#studio), files for other programs |
+
+The tool that you took last stands beside the words. Press it to put it down, and again to take it up: you need its card only once.
+
+With the keyboard, the arrows go through an open card and on to the next word, the space bar chooses, and {{key:cancel}} closes it. Under {{top-bar:words.measure}}, the letter in the corner of a tool also takes it without the card. Under {{top-bar:words.draw}} the letters count while the card is open: press {{key:draw}}, then the letter.
+
+## The lists at the left {#panels}
+
+Press {{top-bar:lists}} at the left end of the bar.
+
+| Tab | What it holds |
 |---|---|
 | {{side-panel:drawings}} | Everything that you drew or kept, [in groups](#drawings/groups) |
 | {{side-panel:layers}} | [What the map shows](#move/layers), and your [map sheets](#sheets) |
 | {{side-panel:pack}} | [Which pack is open](#pack), the way to another one, to a new one, and to better heights |
 | {{side-panel:views}} | [Views of the map](#move/views) that you keep |
 
-One panel is open at a time. Press its button again to close it, and the map has its place. Drag the edge of the panel to make it wider, or as far as the buttons to close it.
+Press {{top-bar:lists}} again, or the cross, to close the panel, and the map has its place. Drag the edge of the panel to make it wider, or as far as the edge of the window to close it.
 
 ## Make room {#room}
 
@@ -33,7 +50,7 @@ One panel is open at a time. Press its button again to close it, and the map has
 
 ## Bright day or dark night {#look}
 
-Press {{top-bar:display.button}} in the bar at the top, or {{key:display}} for the next look.
+Open {{top-bar:words.project}} at the top and choose under {{top-bar:display.look}}, or press {{key:display}} for the next look.
 
 | Look | For |
 |---|---|

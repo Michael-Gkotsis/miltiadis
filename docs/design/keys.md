@@ -14,9 +14,9 @@ The keys are those of a new installation. A planner can change every key that is
 | `Alt` | The shape of the chosen drawing | Moves the chosen step in time |
 
 - What is used most lies under the left hand, `Q` to `B`. The other hand holds the mouse.
-- Every key has a button or a menu entry too; `Ctrl+K` finds what has no key.
+- Every key has a place in a card of the bar at the top or in a menu too; `Ctrl+K` finds what has no key. In the code such a command stands in the same table with no key.
 - What a key changes can be undone. Where the effect may not be seen, a short line says it, also why a key did nothing.
-- A large family of tools takes a second letter from a card: `X` for drawings, `G` for tactical graphics.
+- A large family of tools takes a second letter from a card: `X` for drawings, `G` for tactical graphics. While that card is open its letters come first.
 - **Never:** `Alt+Shift` (Windows can change the typed language by it), `Ctrl+Alt` with a letter (AltGr), and `Ctrl+W`, `Ctrl+Q`, `Ctrl+R`, which close or reload elsewhere and stay without use.
 
 ## Who gets a key press
@@ -86,7 +86,7 @@ All of M2, unless the row says otherwise.
 | `Ctrl+S`, `Ctrl+Shift+S` | Saves the project; saves a version |
 | `Ctrl+O`, `Ctrl+Shift+O` | Projects; opens a pack |
 | `Ctrl+N`, `Ctrl+Shift+N` | New project; new pack |
-| `Ctrl+E` | Export: a print, a picture, or drawings as a file |
+| `Ctrl+E` | Opens the card Export: a print, a picture, a video, or drawings as a file |
 | `Ctrl+I`, `Ctrl+P` | Brings drawings in; prints |
 | `Ctrl+K`, `Ctrl+F` | Finds a command, a place or a position |
 | `Ctrl+Shift+F` | Finds a drawing |
@@ -97,7 +97,7 @@ All of M2, unless the row says otherwise.
 | `Ctrl+G`, `Ctrl+L`, `Ctrl+J`, `Ctrl+T` | Groups and asks for the name, locks, joins lines, gives a type |
 | `Ctrl+H`, `Ctrl+Shift+H`, `Ctrl+Shift+X` | Hides what is chosen; shows everything; shows only what is chosen |
 | `Ctrl+[`, `Ctrl+]` | Sends to the back, brings to the front |
-| `Ctrl+B`; `Ctrl+1` to `Ctrl+4` | The side panel on and off; Drawings, Layers, Pack, Views |
+| `Ctrl+B`; `Ctrl+1` to `Ctrl+4` | The panel with the lists on and off; Drawings, Layers, Pack, Views |
 
 ## `Alt` and a letter: the shape of the chosen drawing
 

@@ -1,19 +1,13 @@
 /* Projects and versions, after the owner's picture of 25 December 2026 (`projects-and-versions`). */
 @layer components {
-  .menu {
-    display: flex;
-    min-width: 0;
-  }
-
   /* A long name is cut: its button says it whole to a screen reader, and "Name and marking" shows it. */
   .name {
     min-width: 0;
-    max-width: var(--size-panel);
+    max-width: calc(var(--size-panel) / 2);
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .more,
   .tick,
   .file {
     flex-shrink: 0;

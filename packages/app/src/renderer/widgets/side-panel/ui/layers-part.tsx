@@ -3,10 +3,10 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import {
-  createLayerStore,
   followStrengths,
   ImageryStrength,
   LAYER_SECTIONS,
+  layersOf,
   LayerSwitch,
   ObjectsSwitch,
   useLayerCommands,
@@ -19,7 +19,7 @@ import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { FoldGroup, Switch } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import type { PanelStore } from '../model/panel-store.ts';
+import type { PanelStore } from '@/shared/config/index.ts';
 import styles from './side-panel.module.css';
 
 interface LayersPartProps {
@@ -43,7 +43,7 @@ export function LayersPart(props: LayersPartProps) {
   const { map, packs, terrain, api, panels, folded, isOpen } = props;
   const { sheets, placing } = props;
   const { t } = useTranslation('side-panel');
-  const [layers] = useState(() => createLayerStore(api.settings));
+  const [layers] = useState(() => layersOf(api.settings));
   const { hiddenSections, ...choice } = useSyncExternalStore(
     layers.store.subscribe,
     layers.store.getState,

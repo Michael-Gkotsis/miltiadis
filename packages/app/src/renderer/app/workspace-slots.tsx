@@ -36,7 +36,7 @@ const StatusBar = part('StatusBar');
 const TerrainResults = part('TerrainResults');
 const WorkspaceMessages = part('WorkspaceMessages');
 const MapOverlays = part('MapOverlays');
-const ToolRail = part('ToolRail');
+const MapTools = part('MapTools');
 
 /**
  * The project of the window. It comes with the parts round the map, so that what it needs stays out of the
@@ -51,7 +51,12 @@ const VersionsPanel = part('VersionsPanel');
 const Guide = part('Guide');
 const MessagesOfProject = part('MessagesOfProject');
 
-function Bar({ project, packs, api }: ProjectProps) {
+interface BarProps extends MapPartProps {
+  readonly project: Promise<WindowProject>;
+  readonly onAbout: () => void;
+}
+
+function Bar({ project, ...props }: BarProps) {
   const { windows, exchange, print, pictures, studio } = use(project);
   return (
     <TopBar
@@ -60,8 +65,7 @@ function Bar({ project, packs, api }: ProjectProps) {
       print={print}
       pictures={pictures}
       studio={studio}
-      packs={packs}
-      api={api}
+      {...props}
     />
   );
 }
@@ -144,10 +148,14 @@ export function Pages({ map, settings, project, children }: PagesProps) {
 }
 
 /** The parts of the Plan page's workspace, loaded once the shell is up. */
-export function workspaceSlots(props: MapPartProps, project: Promise<WindowProject>): PlanSlots {
+export function workspaceSlots(
+  props: MapPartProps,
+  project: Promise<WindowProject>,
+  onAbout: () => void,
+): PlanSlots {
   const ofProject = { project, packs: props.packs, api: props.api };
   return {
-    topBar: slot(<Bar {...ofProject} />),
+    topBar: slot(<Bar {...props} project={project} onAbout={onAbout} />),
     side: (
       <>
         {slot(<Versions {...ofProject} />)}
@@ -156,7 +164,7 @@ export function workspaceSlots(props: MapPartProps, project: Promise<WindowProje
     ),
     messages: slot(<Messages {...ofProject} />),
     panel: slot(<Panel {...props} project={project} />),
-    toolRail: slot(<ToolRail {...props} />),
+    tools: slot(<MapTools {...props} />),
     controls: slot(<MapControls {...props} />),
     over: slot(<MapOverlays {...props} />),
     results: slot(<Results {...props} project={project} />),

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Tool } from '../model/tool-machine.ts';
 
-/** The glyphs of the tools, those of the mock-ups: the rail (`s_main.py`) and the drawing standard. */
+/** The glyphs of the tools, those of the mock-ups (`s_main.py`) and the drawing standard. */
 export const GLYPHS: Readonly<Record<Tool, ReactNode>> = {
   select: <path d="M5 3l14 8-6 1.5L10 19z" />,
   distance: (
@@ -51,5 +51,16 @@ export const GLYPHS: Readonly<Record<Tool, ReactNode>> = {
   note: <path d="M4 4h16v10h-8l-7 6 2-6H4z" />,
 };
 
-/** The pencil of the button that opens the drawing tools. */
-export const PENCIL: ReactNode = <path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" />;
+/** The glyph of `tool` as a picture, for its button. */
+export const glyphOf = (tool: Tool): ReactNode => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {GLYPHS[tool]}
+  </svg>
+);
+
+/** The pencil: drawing as such, in the guide. */
+export const PENCIL: ReactNode = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" />
+  </svg>
+);

@@ -80,7 +80,9 @@ export function App(props: AppProps) {
               onOpenDiagnostics={diagnostics.open}
             />
           }
-          workspace={(map) => workspaceSlots({ map, packs, terrain, api }, project)}
+          workspace={(map) =>
+            workspaceSlots({ map, packs, terrain, api }, project, diagnostics.open)
+          }
           pages={(map, plan) => (
             <Pages map={map} settings={api.settings} project={project}>
               {plan}

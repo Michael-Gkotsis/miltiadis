@@ -1,0 +1,26 @@
+@layer components {
+  /* What is done on the left, what is chosen on the right. */
+  .halves {
+    display: flex;
+    gap: var(--space-20);
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-14);
+    width: var(--size-menu);
+  }
+
+  /* Drawn, since the name of the button already says it (`icon-button.module.css`). */
+  .word::before {
+    content: attr(data-word);
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+    align-items: end;
+  }
+}

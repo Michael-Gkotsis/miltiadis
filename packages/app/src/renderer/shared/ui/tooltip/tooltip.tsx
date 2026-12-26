@@ -9,6 +9,8 @@ export interface TooltipProps {
   readonly shortcut?: string;
   /** What it is for, where the name alone does not say. */
   readonly hint?: string;
+  /** Under the control, for one in a row: beside it the tooltip would cover the next one. */
+  readonly isUnder?: boolean;
 }
 
 /** How long a pointer rests before the first tooltip; the next one beside it comes at once. */
@@ -25,7 +27,7 @@ let closedAt = -Infinity;
  * every landmark, where it fails the accessibility check. This one stays beside its button in the
  * document and is still drawn over everything.
  */
-export function Tooltip({ children, text, shortcut, hint }: TooltipProps) {
+export function Tooltip({ children, text, shortcut, hint, isUnder = false }: TooltipProps) {
   const hintId = useId();
   const root = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
@@ -52,8 +54,10 @@ export function Tooltip({ children, text, shortcut, hint }: TooltipProps) {
     const at = button.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = box;
     const isRoom = at.right + GAP_PX + width <= window.innerWidth;
-    const left = isRoom ? at.right + GAP_PX : at.left - GAP_PX - width;
-    const top = Math.min(at.top + (at.height - height) / 2, window.innerHeight - height);
+    const beside = isRoom ? at.right + GAP_PX : at.left - GAP_PX - width;
+    const left = isUnder ? Math.min(at.left, window.innerWidth - width) : beside;
+    const middle = at.top + (at.height - height) / 2;
+    const top = Math.min(isUnder ? at.bottom + GAP_PX : middle, window.innerHeight - height);
     box.style.left = `${String(Math.round(Math.max(0, left)))}px`;
     box.style.top = `${String(Math.round(Math.max(0, top)))}px`;
   };

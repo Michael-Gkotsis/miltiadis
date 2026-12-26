@@ -30,7 +30,7 @@ Keep the drawing at its true size, and leave its grid with the numbers visible: 
 ## Import the sheet {#import}
 
 1. Open the [map pack](#pack) of the area.
-2. Open {{side-panel:layers}} at the left. Under {{map-sheets:title}}, press {{map-sheets:import}}
+2. Open {{top-bar:words.data}} at the top, and press {{top-bar:data.sheet}}
 3. Press {{map-sheets:file.choose}}, or drop the file on the window.
 4. For a PDF, turn to the right page. If the file has layers, switch off those that you do not want.
 5. Give it a {{map-sheets:words.name}}, and say who made it and who may see it.

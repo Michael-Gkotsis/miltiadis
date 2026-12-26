@@ -38,7 +38,7 @@ import {
 } from '@/shared/ui/index.ts';
 import { createListActions, keyOf, rowOfKey, type ListActions } from '../model/list-actions.ts';
 import { createListState, type ListStore } from '../model/list-state.ts';
-import type { PanelStore } from '../model/panel-store.ts';
+import type { PanelStore } from '@/shared/config/index.ts';
 import { OneCard, SeveralCard } from './chosen-cards.tsx';
 import { ListTools } from './list-tools.tsx';
 import styles from './drawings-part.module.css';

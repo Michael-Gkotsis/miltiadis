@@ -47,7 +47,7 @@ Every tool works as on the flat map. Lines and areas lie on the ground, and all 
 
 ## Make low hills easier to see {#times}
 
-Press {{map-canvas:controls.times}} under the 3D button to show the ground 2 or 3 times as high, and again for its real height.
+Open {{top-bar:words.view}} at the top and press {{map-canvas:controls.times}} to show the ground 2 or 3 times as high, and again for its real height.
 
 This is for the eye only. No calculation changes, and the scale bar says it for as long as it is on. The choice is remembered for the next time.
 

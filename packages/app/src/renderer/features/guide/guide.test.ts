@@ -117,7 +117,8 @@ test(
       );
       return all.filter((each) => !named.has(each));
     };
-    const shortcuts = [...Object.keys(words.presses), ...Object.keys(WINDOW_SHORTCUTS)];
+    const withKey = Object.entries(words.presses).filter(([, presses]) => presses.length > 0);
+    const shortcuts = [...withKey.map(([name]) => name), ...Object.keys(WINDOW_SHORTCUTS)];
     for (const language of LANGUAGES) {
       expect(missing(language, 'keys', 'key', shortcuts)).toEqual([]);
       expect(missing(language, 'studio', 'studio-key', Object.keys(STUDIO_KEYS))).toEqual([]);

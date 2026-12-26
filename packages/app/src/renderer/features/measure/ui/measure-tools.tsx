@@ -1,24 +1,22 @@
 /**
- * The tool rail of the map and what the chosen tool needs on screen (M1 plan 8).
+ * What the chosen tool of measuring and drawing needs on screen (M1 plan 8).
  *
  * @remarks
- * Owns: the tools as buttons, and putting together the input of the map, the
- * readout chip, the field of a label, the leg by numbers and the next rings.
- * Does not own: what the tools do (`../model`) or where the rail stands (`widgets/map-canvas`).
+ * Owns: putting together the input of the map, the commands, the readout chip, the field of a label, the
+ * leg by numbers and the next rings.
+ * Does not own: what the tools do (`../model`), the buttons that choose them (`measure-tiles.tsx`,
+ * `draw-tiles.tsx`) or where the cards stand (`widgets/map-canvas`).
  * Runs in: Electron renderer.
  */
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useState, useSyncExternalStore } from 'react';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
-import { useKeyOf } from '@/shared/lib/index.ts';
+import { showCard } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { IconButton, Toolbar } from '@/shared/ui/index.ts';
 import { measureSessionOf } from '../model/measure-session.ts';
-import type { MEASURE_KINDS } from '../model/kinds.ts';
-import { DrawButton, DrawPalette } from './draw-palette.tsx';
-import { GLYPHS, PENCIL } from './tool-glyphs.tsx';
+import { MEASURING } from './measure-tiles.tsx';
+import { glyphOf, PENCIL } from './tool-glyphs.tsx';
 import { LabelBox } from './label-box.tsx';
 import { NumbersCard } from './numbers-card.tsx';
 import { ReadoutChip } from './readout-chip.tsx';
@@ -29,37 +27,21 @@ import { useInput } from './use-input.ts';
 import { useWording } from './use-wording.ts';
 import styles from './measure-tools.module.css';
 
-/** The measuring tools; the drawing tools have a card of their own (`draw-palette.tsx`). */
-type RailTool = 'select' | Exclude<(typeof MEASURE_KINDS)[number], 'text'>;
-
-const TOOLS: readonly RailTool[] = ['select', 'distance', 'bearing', 'area', 'rings'];
-
-const glyph = (lines: ReactNode) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    {lines}
-  </svg>
-);
-
-/** The tools that a chapter of the guide starts: those of the rail, and two of the card. */
-const IN_GUIDE = [...TOOLS, 'freehand', 'marker'] as const;
+/** The tools that a chapter of the guide starts: the measuring ones, and two for drawing. */
+const IN_GUIDE = [...MEASURING, 'freehand', 'marker'] as const;
 
 export interface MeasureToolsProps {
   readonly map: MapAdapter;
   readonly api: Pick<Api, 'settings'>;
 }
 
+/** What the tool in hand needs over the map; the tools themselves are chosen in the bar at the top. */
 export function MeasureTools({ map, api }: MeasureToolsProps) {
-  const { t } = useTranslation('measure');
-  const keyOf = useKeyOf();
   const [session] = useState(() => measureSessionOf(map, api.settings));
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const tool = useSyncExternalStore(
     session.store.subscribe,
     () => session.store.getState().draft.tool,
-  );
-  const isSuspended = useSyncExternalStore(
-    session.store.subscribe,
-    () => session.store.getState().isSuspended,
   );
   const words = useWording(settings);
   useInput(map, session);
@@ -69,7 +51,7 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
       IN_GUIDE.map((each) => [
         each,
         {
-          icon: glyph(GLYPHS[each]),
+          icon: glyphOf(each),
           run: () => {
             session.send({ type: 'choose', tool: each }, false);
             map.focus();
@@ -78,51 +60,15 @@ export function MeasureTools({ map, api }: MeasureToolsProps) {
       ]),
     ),
     draw: {
-      icon: glyph(PENCIL),
+      icon: PENCIL,
       run: () => {
-        session.store.setState({ isPaletteOpen: true });
+        showCard('draw');
       },
     },
   }));
   useGuideOffers(offers);
-  // A key is written out where it is used.
-  const names: Readonly<Record<RailTool, string>> = {
-    select: t('tools.select'),
-    distance: t('tools.distance'),
-    bearing: t('tools.bearing'),
-    area: t('tools.area'),
-    rings: t('tools.rings'),
-  };
-  const hints: Readonly<Record<RailTool, string>> = {
-    select: t('hints.select'),
-    distance: t('hints.distance'),
-    bearing: t('hints.bearing'),
-    area: t('hints.area'),
-    rings: t('hints.rings'),
-  };
   return (
     <div className={styles['tools']}>
-      <div className={styles['rails']}>
-        <Toolbar label={t('tools.label')} orientation="vertical">
-          {TOOLS.map((each) => (
-            <IconButton
-              key={each}
-              label={names[each]}
-              shortcut={keyOf(each)}
-              hint={hints[each]}
-              icon={glyph(GLYPHS[each])}
-              isSelected={tool === each && !isSuspended}
-              onPress={() => {
-                // A second press of a tool puts it down.
-                session.send({ type: 'choose', tool: tool === each ? 'select' : each }, false);
-                map.focus();
-              }}
-            />
-          ))}
-        </Toolbar>
-        <DrawButton session={session} />
-      </div>
-      <DrawPalette map={map} session={session} />
       <NumbersCard session={session} words={words} />
       {tool === 'rings' && <RingsCard session={session} words={words} />}
       <ReadoutChip map={map} session={session} settings={settings} words={words} />

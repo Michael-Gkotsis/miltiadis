@@ -118,3 +118,15 @@ export function createLayerStore(settings: Settings): LayerStore {
     },
   };
 }
+
+const stores = new WeakMap<Settings, LayerStore>();
+
+/** The one store of a window: the panel, the card "View" and the keys switch the same layers. */
+export function layersOf(settings: Settings): LayerStore {
+  let found = stores.get(settings);
+  if (found === undefined) {
+    found = createLayerStore(settings);
+    stores.set(settings, found);
+  }
+  return found;
+}

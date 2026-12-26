@@ -32,7 +32,7 @@ look of its own; and the planner's own types with what they mean.
   chosen coordinate reference system, named where it is not that of WGS 84 (`TM87 grid`).
 - `config/official-meanings.json`: what the signs mean officially, with the source and its edition. None is
   given yet; a line of that file fills one in, without a change of the code.
-- `ui/`: the tool rail, the card of drawings to choose from, the readout chip (in the bottom left corner, off
+- `ui/`: the tiles of the tools for the cards Draw and Measure (`DrawTiles`, `MeasureTiles`, `useToolFace`), the readout chip (in the bottom left corner, off
   the ground being drawn on), the rows of the drawings for a list, the card of the chosen drawing with its editor, and the card "What it means".
 
 Drawings of one list lie over each other in its order, area over area and line over line of the same look;

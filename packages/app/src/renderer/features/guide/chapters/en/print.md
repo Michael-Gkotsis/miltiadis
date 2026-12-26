@@ -4,7 +4,7 @@ A printed sheet is true to scale: you can measure on it with a ruler, and read p
 
 ## Print a sheet {#sheet}
 
-1. Press {{key:print}}. Or press {{exchange:export.button}} in the bar at the top, then {{print-map:menu.item}}
+1. Press {{key:print}}. Or open {{top-bar:words.export}} at the top and press {{print-map:menu.item}}
 2. Choose the paper, its direction and the scale.
 3. Drag the map under the sheet until the right ground is on it. The arrow keys move it too.
 4. The title is at first the name of the project, or of the pack if the project has none. Change it, if you want another.

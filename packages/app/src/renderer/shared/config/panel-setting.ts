@@ -36,7 +36,7 @@ export interface PanelStore {
   readonly toggle: () => void;
   /**
    * The edge was moved to `widthPx`, of at most `mostPx`. Less than half of the least width closes the
-   * panel, and more opens it again, so that a drag to the strip can be taken back while it lasts.
+   * panel, and more opens it again, so that a drag to the edge of the window can be taken back while it lasts.
    */
   readonly drag: (widthPx: number, mostPx: number) => void;
   /** Back to the width of the start. */

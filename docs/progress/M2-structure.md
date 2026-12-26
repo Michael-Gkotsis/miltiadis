@@ -43,7 +43,7 @@ none of it. Before M2 closes, all parts are read once more together.
 | Finding | Before |
 | --- | --- |
 | `features/measure/model/measure-session.ts` is one closure of some 460 lines that holds the document and what a person is doing | The drawings: decision 4 |
-| `features/terrain-tools/ui/terrain-toolbar.tsx` and `features/measure/ui/use-overlays.ts` paint what is kept from React effects, so it needs the toolbar on the page | The studio: decision 4 for the drawings, the same for what is kept |
+| `features/terrain-tools/ui/terrain-toolbar.tsx` and `features/measure/ui/use-overlays.ts` paint what is kept from React effects, so it needs the toolbar on the page. Mended; the toolbar itself went with the bar at the top (ADR-0101) | The studio: decision 4 for the drawings, the same for what is kept |
 | `features/terrain-tools/model/kept.ts` hides a view to save memory with the field that a person sets, so it would be saved as hidden | Saving: a flag of its own that is not saved |
 | "Not saved" and "the same in every theme" in headers and READMEs become untrue | Saving; the night map |
 | `features/terrain-tools` held the kind of ground with the search for places, and the height origin, which use nothing of its store. *Mended 25 December: `entities/ground` and `entities/height-origin`, since cards and status bar both read them* | The close |

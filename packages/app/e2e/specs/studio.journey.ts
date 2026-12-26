@@ -126,6 +126,11 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
     await card.getByLabel('Begins at (s)').fill('0');
     await card.getByLabel('Takes (s)').fill('0.1');
     await page.keyboard.press('Tab');
+    // The arrows are the video's own keys, but not while a choice has the focus.
+    await card.getByRole('radio', { name: 'Appears' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(card.getByRole('radio', { name: 'Changes' })).toBeChecked();
+    await page.keyboard.press('Control+z');
     await press(page.getByRole('button', { name: 'Video…', exact: true }));
     await page.getByLabel('Length in seconds').fill('0.1');
     await page.keyboard.press('Escape');
@@ -149,7 +154,7 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
     await expect(page.getByRole('region', { name: 'Drawings', exact: true })).toContainText(
       '1000 m',
     );
-    await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
+    await expect(page.getByRole('region', { name: 'Bar at the top' })).toContainText('Saved');
     await page.screenshot({ path: info.outputPath('map.png') });
   });
 

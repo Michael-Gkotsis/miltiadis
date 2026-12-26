@@ -13,7 +13,7 @@ import type { TerrainTools } from '@/features/terrain-tools/index.ts';
 import { useCommands, type Commands, type Shortcut } from '@/shared/lib/index.ts';
 import type { ListActions } from '../model/list-actions.ts';
 import { keysInHand, type ListStore } from '../model/list-state.ts';
-import type { PanelId, PanelStore } from '../model/panel-store.ts';
+import type { PanelId, PanelStore } from '@/shared/config/index.ts';
 
 const NONE: Commands = {};
 

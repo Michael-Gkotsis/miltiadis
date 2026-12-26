@@ -36,7 +36,7 @@ There, as the plans say: `setConcurrency`, the `TileSource` chain, the three mem
 - **Two parts, one switch** ([map-projects.md](map-projects.md), ADR-0076). Tactical work comes on top of the map part, which never imports it.
 - **One document, one undo.** `entities/map-project` holds what is drawn and kept, and each change is a command. M3 adds its commands to the same line of undo.
 - **Everything works in 2D and in 3D.** A layer that M3 onwards adds is a layer of the map; what lies in the air goes through the overlay of the map in 3D.
-- **The left side** is an icon strip with one panel at a time (ADR-0090). A new screen is a new entry there, not a second panel.
+- **Every function stands under a word of the bar at the top** ([top-bar.md](top-bar.md), ADR-0101). A milestone adds its functions to the card of its word, and builds no rail, palette or strip of its own. Lists are tabs of the one panel at the left.
 - **Keys** come from the families of ADR-0087 and are entered in `docs/design/keys.md` first.
 - **Three looks** (ADR-0084). Colours come from tokens by name; a constant out of `COLORS.dark` does not change with the look.
 - **The guide** has a chapter for each part, tied to the words on the screen. A new feature brings its text.

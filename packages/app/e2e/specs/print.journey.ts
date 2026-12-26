@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+import { pressInCard } from '../fixtures/bar.ts';
 import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 import { pagesOf, type PaperLine } from '../fixtures/pdf.ts';
 
@@ -25,7 +26,6 @@ test('print: two sheets to join are saved as a PDF that is true to scale @journe
   const shell = await launch();
   const { page, press, pressAt } = shell;
   const map = await openPack(shell);
-  const bar = page.getByRole('region', { name: 'Project bar' });
   const window = page.getByRole('dialog', { name: 'Print' });
   const target = join(shell.userData, '..', 'printed.pdf');
 
@@ -37,8 +37,7 @@ test('print: two sheets to join are saved as a PDF that is true to scale @journe
     await pressAt(from);
     await pressAt(to);
     await page.keyboard.press('Enter');
-    await press(bar.getByRole('button', { name: 'Export' }));
-    await press(page.getByRole('menuitem', { name: /^Print or PDF/ }));
+    await pressInCard(shell, 'Export', /^Print or PDF/);
     await expect(window).toContainText('1 cm is 250 m');
     await expect(window.locator('[data-ready="true"]')).toBeVisible();
     await expectAccessible(page);

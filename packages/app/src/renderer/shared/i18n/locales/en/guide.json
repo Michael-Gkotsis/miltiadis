@@ -37,10 +37,10 @@
   },
   "figures": {
     "screen": {
-      "label": "The window: the project bar across the top, the buttons of the panels at the left edge with the open panel beside them, the tools at the left edge of the map, the map controls at its right edge, results along its foot and the status bar under all.",
-      "bar": "1 Project bar",
-      "panels": "2 Panels",
-      "tools": "3 Tools",
+      "label": "The window: the bar with the words across the top, the panel with the lists at the left, the card of a word open over the map, the map controls at the right edge, results along the foot of the map and the status bar under all.",
+      "bar": "1 Bar at the top",
+      "panels": "2 Lists",
+      "tools": "3 Card",
       "controls": "4 Controls",
       "results": "5 Results",
       "status": "6 Status bar"

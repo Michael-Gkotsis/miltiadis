@@ -5,7 +5,7 @@ The studio makes a video of what you drew: a route fills along its way, rings gr
 ## Save a picture of the map {#picture}
 
 1. Move the map until it shows what you want.
-2. In the bar at the top, press {{exchange:export.button}}, then {{studio:picture.item}}
+2. Open {{top-bar:words.export}} at the top and press {{studio:picture.item}}
 3. Choose the size and the kind of file.
 4. Press {{studio:picture.save}}, and choose where to put it.
 
@@ -24,7 +24,7 @@ The names of the map's sources always stand on the picture, because their licenc
 ## Make your first video {#first}
 
 1. Draw on the map what the video should show.
-2. Press {{key:studio}}, or {{tool:studio}} in the bar at the top.
+2. Press {{key:studio}}, or open {{top-bar:words.export}} at the top and press {{tool:studio}}.
 3. Press {{studio:start.all}}. Every drawing that is shown on the map gets its turn, in the order in which you drew them, and after them the sight lines, profiles and viewsheds that you kept. A marker on a line comes when the line reaches it.
 4. Press {{studio:time.play}} and watch.
 5. Press {{studio:bar.film}}, choose the size, and press {{studio:save.go}}.

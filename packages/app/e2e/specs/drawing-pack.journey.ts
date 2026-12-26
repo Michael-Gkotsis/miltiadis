@@ -9,7 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn } from '../fixtures/pack.ts';
+import { drawn, showPanel } from '../fixtures/pack.ts';
 
 /** The south-west corner of the drawing, in metres of UTM 34N. */
 const CORNER = [430_000, 4_440_000] as const;
@@ -103,7 +103,7 @@ test('drawing-pack: a pack is made of the layers of a drawing @journey @touch', 
     await press(dialog.getByRole('button', { name: 'Build pack' }));
     await expect(dialog).toContainText('village plan is ready', { timeout: 20_000 });
     await press(dialog.getByRole('button', { name: 'Open pack' }));
-    await press(page.getByRole('button', { name: 'Pack', exact: true }));
+    await showPanel(shell, 'Pack');
     await expect(page.getByRole('region', { name: 'Terrain pack' })).toContainText('village plan');
     await drawn(() => page.getByRole('application', { name: 'Map' }).screenshot());
   });

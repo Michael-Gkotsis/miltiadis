@@ -1,6 +1,17 @@
 # Every button
 
-## Tools, at the left of the map {#tools}
+## Tools that draw, under Draw {#tools}
+
+| Button | What it is for |
+|---|---|
+| The tools under {{drawing:palette.lines}} and {{drawing:palette.areas}} | [Lines and shapes](#drawings/new) |
+| {{tool:marker}} | [A sign on a place](#drawings/new) |
+| {{tool:text}} | [Write on the map](#draw/text) |
+| {{drawing:tools.note}} | [Words with a line to a place](#drawings/new) |
+| {{drawing:types.new}} | [A type of your own](#drawings/types), with its look and its meaning |
+| {{top-bar:draw.list}} | Everything drawn, in the panel at the left |
+
+## Tools that measure, under Measure {#measuring}
 
 | Button | What it is for |
 |---|---|
@@ -9,34 +20,49 @@
 | {{tool:bearing}} | [Which direction](#draw/bearing): from one point to another |
 | {{tool:area}} | [How large](#draw/area): a shape of three corners or more |
 | {{tool:rings}} | [Circles round a point](#draw/rings) |
-| {{tool:text}} | [Write on the map](#draw/text) |
-| {{tool:draw}} | [Lines, areas, markers and notes](#drawings) |
 | {{tool:sight}} | [Whether one place is seen from another](#terrain/sight) |
 | {{tool:profile}} | [Heights along a line](#terrain/profile) |
 | {{tool:view}} | [What can be seen from a place](#terrain/view) |
+| {{terrain-tools:slope.label}} | [Colours for steep ground](#terrain/slopes) |
+
+## Looking at the map, under View {#view}
+
+| Button | What it is for |
+|---|---|
+| {{map-canvas:controls.relief}} | [Raises the hills](#relief). In 3D, the button beside it shows them higher |
+| {{map-canvas:controls.tilt}} | Looks at the map from the side, in steps |
+| {{map-canvas:controls.wholeMap}} | The whole pack in view |
+| The buttons under {{top-bar:view.layers}} | [Show or hide](#move/layers) one thing on the map |
+| {{top-bar:view.allLayers}} | All switches, with how strong each is, in the panel at the left |
+| {{top-bar:view.keep}} | [Keeps a view of the map](#move/views) |
+| The choices under {{top-bar:view.places}} | [The coordinate system](#move/system), and [which north](#move/north) bearings count from |
 
 ## Map controls, at the right of the map {#controls}
 
 | Button | What it is for |
 |---|---|
 | {{map-canvas:controls.zoomIn}}, {{map-canvas:controls.zoomOut}} | Closer and farther |
-| {{map-canvas:controls.wholeMap}} | The whole pack in view |
 | {{map-canvas:controls.resetNorth}} | North up. Drag it sideways to turn the map |
-| {{map-canvas:controls.relief}} | [Raises the hills](#relief). In 3D, the button under it shows them higher |
-| {{map-canvas:controls.tilt}} | Looks at the map from the side, in steps |
-| {{map-canvas:find.button}} | Finds [a command, a place or a position](#keys/application) |
-| {{map-canvas:shortcuts.button}} | The list of keys, where you can [change them](#keys/own) |
+| {{map-canvas:controls.relief}} | [Raises the hills](#relief) |
 
-## Project bar, across the top {#bar}
+## The bar at the top {#bar}
+
+Each word opens a card. Press the word again, press the map, or press {{key:cancel}} to close it. The other sections of this chapter say what stands in the cards.
 
 | Button | What it is for |
 |---|---|
-| The name of the project | [Its menu](#projects): projects, a new project, name, versions, file, and bringing in drawings |
-| {{top-bar:undo}}, {{top-bar:redo}} | One change back, or again |
+| {{top-bar:lists}} | Opens and closes [the panel at the left](#screen/panels) with your drawings, the layers, the pack and the views |
+| {{top-bar:words.project}} | [Your projects](#projects), versions and files, [Day, Dark or Night](#screen/look), the language, the list of keys |
+| {{top-bar:words.draw}} | [The tools that draw](#buttons/tools) |
+| {{top-bar:words.measure}} | [The tools that measure](#buttons/measuring), also on the ground, and the search |
+| {{top-bar:words.view}} | [How you look at the map](#buttons/view), and its layers |
+| {{top-bar:words.data}} | [Packs](#pack), better heights and [map sheets](#sheets) |
+| {{top-bar:words.export}} | [A print or a PDF](#print), [a picture](#studio/picture), [videos](#studio), or [drawings as a file](#drawings/send) for other programs |
+| The tool beside the words | The tool in your hand, or the one you had last. Press it to put it down, or to take it again |
+| The name of the project | [Its name and marking](#projects/name) |
 | {{manage-projects:saved.saved}} | Every change of the project is on the disk |
-| {{tool:studio}} | [Videos and pictures](#studio) of the map |
-| {{exchange:export.button}} | [A print or a PDF](#print), [a picture](#studio/picture), or [drawings as a file](#drawings/send) for other programs |
-| {{top-bar:display.button}} | [Day, Dark or Night](#screen/look) |
+| {{top-bar:undo}}, {{top-bar:redo}} | One change back, or again |
+| {{top-bar:find}} | Finds [a command, a place or a position](#keys/application) |
 | {{guide:button}} | This guide |
 
 ## Status bar, at the foot {#status}
