@@ -50,4 +50,4 @@ in the project gives you both.
 - A calculation works in one pack at a time. Joining is the way over an edge.
 - The search for places covers the pack that you work in.
 - Seen from far away, only the edges of the packs and the coarse map are drawn.
-- A video over more than 12 packs draws the nearest 12.
+- A video whose views need more than 12 packs beside the open one is not saved, and says so.

@@ -117,6 +117,14 @@ function joinedErrorMm(errorsMm: readonly number[], differences: BuiltGrid['diff
   return Math.ceil(Math.max(1, ...errors));
 }
 
+/** `config` without its imagery, which showed nothing of the pack: no source and no kept file names it. */
+function withoutImagery(config: PackBuildConfig): PackBuildConfig {
+  const { originals: kept } = config;
+  if (kept === undefined) return { ...config, imagery: null };
+  const sets = kept.sets.filter(({ of }) => of !== 'imagery');
+  return { ...config, imagery: null, originals: { ...kept, sets } };
+}
+
 /** Runs the steps of one build; the first failure ends it. */
 export async function buildPack(
   wanted: PackBuildConfig,
@@ -226,7 +234,9 @@ export async function buildPack(
     imagery(config, validated, framing.value, runner, workDir, outDir),
   );
   if (!pictures.ok) return pictures;
-  const files = await step('originals', () => originals(config, outDir));
+  const isBlank = config.imagery !== null && pictures.value === null;
+  const shown = isBlank ? withoutImagery(config) : config;
+  const files = await step('originals', () => originals(shown, outDir));
   const north = await step('magnetic', () => magnetic(config, framing.value));
   if (!north.ok) return north;
 
@@ -243,7 +253,7 @@ export async function buildPack(
   };
   const manifest = await step('manifest', () =>
     writeManifest(
-      config,
+      shown,
       validated,
       framing.value,
       north.value,
@@ -268,6 +278,9 @@ export async function buildPack(
     dem: dem.value,
     archives,
     manifest: manifest.value,
-    warnings: checked.warnings,
+    warnings: [
+      ...checked.warnings,
+      ...(isBlank ? ['imagery: shows no ground of the pack, so it is left out'] : []),
+    ],
   });
 }

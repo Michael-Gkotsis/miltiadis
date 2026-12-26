@@ -23,6 +23,7 @@ The measuring tools say how far and how large. The tools on the {{tool:draw}} ca
 | {{drawing:tools.sector}} | Drag from its corner, the way it looks |
 | {{drawing:tools.marker}} | Press a place. Its key is {{key:marker}} |
 | {{drawing:tools.note}} | Press a place, then where the words go |
+| {{drawing:tools.text}} | Press a place and type. [More](#draw/text) |
 
 A corridor and a wide arrow have a width in metres, so they keep their true size on the ground when you zoom. If one says {{measure:figures.noArea}}, make it narrower or its bend wider.
 
@@ -46,7 +47,7 @@ To give several drawings the same look, choose the good one and press {{drawing:
 
 ## Set its exact size {#size}
 
-Choose a rectangle, a circle, an ellipse, a sector, a corridor or a wide arrow. Under {{drawing:size.label}}, type its length, width, radius or direction. Directions count from true north here.
+Choose a rectangle, a circle, an ellipse, a sector, a corridor or a wide arrow. Under {{drawing:size.label}}, type its size in metres and its directions. A corridor has a width, a wide arrow also a head, and a sector two directions with a near and a far range. Directions count from true north here.
 
 ## Make your own types {#types}
 
@@ -65,7 +66,7 @@ From then on it stands on the {{tool:draw}} card, under {{drawing:types.title}}.
 
 A group holds drawings and kept sight lines, profiles and viewsheds that belong together, so that you can show, hide or lock them as one.
 
-1. In {{side-panel:drawings}}, press {{side-panel:list.choose}} and tick what belongs together. Or hold Ctrl and press the drawings on the map.
+1. In {{side-panel:drawings}}, press {{side-panel:list.choose}} and tick what belongs together. Or take {{tool:select}}, hold Ctrl and press the drawings on the map.
 2. Press {{side-panel:chosen.makeGroup}}, or {{key:group}}.
 3. Type a name.
 
@@ -87,7 +88,7 @@ What is in no group stands at the end of the list. Groups are saved with [the pr
 2. Hold Ctrl and press the others. By touch, press {{side-panel:list.choose}} in {{side-panel:drawings}} and tap one after the other.
 3. Change them together: colour, look, place. A drag of one moves them all.
 
-Most of these stand behind {{drawing:change.more}} in the card.
+The card has buttons to make a group, to hide, to lock and to remove. For the rest press {{side-panel:chosen.look}}, then {{drawing:change.more}}. With one drawing chosen, {{drawing:change.more}} is there at once.
 
 | To do this | How |
 |---|---|
@@ -100,7 +101,7 @@ Most of these stand behind {{drawing:change.more}} in the card.
 | Make an area of a line, or the other way round | {{drawing:change.toArea}}, {{drawing:change.toLine}} |
 | Turn an arrow or a way round | {{drawing:change.reverse}} |
 | Make a drawn line lighter to work with | {{drawing:change.simplify}} |
-| Cut a line in two | Right click one of its points: {{drawing:change.split}} |
+| Cut a line in two | Right click a point between its ends: {{drawing:change.split}}. Not for a line with side legs |
 | Put markers along a line | {{drawing:change.along}} |
 
 What does not fit the chosen drawing is not shown. To move a drawing far, choose it, right click the place, and use {{drawing:change.moveHere}}.
@@ -120,7 +121,7 @@ Choose a line or an area. Its card has a part {{terrain-tools:tells.title}}: low
 | {{exchange:export.geojson}} | QGIS and web maps |
 | {{exchange:export.gpx}} | Hand-held GPS devices. An area becomes a closed track |
 
-Drawings that you hid with the eye are left out. Those that are only switched off in {{side-panel:layers}} are still in the file. Sight lines and viewsheds are never in it: they go into [a picture](#studio/picture) or [a print](#print).
+Drawings that you hid with the eye, or whose group is hidden, are left out. Those that are only switched off in {{side-panel:layers}}, or left out by {{side-panel:menu.only}}, are still in the file. Sight lines and viewsheds are never in it: they go into [a picture](#studio/picture) or [a print](#print).
 
 > The file says where you work, and carries your names and notes, the meanings of your types and the [marking](#projects/name) of the project. Think about who gets it.
 

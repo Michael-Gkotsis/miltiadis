@@ -145,11 +145,13 @@ function LineSwitches({ studio, video, step }: StepProps) {
   };
   return (
     <>
-      <Switch
-        label={t('step.follow')}
-        isSelected={studio.isFollowed(step)}
-        onChange={studio.follow}
-      />
+      {step.thing.of === 'drawing' && (
+        <Switch
+          label={t('step.follow')}
+          isSelected={studio.isFollowed(step)}
+          onChange={studio.follow}
+        />
+      )}
       <Switch
         label={t('step.rest')}
         isSelected={step.hasRest}

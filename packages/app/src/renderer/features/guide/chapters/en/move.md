@@ -19,7 +19,7 @@ In {{side-panel:layers}}, at the left edge, each switch shows or hides one thing
 
 - {{toggle-layers:hillshade.label}} gives the ground its shape, with light from the north-west.
 - {{toggle-layers:contours.label}} are the lines of equal height. Every fifth one is heavier and says its height.
-- {{toggle-layers:mgrsGrid.label}} draws the grid of the coordinate system that you chose. Its lines stand 100 m to 100 km apart, by zoom.
+- {{toggle-layers:mgrsGrid.label}} draws the grid of the coordinate system that you chose; for TM87 it is called {{toggle-layers:greekGrid.label}}. Its lines stand 100 m to 100 km apart, by zoom.
 - {{toggle-layers:imagery.label}} is there only when the pack has a picture of the ground. It lies over land cover, shading and buildings, and the contours go off with it; switch them on again to see both. {{toggle-layers:imagery.strength}} makes it fainter.
 - {{toggle-layers:objects.label}} is there when the pack knows them, and changes only the map in 3D. See [buildings and trees](#relief/objects).
 - {{terrain-tools:slope.label}} colours the steep ground. See [slopes](#terrain/slopes).
@@ -31,7 +31,7 @@ In {{side-panel:layers}}, at the left edge, each switch shows or hides one thing
 The status bar reads the position under the pointer. With the pointer off the map it reads the middle of the map.
 
 1. Right click a place, or hold a finger on it.
-2. Choose {{map-canvas:menu.copy}} or {{map-canvas:menu.copyDegrees}}.
+2. Choose {{map-canvas:menu.copy}} or {{map-canvas:menu.copyDegrees}}. In [another coordinate system](#move/system) the first one names that system.
 
 Paste it wherever you need it.
 
@@ -72,7 +72,7 @@ Heights read from sea level. To read how far above or below a spot everything li
 1. Right click the spot, or hold a finger on it.
 2. Choose {{terrain-tools:menu.origin}}.
 
-The status bar now says the height from that spot, with the elevation beside it. Press the height to name the spot, to type a height that reads as 0, or to go back to {{height-origin:sea}}. This changes only how heights read, never a result.
+The status bar now says the height from that spot, with the elevation beside it. Press the height to name the spot, to type a height that reads as 0, or to go back to {{height-origin:sea}}. This changes only how heights read, never a result. It lasts until you close the application.
 
 ## Keep a view of the map {#views}
 

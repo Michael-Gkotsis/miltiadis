@@ -75,7 +75,7 @@
     "unknown": "Not known",
     "unknownDetail": "Heights are missing on the way.",
     "gap": "Smallest gap {metres}.",
-    "blocked": "Blocked {distance} from {a}; at {b} a height of {height} would be seen.",
+    "blocked": "Blocked {distance} from {a}; {reach, select, far {even {height} above {b} would not be seen} other {at {b} a height of {height} would be seen}}.",
     "margin": "A gap under {metres} counts as uncertain.",
     "errorNotStated": "The pack does not state the error of its heights.",
     "bearing": "Bearing from {a} to {b}: {degrees}° ({north}), {mils} mils",
@@ -97,7 +97,7 @@
       "trees": "Blocked {distance} from {a} by trees of about {height}.",
       "either": "Blocked {distance} from {a} by a building or trees of about {height}."
     },
-    "byGround": "The ground blocks as well, {distance} from {a}; at {b} a height of {height} would be seen.",
+    "byGround": "The ground blocks as well, {distance} from {a}; {reach, select, far {even {height} above {b} would not be seen} other {at {b} a height of {height} would be seen}}.",
     "overGround": "Over bare ground {b} would be seen, with {metres} to spare.",
     "overGroundUncertain": "Over bare ground it would be uncertain."
   },
@@ -378,6 +378,8 @@
   "block": {
     "label": "Buildings and trees block",
     "off": "Off: only the ground hides.",
+    "labelHeights": "Show buildings and trees",
+    "offHeights": "Off: the ground alone. Sight lines and viewsheds then leave them out too.",
     "costEstimated": "On takes about twice as long: some 0.7 s instead of 0.4 s for a range of 8 km.",
     "costMeasured": "The speed is the same.",
     "estimated": "Buildings and trees have estimated heights here. In towns, a third to a half of what is shown as visible really is."

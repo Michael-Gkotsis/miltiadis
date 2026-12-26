@@ -65,6 +65,14 @@ test(
     expect.soft(hit?.heightMm).toBeCloseTo(90_000, 6);
     expect.soft(hit).toMatchObject({ distanceMm: 4e6, requiredMm: 25_000 });
 
+    // A bump right before the eye: no mast of kilometres.
+    const near = drawnWith(4);
+    const far = { ...near.answer?.sight, requiredMm: 7_465_400 };
+    // SAFETY: the sight of the drawing above, with another height.
+    const high = { ...near, answer: { ...near.answer, sight: far } } as typeof near;
+    expect.soft(airLinesOf(high)[0]?.points).toEqual([]);
+    expect.soft(hitOf(high)?.requiredMm).toBeNull();
+
     // A profile has no line in the air.
     const { answer, ...rest } = drawnWith(null);
     if (answer === null) throw new Error('no answer');

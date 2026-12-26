@@ -15,7 +15,7 @@ import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { CLOSE_GLYPH, IconButton, IconStrip, SplitEdge, watchSize } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { createPanelStore, LEAST_WIDTH_PX, type PanelId } from '../model/panel-store.ts';
+import { panelsOf, LEAST_WIDTH_PX, type PanelId } from '../model/panel-store.ts';
 import { DrawingsPart } from './drawings-part.tsx';
 import { LayersPart } from './layers-part.tsx';
 import { PackPart, type PackPartProps } from './pack-part.tsx';
@@ -69,7 +69,7 @@ export function SidePanel(props: SidePanelProps) {
   const { t } = useTranslation('side-panel');
   const keyOf = useKeyOf();
   const base = useId();
-  const [panels] = useState(() => createPanelStore(api.settings));
+  const panels = panelsOf(api.settings);
   const { state } = useSyncExternalStore(panels.store.subscribe, panels.store.getState);
   const [showPack] = useState(() => () => {
     panels.show('pack');

@@ -106,3 +106,18 @@ export function createPanelStore(settings: Settings): PanelStore {
     },
   };
 }
+
+const stores = new WeakMap<Settings, PanelStore>();
+
+/**
+ * The one store of a window. A page that comes back finds the panel as it was, at once: were the setting read
+ * again, the panel would open a moment after the map, and the ground would move aside for it.
+ */
+export function panelsOf(settings: Settings): PanelStore {
+  let found = stores.get(settings);
+  if (found === undefined) {
+    found = createPanelStore(settings);
+    stores.set(settings, found);
+  }
+  return found;
+}

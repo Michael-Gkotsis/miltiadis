@@ -67,7 +67,7 @@ export const StatusBar: FC<StatusBarProps> = ({ map, packs, terrain, api, sheets
       )}
       {pack !== null && (
         <span className={styles['source']} title={credits}>
-          {credits}
+          <span className={styles['sourceText']}>{credits}</span>
         </span>
       )}
     </div>

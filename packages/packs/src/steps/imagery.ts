@@ -14,8 +14,9 @@
  *
  * DETERMINISM: the number of threads changes no tile, and our writer takes the tiles in a fixed order.
  */
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { DataError, err, ok, type Result } from '@miltiadis/domain';
+import { ok, type Result } from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { everyPixelZoom } from '../quality.ts';
@@ -51,7 +52,10 @@ export interface ImageryArchive {
   readonly path: string;
 }
 
-/** Writes `imagery.pmtiles` into `outDir`, or nothing for a configuration without imagery. */
+/**
+ * Writes `imagery.pmtiles` into `outDir`, or nothing for a configuration without imagery or whose imagery shows
+ * no ground of the pack: the corners of its box can be all that lies in here.
+ */
 export async function imagery(
   config: PackBuildConfig,
   validated: Validated,
@@ -146,8 +150,8 @@ export async function imagery(
   });
   if (!count.ok) return count;
   if (count.value === 0) {
-    const message = 'the imagery does not cover the pack';
-    return err(new DataError('pack.input-invalid', { field: 'imagery' }, { message }));
+    rmSync(path, { force: true });
+    return ok(null);
   }
   return ok({ path });
 }

@@ -44,6 +44,18 @@ The file has no shapes that can be read. A table says this too when the applicat
 
 The heights were painted: the file holds colours, or greys from 0 to 255. Export the heights again as numbers, in a GeoTIFF with 16-bit or 32-bit values.
 
+## No map can be made of it {#no-map}
+
+The files of a survey program often hold more than a map needs: 3D models, films, working files, or the same points a second time. That is no error, and there is nothing to do.
+
+## Its name says something other than heights {#other-values}
+
+Names such as `ndvi` stand for plants, warmth or brightness. If the file does hold heights, give it another name and add it again.
+
+## The picture is stored in one piece {#one-piece}
+
+A very large picture has to be stored in tiles or strips. Open it in QGIS and save it as GeoTIFF.
+
 ## It is a finished pack {#finished}
 
 There is nothing to make. Close the window and [open the pack](#first-steps/open).
@@ -52,7 +64,8 @@ There is nothing to make. Close the window and [open the pack](#first-steps/open
 
 | The window says | What to do |
 |---|---|
-| {{new-pack:area.tooLarge}} | Pull the corners in, or make two packs |
+| {{new-pack:area.tooLarge}} | Pull the corners in. Even [in several packs](#pack/large) this area is too large, or it reaches too far north or south |
+| {{new-pack:failed.busy}} | Wait until the other pack is made or joined. One is built at a time |
 | {{new-pack:failed.noHeights}} | Move the area over the shaded part of the picture |
 | {{new-pack:failed.noSpaceShort}} | Free some space, or choose another folder. Building needs several times the size of the pack |
 | {{new-pack:failed.failed}} | Open {{new-pack:failed.details}}. Then try again with one file at a time to find the one that fails |

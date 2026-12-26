@@ -212,6 +212,10 @@ export function inSurveys(ground: readonly GroundRaster[]): GroundRaster[][] {
 const meets = (own: Box, other: Box): boolean =>
   own[0] < other[2] && own[2] > other[0] && own[1] < other[3] && own[3] > other[1];
 
+/** Whether a file has something in `box`. Those of other places may be on the planner's list too. */
+const reaches = ({ file }: SinglePart, box: Box): boolean =>
+  file.kind !== 'unusable' && meets(file.box, box);
+
 function noHeightsHere(): Result<never, DataError> {
   const message = 'no file has heights in the area';
   return err(new DataError(PACK_NO_HEIGHTS, { field: 'elevation' }, { message }));
@@ -269,13 +273,14 @@ async function gathered(
 ): Promise<Result<GatheredFiles, PackError>> {
   const { runner, workDir } = context;
   const parts = partsIn(files);
-  const [ground, surface] = [heightsOf(parts, 'ground'), heightsOf(parts, 'surface')];
-  if (ground.length === 0) {
+  const near = parts.filter((entry) => reaches(entry, box));
+  const [ground, surface] = [heightsOf(near, 'ground'), heightsOf(near, 'surface')];
+  if (ofRole(parts, 'ground').length === 0) {
     return err(
       new DataError('pack.input-invalid', { field: 'elevation' }, { message: 'no heights' }),
     );
   }
-  if (!ground.some((file) => meets(file.box, box))) return noHeightsHere();
+  if (ground.length === 0) return noHeightsHere();
   let packs = frames;
   if (packs === undefined) {
     const own = framingOf(box, 'auto');
@@ -304,7 +309,7 @@ async function gathered(
   const rasters = {
     heights: grounds.value,
     surface: tops.flatMap((raster) => surfaces.find((one) => one.raster === raster) ?? []),
-    canopy: heightsOf(parts, 'canopy').map((file) => ({ files: [file], raster: file })),
+    canopy: heightsOf(near, 'canopy').map((file) => ({ files: [file], raster: file })),
   };
   const inMetres = async (
     name: keyof typeof rasters,
@@ -327,14 +332,14 @@ async function gathered(
   if (!canopy.ok) return canopy;
 
   const features = await gatherFeatures(
-    ofKind(parts, 'features').map(({ file }) => file satisfies FeaturesFile),
+    ofKind(near, 'features').map(({ file }) => file satisfies FeaturesFile),
     box,
     runner,
     workDir,
   );
   if (!features.ok) return features;
   const sheets = coarsestFirst(
-    ofKind(parts, 'picture').map(({ file }) => file satisfies PictureFile),
+    ofKind(near, 'picture').map(({ file }) => file satisfies PictureFile),
   );
   const unpacked = await unpackPictures(sheets, box, context);
   if (!unpacked.ok) return unpacked;
@@ -365,13 +370,8 @@ function configOf(
 ): Result<PackBuildConfig, PackError> {
   const { box, name, part } = wishes;
   const everyPart = partsIn(wishes.files);
-  // A pack of a large area takes the files that reach into it, and no others are named in it.
-  // Points and lines beside the area of a single pack gave no raster either (`readableHeights`).
-  const isHere = ({ file }: SinglePart): boolean => {
-    const isShape = file.kind === 'heights' && (file.points ?? file.shapes) !== undefined;
-    const isAsked = part !== undefined || isShape;
-    return !isAsked || (file.kind !== 'unusable' && meets(file.box, box));
-  };
+  // A pack takes the files that reach into it, and no others are named or kept in it.
+  const isHere = (entry: SinglePart): boolean => reaches(entry, box);
   const files = everyPart.filter(isHere);
   /** The rasters of files that are here, with those files. */
   const here = (rasters: readonly GatheredRaster[]) =>

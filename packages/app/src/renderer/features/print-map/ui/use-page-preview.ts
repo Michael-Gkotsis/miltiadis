@@ -37,21 +37,29 @@ export function usePagePreview(
     [session],
   );
   useEffect(() => {
-    const source = session.source(i18n);
     const plan = isSeveral(settings) ? null : planOf(settings, system);
-    if (plan === null || source === null || dpi <= 0) return undefined;
+    if (plan === null || dpi <= 0) return undefined;
     const stopping = new AbortController();
     let urls: readonly string[] = [];
     const draw = async (): Promise<void> => {
-      const { svg } = await makePage(source, settings, plan, 1, {
-        dpi: [dpi],
-        hrefs: (pictures) => {
-          urls = pictures.map((picture) => URL.createObjectURL(picture));
-          return urls;
-        },
-        signal: stopping.signal,
-      });
-      if (!stopping.signal.aborted) setPreview({ svg, settings });
+      // The packs beside the open one come after the view: without this wait the sheet would lack some of them.
+      const letGo = await session.cover(plan);
+      try {
+        stopping.signal.throwIfAborted();
+        const source = session.source(i18n);
+        if (source === null) return;
+        const { svg } = await makePage(source, settings, plan, 1, {
+          dpi: [dpi],
+          hrefs: (pictures) => {
+            urls = pictures.map((picture) => URL.createObjectURL(picture));
+            return urls;
+          },
+          signal: stopping.signal,
+        });
+        if (!stopping.signal.aborted) setPreview({ svg, settings });
+      } finally {
+        letGo();
+      }
     };
     const timer = window.setTimeout(() => {
       // Without a preview the map itself stays under the sheet; the job says why nothing can be drawn.

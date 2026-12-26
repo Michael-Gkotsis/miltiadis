@@ -137,8 +137,6 @@ Points of other programs work in the same way, also as `.ply`, `.xyz`, `.txt`, `
 
 A `.laz` that was made without `--dtm`, or by another program, often does not say which points are ground. Then the application [estimates it](#pack-files/points), and says so.
 
-The list may call the coordinate system of a `.laz` from OpenDroneMap "unknown". Only its name is missing: the file is put on its right place.
-
 ## Check the files {#check}
 
 Before you rely on them, compare them with something that you know. The quickest way is a first pack from `dtm.tif` and the picture, made in a few minutes with {{new-pack:datums.msl}} chosen: it shows the heights as they stand in the file.
