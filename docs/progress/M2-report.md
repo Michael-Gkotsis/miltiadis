@@ -22,12 +22,13 @@ For the close of M2. The results of the checks are in `milestones/M02.tasks.json
 - Real Windows: the owner tries the installer.
 - Five nights of fuzzing: nothing runs at night without hosted CI. `kernel:fuzz` runs by command.
 - Kernel captures written by the application: the setting has no effect yet.
-- The questions Q1 to Q6 and Q9 of section 13.4.
+- The questions Q1 to Q3, Q5, Q6 and Q9 of section 13.4.
 - No check finds a style name (`var(--…)`) that is defined nowhere. Two had slipped in by 25 December 2026 and are mended. A check for it is a change to a gate, so the owner decides (section "Ask the owner first" of `AGENTS.md`).
 - Map sheets: whether M15-T03 and T09 fall away, since GDAL does their work (`M15-reconcile.md`), is the owner's to say. A PDF made by CorelDRAW itself is untried.
 - The list of files that a package may hold names those of the PDF reader now (`packages/tools/src/release/archive.ts`); it follows from the dependency that the owner approved on 25 December 2026.
 - The sum of all tests and journeys planned from M0 to M14 is above the caps of the test strategy (1,250 and 40). M2 took 307 and 13 with the owner's cards. Whether the caps rise or later milestones get fewer is the owner's to say.
 - Mouse and touch journeys together took 906 s of the 880 s that `tests/budget.json` gives them (26 December 2026, 40 of 40 passed).
+- Mutation testing takes 27 minutes now, more than the header of `ci/full-check.sh` says of any part but one. The header is part of a gate, so it changes with the owner's yes.
 - A joined pack does not take along the map sheets of its packs; they are brought in once more.
 - What each later plan finds in M2 stands in [after-M2.md](../plans/after-M2.md).
 

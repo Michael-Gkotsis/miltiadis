@@ -28,7 +28,13 @@ const TIMEOUT_MS = 600_000;
 
 /** The files of `domain` in parts, because Stryker takes over 10 minutes for all of them at once. */
 const PARTS: readonly (readonly string[])[] = [
-  ['packages/domain/src/**/*.ts', '!packages/domain/src/geo/**'],
+  // All that no part below names, so a new folder is never left out.
+  [
+    'packages/domain/src/**/*.ts',
+    '!packages/domain/src/{geo,det-math,hash,tiles,exchange,georef,print}/**',
+  ],
+  ['packages/domain/src/{det-math,hash}/**/*.ts'],
+  ['packages/domain/src/{tiles,exchange,georef,print}/**/*.ts'],
   ['packages/domain/src/geo/**/*.ts', '!packages/domain/src/geo/magnetic/**'],
   ['packages/domain/src/geo/magnetic/**/*.ts'],
 ];

@@ -1191,12 +1191,13 @@
         "M02-T122"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "Written by claude-opus-5-6. Picture approved by the owner on a card (25 December 2026, 13:13 UTC), before the application's side was built.",
         "One place by a slider and by dragging the eye, and the whole line from at most 32 places, tried on a pack of 100 km: about 1.5 s for a whole line on heights of 30 m. In the terrain journey by mouse and by touch.",
         "Open: keeping what was asked in the project, with M02-T122.",
-        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch."
+        "Reviewed independently at db853a9 (claude-fable-5-2): the calculations sound, its points mended in f1eebb2. At 6e93941: static group ok (22 of 31 steps), unit group ok, the terrain journey by mouse and by touch.",
+        "26 Dec 2026: the open point is in: `terrain.json` version 2 keeps what was asked of several places together (`overview`) and which line was looked at from where (`seenFrom`); `keep-questions.test.ts` holds it. The unit group passed on 9f96d785 (504 tests)."
       ]
     },
     {
@@ -1206,11 +1207,12 @@
         "M02-T64"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "First round, 25 December 2026, by claude-opus-5-6: `accuracy:answers` and `check.py` on two packs of 30 m heights (990 heights, 3,000 sight lines, 8 viewsheds, 120 profiles, 6,000 slopes, 600 lines, 200 areas), and 25 places, 5 lines and 3 areas read off the screen of the built application. Results in docs/progress/M2-accuracy.md. Four faults found and mended, each held by a test or by the check.",
         "Checks of the first round on c59db95: static ok, unit ok, gates ok (4 of 31 steps), terrain journey by mouse passed in 48.8 s.",
-        "Open: the second round with every part in, also in 3D, in saved projects, exports and on paper."
+        "Open: the second round with every part in, also in 3D, in saved projects, exports and on paper.",
+        "26 Dec 2026, second round with every part in (`docs/progress/M2-accuracy.md`): packs of neighbouring areas, a joined pack, the screen, saved pictures, printed maps in three systems, a project saved and opened again, laser points, a pack with the far view. `relief.journey.ts` holds that the tools show the same figures in 3D as on the flat map. What is not exact stands there with its size. Not checked: paper out of a real printer."
       ]
     },
     {
@@ -1875,7 +1877,8 @@
       "status": "todo",
       "evidence": [
         "Rule 5, mutation (`pnpm tools mutation` on f908479, 25 Dec 2026, 763 s): hot:detmath 91.6 % (gated at 70 %, target 80 %); no test is listed as covering the same mutants as another; the ten tests listed reach no mutated file, because schemas and test helpers are not mutated.",
-        "First pass of the independent review (claude-fable-5-2, 25 Dec 2026, f908479): 400 sight lines and 4 viewsheds equal to a separately written check; findings 1 to 4 and 6 to 8 fixed in the commit after it, 5 recorded in M2-reconcile.md. A final pass follows the owner's answers."
+        "First pass of the independent review (claude-fable-5-2, 25 Dec 2026, f908479): 400 sight lines and 4 viewsheds equal to a separately written check; findings 1 to 4 and 6 to 8 fixed in the commit after it, 5 recorded in M2-reconcile.md. A final pass follows the owner's answers.",
+        "Rule 5, mutation, again with every part in: 26 Dec 2026, on fe3f333a, `domain` cut into five parts because the first took over its 10 minutes (only the cut changed, not the pass mark or the time of a part): hot:detmath 91.6 % (gated at 70 %, target 80 %), 1,615 s in all, no test listed as covering the same mutants as another."
       ],
       "approvedBy": null
     }
@@ -1885,7 +1888,9 @@
       "id": "M02-X01",
       "text": "`pnpm check` is green on Windows and Linux: counter gates (section 5.5), `layout:check`, the triplet check, the cargo checks, the migration checksum, the documentation and assumption checks, the licence report.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "On fe3f333a, 26 Dec 2026, Linux only: `node ci/check.mjs --group static` and `--group gates` ok (benchmarks 328 s); `--group unit` ok on 9f96d785 (504 tests), after which only documents and the table of pack areas changed. `ci/full-check.sh` parts second-node, supply-chain and canaries ok; offline-build ok (installed, built and packaged without a network). Not run: Windows."
+      ]
     },
     {
       "id": "M02-X02",
@@ -1909,7 +1914,9 @@
       "id": "M02-X05",
       "text": "The end-to-end suites pass by mouse and by touch; axe-core reports no violation; the zero-request test passes with analysis running.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "On 6297f611, 26 Dec 2026: all 20 journeys by mouse passed (11.2 min) and the offline part ok, in the build of Test 20. By touch: open, once at the close."
+      ]
     },
     {
       "id": "M02-X06",
@@ -1969,7 +1976,9 @@
       "id": "M02-X15",
       "text": "Every figure that the application shows has been held against an independent reference, with all parts in, and `docs/progress/M2-accuracy.md` states its error; none is wrong beyond the error that the application itself states (T65).",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "`docs/progress/M2-accuracy.md`, two rounds, the second on 26 Dec 2026 with every part in. For the independent reviewer to judge."
+      ]
     },
     {
       "id": "M02-X16",
