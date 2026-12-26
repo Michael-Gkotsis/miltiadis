@@ -30,3 +30,28 @@ For the close of M2. The results of the checks are in `milestones/M02.tasks.json
 - Mouse and touch journeys together took 906 s of the 880 s that `tests/budget.json` gives them (26 December 2026, 40 of 40 passed).
 - A joined pack does not take along the map sheets of its packs; they are brought in once more.
 - What each later plan finds in M2 stands in [after-M2.md](../plans/after-M2.md).
+
+### For the owner to decide
+
+- 2,000 files in one pack where the plan said 10,000 (T184). The owner accepts it on 26 December 2026 "If that is what it takes", as long as no quality is lost. More files go into a second pack, which the map shows beside the first.
+- The model assumption `TER-EXPOSURE-V1` (ADR-0081) and the decision records that still say "proposed".
+- What could make the map in 3D lighter on a weak computer, with its price in the look: section "Slower than it needs to be" of [ground-3d-M2.md](../performance/ground-3d-M2.md). Pictures come first.
+- The limits of the map sheet benchmark (180 s, 60 s, 1,024 MiB) are those of the M1 plan, section 5.6.
+- Names of permissive licences that joined the list with GDAL: Qhull, Info-ZIP, libtiff, ZPL-2.1, MIT of argparse, the ISC-like one of LRUCache11.
+- Reading long sheets of source notices: over some 1,600 letters they are printed very small.
+
+### Known limits
+
+- Place search looks in the open pack only. Building counts of a joined pack are sums.
+- A video over more than 12 packs draws the 12 nearest. In a library of more than 12 packs, old ones can take the places of new ones when the map is far out.
+- A drawing across the 180th meridian goes the long way round. Printing works north of the equator only, and prints the map flat.
+- Buildings over 63.5 m are cut at that height in a pack; the window says so.
+- The steepest part of a line is the steepest stretch of about 100 m.
+- "Length in seconds" in the studio goes back without a word when it is shorter than the last step.
+- After "Bring in drawings" the map does not go to them. After a reload without drawings the whole pack is shown, not the last view.
+- A print of several packs names only the open pack under "Map".
+- With a French keyboard, Ctrl+Q closes the application until the measuring tools are loaded.
+
+### Tried by nobody yet
+
+Real Windows: the recycle bin, the print dialog, videos and touch. A real printer. Packs on removable and shared drives.
