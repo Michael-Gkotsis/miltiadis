@@ -70,6 +70,7 @@ export function inTheWayOf(step: SavedStep, like: SavedStep): SavedStep {
             text: step.change.text,
             place: step.change.place,
             radiusMm: step.change.radiusMm,
+            targetMm: step.change.targetMm ?? null,
           }
         : step.change,
   };

@@ -37,6 +37,14 @@ function fakeMap() {
       ]),
       ...sheetLayers([SHEET], 1),
       ...inGroup<LayerSpecification>('roads', [{ id: 'roads', type: 'line', source: 's' }]),
+      ...inGroup<LayerSpecification>('blocks', [
+        {
+          id: 'trees',
+          type: 'fill-extrusion',
+          source: 's',
+          paint: { 'fill-extrusion-opacity': 0.5 },
+        },
+      ]),
     ],
   );
   const paint = new Map<string, unknown>();
@@ -78,6 +86,11 @@ test(
   { tags: ['hot:view'] },
   () => {
     const { shares, visible, filters, at, restyle } = fakeMap();
+    // Blocks go by their strength alone: the ground says whether they are there.
+    shares.set(new Map([['blocks', 0]]));
+    expect([at('trees fill-extrusion-opacity'), visible.has('trees')]).toEqual([0, false]);
+    shares.set(new Map());
+    expect(at('trees fill-extrusion-opacity')).toBe(0.5);
     shares.set(
       new Map([
         ['contours', 0.5],

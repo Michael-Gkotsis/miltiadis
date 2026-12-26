@@ -1944,10 +1944,10 @@ export declare const ProjectStateV1: z.ZodMiniObject<{
     name: z.ZodMiniNullable<z.ZodMiniString<unknown>>;
     manifest: z.ZodMiniString<string>;
 }, z.core.$strict>;
-export type ProjectStudio = z.infer<typeof ProjectStudioV1>;
-export declare const ProjectStudioV1: z.ZodMiniObject<{
+export type ProjectStudio = z.infer<typeof ProjectStudioV2>;
+export declare const ProjectStudioV2: z.ZodMiniObject<{
     kind: z.ZodMiniLiteral<"project-studio">;
-    schemaVersion: z.ZodMiniLiteral<1>;
+    schemaVersion: z.ZodMiniLiteral<1 | 2>;
     lastId: z.ZodMiniNumber<unknown>;
     videos: z.ZodMiniArray<z.ZodMiniObject<{
         id: z.ZodMiniNumber<unknown>;
@@ -2065,6 +2065,7 @@ export declare const ProjectStudioV1: z.ZodMiniObject<{
                 sizePx: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
                 radiusMm: z.ZodMiniNullable<z.ZodMiniNumber<unknown>>;
                 place: z.ZodMiniNullable<z.ZodMiniArray<z.ZodMiniNumber<unknown>>>;
+                targetMm: z.ZodMiniOptional<z.ZodMiniNullable<z.ZodMiniNumber<unknown>>>;
             }, z.core.$strict>>;
             view: z.ZodMiniNullable<z.ZodMiniObject<{
                 latE8: z.ZodMiniNumber<unknown>;
@@ -2708,6 +2709,9 @@ export declare const sign: (x: number) => number;
 export declare const sqrt: (x: number) => number;
 export declare function stepShareAt({ startMs, lengthMs, pace }: StepTime, atMs: number): number;
 export declare function storedPackManifest(manifest: PackManifest): PackManifest | PackManifestAsV3;
+export declare const studioVersionOf: (videos: readonly {
+    readonly steps: readonly Pick<Step, 'thing' | 'change'>[];
+}[]) => 1 | 2;
 export declare function tileCountOf(frame: GridFrame): number;
 export declare const tilesAtLevel: (cells: number, level: number) => number;
 export declare function timelineStateAt<S extends TimelineStep>(steps: readonly S[], atMs: number): TimelineState<S>;

@@ -12,7 +12,7 @@ import {
   type ProjectMap,
   type SavedMapView,
 } from '../schemas/project.ts';
-import { ProjectStudioV1, type ProjectStudio, type SavedStep } from '../schemas/studio.ts';
+import { ProjectStudioV2, type ProjectStudio, type SavedStep } from '../schemas/studio.ts';
 import { canonicalJson } from './canonical-json.ts';
 import { fieldTable } from './format-page.testing.ts';
 import {
@@ -426,12 +426,28 @@ const withDrawing =
     for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
   };
 
+const TURNED: Partial<SavedStep> = {
+  thing: { of: 'kept', id: 4 },
+  kind: 'changes',
+  change: {
+    paint: null,
+    line: null,
+    widthPx: null,
+    fill: null,
+    strengthPct: 40,
+    text: null,
+    sizePx: null,
+    radiusMm: null,
+    place: [4_123_000_000, 2_612_000_000],
+  },
+};
+
 /** The example with a studio whose only step is changed. */
 const withStep =
-  (change: Partial<SavedStep>) =>
+  (change: Partial<SavedStep>, schemaVersion: 1 | 2 = 1) =>
   (files: Map<string, Uint8Array>): void => {
     const videos = studio.videos.map((each) => ({ ...each, steps: [{ ...step, ...change }] }));
-    const entries = [projectStudioEntry({ ...studio, videos }), unknown];
+    const entries = [projectStudioEntry({ ...studio, videos, schemaVersion }), unknown];
     files.delete('map.json');
     for (const [path, bytes] of writeProject(head, entries)) files.set(path, bytes);
   };
@@ -555,6 +571,12 @@ test(
           'project.invalid terrain.json schema kept.0',
         ],
         ['a step of something that is gone', withStep({}), 'ok'],
+        ['a sight line that turns to another target', withStep(TURNED, 2), 'ok'],
+        [
+          'the same in the first version, which has no such step',
+          withStep(TURNED),
+          'project.invalid studio.json schema schemaVersion',
+        ],
         ...(
           [
             ['a step of the view that leaves', { thing: { of: 'view' }, kind: 'leaves', view }],
@@ -610,7 +632,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | \`<name>.miltiadis\`, a zip; its files are the entries below |
 | \`kind\`, \`schemaVersion\` | \`project\`, \`1\`; each entry has a kind and a version of its own |
-| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV2\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectGroupsV1\`](../../packages/domain/src/schemas/project-groups.ts), [\`ProjectTerrainV2\`](../../packages/domain/src/schemas/kept-terrain.ts), [\`ProjectStudioV1\`](../../packages/domain/src/schemas/studio.ts), [\`ProjectSheetsV1\`](../../packages/domain/src/schemas/map-sheet.ts) |
+| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV2\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectGroupsV1\`](../../packages/domain/src/schemas/project-groups.ts), [\`ProjectTerrainV2\`](../../packages/domain/src/schemas/kept-terrain.ts), [\`ProjectStudioV2\`](../../packages/domain/src/schemas/studio.ts), [\`ProjectSheetsV1\`](../../packages/domain/src/schemas/map-sheet.ts) |
 | Reader and writer | [\`readProject\` and \`writeProject\`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -656,9 +678,9 @@ ${fieldTable(ProjectTerrainV2)}
 
 ## \`studio.json\`
 
-Of class \`map\`. Every field is required. A step names a thing by its id; one whose thing is gone is kept, and the studio says so. A step that has not what its thing needs is refused, and so is an id that is there twice or above the highest.
+Of class \`map\`. Every field is required but \`targetMm\`. Version 2 lets a step change what is kept; without such a step version 1 is written, which an older application reads. A step names a thing by its id; one whose thing is gone is kept, and the studio says so. A step that has not what its thing needs is refused, and so is an id that is there twice or above the highest.
 
-${fieldTable(ProjectStudioV1)}
+${fieldTable(ProjectStudioV2)}
 
 ## \`sheets.json\`
 

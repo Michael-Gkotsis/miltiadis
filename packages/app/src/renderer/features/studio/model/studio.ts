@@ -23,7 +23,7 @@ import {
 import { momentOf, momentOnMapOf, type Moment } from '@/entities/moment/index.ts';
 import type { CameraPose, MapAdapter } from '@/shared/map-adapter/index.ts';
 import { zoomOnStage, type Size } from '../lib/video-size.ts';
-import type { Scene, VideoMarks } from './frames.ts';
+import { viewsOf, type Held, type Scene, type VideoMarks } from './frames.ts';
 import { createStepChanges, type StepChanges } from './step-changes.ts';
 import { STUDIO_PART } from './studio-part.ts';
 import type { SceneThing } from '../lib/new-steps.ts';
@@ -129,6 +129,8 @@ export function createStudio(deps: StudioDeps): Studio {
   let tickedAt: number | null = null;
   /** The view that the video gave the map last: until it gives another, the map can be moved by hand. */
   let given: SavedMapView | null = null;
+  /** What is held on the map for all of the video while it plays, as for its file. */
+  let held: Held | null = null;
   /** When the map last came to rest while it plays: what follows the view is then painted again. */
   let restedAt = 0;
 
@@ -165,6 +167,8 @@ export function createStudio(deps: StudioDeps): Studio {
   const rest = (): void => {
     cancelAnimationFrame(frame);
     tickedAt = null;
+    held?.release();
+    held = null;
     if (store.getState().direction !== 0) store.setState({ direction: 0 });
   };
   const tick = (now: number): void => {
@@ -273,6 +277,7 @@ export function createStudio(deps: StudioDeps): Studio {
         direction,
         atMs: isAtEnd ? (direction > 0 ? 0 : present.lengthMs) : atMs,
       });
+      held = scene.hold(viewsOf(present, scene.placeOn));
       show(true);
       frame = requestAnimationFrame(tick);
     },

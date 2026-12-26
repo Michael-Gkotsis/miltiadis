@@ -52,9 +52,16 @@ const PAINTS = [
   'white',
 ] as const;
 /** Where a value begins that was left as it is. */
-const FIRST = { widthPx: 6, strengthPct: 50, sizePx: 24, radiusMm: 1_000_000 } as const;
+const FIRST = {
+  widthPx: 6,
+  strengthPct: 50,
+  sizePx: 24,
+  radiusMm: 1_000_000,
+  targetMm: 2000,
+} as const;
 /** UNITS: metres. */
 const MOST_RADIUS_M = 1_000_000;
+const MOST_TARGET_M = 1000;
 
 /** A value that a step can also leave alone. */
 function Optional(props: {
@@ -114,6 +121,9 @@ export function ChangeFields({ studio, video, step, change, sort }: ChangeFields
       aria-hidden="true"
     />
   );
+  const isKept = step.thing.of === 'kept';
+  const strengthLabel = isKept ? t('change.keptStrength') : t('change.strength');
+  const placeLabel = isKept ? t('change.target') : t('change.place');
   const editors: Readonly<Record<keyof Change, () => ReactNode>> = {
     paint: () => (
       <Popover
@@ -181,14 +191,14 @@ export function ChangeFields({ studio, video, step, change, sort }: ChangeFields
     ),
     strengthPct: () => (
       <Optional
-        label={t('change.strength')}
+        label={strengthLabel}
         isGiven={change.strengthPct !== null}
         onChange={(isGiven) => {
           set({ strengthPct: isGiven ? FIRST.strengthPct : null });
         }}
       >
         <Slider
-          label={t('change.strength')}
+          label={strengthLabel}
           value={change.strengthPct ?? FIRST.strengthPct}
           min={0}
           max={100}
@@ -256,9 +266,29 @@ export function ChangeFields({ studio, video, step, change, sort }: ChangeFields
         />
       </Optional>
     ),
+    targetMm: () => (
+      <Optional
+        label={t('change.targetHeight')}
+        isGiven={change.targetMm != null}
+        onChange={(isGiven) => {
+          set({ targetMm: isGiven ? FIRST.targetMm : null });
+        }}
+      >
+        <NumberField
+          label={t('change.targetHeight')}
+          value={(change.targetMm ?? FIRST.targetMm) / 1000}
+          min={0}
+          max={MOST_TARGET_M}
+          error={t('step.error', { least: '0', most: String(MOST_TARGET_M) })}
+          onChange={(metres) => {
+            set({ targetMm: Math.round(metres * 1000) });
+          }}
+        />
+      </Optional>
+    ),
     place: () => (
       <Optional
-        label={t('change.place')}
+        label={placeLabel}
         isGiven={change.place !== null}
         onChange={(isGiven) => {
           set({ place: isGiven ? placeInView() : null });

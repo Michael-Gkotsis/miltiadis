@@ -2,9 +2,10 @@
 import { expect, test } from 'vitest';
 import { cssSizeOf, ratioFor } from './picture-map.ts';
 import { grown } from './style/grown.ts';
+import { metresPerPixelAt, viewFrom } from './view.ts';
 
 test(
-  'a picture gets at least its dots, cut evenly, and holds all that the window shows',
+  'a picture gets at least its dots, cut evenly, holds all that the window shows, and says what ground it sees',
   { tags: ['format'] },
   () => {
     for (const ratio of [0.8, 1, 1.5, 2, 3.125, 4.1667]) {
@@ -17,6 +18,21 @@ test(
       }
     }
     expect(ratioFor({ width: 1000, height: 900 }, { widthPx: 1920, heightPx: 1080 })).toBe(1.2);
+
+    // On the equator, where degrees are as long both ways.
+    const flat = { center: { latDeg: 0, lonDeg: 24 }, zoom: 12, bearingDeg: 0, pitchDeg: 0 };
+    const seen = (to: Partial<typeof flat>) => {
+      const view = viewFrom({ ...flat, ...to, relief: null }, { width: 1200, height: 800 });
+      const pixels = (deg: number) =>
+        Math.round((deg * 111_319.49) / metresPerPixelAt(0, flat.zoom)) + 0;
+      return [view.west - 24, view.south, view.east - 24, view.north].map(pixels);
+    };
+    expect(seen({})).toEqual([-600, -400, 600, 400]);
+    expect(seen({ bearingDeg: 90 })).toEqual([-400, -600, 400, 600]);
+    // The camera is 1200 pixels away: tilted by 45 degrees, the upper edge sees 1.5 times as far as the middle.
+    expect(seen({ pitchDeg: 45 })).toEqual([-900, -424, 900, 849]);
+    // Near the horizon it ends where the map does.
+    expect(seen({ pitchDeg: 80 })[3]).toBeLessThan(40_000);
   },
 );
 

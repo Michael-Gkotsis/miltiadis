@@ -12,7 +12,14 @@
  */
 export { analysisOnMap, type AnalysisOnMap } from './model/analysis-words.ts';
 export type { KeptThing } from './model/things-on-map.ts';
-export { followTools, profileBesideAt, thingsKept, toolsAt } from './model/follow-tools.ts';
+export {
+  followTools,
+  profileBesideAt,
+  thingsKept,
+  toolsAt,
+  type ToolsInVideo,
+} from './model/follow-tools.ts';
+export { turnedOf } from './model/turned.ts';
 export { drawnLinesOf, risesOf } from './model/drawn-lines.ts';
 export { createAnswerChanges, type AnswerChanges } from './model/changed-answers.ts';
 export { keepInProject } from './model/keep-in-project.ts';
@@ -20,6 +27,8 @@ export { areasOf } from './model/areas.ts';
 export { keepQuestions } from './model/keep-questions.ts';
 export { KEPT_PART } from './model/kept-part.ts';
 export { terrainToolsOf, type TerrainTools } from './model/terrain-tools.ts';
+export { slopeLayerOf } from './model/slope-layer.ts';
+export { SLOPES_THING } from './model/things-on-map.ts';
 export { DrawnFigures } from './ui/drawn-figures.tsx';
 export { createKeptArranging, type KeptArranging } from './model/arrange-kept.ts';
 export { useKeptRows, type KeptRows } from './ui/use-kept-rows.tsx';

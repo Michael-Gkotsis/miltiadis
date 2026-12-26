@@ -1,15 +1,19 @@
 /**
- * The entry `studio.json` of a project, version 1: the videos of the studio and their steps
+ * The entry `studio.json` of a project, versions 1 and 2: the videos of the studio and their steps
  * (M2 plan 1.11, T105; ADR-0080).
  *
  * @remarks
- * Owns: `ProjectStudioV1`: which things a step can be of, what it can do with them and when.
+ * Owns: `ProjectStudioV2`: which things a step can be of, what it can do with them and when;
+ * `studioVersionOf`, the version that some videos need.
  * Does not own: what a moment of a video shows (`../studio/timeline.ts` and the renderer), the drawings and
  * kept items that a step names (`drawings.ts`, `kept-terrain.ts`), or the project around it (`project.ts`).
  * Runs in: every runtime. No DOM, no Node imports.
  *
  * A step names a thing by its id and copies nothing of it. That thing may be gone: the studio then shows
  * the step as one without its thing, so this schema does not ask whether an id is there.
+ *
+ * Version 2 differs from 1 in one thing: what is kept can change too. An entry without such a step is still
+ * written as version 1, so that an older application opens every project that it can show.
  *
  * SECURITY: as `project.ts`.
  */
@@ -54,7 +58,7 @@ const ThingV1 = z.discriminatedUnion('of', [
   }),
 ]);
 
-/** What a change gives a drawing or words; what is null stays as it is. */
+/** What a change gives a drawing, what is kept or words; what is null stays as it is. */
 const ChangeV1 = z.strictObject({
   paint: z.nullable(DrawnPaint).check(z.describe('Colour.')),
   line: z.nullable(DrawnLook.shape.line).check(z.describe('How the line is drawn.')),
@@ -64,7 +68,11 @@ const ChangeV1 = z.strictObject({
   fill: z.nullable(DrawnLook.shape.fill).check(z.describe('What an area is filled with.')),
   strengthPct: z
     .nullable(DrawnLook.shape.strengthPct)
-    .check(z.describe('How much of the ground the fill covers, in percent.')),
+    .check(
+      z.describe(
+        'How much of the ground the fill covers, or how strongly what is kept is drawn, in percent.',
+      ),
+    ),
   text: z.nullable(text(20_000)).check(z.describe('What is written on it.')),
   sizePx: z
     .nullable(whole(1, 500))
@@ -75,7 +83,16 @@ const ChangeV1 = z.strictObject({
   place: z
     .nullable(Places(1, 1))
     .check(
-      z.describe('Where a drawing of one point stands, latitude and longitude, in 10^-8 degree.'),
+      z.describe(
+        'Where a drawing of one point stands or a kept line ends, latitude and longitude, in 10^-8 degree.',
+      ),
+    ),
+  targetMm: z
+    .optional(z.nullable(whole(0, 100_000_000)))
+    .check(
+      z.describe(
+        'Height of the target of a kept view above the ground, in millimetres; may be left out.',
+      ),
     ),
 });
 
@@ -110,7 +127,9 @@ const StepV1 = z.strictObject({
     .check(z.describe('Whether the length so far stands at the tip of a line while it runs.')),
   change: z
     .nullable(ChangeV1)
-    .check(z.describe('What a step that changes a drawing or words gives it; else null.')),
+    .check(
+      z.describe('What a step that changes a drawing, what is kept or words gives it; else null.'),
+    ),
   view: z
     .nullable(MapViewV1)
     .check(z.describe('Where the map is seen from at the end of a step of the view; else null.')),
@@ -136,7 +155,7 @@ type Step = z.infer<typeof StepV1>;
 /** Whether a step has what its thing needs, and nothing of another. */
 function isWhole({ thing, kind, change, view, follows, fromShare, toShare }: Step): boolean {
   const isView = thing.of === 'view';
-  const isChanged = kind === 'changes' && (thing.of === 'drawing' || thing.of === 'words');
+  const isChanged = kind === 'changes' && thing.of !== 'view' && thing.of !== 'layer';
   return (
     (view !== null) === isView &&
     (!isView || kind === 'changes') &&
@@ -167,13 +186,23 @@ const VideoV1 = z
   })
   .check(z.refine(({ words }) => areIds(words), { path: ['words'] }));
 
-/** The entry `studio.json`, version 1. */
-export const ProjectStudioV1 = z
+/** The version of the entry that `videos` need: the older one, unless something kept changes in them. */
+export const studioVersionOf = (
+  videos: readonly { readonly steps: readonly Pick<Step, 'thing' | 'change'>[] }[],
+): 1 | 2 =>
+  videos.some(({ steps }) =>
+    steps.some(({ thing, change }) => thing.of === 'kept' && change !== null),
+  )
+    ? 2
+    : 1;
+
+/** The entry `studio.json`, versions 1 and 2. */
+export const ProjectStudioV2 = z
   .strictObject({
     kind: z.literal('project-studio').check(z.describe('Entry kind; always project-studio.')),
     schemaVersion: z
-      .literal(1)
-      .check(z.describe('Version of this entry; this schema reads only 1.')),
+      .literal([1, 2])
+      .check(z.describe('Version of this entry; 2 where a step changes something kept.')),
     lastId: whole(0, 1_000_000_000).check(
       z.describe('The highest id that a video, a step or words have had; no id is used again.'),
     ),
@@ -188,10 +217,13 @@ export const ProjectStudioV1 = z
       },
       { path: ['lastId'] },
     ),
+    z.refine(({ videos, schemaVersion }) => schemaVersion >= studioVersionOf(videos), {
+      path: ['schemaVersion'],
+    }),
   );
 
 /** The parsed entry `studio.json`. */
-export type ProjectStudio = z.infer<typeof ProjectStudioV1>;
+export type ProjectStudio = z.infer<typeof ProjectStudioV2>;
 /** A video as a project saves it. */
 export type SavedVideo = ProjectStudio['videos'][number];
 /** A step of a video as a project saves it. */

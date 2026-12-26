@@ -26,6 +26,7 @@ const FAINTER: Partial<Record<LayerSpecification['type'], Readonly<Record<string
   raster: { 'raster-opacity': 1 },
   // It has no opacity; without strength it is not there.
   hillshade: { 'hillshade-exaggeration': 0.5 },
+  'fill-extrusion': { 'fill-extrusion-opacity': 1 },
 };
 
 const AT_ONCE = { duration: 0, delay: 0 };
@@ -72,8 +73,10 @@ export function createGroupShares(
       const group = groupOf(map.getLayer(id) ?? {});
       if (group === undefined || !groups.has(group)) continue;
       const share = shares.get(group);
-      show(id, share === undefined ? isUsual(group) : share > 0);
-      if (share !== 0) paint(id, share ?? 1);
+      // Whether blocks are there at all follows from the ground, which may be flat.
+      const isBlock = map.getLayer(id)?.type === 'fill-extrusion';
+      if (!isBlock) show(id, share === undefined ? isUsual(group) : share > 0);
+      if (share !== 0 || isBlock) paint(id, share ?? 1);
       // From now on others may change what it had, such as the strength of a photo.
       if (share === undefined) designed.delete(id);
     }

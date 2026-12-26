@@ -11,6 +11,7 @@ import {
   ok,
   parseProjectStudio,
   projectStudioEntry,
+  studioVersionOf,
   type ProjectStudio,
   type SavedVideo,
 } from '@miltiadis/domain';
@@ -30,7 +31,7 @@ export const STUDIO_PART: ProjectPart<StudioInProject> = {
       ? null
       : projectStudioEntry({
           kind: 'project-studio',
-          schemaVersion: 1,
+          schemaVersion: studioVersionOf(videos),
           lastId,
           videos: [...videos],
         } satisfies ProjectStudio),

@@ -75,6 +75,7 @@ const EMPTY_MS = 10_000;
 const MOST_VIDEOS = 1000;
 const MOST_STEPS = 10_000;
 const MOST_TEXT = 20_000;
+const MOST_HEIGHT_MM = 100_000_000;
 
 /** `step` as the entry takes it: inside the longest video there is, and no line that ends before it begins. */
 function heldStep(step: SavedStep): SavedStep {
@@ -95,13 +96,14 @@ function heldStep(step: SavedStep): SavedStep {
       sizePx: change.sizePx === null ? null : heldWhole(change.sizePx, 1, 500),
       radiusMm:
         change.radiusMm === null ? null : heldWhole(change.radiusMm, 1, DRAWN_LENGTH_MAX_MM),
+      ...(change.targetMm != null && { targetMm: heldWhole(change.targetMm, 0, MOST_HEIGHT_MM) }),
     },
   };
 }
 
-/** A thing that cannot change has no step that says so: the entry would refuse it. */
+/** A thing that cannot change has no step that says so, nor one that changes nothing: the entry would refuse it. */
 const isKnown = (step: SavedStep): boolean =>
-  step.kind !== 'changes' || step.thing.of === 'view' || canChange(step);
+  step.kind !== 'changes' || step.thing.of === 'view' || (canChange(step) && step.change !== null);
 
 /**
  * `video` as the entry takes it, long enough for its steps. An entry that could not be read again would hold

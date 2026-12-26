@@ -5,7 +5,7 @@ import type { ShareOf } from '@/shared/map-adapter/index.ts';
 import { featuresOf } from '../lib/overlay.ts';
 import type { LineAnswer } from './answers.ts';
 import type { Kept } from './kept.ts';
-import { drawnAt, profileAt, shareAt, type ToolsOnMap } from './things-on-map.ts';
+import { drawnAt, profileAt, shareAt, SLOPES_THING, type ToolsOnMap } from './things-on-map.ts';
 
 const A = { latDeg: 40, lonDeg: 22 };
 const B = { latDeg: 40, lonDeg: 23 };
@@ -68,6 +68,19 @@ const step = (id: number, to: Partial<SavedStep>): SavedStep => ({
   follows: null,
   ...to,
 });
+const NO_CHANGE: NonNullable<SavedStep['change']> = {
+  paint: null,
+  line: null,
+  widthPx: null,
+  fill: null,
+  strengthPct: null,
+  text: null,
+  sizePx: null,
+  radiusMm: null,
+  place: null,
+};
+/** Nothing turns to another target here. */
+const STILL = { lineTo: () => ({ b: B, answer: null }) };
 const at = (ms: number, steps: readonly SavedStep[]): Moment =>
   momentOf({ view: {} as Moment['view'], steps: [...steps] }, ms);
 
@@ -81,6 +94,7 @@ test(
         { observer: 'Eye' },
         at(ms, [step(1, {})]),
         (mm) => `${String(mm / 1000)} m`,
+        STILL,
       );
       return featuresOf(drawn).features.map(({ geometry: { coordinates }, properties }) => [
         properties['name'] ?? properties['label'] ?? properties['part'] ?? properties['role'],
@@ -114,7 +128,7 @@ test(
 );
 
 test(
-  'the colours of a view follow its steps, also while the tools work on it, and those of no step are not there',
+  'the colours of a view and of slopes follow their steps, and a view of no step is not there',
   { tags: ['hot:view'] },
   () => {
     const halfway = at(500, [step(2, { way: 'fade' })]);
@@ -125,7 +139,7 @@ test(
       'view',
       'view-1',
       'overview',
-      'slope-3-1-2',
+      'slope/abc/3/1/2',
     ];
     const opacities = (shareOf: ShareOf) => rasters.map((id) => shareOf(id).opacity);
     expect(opacities(shareAt(STATE, halfway))).toEqual([0.5, 0.5, 0, 0, 0, 0, 1]);
@@ -134,6 +148,16 @@ test(
     // One that spreads out is there as far as a quarter of its 800 m.
     const spreading = shareAt(STATE, at(250, [step(2, { way: 'grow' })]));
     expect(spreading('kept-2-1')).toEqual({ opacity: 1, reachMm: 200_000 });
+    // Halfway to 40 % of its strength, and to a target of 3 m in place of 1 m.
+    const change = { ...NO_CHANGE, strengthPct: 40, targetMm: 3000 };
+    const changing = [
+      step(2, { way: 'fade', lengthMs: 0 }),
+      step(9, { thing: { of: 'kept', id: 2 }, kind: 'changes', way: 'fade', change }),
+      step(5, { thing: SLOPES_THING, way: 'fade', startMs: 250 }),
+    ];
+    const shares = shareAt(STATE, at(500, changing));
+    expect(shares('kept-2-0')).toEqual({ opacity: 0.7, reachMm: null, targetMm: 2000 });
+    expect(shares('slope/abc/3/1/2').opacity).toBe(0.25);
   },
 );
 
@@ -161,7 +185,7 @@ test(
     const shown = (ms: number, second: Partial<SavedStep>) => {
       const steps = [1, 3, 4, 5, 7].map((id) => step(id, { lengthMs: 0 }));
       const { name, from, to, tip } =
-        profileAt(state, words, at(ms, [...steps, step(2, second)])) ?? {};
+        profileAt(state, words, at(ms, [...steps, step(2, second)]), STILL) ?? {};
       return [name, from, to, tip];
     };
     // Nothing of the second is there yet; the sixth has no step.

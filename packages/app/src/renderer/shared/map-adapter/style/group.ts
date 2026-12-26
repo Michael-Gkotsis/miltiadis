@@ -3,15 +3,18 @@
  *
  * @remarks
  * Owns: the metadata key and `inGroup`, which every fragment wraps its layers in; `MapGroupId`, the groups with
- * that of the map sheets, which has no switch and so no place among the settings.
+ * those that have no place among the settings of the layers.
  * Does not own: the groups and their order (`LAYER_GROUP_IDS`, `@miltiadis/domain`).
  * Runs in: Electron renderer.
  */
 import type { LayerGroupId } from '@miltiadis/domain';
 import type { LayerSpecification } from 'maplibre-gl';
 
-/** A group of layers on the map; `sheets` are the map sheets of the planner, each shown by the project. */
-export type MapGroupId = LayerGroupId | 'sheets';
+/**
+ * A group of layers on the map. `sheets` are the map sheets of the planner, each shown by the project; `blocks`
+ * the estimated buildings and trees on raised ground, which have a switch of their own.
+ */
+export type MapGroupId = LayerGroupId | 'sheets' | 'blocks';
 
 const GROUP = 'miltiadis:group';
 
