@@ -4,10 +4,10 @@
  *
  * @remarks
  * The map is one colour, so the view is read from the attributes that the map region publishes when a
- * movement ends, the turn from the compass needle and the tilt from the name of the tilt button.
+ * movement ends, the turn from the compass needle and the tilt from the name of the tilt button. The bar at the top is here too: its cards open and close by pointer and keys (ADR-0101).
  */
 import { expect, test } from '../fixtures/app.ts';
-import { openCard } from '../fixtures/bar.ts';
+import { openCard, toolChip } from '../fixtures/bar.ts';
 import { view } from '../fixtures/view.ts';
 
 const DRAG_PX = 200;
@@ -17,7 +17,7 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
   input,
 }) => {
   const shell = await launch();
-  const { page } = shell;
+  const { page, press } = shell;
   const map = page.getByRole('application', { name: 'Map' });
   await expect(map).toHaveAttribute('data-zoom-milli', /^\d+$/);
   const box = await map.boundingBox();
@@ -66,6 +66,46 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
   }
 
   await expect(page.locator('canvas')).toHaveCount(1);
+
+  await test.step('the bar at the top opens its cards by pointer and by keys, and gives the focus back', async () => {
+    const words = page.getByRole('toolbar', { name: 'Functions' });
+    const word = (name: string) => words.getByRole('button', { name, exact: true });
+    const card = (name: string) => page.getByRole('region', { name, exact: true });
+    await map.locator('canvas').focus();
+    await openCard(shell, 'Draw');
+    // The pointer that passes a word opens its card, and the press that follows does not close it.
+    await openCard(shell, 'Measure');
+    await expect(card('Draw')).toHaveCount(0);
+    if (input === 'mouse') {
+      await page.keyboard.press('ArrowRight');
+      await expect(card('Measure').getByRole('button', { name: 'Distance (D)' })).toBeFocused();
+      for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight');
+      // Past its edge the next card is open. Without a pack nothing can be raised, so the tilt is first.
+      await expect(card('View').getByRole('button', { name: /^Tilt/ })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(card('View')).toHaveCount(0);
+      await expect(map.locator('canvas')).toBeFocused();
+      await word('Export').focus();
+      await page.keyboard.press('Enter');
+      await expect(card('Export')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(word('Export')).toBeFocused();
+    } else await press(word('Measure'));
+    await expect(words.getByRole('button', { expanded: true })).toHaveCount(0);
+    // A press on the map closes a card, and a key that takes up a tool does too.
+    await openCard(shell, 'View');
+    await shell.pressAt({ x: box.x + box.width * 0.9, y: box.y + box.height * 0.8 });
+    await expect(card('View')).toHaveCount(0);
+    await openCard(shell, 'View');
+    await page.keyboard.press('d');
+    await expect(card('View')).toHaveCount(0);
+    // The tool in hand is put down and taken up again in the bar itself.
+    const chip = toolChip(page, 'Distance');
+    for (const isOn of ['false', 'true']) {
+      await press(chip);
+      await expect(chip).toHaveAttribute('aria-pressed', isOn);
+    }
+  });
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });
   await shell.quit();
 });
