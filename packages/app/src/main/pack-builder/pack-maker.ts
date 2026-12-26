@@ -146,7 +146,10 @@ const describe = (id: number, file: InspectedFile, source: SourceText): NewPackF
   const usable = { ...facts, source };
   switch (file.kind) {
     case 'unusable':
-      return { kind: file.kind, ...facts, reason: file.reason, mayBe: [...file.mayBe] };
+      return {
+        ...{ kind: file.kind, ...facts, reason: file.reason, mayBe: [...file.mayBe] },
+        others: file.spare?.others ?? 0,
+      };
     case 'features': {
       const { isOpenStreetMap, box } = file;
       return {

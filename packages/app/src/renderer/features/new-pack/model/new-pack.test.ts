@@ -39,6 +39,7 @@ const letter: NewPackFile = {
   name: 'letter.txt',
   reason: 'unreadable',
   mayBe: [],
+  others: 0,
 };
 /** The numbers of the files that show what stands on the ground. */
 const surfacesOf = (files: readonly NewPackFile[], said: SaidRoles): number[] =>
@@ -191,6 +192,12 @@ test(
     expect(surfacesOf([dsm], {})).toEqual([]);
     const world = { ...dsm, verticalErrorMm: 2430 };
     expect(surfacesOf([dtm, world], {})).toEqual([]);
+    // Points whose ground is a guess say what stands on a finished ground, as far as that reaches.
+    const cloud = heights(8, { name: 'model.laz', from: 'laser-unmarked' });
+    const beyond = heights(9, { name: 'wide.laz', from: 'laser-unmarked', box: [25, 40, 27, 42] });
+    expect(surfacesOf([dtm, cloud, beyond], {})).toEqual([8]);
+    expect(surfacesOf([dsm, cloud], {})).toEqual([5]);
+    expect(surfacesOf([dtm, cloud], { 8: 'ground' })).toEqual([]);
     model.setRole(5, 'ground');
     expect(groundOf(get())).toHaveLength(3);
     // The files that a pack kept make a smaller one on the same ground, without asking anything again.

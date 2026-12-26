@@ -137,6 +137,17 @@ test(
     writeFileSync(join(chosen, 'map.osm'), OSM);
     writeFileSync(join(chosen, 'notes.txt'), 'no map file');
     writeFileSync(join(chosen, 'broken.tif'), 'not a picture');
+    // What a drone survey leaves beside its maps. Heights that are named so stay heights.
+    const survey = join(chosen, 'survey');
+    for (const inside of ['images', 'opensfm', '14/3']) {
+      mkdirSync(join(survey, inside), { recursive: true });
+    }
+    for (const name of ['images/1.JPG', 'images/2.JPG', '14/3/9.kml', 'model.obj'])
+      writeFileSync(join(survey, name), '');
+    for (const name of ['dtm.asc', 'dtm.original.asc', 'site_ndvi.asc', 'thermal_dem.asc']) {
+      writeHeights(survey, name.slice(0, -4));
+      writeFileSync(join(survey, name.replace('.asc', '.prj')), WGS_84);
+    }
     // A finished pack is named as one, not taken apart.
     const pack = join(folder, 'done.tpack');
     mkdirSync(pack);
@@ -164,16 +175,26 @@ test(
 
     const found = await inspect(chosen);
     expect(Object.keys(found).sort()).toEqual([
+      '9.kml',
       'bomb.zip',
       'broken.tif',
       'done.tpack.zip',
+      'dtm.asc',
+      'dtm.original.asc',
       'f.tif',
       'greek_grid.tif',
       'grey.tif',
       'map.osm',
+
       'more.zip › dromoi.geojson',
       'nowhere.asc',
+      'site_ndvi.asc',
+      'thermal_dem.asc',
     ]);
+    expect(found['9.kml']).toMatchObject({ reason: 'no-position', spare: { others: 2 } });
+    expect(found['dtm.original.asc']).toMatchObject({ reason: 'no-map', spare: { others: 2 } });
+    expect(found['site_ndvi.asc']).toMatchObject({ reason: 'no-heights' });
+    expect(found['thermal_dem.asc']).toMatchObject({ kind: 'heights' });
     expect(found['f.tif']).toMatchObject({ kind: 'heights', minM: 100, maxM: 216 });
     expect(found['greek_grid.tif']).toMatchObject({
       kind: 'heights',

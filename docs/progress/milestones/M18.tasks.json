@@ -133,6 +133,20 @@
       ]
     },
     {
+      "id": "M18-T09",
+      "title": "What drones and their programs leave: points in `.ply`, `.pcd`, `.e57` and as lines of text, read by code of our own and copied to LAS once; whole project folders, in which photographs, 3D models and working files stand as one row each; grids of plants, warmth or brightness are no heights; up to 2,000 files (owner's card, 26 December 2026)",
+      "needs": [
+        "M18-T05",
+        "M18-T07"
+      ],
+      "kind": "task",
+      "status": "done",
+      "evidence": [
+        "26 Dec 2026: other-points.test.ts reads the same points out of nine files of the four formats within 1.1 mm (fixture slope.e57, written by pye57 with libE57Format), and 243 cut or changed files are refused or harmless. 588,253 points of a public drone survey as LAS, PLY, E57 (turned scan), PCD (packed), .xyz and .txt with decimal commas: ground and surface equal to the last digit at 13,340 places. 20 million points of PLY are copied in 2.1 s. 1,024 sheets of heights: one pack in 211 s, 35 mm RMS."
+      ],
+      "passes": true
+    },
+    {
       "id": "M18-Close",
       "title": "MILESTONE CLOSE: the owner approves the merged milestone (exit checklist with evidence, reviewer verdict, demo). approvedBy records the approval.",
       "needs": [
@@ -143,7 +157,8 @@
         "M18-T05",
         "M18-T06",
         "M18-T08",
-        "M18-T07"
+        "M18-T07",
+        "M18-T09"
       ],
       "kind": "owner-review",
       "status": "todo",

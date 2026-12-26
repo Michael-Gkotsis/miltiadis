@@ -8,7 +8,7 @@ Ask the agent for `M18-demo-files.zip` and unzip it. All of it is public or made
 | File | What it is |
 |---|---|
 | `village.dxf` | A made-up village as a CAD drawing, in WGS 84 / UTM zone 34N (EPSG:32634) |
-| `contours.gpkg` | Contour lines of mountains |
+| `contours.gpkg` | Contour lines of a made-up hill |
 | `town.laz` | Laser points of a town that their maker sorted (USGS, public domain) |
 | `town-unsorted.laz` | The same points without what their maker said of them |
 

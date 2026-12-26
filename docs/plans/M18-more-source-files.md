@@ -33,6 +33,7 @@ One branch `milestone/m18`, one pull request, then the owner's review.
 | T06 | Heights from scattered points, contour lines and spot heights, over triangles; the error from points left out | M2 T185 |
 | T08 | DXF drawings: the planner says which layer of the drawing is roads, water or buildings and in which coordinate system it was drawn; after a mockup for the owner (asked for on 25 December 2026) | M2 T185 |
 | T07 | The window after a mockup for the owner; journey, limits of size and time, READMEs, the texts of the guide in English and Greek, demo script | T03, T04, T06, T08 |
+| T09 | What drones and their programs leave: points in `.ply`, `.pcd`, `.e57` and as lines of text, read by code of our own and copied to LAS once; whole project folders, in which photographs, 3D models and working files stand as one row each; grids of plants, warmth or brightness are no heights; up to 2,000 files (owner's card, 26 December 2026) | T05, T07 |
 
 ## 13. Risks, open questions and fallbacks
 

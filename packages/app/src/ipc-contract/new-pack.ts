@@ -157,7 +157,13 @@ const NewPackFile = z.discriminatedUnion('kind', [
       'finished-pack',
       /** Its pixels come in one piece that is too large to unpack. */
       'one-piece',
+      /** No map is made of it, such as a 3D model or a working file of a program. */
+      'no-map',
+      /** A grid of something else, such as warmth or how green the plants are. */
+      'no-heights',
     ]),
+    /** How many more files of the same sort it stands for, such as the photographs of a survey. */
+    others: Count,
     /** What its shapes may be, for the person to say; empty where that does not help. */
     mayBe: z.array(Shapes),
   }),
