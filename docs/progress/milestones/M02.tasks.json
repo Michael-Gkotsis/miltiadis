@@ -1410,9 +1410,10 @@
         "Chapters `studio` and `print` are new; `pack`, `pack-files`, `heights`, `drone`, `refused`, `relief`, `projects`, `screen`, `buttons`, `drawings`, `keys` and `terrain` are in line with exact packs, the side panel, the looks and the keys. 25 Dec 2026, on 75a5bf7d (joined with milestone/m2 at edd826ee): all 16 journeys by mouse and the studio journey by touch passed. A test holds every key of the studio to its chapter.",
         "File formats tried again with the shipped GDAL and a system given: `.asc`, `.xyz`, Surfer `.grd`, SAGA, ERS, pictures with a world file, tables, DXF and MIF are read. No `.dgn` was tried.",
         "Independent review of eda5890e: merge after fixes, 19 findings, corrected in 71ebd7b3. That a viewshed left on the map stands in the studio's map was seen on the screen.",
-        "Chapter `sheets` on map sheets (M15), and how sight lines, viewsheds and layers come in a video. Independent review of c2981460: merge after fixes, 11 findings, all corrected; four faults of the import window itself went to the thread of M15. Way from the chapter into the window and back tried on the screen."
+        "Chapter `sheets` on map sheets (M15), and how sight lines, viewsheds and layers come in a video. Independent review of c2981460: merge after fixes, 11 findings, all corrected; four faults of the import window itself went to the thread of M15. Way from the chapter into the window and back tried on the screen.",
+        "Buildings and woods, and the whole way from drone photographs to a pack (`drone`, `pack`, `pack-files`, `heights`, `refused`). A real survey of 225 photographs was built in the application in six ways: both height files and picture, each height file alone, the .laz alone, with the picture, and all four; a photograph itself is refused with a reason. Ground of the .laz alone against dtm.tif, after the constant shift: 0.34 m at 95 of 100 places. Independent review of 7d102665: not ready, 8 mistakes and 11 inexact places, corrected in 1c0babab. On d078f35e, 26 Dec 2026: static, unit and gates ok, all 18 journeys by mouse passed."
       ],
-      "notes": "Still to come, with the parts themselves: further file types, neighbouring packs, buildings and woods."
+      "notes": "Still to come, with the parts themselves: more kinds of drone points and whole survey folders, neighbouring packs."
     },
     {
       "id": "M02-T170",
