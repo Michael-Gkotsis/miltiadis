@@ -109,7 +109,7 @@ Packs that were joined, and one of a large area that was cut, were checked on 26
 
 They lie on other ground, so only the size of the errors compares. Joining in one grid adds none: the cells are copied. Joining over two zones turns the heights once more and adds about as much as any pack has from being built. The source of 90 m is coarse, and so is what is read between its cells.
 
-The file types that came in with M18 were checked on 25 and 26 December 2026. "States" is the error that the pack gives for its heights; a place may be further off than a typical error, and the last column says how far. The clouds are public laser points of the USGS (2020), one square kilometre each, and the drone survey from above.
+The file types that came in with M18 were checked on 25 and 26 December 2026. "States" is the error that the pack gives for its heights; single places may be further off, as the column "Worst" says (empty: not recorded). These are the measurements of the pack builder's own thread; the second round checks them independently. The clouds are public laser points of the USGS (2020), one square kilometre each, and the drone survey from above.
 
 | Heights made from | Held against | Typical | 95 % | Worst | The pack states |
 |---|---|---|---|---|---|

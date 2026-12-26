@@ -113,7 +113,7 @@ To rise from the flat map into 3D, choose the bar of a view. In its card, set {{
 3. In {{studio:list.label}}, press the plus beside it. The layers stand under {{studio:list.layers}}.
 4. To let it go again, go to a later moment, choose it, and press {{studio:kinds.leaves}}.
 
-A sight line runs out from the eye, a viewshed spreads from it, and a layer fades. {{terrain-tools:slope.label}} can be in a video also while its switch on the map is off. It is there for the pack that you work in, not for the packs beside it. The packs beside it are drawn, up to twelve in one video. If you have more, a view from far out shows those nearest to the places that the video comes close to. {{toggle-layers:objects.label}} fade only while the map is in 3D.
+A sight line runs out from the eye, a viewshed spreads from it, and a layer fades. {{terrain-tools:slope.label}} can be in a video also while its switch on the map is off. It is there for the pack that you work in, not for the packs beside it. The packs beside it are drawn, up to twelve in one video. If you have more, a view from far out shows those that the video comes close to, and then those nearest to the middle of the picture. {{toggle-layers:objects.label}} fade only while the map is in 3D.
 
 A sight line or a viewshed can also change on the way:
 

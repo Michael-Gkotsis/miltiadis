@@ -271,14 +271,22 @@ test(
     letGoOfFew();
     row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55, zoom: 11 });
     await row.drawn();
-    // One that starts over the whole region is taken, with all the packs that it comes close to.
+    // One that passes over the whole region is taken, and what it comes close to goes before the middle of the rest.
+    const wide = Array.from({ length: 16 }, (_, i) => ({
+      ...far,
+      west: 17 + i,
+      east: 29 + i,
+      zoom: 6,
+    }));
     const letGoOfWide = await row.region.cover([
-      ...[20, 24, 28].map((west) => ({ ...far, west, east: west + 12, zoom: 6 })),
+      ...wide,
+      { ...near, west: 21.3, east: 21.7, zoom: 7.9 },
+      { ...near, west: 21.3, east: 21.7, zoom: 8.05 },
       { ...near, west: 39.3, east: 39.7, zoom: 9 },
     ]);
-    const wide = row.packs.store.getState().beside.map(({ item }) => item);
-    expect(wide).toContain(20);
-    expect(wide).toHaveLength(MOST_BESIDE);
+    const passed = row.packs.store.getState().beside.map(({ item }) => item);
+    expect(passed).toEqual(expect.arrayContaining([2, 20]));
+    expect(passed).toHaveLength(MOST_BESIDE);
     letGoOfWide();
     await row.drawn();
     await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);

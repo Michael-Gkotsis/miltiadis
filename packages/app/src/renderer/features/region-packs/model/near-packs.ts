@@ -133,12 +133,16 @@ export function nearPacks(
 const isShown = ({ extent }: RegionPack, view: SeenGround): boolean =>
   awayFrom(extent, [view]) <= 0.5;
 
+/** Whether a picture of `view` has to show every pack that it would show alone. */
+export const isCloseUp = ({ zoom }: SeenGround): boolean => zoom >= COMPLETE_FROM_ZOOM;
+
 /** UNITS: views. Closer than this, two views need the same packs: one is opened from further away. */
 const SAME_VIEW = 0.25;
 
 /**
  * `views` of a video without those that lie on the one before, so that an hour of them is asked for quickly. One
- * that shows a pack of `rows` which the one before does not show is kept, however close it lies.
+ * that shows a pack of `rows` which the one before does not show is kept, however close it lies, and so is the first close one
+ * after a wide one: the close ones have their packs first.
  */
 export function thinned(
   views: readonly SeenGround[],
@@ -155,6 +159,7 @@ export function thinned(
       Math.abs(view.west - last.west) + Math.abs(view.east - last.east) < SAME_VIEW * width &&
       Math.abs(view.south - last.south) + Math.abs(view.north - last.north) < SAME_VIEW * height &&
       Math.abs(view.zoom - last.zoom) < SAME_VIEW &&
+      isCloseUp(view) === isCloseUp(last) &&
       shown.every((row) => lastShown.has(row));
     if (isSame) continue;
     kept.push(view);
@@ -162,9 +167,6 @@ export function thinned(
   }
   return kept;
 }
-
-/** Whether a picture of `view` has to show every pack that it would show alone. */
-export const isCloseUp = ({ zoom }: SeenGround): boolean => zoom >= COMPLETE_FROM_ZOOM;
 
 /**
  * Whether one of the close `views` alone would show a pack that is not among those drawn: together they need more
