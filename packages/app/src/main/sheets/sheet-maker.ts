@@ -250,7 +250,6 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
         const reply = await send(
           {
             kind: 'sheet-view',
-            gdal: null,
             from,
             workDir: join(filesFolder, 'read'),
             viewDir: join(viewsFolder, view),
@@ -292,7 +291,6 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
           const reply = await send(
             {
               kind: 'sheet-build',
-              gdal: null,
               workDir: join(temporary, 'work'),
               picture: sheet.prepared.picture,
               wishes: { placed, margin, isWhiteClear, isSouth, isLossless },

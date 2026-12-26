@@ -4,7 +4,7 @@
  * @remarks
  * Owns: finding, size-limiting and reading the file.
  * Does not own: its format and the rules across its fields (`parsePackManifest` in
- * `@miltiadis/domain`), what the application can show (`shown-manifest.ts`) or the archives beside it
+ * `@miltiadis/domain`), telling its two kinds apart (`any-manifest.ts`) or the archives beside it
  * (`open-pack.ts`).
  * Runs in: Electron main.
  *
@@ -22,7 +22,7 @@ import {
 } from '@miltiadis/domain';
 import { readAt } from '../protocol/pack-range.ts';
 import { openPackFile, type OpenFile } from './pack-file.ts';
-import { isOverview, parseAnyManifest, type AnyManifest } from './shown-manifest.ts';
+import { isOverview, parseAnyManifest, type AnyManifest } from './any-manifest.ts';
 
 const FILE = 'manifest.json';
 

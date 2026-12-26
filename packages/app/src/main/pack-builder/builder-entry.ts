@@ -9,8 +9,9 @@
  * Runs in: an Electron utility process, one for each request. The build gives it an entry of its own,
  * `out/main/pack-builder-entry.js`.
  *
- * SECURITY: a damaged or hostile file is read by a program that this process starts, never in this
- * process, and that program has no network and ends when it takes too long.
+ * SECURITY: a damaged or hostile file is read by a program that this process starts, which has no network and
+ * ends when it takes too long. The exception are JPEG 2000 pictures: this process finds their tiles, with checked
+ * reads, and a WebAssembly module with a memory of its own decodes them (`packages/packs/src/decoders.ts`).
  */
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync } from 'node:fs';
@@ -112,7 +113,8 @@ function readPacks(placed: readonly PlacedPack[]): JoinedPack[] {
 }
 
 async function perform(request: BuilderRequest, runner: GdalRunner): Promise<BuilderReply> {
-  const { workDir } = request;
+  const { workDir, decodersFile } = request;
+  const own = { runner, workDir, decodersFile, signal: stop.signal };
   mkdirSync(workDir, { recursive: true });
   switch (request.kind) {
     case 'inspect': {
@@ -121,7 +123,7 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const total = Math.min(found.length, request.mostFiles);
       for (const file of found.slice(0, total)) {
         send({ kind: 'progress', progress: { kind: 'reading', done: files.length, total } });
-        const inspected = await inspectFile(file, runner, workDir);
+        const inspected = await inspectFile(file, own);
         files.push({ file: inspected, source: sourceTextOf(inspected) });
       }
       return { kind: 'inspect', files };
@@ -131,13 +133,13 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       if (typeof manifest === 'string') {
         return { kind: 'refused', code: 'pack.manifest-invalid', message: manifest };
       }
-      const kept = await inspectKept(manifest, request.packDir, runner, workDir, (done, total) => {
+      const kept = await inspectKept(manifest, request.packDir, own, (done, total) => {
         send({ kind: 'progress', progress: { kind: 'reading', done, total } });
       });
       return { kind: 'inspect-kept', kept };
     }
     case 'inspect-again': {
-      const file = await inspectFile(request.file, runner, workDir, request.answer);
+      const file = await inspectFile(request.file, own, request.answer);
       return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
     }
     case 'preview': {
@@ -147,19 +149,19 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const plan = planned?.ok ? planned.value : null;
       if (picture === null) return { kind: 'preview', size, plan, picture: null };
       const { box, width } = picture;
-      const drawn = await previewHeights(picture.files, box, width, runner, workDir);
+      const drawn = await previewHeights(picture.files, box, width, own);
       if (!drawn.ok) return refused(drawn.error);
       return { kind: 'preview', size, plan, picture: drawn.value };
     }
     case 'gather': {
-      const { wishes, geoidFile } = request;
+      const { wishes, frames, geoidFile } = request;
       onStep('gather');
-      const gathered = await gatherFiles(wishes, { runner, workDir, geoidFile });
+      const gathered = await gatherFiles(wishes, { ...own, geoidFile }, frames);
       return gathered.ok ? { kind: 'gather', gathered: gathered.value } : refused(gathered.error);
     }
     case 'build': {
       const { wishes, gathered, outDir, kernelsFile, geoidFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
       const built = await makePack(wishes, context, gathered);
       return built.ok ? { kind: 'build' } : refused(built.error);
     }
@@ -174,18 +176,18 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const size = estimateJoin(packs, area);
       if (picture === null) return { kind: 'look-at-join', size, picture: null };
       const { box, width } = picture;
-      const drawn = await pictureOfPacks(packs, box, width, { runner, workDir, kernelsFile });
+      const drawn = await pictureOfPacks(packs, box, width, { ...own, kernelsFile });
       return drawn.ok ? { kind: 'look-at-join', size, picture: drawn.value } : refused(drawn.error);
     }
     case 'join': {
       const { wishes, outDir, kernelsFile, geoidFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
       const joined = await joinPacks({ ...wishes, packs: readPacks(request.packs) }, context);
       return joined.ok ? { kind: 'join' } : refused(joined.error);
     }
     case 'patch': {
       const { packDir, wishes, outDir, kernelsFile, geoidFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
       const made = await makePatch(packDir, wishes, context);
       return made.ok ? { kind: 'patch' } : refused(made.error);
     }

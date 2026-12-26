@@ -52,6 +52,7 @@ export type {
   NewPackFile,
   NewPackProgress,
   PackQuality,
+  LayerAnswer,
   Shapes,
 } from '../../../ipc-contract/new-pack.ts';
 export { createIpcNewPack, type JoinPacks, type NewPack } from './new-pack.ts';

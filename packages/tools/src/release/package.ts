@@ -41,6 +41,7 @@ import { dirname, join } from 'node:path';
 import { Arch, build, Platform, type AfterPackContext, type Configuration } from 'electron-builder';
 import { runKernelsBuild } from '../kernels/build.ts';
 import { NOTICES_NAME, NOTICES_PATH } from '../licences/notices.ts';
+import { runDecodersBuild } from '../decoders/build.ts';
 import { bundleProblems } from '../licences/report.ts';
 import { shippedPackages } from '../licences/shipped.ts';
 import {
@@ -321,6 +322,7 @@ export async function packageApplication(root: string, request: PackageRequest):
   const appDir = join(root, 'packages', 'app');
   const system = request.system ?? ownSystem();
   step(runKernelsBuild(root, ['--check']));
+  step(runDecodersBuild(root, ['--check']));
   // A list left by an earlier build must not stand for this one.
   rmSync(join(appDir, 'out', 'bundled-modules.json'), { force: true });
   buildApplication(root);

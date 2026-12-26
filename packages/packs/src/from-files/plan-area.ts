@@ -10,7 +10,8 @@
 import { GRID_CELL_LADDER_MM, ok, type DataError, type Result } from '@miltiadis/domain';
 import type { PackQuality } from '../quality.ts';
 import { estimatePack, exactCell, type PackCost } from './estimate.ts';
-import type { Box, HeightsFile, InspectedFile } from './inspect.ts';
+import { leastGridCellMm } from '../steps/grid.ts';
+import { partsOf, type Box, type HeightsFile, type InspectedFile } from './inspect.ts';
 import { largestSideM, splitArea, type AreaPart } from './split-area.ts';
 
 type Cell = (typeof GRID_CELL_LADDER_MM)[number];
@@ -41,9 +42,42 @@ function wantedCell(heights: readonly HeightsFile[], area: Box, zones: readonly 
   return { smaller: smaller ?? 1000, exact: exact as Cell } satisfies Record<PackQuality, Cell>;
 }
 
+/** Bytes for each cell of the rasters that laser points, lines and single points become: ground, surface, and one more. */
+const SHAPE_CELL_BYTES = 12;
+
+/**
+ * The room for the rasters of `heights` that are points or lines. They are made once for all packs, each kind as
+ * one raster around all of its files, in cells that the finest of `parts` can have.
+ */
+function shapeBytes(
+  heights: readonly HeightsFile[],
+  area: Box,
+  parts: readonly AreaPart[],
+): number {
+  const leastMm = Math.min(...parts.map(({ frame }) => leastGridCellMm(frame)));
+  const bytesOf = (files: readonly HeightsFile[]): number => {
+    if (files.length === 0) return 0;
+    const edge = (at: 0 | 1 | 2 | 3) => files.map(({ box }) => box[at]);
+    const west = Math.max(area[0], Math.min(...edge(0)));
+    const south = Math.max(area[1], Math.min(...edge(1)));
+    const east = Math.min(area[2], Math.max(...edge(2)));
+    const north = Math.min(area[3], Math.max(...edge(3)));
+    if (east <= west || north <= south) return 0;
+    const metres = 111_320;
+    const alongM = (east - west) * metres * Math.cos((((south + north) / 2) * Math.PI) / 180);
+    const cellM = Math.max(leastMm, Math.min(...files.map(({ cellMm }) => cellMm))) / 1000;
+    return Math.round((alongM * (north - south) * metres * SHAPE_CELL_BYTES) / cellM ** 2);
+  };
+  return (
+    bytesOf(heights.filter(({ points }) => points !== undefined)) +
+    bytesOf(heights.filter(({ shapes }) => shapes !== undefined))
+  );
+}
+
 /** The packs of a cut with what they cost; null for a cut in which no pack has heights. */
 function costed(
   files: readonly InspectedFile[],
+  area: Box,
   trees: readonly InspectedFile[],
   quality: PackQuality,
   all: readonly AreaPart[],
@@ -64,6 +98,8 @@ function costed(
   });
   if (parts.length === 0) return null;
   const { packBytes, seconds, originalBytes } = sum;
+  const heights = files.flatMap(partsOf).filter((file) => file.kind === 'heights');
+  roomBytes += shapeBytes(heights, area, parts);
   return {
     sideM,
     isEveryCell,
@@ -89,7 +125,9 @@ export function planArea(
 ): Result<AreaPlan | null, DataError> {
   const fewest = splitArea(area, largestSideM(64_000));
   if (!fewest.ok) return fewest;
-  const heights = files.filter((file): file is HeightsFile => file.kind === 'heights');
+  const heights = files
+    .flatMap(partsOf)
+    .filter((file): file is HeightsFile => file.kind === 'heights');
   if (fewest.value.length === 1 || heights.length === 0) return ok(null);
   const wanted = wantedCell(
     heights,
@@ -104,11 +142,11 @@ export function planArea(
       if (side === largest) break;
       const parts = splitArea(area, side);
       if (!parts.ok) continue;
-      cuts.push(costed(files, trees, quality, parts.value, side, cell === wanted[quality]));
+      cuts.push(costed(files, area, trees, quality, parts.value, side, cell === wanted[quality]));
       break;
     }
     const isEveryCell = largestSideM(wanted[quality]) === largest;
-    cuts.push(costed(files, trees, quality, fewest.value, largest, isEveryCell));
+    cuts.push(costed(files, area, trees, quality, fewest.value, largest, isEveryCell));
     return cuts.filter((cut) => cut !== null);
   };
   const plan = { exact: cutsFor('exact'), smaller: cutsFor('smaller') };

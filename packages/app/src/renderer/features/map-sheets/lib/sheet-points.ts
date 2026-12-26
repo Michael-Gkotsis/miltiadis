@@ -52,6 +52,9 @@ export interface SheetPoint {
   readonly isUsed: boolean;
 }
 
+/** What nobody could check of points that came from a file: the fit cannot show it. */
+export type PointDoubt = 'grid' | 'size';
+
 export type Paper = PlacedByPoints['paper'];
 export type Margin = readonly [Place, Place, Place, Place];
 
@@ -172,6 +175,19 @@ const NOTHING: Judgement = {
   isTested: false,
   odd: null,
 };
+
+/** How many more points it takes until they can speak against each other: a third one changes the model. */
+export function untilTested(
+  points: readonly SheetPoint[],
+  choice: GridChoice,
+  paper: Paper,
+): number {
+  const grid = gridOf(choice);
+  const known = points.filter((point) => point.isUsed && valueOf(point, grid) !== null).length;
+  let count = known + 1;
+  while (count <= LEAST_POINTS[modelOf(paper, count)]) count += 1;
+  return count - known;
+}
 
 /** The place that the used points with a known place on the ground give. */
 export function judge(points: readonly SheetPoint[], choice: GridChoice, paper: Paper): Judgement {

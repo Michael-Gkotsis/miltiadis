@@ -3,10 +3,9 @@
  *
  * @remarks
  * Owns: `aBuildConfig`.
- * Does not own: input files (each test writes the ones it needs).
+ * Does not own: input files (each test writes the ones it needs) or a real GDAL (`gdal/gdal-bin.testing.ts`).
  * Runs in: Node 24 and 26 only, in tests.
  */
-
 const source = { title: 'Synthetic', licence: 'CC0-1.0', attribution: 'Synthetic data' };
 
 /** The text of a fictional configuration, straddling 24 degrees east, its paths relative. */

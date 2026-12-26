@@ -29,13 +29,29 @@
     "cancel": "Cancel",
     "next": "Next",
     "asking": "Need an answer",
-    "needAnswer": "{asking} of {count, plural, one {# file} other {# files}} {asking, plural, one {needs} other {need}} an answer"
+    "needAnswer": "{asking} of {count, plural, one {# file} other {# files}} {asking, plural, one {needs} other {need}} an answer",
+    "drawings": "Drawings"
   },
   "detail": {
     "heights": "{crs} · cells of {cell} m · {min} to {max} m",
     "picture": "{crs} · pixels of {cell} m",
     "osm": "OpenStreetMap · {holds}",
-    "layersLeftOut": "{holds}. Not used: {layers}"
+    "layersLeftOut": "{holds}. Not used: {layers}",
+    "laser": "{crs} · laser points, {cell} m apart · {min} to {max} m · ground, trees and buildings",
+    "groundEstimated": "Nobody marked the ground in this file, so it is an estimate. A few spots can be metres off.",
+    "contours": "{crs} · contour lines · {min} to {max} m",
+    "spots": "{crs} · points with heights · {min} to {max} m",
+    "between": "{text} · about {error} off between the {from, select, lines {lines} other {points}}",
+    "drawing": "{crs} · {used} of {count, plural, one {# layer} other {# layers}} will be used. Choose what each layer shows."
+  },
+  "drawing": {
+    "label": "Layers of {name}",
+    "layer": "What layer {name} shows",
+    "none": "Not used",
+    "lines": "{count, plural, one {# line} other {# lines}}",
+    "areas": "{count, plural, one {# area} other {# areas}}",
+    "points": "{count, plural, one {# point} other {# points}}",
+    "withHeights": "{what}, with heights"
   },
   "holds": {
     "road": "roads",
@@ -51,6 +67,7 @@
     "unknownFeatures": "It holds shapes, but nothing says what they are. Choose it here.",
     "empty": "There is nothing in this file.",
     "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel.",
+    "onePiece": "This picture is stored in one piece that is too large to unpack. Save it as GeoTIFF, or in tiles, and add it again.",
     "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {
@@ -75,6 +92,7 @@
     "ask": "{names} {count, plural, one {does} other {do}} not say this. Check it with whoever gave you the {count, plural, one {file} other {files}}: a wrong choice shifts every height.",
     "error": "Error of the heights, in metres",
     "errorPublished": "Stated by the publisher of {name}.",
+    "errorFound": "Found by comparing heights inside {name}. Change it if you know better.",
     "errorLikely": "Usual for cells of {cell} m. Change it if you know better.",
     "errorInvalid": "A number above 0 and up to 100.",
     "fact": {
@@ -221,7 +239,8 @@
     "building": "Buildings",
     "wood": "Woods",
     "place": "Named places",
-    "peak": "Summits"
+    "peak": "Summits",
+    "height": "Heights"
   },
   "role": {
     "label": "What {name} shows",

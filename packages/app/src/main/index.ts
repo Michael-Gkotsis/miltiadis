@@ -127,6 +127,7 @@ const bundleDir = join(mainDir, '..', 'renderer');
 const kernelsFile = join(bundleDir, 'kernels.wasm');
 /** The geoid with which the pack builder turns heights above the ellipsoid into heights above the sea. */
 const geoidFile = join(mainDir, 'egm96-15.tif');
+const decodersFile = join(mainDir, 'decoders.wasm');
 /** The data of the reader of PDF files. */
 const pdfDataDir = join(mainDir, 'pdf-data');
 /** The entry of the probe utility process, a file of its own in the build. */
@@ -375,6 +376,7 @@ function builderCalls(): BuilderCallDeps {
     ask: createBuilderClient(builderEntry),
     // Compared once in a run, before the first start.
     gdal: () => (gdal ??= gdalFolder()),
+    decodersFile,
   };
 }
 

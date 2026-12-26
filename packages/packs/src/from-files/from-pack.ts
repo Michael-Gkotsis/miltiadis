@@ -17,14 +17,15 @@ import { join, sep } from 'node:path';
 import type { PackManifest } from '@miltiadis/domain';
 import { isInDataset } from '../file-names.ts';
 import { saysOthers } from '../gdal/names-others.ts';
-import type { GdalRunner } from '../gdal/runner.ts';
+import type { BuildContext } from '../pipeline.ts';
 import { extentOf } from '../steps/frame.ts';
 import { hashFile } from '../steps/originals.ts';
 import { errorBeforeMm } from './above-sea.ts';
 import { coarsestFirst } from './gather-rasters.ts';
-import { ELLIPSOID, inspectFile, type Box, type InspectedFile } from './inspect.ts';
+import { ELLIPSOID } from './file-facts.ts';
+import { inspectFile, partsOf, type Box, type InspectedFile } from './inspect.ts';
 import type { HeightsRole, SourceText } from './make-pack.ts';
-import type { PlannerFile } from './planner-files.ts';
+import type { FileAnswer, PlannerFile } from './planner-files.ts';
 
 type Original = PackManifest['originals'][number];
 
@@ -55,6 +56,14 @@ export interface KeptInPack {
   readonly answers: KeptAnswers;
 }
 
+/** What the planner said of a kept file, as it is said of a new one. */
+const answerOf = ({ crs, shapes, layers }: NonNullable<Original['said']>): FileAnswer => ({
+  ...{ crs, shapes },
+  ...(layers === undefined
+    ? {}
+    : { layers: Object.fromEntries(layers.map((layer) => [layer.name, layer.shapes])) }),
+});
+
 /** The kept files of the pack with this manifest in `folder`; none when it kept none. */
 function keptFiles(manifest: PackManifest, folder: string): KeptFile[] {
   const sets = Map.groupBy(manifest.originals, ({ path }) => path.split('/')[1]);
@@ -67,14 +76,12 @@ function keptFiles(manifest: PackManifest, folder: string): KeptFile[] {
     const { name, said } = main;
     const { id, title, licence, attribution } = source;
     const isFolder = isInDataset(main.path) && !main.path.endsWith('.adf');
-    // Points and lines that give heights are read from M18 on; until then the planner is asked what they are.
-    const shapes = said?.shapes === 'height' ? null : (said?.shapes ?? null);
     const path = isFolder ? main.path.split('/').slice(0, 3).join('/') : main.path;
     return {
       file: {
         path: join(folder, path),
         shownName: name,
-        ...(said === null ? {} : { said: { crs: said.crs, shapes } }),
+        ...(said === null ? {} : { said: answerOf(said) }),
       },
       originals,
       source: { title, licence, attribution },
@@ -127,7 +134,9 @@ function answersOf(manifest: PackManifest, ground: readonly InspectedFile[]): Ke
     manifest.originals.flatMap(({ said }) => said?.verticalDatum ?? [])[0] ?? null;
   const layers = manifest.analysisGrid?.layers ?? [];
   const stated = layers.find(({ key }) => key === 'elevation')?.verticalErrorMm ?? null;
-  const finest = coarsestFirst(ground.filter((file) => file.kind === 'heights')).at(-1);
+  const finest = coarsestFirst(
+    ground.flatMap(partsOf).filter((file) => file.kind === 'heights'),
+  ).at(-1);
   // The error in the pack holds that of the geoid for converted heights.
   const isConverted = (finest?.verticalDatum ?? verticalDatum) === ELLIPSOID;
   const { typicalMm = null, floorMm = null } = manifest.analysisGrid?.objects ?? {};
@@ -146,8 +155,7 @@ function answersOf(manifest: PackManifest, ground: readonly InspectedFile[]): Ke
 export async function inspectKept(
   manifest: PackManifest,
   folder: string,
-  runner: GdalRunner,
-  workDir: string,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile'>,
   onFile: (done: number, total: number) => void = () => undefined,
 ): Promise<KeptInPack> {
   const kept = keptFiles(manifest, folder);
@@ -155,7 +163,7 @@ export async function inspectKept(
   for (const { file, originals, source, role } of kept) {
     onFile(files.length, kept.length);
     const inspected: InspectedFile = (await isTrusted(originals, folder))
-      ? await inspectFile(file, runner, workDir, file.said)
+      ? await inspectFile(file, context, file.said)
       : { ...file, kind: 'unusable', reason: 'unreadable', mayBe: [] };
     files.push({ file: inspected, originals, source, role });
   }

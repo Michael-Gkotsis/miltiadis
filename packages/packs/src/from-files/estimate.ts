@@ -16,7 +16,13 @@ import { exactCellMm, type PackQuality } from '../quality.ts';
 import { frame } from '../steps/frame.ts';
 import { leastGridCellMm } from '../steps/grid.ts';
 import { objectCellMm } from '../steps/objects.ts';
-import type { Box, HeightsFile, InspectedFile, PictureFile } from './inspect.ts';
+import {
+  partsOf,
+  type Box,
+  type HeightsFile,
+  type InspectedFile,
+  type PictureFile,
+} from './inspect.ts';
 import { filesOfSet } from './planner-files.ts';
 
 /** What a pack of one quality costs. */
@@ -50,6 +56,11 @@ const EXACT_HEIGHTS = { packBytes: 1.1, workBytes: 9, seconds: 1.8e-6 } as const
 const EXACT_PICTURE = { packBytes: 4.2, workBytes: 3, seconds: 4e-6 } as const;
 /** For each byte of a file of map features inside the area. */
 const FEATURES = { packBytes: 0.5, workBytes: 3, seconds: 0.2e-6 } as const;
+/** The same for each pixel of a picture that is unpacked first: its file of plain pixels is made whole. */
+const UNPACKED = { packBytes: 0, workBytes: 6, seconds: 0.5e-6 } as const;
+/** The same for each laser point; points that nobody sorted are read three times more. */
+const POINTS = { packBytes: 0, workBytes: 0, seconds: 1.5e-6 } as const;
+const UNSORTED_POINTS = { ...POINTS, seconds: 5e-6 } as const;
 const START_SECONDS = 4;
 
 /** The part of `own` that lies in `area`, from 0 to 1. */
@@ -101,7 +112,7 @@ export function estimatePack(
   if (!framing.ok) return null;
   const { utmZone, widthM, heightM } = framing.value.frame;
   const squareMm = widthM * heightM * 1e6;
-  const shares = files.flatMap((file) => {
+  const shares = files.flatMap(partsOf).flatMap((file) => {
     if (file.kind === 'unusable') return [];
     const share = shareIn(file.box, area);
     return share === 0 ? [] : [{ file, share }];
@@ -123,22 +134,38 @@ export function estimatePack(
     treesHere.length > 0 ||
     shares.some(({ file }) => file.kind === 'features' && file.holds.includes('building'));
   const pixels = pictured / Math.min(...pictures.map(({ file }) => file.cellMm)) ** 2;
+  const unpacked = pictures.reduce(
+    (sum, { file: { packed, size } }) => sum + (packed === 'pixels' ? size[0] * size[1] : 0),
+    0,
+  );
   const featureBytes = shares.reduce(
     (sum, { file, share }) =>
       file.kind === 'features' ? sum + statSync(file.path).size * share : sum,
     0,
   );
 
+  const pointsOf = (isEstimate: boolean): number =>
+    heights.reduce(
+      (sum, { points }) => sum + (points?.isEstimate === isEstimate ? points.count : 0),
+      0,
+    );
+
   const costOf = (quality: PackQuality): PackCost => {
     const isExact = quality === 'exact';
-    // A smaller pack has no cells below a metre (`../steps/dem-utm.ts`).
+    // The map of heights of a smaller pack has no cells below a metre (`../steps/dem-utm.ts`), its grid does.
     const ownMm = isExact ? exactCell(heights, utmZone, area) : Math.max(1000, finest);
     const cellMm = hasObjects ? Math.min(ownMm, objectCellMm(quality, framing.value.frame)) : ownMm;
+    const cells = squareMm / Math.max(least, cellMm) ** 2;
+    const fineCells = isExact || finest >= 1000 ? 0 : squareMm / Math.max(least, finest) ** 2;
     const parts = [
       [GROUND, widthM * heightM],
-      [isExact ? EXACT_HEIGHTS : HEIGHTS, squareMm / Math.max(least, cellMm) ** 2],
+      [isExact ? EXACT_HEIGHTS : HEIGHTS, cells],
+      [EXACT_HEIGHTS, fineCells],
       [isExact ? EXACT_PICTURE : PICTURE, pixels],
+      [UNPACKED, unpacked],
       [FEATURES, featureBytes],
+      [POINTS, pointsOf(false)],
+      [UNSORTED_POINTS, pointsOf(true)],
     ] as const;
     const sum = (key: keyof typeof GROUND): number =>
       parts.reduce((total, [cost, amount]) => total + cost[key] * amount, 0);
@@ -150,8 +177,10 @@ export function estimatePack(
     };
   };
   // A file that only names others is not kept.
-  const used = [...shares.map(({ file }) => file), ...treesHere].flatMap((file) =>
-    file.isList ? [] : filesOfSet(file),
+  const used = new Set(
+    [...shares.map(({ file }) => file), ...treesHere].flatMap((file) =>
+      file.isList ? [] : filesOfSet(file),
+    ),
   );
   return {
     utmZone,
@@ -159,6 +188,6 @@ export function estimatePack(
     heightM,
     exact: costOf('exact'),
     smaller: costOf('smaller'),
-    originalBytes: used.reduce((sum, path) => sum + statSync(path).size, 0),
+    originalBytes: [...used].reduce((sum, path) => sum + statSync(path).size, 0),
   };
 }

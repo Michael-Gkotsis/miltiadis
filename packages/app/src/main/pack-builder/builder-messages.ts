@@ -11,6 +11,7 @@
  */
 import type { ErrorFacts, MapSheet } from '@miltiadis/domain';
 import type {
+  AreaCut,
   AreaPlan,
   Box,
   BuiltSheet,
@@ -39,9 +40,15 @@ export interface PlacedPack {
   readonly patches: readonly string[];
 }
 
-interface Common {
+/** What this build of the application brings along to read files with. */
+interface Readers {
   /** The folder of the GDAL programs; `null` takes those on `PATH`, which only a development build does. */
   readonly gdal: string | null;
+  /** The module of the decoders for JPEG 2000 and laser points. */
+  readonly decodersFile: string;
+}
+
+interface Common {
   /** A folder for intermediate files, made when it is not there. */
   readonly workDir: string;
 }
@@ -55,7 +62,7 @@ export type SheetOrigin =
 export type FileDigest = Pick<MapSheet['file'], 'bytes' | 'sha256'>;
 
 /** What a process is asked to do, once. */
-export type BuilderRequest = Common &
+export type BuilderTask = Common &
   (
     | { readonly kind: 'inspect'; readonly paths: readonly string[]; readonly mostFiles: number }
     /** The files that the pack in `packDir` kept. */
@@ -78,7 +85,13 @@ export type BuilderRequest = Common &
         } | null;
       }
     /** Reads the files for the packs of a large area, whose box `wishes` has. They stay in `workDir`. */
-    | { readonly kind: 'gather'; readonly wishes: PackWishes; readonly geoidFile: string }
+    | {
+        readonly kind: 'gather';
+        readonly wishes: PackWishes;
+        /** Those of its packs. */
+        readonly frames: readonly AreaCut['parts'][number]['frame'][];
+        readonly geoidFile: string;
+      }
     | {
         readonly kind: 'build';
         readonly wishes: PackWishes;
@@ -136,6 +149,9 @@ export type BuilderRequest = Common &
         readonly copyPath: string | null;
       }
   );
+
+/** A task as a process gets it. */
+export type BuilderRequest = BuilderTask & Readers;
 
 /** A file with the text for its origin. */
 export interface ReadFile {

@@ -54,7 +54,9 @@ export const readAgain = (
   files: Kept['files'],
 ): Pick<NewPackState, 'files' | 'answers' | 'roles'> => ({
   files: files.map(({ file }) => file),
-  answers: Object.fromEntries(files.map(({ file, crs, shapes }) => [file.id, { crs, shapes }])),
+  answers: Object.fromEntries(
+    files.map(({ file, crs, shapes, layers }) => [file.id, { crs, shapes, layers }]),
+  ),
   roles: Object.fromEntries(
     files.flatMap(({ file, role }) => (file.kind === 'heights' ? [[file.id, role]] : [])),
   ),

@@ -22,7 +22,7 @@ import { err, ok, type Result } from '@miltiadis/domain';
 import type { AreaCut, GatheredFiles, PackFile, PackWishes } from '@miltiadis/packs';
 import type { AreaAnswer, BuildFailureCode, NewPackProgress } from '../../ipc-contract/new-pack.ts';
 import { isAbsent } from '../packs/pack-file.ts';
-import { isOverview, parseAnyManifest } from '../packs/shown-manifest.ts';
+import { isOverview, parseAnyManifest } from '../packs/any-manifest.ts';
 import { plainName } from '../packs/unpack-pack.ts';
 import type { PackFault } from './pack-maker.ts';
 

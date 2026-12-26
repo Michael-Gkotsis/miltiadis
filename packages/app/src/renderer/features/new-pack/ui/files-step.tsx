@@ -3,13 +3,21 @@ import { useTranslation } from 'react-i18next';
 import type { NewPackFile } from '@/shared/api/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
-import { askingOf, type FilesModel, type FilesState, type ReadFailure } from '../model/files.ts';
+import {
+  askingOf,
+  usedLayersOf,
+  type FilesModel,
+  type FilesState,
+  type ReadFailure,
+} from '../model/files.ts';
+import { DrawingLayers } from './drawing-layers.tsx';
 import { FileAnswer, type Roles } from './file-answer.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
 
 type Unusable = Extract<NewPackFile, { kind: 'unusable' }>;
 type Features = Extract<NewPackFile, { kind: 'features' }>;
+type Heights = Extract<NewPackFile, { kind: 'heights' }>;
 
 function useReason(reason: Unusable['reason']): string {
   const { t } = useTranslation('new-pack');
@@ -26,6 +34,8 @@ function useReason(reason: Unusable['reason']): string {
       return t('reason.empty');
     case 'finished-pack':
       return t('reason.finishedPack');
+    case 'one-piece':
+      return t('reason.onePiece');
   }
 }
 
@@ -49,10 +59,36 @@ function FeaturesDetail({ file }: { readonly file: Features }) {
   return t('detail.layersLeftOut', { holds: known, layers: file.leftOut.join(', ') });
 }
 
+function HeightsDetail({ file }: { readonly file: Heights }) {
+  const { t } = useTranslation('new-pack');
+  const { cell, difference, whole } = useWords();
+  const { crs, foundErrorMm } = file;
+  const known = { crs, cell: cell(file.cellMm), min: whole(file.minM), max: whole(file.maxM) };
+  switch (file.from) {
+    case 'cells':
+      return t('detail.heights', known);
+    case 'laser':
+      return t('detail.laser', known);
+    case 'laser-unmarked':
+      return (
+        <>
+          {t('detail.laser', known)}
+          <span className={styles['caution']}>{t('detail.groundEstimated')}</span>
+        </>
+      );
+    case 'lines':
+    case 'points': {
+      const text = t(file.from === 'lines' ? 'detail.contours' : 'detail.spots', known);
+      if (foundErrorMm === null) return text;
+      return t('detail.between', { text, error: difference(foundErrorMm), from: file.from });
+    }
+  }
+}
+
 /** What a file is, in one line. */
 function Detail({ file }: { readonly file: NewPackFile }) {
   const { t } = useTranslation('new-pack');
-  const { cell, whole } = useWords();
+  const { cell } = useWords();
   switch (file.kind) {
     case 'unusable':
       return <UnusableDetail file={file} />;
@@ -60,13 +96,14 @@ function Detail({ file }: { readonly file: NewPackFile }) {
       return <FeaturesDetail file={file} />;
     case 'picture':
       return t('detail.picture', { crs: file.crs, cell: cell(file.cellMm) });
-    case 'heights':
-      return t('detail.heights', {
+    case 'drawing':
+      return t('detail.drawing', {
         crs: file.crs,
-        cell: cell(file.cellMm),
-        min: whole(file.minM),
-        max: whole(file.maxM),
+        used: usedLayersOf(file).length,
+        count: file.layers.length,
       });
+    case 'heights':
+      return <HeightsDetail file={file} />;
   }
 }
 
@@ -75,7 +112,9 @@ const isAsking = (file: NewPackFile): boolean => askingOf([file]).length > 0;
 /** Whether the planner can say something of `file`: what it does not say, or something else. */
 function hasAnswer(file: NewPackFile, state: FilesState, roles: Roles | undefined): boolean {
   if (isAsking(file) || (state.answers[file.id]?.crs ?? null) !== null) return true;
-  if (file.kind === 'heights') return roles !== undefined;
+  if (file.kind === 'heights') {
+    return file.from === 'cells' ? roles !== undefined : file.mayBe.length > 0;
+  }
   return file.kind === 'features' && !file.isOpenStreetMap && file.mayBe.length > 0;
 }
 
@@ -121,6 +160,8 @@ function Group({ title, isUsed, files, model, state, roles }: GroupProps) {
               </GuideLink>
             ) : !isUsed ? (
               <span className={styles['leftOut']}>{t('files.leftOut')}</span>
+            ) : file.kind === 'drawing' ? (
+              <span />
             ) : (
               <span className={styles['used']}>{t('files.used')}</span>
             )}
@@ -131,6 +172,7 @@ function Group({ title, isUsed, files, model, state, roles }: GroupProps) {
                 model.remove(file.id);
               }}
             />
+            {file.kind === 'drawing' && <DrawingLayers model={model} file={file} state={state} />}
           </li>
         ))}
       </ul>
@@ -202,6 +244,7 @@ export function FilesStep({
       )}
       <Group title={t('files.asking')} isUsed files={askingOf(files)} {...row} />
       <Group title={t('files.heights')} isUsed files={of('heights')} roles={roles} {...row} />
+      <Group title={t('files.drawings')} isUsed files={of('drawing')} {...row} />
       <Group title={t('files.features')} isUsed={!isHeightsOnly} files={of('features')} {...row} />
       <Group
         title={isHeightsOnly ? t('files.pictureOnly') : t('files.picture')}

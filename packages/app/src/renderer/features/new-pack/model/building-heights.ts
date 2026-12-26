@@ -9,7 +9,7 @@
  */
 import type { NewPackFile } from '@/shared/api/index.ts';
 import type { Box } from './area.ts';
-import { errorMm, rolesOf, usableOf, type SaidRoles } from './files.ts';
+import { errorMm, rolesOf, usableOf, type SaidRoles, type UsableFile } from './files.ts';
 
 /** Buildings by what their files say of their height. */
 export type BuildingCounts = NonNullable<Extract<NewPackFile, { kind: 'features' }>['buildings']>;
@@ -57,6 +57,12 @@ export interface Estimates {
   readonly trees: readonly string[];
 }
 
+type WithBuildings = Extract<UsableFile, { kind: 'features' | 'drawing' }>;
+
+const showsBuildings = (file: UsableFile): file is WithBuildings =>
+  (file.kind === 'features' && file.holds.includes('building')) ||
+  (file.kind === 'drawing' && file.layers.some(({ shapes }) => shapes === 'building'));
+
 /**
  * What a pack of `files` in `area` will estimate; `null` for nothing: there are neither outlines of buildings
  * nor heights of trees, or the corners of a measured surface take in all of the area. Such a surface may still
@@ -69,18 +75,23 @@ export function estimatesOf(
 ): Estimates | null {
   const roles = rolesOf(files, said);
   const usable = usableOf(files);
-  const isSurveyed = usable.some(
-    ({ id, box: [west, south, east, north] }) =>
-      roles.get(id) === 'surface' &&
+  const isSurveyed = usable.some((file) => {
+    const {
+      id,
+      box: [west, south, east, north],
+    } = file;
+    // Laser points give the heights of buildings and trees too.
+    const isLaser = file.kind === 'heights' && file.from.startsWith('laser');
+    return (
+      (roles.get(id) === 'surface' || isLaser) &&
       area !== null &&
       west <= area[0] &&
       south <= area[1] &&
       east >= area[2] &&
-      north >= area[3],
-  );
-  const outlines = usable.flatMap((file) =>
-    file.kind === 'features' && file.holds.includes('building') ? [file.buildings] : [],
-  );
+      north >= area[3]
+    );
+  });
+  const outlines = usable.flatMap((file) => (showsBuildings(file) ? [file.buildings] : []));
   const trees = usable.filter(({ id }) => roles.get(id) === 'canopy').map(({ name }) => name);
   if (isSurveyed || outlines.length + trees.length === 0) return null;
   const counted = outlines.filter((counts) => counts !== null);

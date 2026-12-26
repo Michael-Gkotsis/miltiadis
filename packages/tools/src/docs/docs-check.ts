@@ -45,7 +45,9 @@ async function checkRustTags(root: string, tree: Tree): Promise<Finding[]> {
   const core = await loadCore(root);
   const budgets = core.readBudgetIds(root);
   const findings: Finding[] = [];
-  for (const file of tree.files.filter((f) => f.startsWith('crates/') && f.endsWith('.rs'))) {
+  for (const file of tree.files.filter(
+    (f) => /^(?:crates|decoders)\//.test(f) && f.endsWith('.rs'),
+  )) {
     for (const found of core.checkTagLines(rustCommentLines(tree.read(file)), budgets)) {
       findings.push({
         rule: 'rust-comment-tags',

@@ -25,7 +25,7 @@ import {
   type FilesPurpose,
 } from '../../../ipc-contract/new-pack.ts';
 import type { PlacedPack } from '../../pack-builder/builder-messages.ts';
-import type { PackFault, PackMaker } from '../../pack-builder/pack-maker.ts';
+import { answerOf, type PackFault, type PackMaker } from '../../pack-builder/pack-maker.ts';
 import type { RegisterChannel } from '../register.ts';
 
 /** What the handlers need. */
@@ -81,8 +81,8 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
     }
     return reply(newPackAddKept.name, await makers.pack.addKept(folder));
   });
-  register(newPackAnswer, async ({ purpose, id, crs, shapes }) =>
-    reply(newPackAnswer.name, await makers[purpose].answer(id, { crs, shapes })),
+  register(newPackAnswer, async ({ purpose, id, ...said }) =>
+    reply(newPackAnswer.name, await makers[purpose].answer(id, answerOf(said))),
   );
   register(newPackPreview, async (request) =>
     reply(newPackPreview.name, await makers[request.purpose].preview(request)),

@@ -15,7 +15,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { packShelf, writeManifest } from '../packs/pack-folder.testing.ts';
 import { withoutPaths } from './builder-call.ts';
 import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
-import { createPackMaker } from './pack-maker.ts';
+import { answerOf, createPackMaker } from './pack-maker.ts';
 
 const source = { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' };
 const area = [24, 38, 24.1, 38.1] as [number, number, number, number];
@@ -67,7 +67,10 @@ function harness(
           mkdirSync(request.workDir, { recursive: true });
           return {
             kind: 'gather',
-            gathered: { rasters: [null], features: { path: 'features.gpkg', layers: {} } },
+            gathered: {
+              ...{ ground: [], surface: [], canopy: [], pictures: [] },
+              features: { path: 'features.gpkg', layers: {} },
+            },
           };
         case 'look-at-join':
           return { kind: 'look-at-join', size: null, picture: null };
@@ -93,7 +96,8 @@ function harness(
           };
         case 'inspect-again': {
           // The copy that says where the file lies.
-          const file = { ...heights('/tmp/copy.vrt'), ownPath: request.file.path };
+          const own = { ownPath: request.file.path, said: request.answer };
+          const file = { ...heights('/tmp/copy.vrt'), ...own };
           return { kind: 'inspect', files: [{ file, source }] };
         }
         case 'build':
@@ -109,6 +113,7 @@ function harness(
     gdal: () => Promise.resolve(null),
     kernelsFile: '',
     geoidFile: '',
+    decodersFile: '',
     packsFolder,
     filesFolder: join(packsFolder, '.new-pack-files'),
     folderOf: () => Promise.resolve(null),
@@ -123,6 +128,8 @@ function harness(
   const build = async () => {
     const files = await maker.add(['/home/a planner/maps/north.tif']);
     if (!files.ok) throw new Error(files.error);
+    const layers = [{ name: 'FRAME', shapes: 'wood' as const }];
+    if (cut) await maker.answer(1, answerOf({ crs: null, shapes: null, layers }));
     return maker.build({
       name: 'North',
       area,
@@ -169,7 +176,15 @@ test(
     // The files that a pack kept take the place of those that were there, under numbers of their own.
     expect(await maker.addKept('/pack')).toMatchObject({
       value: {
-        files: [{ file: { id: 2, name: 'north.tif' }, role: 'surface', crs: null, shapes: null }],
+        files: [
+          {
+            file: { id: 2, name: 'north.tif' },
+            role: 'surface',
+            crs: null,
+            shapes: null,
+            layers: [],
+          },
+        ],
         answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300, buildingHeights: null },
       },
     });
@@ -274,7 +289,10 @@ test(
     expect(areas).toMatchObject([{ name: 'North', built: 1, parts: 3 }]);
     const resumed = await second.maker.resume(areas[0]?.id ?? '');
     expect(resumed).toMatchObject({
-      value: { files: [{ role: 'ground' }], answers: { area, sideM: 51_200, quality: 'exact' } },
+      value: {
+        files: [{ role: 'ground', layers: [{ name: 'FRAME', shapes: 'wood' }] }],
+        answers: { area, sideM: 51_200, quality: 'exact' },
+      },
     });
     breaking = 2;
     const failed = [{ part: 2, code: 'failed', details: 'pack.gdal-failed\n' }];

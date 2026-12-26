@@ -147,9 +147,9 @@ export async function pictureOfPacks(
     const made = await gridRaster(source, whole, path, to);
     if (!made.ok) return made;
     if (made.value === null) continue;
-    const file = await inspectFile({ path, shownName: pack.manifest.name }, runner, workDir);
+    const file = await inspectFile({ path, shownName: pack.manifest.name }, { runner, workDir });
     if (file.kind === 'heights') files.push(file);
   }
-  if (files.length > 0) return previewHeights(files, box, width, runner, workDir);
+  if (files.length > 0) return previewHeights(files, box, width, { runner, workDir });
   return ok({ width: 0, height: 0, rgba: new Uint8Array(0) });
 }

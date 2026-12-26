@@ -12,6 +12,7 @@ import type {
   FilesPurpose,
   HeightsRole,
   IpcError,
+  LayerAnswer,
   NewPack,
   NewPackFile,
   Shapes,
@@ -22,6 +23,8 @@ import { overlaps, type Box } from './area.ts';
 export type UsableFile = Exclude<NewPackFile, { kind: 'unusable' }>;
 /** A file with heights. */
 export type HeightsFile = Extract<NewPackFile, { kind: 'heights' }>;
+/** A drawing of a CAD program. */
+export type DrawingFile = Extract<NewPackFile, { kind: 'drawing' }>;
 /** What is said about the origin of a file. */
 export type Source = UsableFile['source'];
 
@@ -57,6 +60,8 @@ export interface FileAnswer {
   readonly crs: string | null;
   /** What its shapes are. */
   readonly shapes: Shapes | null;
+  /** What single layers of a drawing show; the others show what their names say. */
+  readonly layers: readonly LayerAnswer[];
 }
 
 /** Why files could not be read; `files-missing` is about those of a large area that was begun. */
@@ -75,7 +80,12 @@ export interface FilesState {
   /** By the number of the file. */
   readonly answers: Readonly<Partial<Record<number, FileAnswer>>>;
   /** How far main is with reading; `null` while it reads none. */
-  readonly reading: { readonly done: number; readonly total: number } | null;
+  readonly reading: {
+    readonly done: number;
+    readonly total: number;
+    /** The file that is read again with an answer; another answer to it waits for that. */
+    readonly again?: number;
+  } | null;
   /** The last files could not be read at all. */
   readonly readFailure: ReadFailure | null;
 }
@@ -98,15 +108,28 @@ export interface FilesModel {
   readonly answer: (id: number, change: Partial<FileAnswer>) => Promise<void>;
 }
 
-/** The files that a pack can use. */
+/** The layers of a drawing that are used. */
+export const usedLayersOf = ({ layers }: DrawingFile): DrawingFile['layers'] =>
+  layers.filter(({ shapes }) => shapes !== null);
+
+/** The files that a pack can use; a drawing without a used layer gives nothing. */
 export const usableOf = (files: readonly NewPackFile[]): UsableFile[] =>
-  files.filter((file): file is UsableFile => file.kind !== 'unusable');
+  files.filter(
+    (file): file is UsableFile =>
+      file.kind !== 'unusable' && (file.kind !== 'drawing' || usedLayersOf(file).length > 0),
+  );
+
+/** The heights that `file` gives, as a file of its own when they are layers of a drawing. */
+function heightsFrom(file: NewPackFile): HeightsFile[] {
+  if (file.kind === 'heights') return [file];
+  if (file.kind !== 'drawing' || file.heights === null) return [];
+  const { id, name, source, heights } = file;
+  return [{ kind: 'heights', id, name, source, ...heights, mayBe: [] }];
+}
 
 /** The files with heights, the finest first. */
 export const heightsOf = (files: readonly NewPackFile[]): HeightsFile[] =>
-  files
-    .filter((file): file is HeightsFile => file.kind === 'heights')
-    .sort((a, b) => a.cellMm - b.cellMm);
+  files.flatMap(heightsFrom).sort((a, b) => a.cellMm - b.cellMm);
 
 /** The system with the typed EPSG number; `null` when it is no such number. */
 export function systemOf(typed: string): string | null {
@@ -133,7 +156,7 @@ const MOST_COARSER = 4;
 /**
  * What each file with heights shows: what the planner said, or what its name says. A name counts for a surface
  * only while ground of about the same detail lies under it, and for trees only while there is other ground.
- * Heights that a publisher gives for the whole world count as ground, and so do surfaces when nothing else
+ * Heights that a publisher gives for the whole world count as ground, so do laser points, lines and points, and so do surfaces when nothing else
  * would be the ground.
  */
 export function rolesOf(
@@ -141,8 +164,8 @@ export function rolesOf(
   said: SaidRoles,
 ): ReadonlyMap<number, HeightsRole> {
   const heights = heightsOf(files);
-  const isNamed = ({ id, name, verticalErrorMm }: HeightsFile, words: RegExp): boolean =>
-    said[id] === undefined && verticalErrorMm === null && words.test(name);
+  const isNamed = ({ id, name, from, verticalErrorMm }: HeightsFile, words: RegExp): boolean =>
+    from === 'cells' && said[id] === undefined && verticalErrorMm === null && words.test(name);
   const named = heights.filter((file) => said[file.id] === 'canopy' || isNamed(file, CANOPY_NAME));
   // Trees alone make no pack: without an answer such a file is the ground.
   const trees =
@@ -201,10 +224,14 @@ export function errorMm(text: string): number | null {
  * millimetres: a rough figure for laser scans, for heights from photographs and for the world-wide ones
  * of 30 m. The planner sees it before the build and can change it.
  */
-export function likelyErrorMm(cellMm: number): number {
+function likelyErrorMm(cellMm: number): number {
   if (cellMm <= 2000) return 500;
   return cellMm <= 10_000 ? 2000 : 4000;
 }
+
+/** The error that is filled in for the heights of `file`: as stated, as found between its points, or a usual one. */
+export const firstErrorMm = ({ verticalErrorMm, foundErrorMm, cellMm }: HeightsFile): number =>
+  verticalErrorMm ?? foundErrorMm ?? likelyErrorMm(cellMm);
 
 /** `kria_north_1m.zip › dem.tif` becomes `kria north 1m`. */
 export function nameFrom(fileName: string): string {
@@ -245,7 +272,10 @@ export async function readInto(
   }
 }
 
-/** Reads the file `id` again with what the planner says of it, and keeps both; otherwise as `readInto`. */
+/**
+ * Reads the file `id` again with what the planner says of it, and keeps both; otherwise as `readInto`. An
+ * answer that comes while the same file is read counts at once, and the file is read once more after that.
+ */
 export async function answerInto(
   { newPack }: { readonly newPack: NewPack },
   purpose: FilesPurpose,
@@ -254,25 +284,37 @@ export async function answerInto(
   set: (change: Partial<FilesState>) => void,
   round: () => number,
 ): Promise<void> {
-  if (get().reading !== null) return;
-  const answer: FileAnswer = { crs: null, shapes: null, ...get().answers[id], ...change };
+  const { reading, answers } = get();
+  if (reading !== null && reading.again !== id) return;
+  const before = answers[id] ?? { crs: null, shapes: null, layers: [] };
+  const answer: FileAnswer = { ...before, ...change };
+  set({ answers: { ...answers, [id]: answer } });
+  if (reading !== null) return;
   const mine = round();
-  set({ reading: { done: 0, total: 1 }, readFailure: null });
-  const reply = await newPack.answer({ purpose, id, ...answer });
-  if (mine !== round()) return;
-  set({ reading: null });
-  if (!reply.ok) {
-    set({ readFailure: readFailureOf(reply.error) });
-    return;
+  set({ reading: { done: 0, total: 1, again: id }, readFailure: null });
+  for (;;) {
+    const sent = get().answers[id] ?? answer;
+    const reply = await newPack.answer({ purpose, id, ...sent, layers: [...sent.layers] });
+    if (mine !== round()) return;
+    if (!reply.ok) {
+      set({
+        reading: null,
+        readFailure: readFailureOf(reply.error),
+        // The file is still what it was before the answer.
+        answers: { ...get().answers, [id]: before },
+      });
+      return;
+    }
+    const { file: read } = reply.value;
+    set({
+      files: get().files.map((file) => {
+        if (file.id !== id) return file;
+        // What was written about its origin stays.
+        const isWritten = file.kind !== 'unusable' && read.kind !== 'unusable';
+        return isWritten ? { ...read, source: file.source } : read;
+      }),
+    });
+    if (get().answers[id] === sent) break;
   }
-  const { file: read } = reply.value;
-  set({
-    answers: { ...get().answers, [id]: answer },
-    files: get().files.map((file) => {
-      if (file.id !== id) return file;
-      // What was written about its origin stays.
-      const isWritten = file.kind !== 'unusable' && read.kind !== 'unusable';
-      return isWritten ? { ...read, source: file.source } : read;
-    }),
-  });
+  set({ reading: null });
 }

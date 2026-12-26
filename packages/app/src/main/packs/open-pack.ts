@@ -33,7 +33,7 @@ import { isAbsent, openFile, openPackFile, type OpenFile, type PackFile } from '
 import { openPatches } from './patches.ts';
 import { openSheets } from '../sheets/sheets.ts';
 import { readAnyManifest, readPackManifest } from './read-manifest.ts';
-import { isOverview, type AnyManifest } from './shown-manifest.ts';
+import { isOverview, type AnyManifest } from './any-manifest.ts';
 
 /** An opened pack: the answer of `packs:open`. */
 export interface OpenedPack {

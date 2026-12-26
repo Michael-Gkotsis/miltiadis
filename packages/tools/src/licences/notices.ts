@@ -1,6 +1,6 @@
 /**
  * The text of `THIRD-PARTY-NOTICES.txt`: every shipped package, the bundled fonts, the Rust code in
- * the kernel module, the routines ported by hand and what the installers add, each with its licence and
+ * the kernel module and the decoders, the routines ported by hand and what the installers add, each with its licence and
  * copyright.
  *
  * @remarks
@@ -58,7 +58,7 @@ const SHIPPED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
 /** The licence files of a package folder, and its `NOTICE` files. */
 function licenceFiles(folder: string): string[] {
   const files = readdirSync(folder, { withFileTypes: true })
-    .filter((e) => e.isFile() && /^(licen[cs]e|copying|copyright|notice)/i.test(e.name))
+    .filter((e) => e.isFile() && /^((un)?licen[cs]e|copying|copyright|notice)/i.test(e.name))
     .map((e) => e.name)
     .filter((name) => !/\.([cm]?[jt]s|json)$/.test(name))
     .sort(compare);
@@ -107,13 +107,28 @@ function fontComponents(root: string, lists: Lists, problems: string[]): Compone
   });
 }
 
-/** The Rust standard library's `core`, which the compiler puts into the kernel module. */
+/** The crates in `decoders.wasm`, by its lockfile, with their licence files from `vendor/cargo`. */
+function crateComponents(root: string, problems: string[]): Component[] {
+  const lock = read(root, 'decoders/Cargo.lock');
+  const all = [...lock.matchAll(/^name = "([^"]+)"\nversion = "([^"]+)"\nsource = /gm)];
+  return all.flatMap(([, name = '', version = '']) => {
+    // It asks the compiler for its version while num-traits is built, and is no part of the module.
+    if (name === 'autocfg') return [];
+    const folder = join(root, 'vendor/cargo', name);
+    const licence = /^license = "([^"]+)"/m.exec(read(folder, 'Cargo.toml'))?.[1] ?? '';
+    const texts = licenceFiles(folder).map((file) => read(folder, file));
+    if (licence === '' || texts.length === 0) problems.push(`${name}@${version}: no licence file`);
+    return [{ title: `${name} ${version} (compiled into decoders.wasm)`, licence, texts }];
+  });
+}
+
+/** The Rust standard library, which the compiler puts into the modules. */
 function rustComponent(root: string): Component {
   const channel = /^channel\s*=\s*"([^"]+)"/m.exec(read(root, 'rust-toolchain.toml'))?.[1];
   if (channel === undefined) throw new Error('licences: rust-toolchain.toml has no channel');
   const holder = 'Copyright: The Rust Project Developers (see https://thanks.rust-lang.org)';
   return {
-    title: `Rust core library ${channel} (compiled into kernels.wasm)`,
+    title: `Rust core library ${channel} (compiled into kernels.wasm), and with the rest of its standard library and the parts of that, hashbrown and dlmalloc, into decoders.wasm`,
     licence: 'MIT OR Apache-2.0',
     texts: [`${holder}\n\n${standardText('MIT')}`, standardText('Apache-2.0')],
   };
@@ -199,6 +214,7 @@ export function noticesOf(
     ...packages,
     ...fontComponents(root, lists, problems),
     rustComponent(root),
+    ...crateComponents(root, problems),
     portedComponent(),
     ...installerComponents(),
   ];

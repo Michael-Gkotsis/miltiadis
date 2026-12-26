@@ -237,7 +237,9 @@ function sourcesOf(
       nativeCellMm: validated.cellsMm[i] ?? null,
       difference: grid?.differences[i] ?? null,
       // Trees and buildings that nobody surveyed: their heights come from pictures, or from a rule.
-      isEstimate: grid?.objects != null && (ids[i] === 'canopy' || ids[i] === BUILDINGS_ID),
+      isEstimate:
+        config.elevation[i]?.isEstimate === true ||
+        (grid?.objects != null && (ids[i] === 'canopy' || ids[i] === BUILDINGS_ID)),
     }),
   );
   const unmeasured = {

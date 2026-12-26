@@ -17,7 +17,7 @@ import { toHex } from '@miltiadis/domain';
 import { PM_HEADER_BYTES } from '@miltiadis/domain/pmtiles';
 import { readAt } from '../protocol/pack-range.ts';
 import type { PackFile } from './pack-file.ts';
-import { isOverview, type AnyManifest } from './shown-manifest.ts';
+import { isOverview, type AnyManifest } from './any-manifest.ts';
 
 /** One file of a pack. */
 export interface ListedFile {

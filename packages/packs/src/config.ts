@@ -165,6 +165,8 @@ export const PackBuildConfig = z.strictObject({
         ...source,
         verticalDatum: PackManifestV1.shape.verticalDatum,
         acquiredOn: z.nullable(isoDate),
+        /** The ground was worked out by a rule and not measured (ADR-0096). */
+        isEstimate: z.optional(z.boolean()),
       }),
     )
     .check(z.minLength(1), z.describe('Elevation rasters; a later one lies over an earlier one.')),

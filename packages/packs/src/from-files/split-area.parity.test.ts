@@ -2,27 +2,18 @@
  * Two packs of a cut area beside the one pack of the same ground, with a real GDAL. Skipped, with a note, where
  * no GDAL is installed.
  */
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { frameExtentE7, packFrameOf, type PackManifest } from '@miltiadis/domain';
 import { expect, onTestFinished, test } from 'vitest';
+import { gdalBin } from '../gdal/gdal-bin.testing.ts';
 import { createProcessRunner } from '../gdal/process-runner.ts';
 import { dumpGrid } from '../grid/read-layer.ts';
 import { extentOf, type Frame } from '../steps/frame.ts';
 import { estimatePack } from './estimate.ts';
 import { inspectFile, type Box } from './inspect.ts';
 import { gatherFiles, makePack, sourceTextOf, type PackWishes } from './make-pack.ts';
-
-/** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
-function gdalBin(): string | undefined {
-  const named = process.env['MILTIADIS_GDAL_BIN'];
-  if (named !== undefined) return named;
-  const script = resolve(import.meta.dirname, '../../../..', 'ci/gdal.sh');
-  const pinned = spawnSync('bash', [script, 'bin'], { encoding: 'utf8' });
-  return pinned.status === 0 ? pinned.stdout.trim() : undefined;
-}
 
 const [LON, LAT, CELL, SIDE] = [23.95, 38.06, 0.0003, 260] as const;
 
@@ -95,7 +86,10 @@ test(
       return made;
     };
     const path = writeHills(join(folder, 'hills.bin'));
-    const file = await inspectFile({ path, shownName: 'hills' }, runner, scratch('look'));
+    const file = await inspectFile(
+      { path, shownName: 'hills' },
+      { runner, workDir: scratch('look') },
+    );
 
     const whole: Frame = {
       utmZone: 34,
@@ -118,8 +112,7 @@ test(
     writeFileSync(outlinePath, JSON.stringify({ type: 'FeatureCollection', features: [house] }));
     const outline = await inspectFile(
       { path: outlinePath, shownName: 'house' },
-      runner,
-      scratch('look-house'),
+      { runner, workDir: scratch('look-house') },
     );
     const wishesFor = (name: string, frame: Frame): PackWishes => ({
       name,

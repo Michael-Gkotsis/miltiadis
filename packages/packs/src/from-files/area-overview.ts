@@ -19,9 +19,9 @@ import {
 } from '../overview/make-overview.ts';
 import type { PackError } from '../steps/validate.ts';
 import {
-  heightsOf,
   idOf,
   ofKind,
+  partsIn,
   orNoSpace,
   together,
   type GatheredFiles,
@@ -65,7 +65,8 @@ export function makeAreaOverview(
   const { files, name, box, builtOn } = wishes;
   const [minLonE7, minLatE7, maxLonE7, maxLatE7] = box.map((degrees) => Math.round(degrees * 1e7));
   const isGround = ({ role = 'ground' }: PackFile): boolean => role === 'ground';
-  const features = ofKind(files, 'features');
+  const parts = partsIn(files);
+  const features = ofKind(parts, 'features');
   return orNoSpace(() =>
     makeOverview(
       {
@@ -86,12 +87,10 @@ export function makeAreaOverview(
         ),
         area: { id: area.id, name: area.name },
         // The finest last: it lies over the others.
-        heights: heightsOf(files, 'ground').map(
-          (file) => gathered.rasters[files.findIndex((entry) => entry.file === file)] ?? file.path,
-        ),
+        heights: gathered.ground.map(({ path }) => path),
         features: { ...gathered.features, isLonLat: true },
         sources: [
-          sourceOf('elevation', ofKind(files, 'heights').filter(isGround)),
+          sourceOf('elevation', ofKind(parts, 'heights').filter(isGround)),
           ...(features.length === 0 ? [] : [sourceOf('vector', features)]),
         ],
       },

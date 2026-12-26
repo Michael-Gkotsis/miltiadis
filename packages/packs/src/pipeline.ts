@@ -61,6 +61,10 @@ export interface BuildContext {
   readonly geoidFile?: string;
   readonly joined?: JoinedParts;
   readonly origin?: PackOrigin;
+  /** The module of the decoders; that of the repository when left out. Only JPEG 2000 pictures need it. */
+  readonly decodersFile?: string;
+  /** Stops the work that no program does; the runner has its own (`gdal/process-runner.ts`). */
+  readonly signal?: AbortSignal;
   /** Told the name of each step as it starts. */
   readonly onStep?: (name: string) => void;
 }

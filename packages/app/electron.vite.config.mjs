@@ -4,7 +4,7 @@
  * @remarks
  * Owns: the three build targets of `packages/app`: main (`src/main/index.ts`, ESM, with the database
  * thread as a chunk of its own, asked for with `?nodeWorker`, and the probe utility process and the pack
- * builder process as entries, and the geoid `egm96-15.tif` beside them), the preload (`src/preload/index.ts`,
+ * builder process as entries, and the geoid `egm96-15.tif` and `decoders.wasm` beside them), the preload (`src/preload/index.ts`,
  * one CommonJS file) and the renderer (`src/renderer/index.html`: React with the React Compiler preset,
  * the `@/` alias of the Feature-Sliced layers, the app version as a constant, and `kernels.wasm` beside
  * the page, where a worker fetches it); and the list of third-party modules that the bundler took
@@ -56,14 +56,21 @@ const kernelsPlugin = () => ({
 /** The geoid EGM96, which the pack builder reads (`packages/packs/src/from-files/above-sea.ts`). */
 const GEOID = new URL('../packs/geoid/egm96-15.tif', import.meta.url);
 
+/** Where `pnpm kernels:build` writes the module of the decoders, which the pack builder starts. */
+const DECODERS = new URL('../packs/dist/decoders/decoders.wasm', import.meta.url);
+
 /**
- * Puts the geoid beside the entries of main, under its own name.
+ * Puts the files of the pack builder beside the entries of main, under their own names.
  *
  * @returns {import('vite').Plugin}
  */
-const geoidPlugin = () => ({
-  name: 'miltiadis:geoid',
+const builderFilesPlugin = () => ({
+  name: 'miltiadis:builder-files',
   generateBundle() {
+    if (!existsSync(DECODERS)) {
+      this.error('decoders.wasm is not built: run `pnpm kernels:build` first');
+    }
+    this.emitFile({ type: 'asset', fileName: 'decoders.wasm', source: readFileSync(DECODERS) });
     this.emitFile({ type: 'asset', fileName: 'egm96-15.tif', source: readFileSync(GEOID) });
   },
 });
@@ -194,7 +201,7 @@ export default defineConfig(({ mode }) => {
     mode === 'spike' ? { __DET_MATH_VECTORS_HEX__: JSON.stringify(detMathVectorsHex()) } : {};
   return {
     main: {
-      plugins: [geoidPlugin(), pdfDataPlugin(), moduleListPlugin()],
+      plugins: [builderFilesPlugin(), pdfDataPlugin(), moduleListPlugin()],
       define: spikeConstants,
       // The Node build of fflate (of `pmtiles`) declares a `require` of its own, and electron-vite adds
       // another: the process would not start. Its other build is the same code without worker threads.

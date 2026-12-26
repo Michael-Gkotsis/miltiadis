@@ -2,10 +2,9 @@
  * Two packs joined into one, cell for cell and pixel for pixel those of its parts, or of two zones and made again
  * from their files, with a real GDAL. Skipped, with a note, where no GDAL is installed.
  */
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   geodeticFromGridMm,
   packFrameOf,
@@ -16,6 +15,7 @@ import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
 import { inspectFile, type InspectedFile } from '../from-files/inspect.ts';
 import { makePack, sourceTextOf, type PackWishes } from '../from-files/make-pack.ts';
+import { gdalBin } from '../gdal/gdal-bin.testing.ts';
 import { createProcessRunner } from '../gdal/process-runner.ts';
 import { dumpGrid } from '../grid/read-layer.ts';
 import { makePatch } from '../patch/make-patch.ts';
@@ -24,15 +24,6 @@ import { tileRange } from '../raster/mercator.ts';
 import { verifyPack } from '../verify.ts';
 import { joinPacks, type JoinedPack } from './join-packs.ts';
 import { estimateJoin } from './look.ts';
-
-/** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
-function gdalBin(): string | undefined {
-  const named = process.env['MILTIADIS_GDAL_BIN'];
-  if (named !== undefined) return named;
-  const script = resolve(import.meta.dirname, '../../../..', 'ci/gdal.sh');
-  const pinned = spawnSync('bash', [script, 'bin'], { encoding: 'utf8' });
-  return pinned.status === 0 ? pinned.stdout.trim() : undefined;
-}
 
 /** A raster of 2 m cells in UTM zone 34, as ENVI: `cols` by `rows` from the north-west corner. */
 function writeUtm(
@@ -99,8 +90,7 @@ test(
       if (!made.ok) throw made.error;
       return inspectFile(
         { path, shownName: basename(path) },
-        runner,
-        scratch(`inspect-${basename(raw)}`),
+        { runner, workDir: scratch(`inspect-${basename(raw)}`) },
       );
     };
 
@@ -166,7 +156,10 @@ test(
     const house = { type: 'Feature', properties: { building: 'yes', height: 8 }, geometry };
     const path = join(folder, 'house.geojson');
     writeFileSync(path, JSON.stringify({ type: 'FeatureCollection', features: [house] }));
-    const outline = await inspectFile({ path, shownName: 'house' }, runner, scratch('house'));
+    const outline = await inspectFile(
+      { path, shownName: 'house' },
+      { runner, workDir: scratch('house') },
+    );
     const partly = [
       await survey('partly', 700, 0),
       { file: outline, source: sourceTextOf(outline) },
@@ -418,7 +411,11 @@ test(
       const seen = join(folder, `${name}-seen`);
       mkdirSync(seen);
       const said = { crs: `EPSG:326${String(utmZone)}`, shapes: null };
-      const file = await inspectFile({ path, shownName: basename(path) }, runner, seen, said);
+      const file = await inspectFile(
+        { path, shownName: basename(path) },
+        { runner, workDir: seen },
+        said,
+      );
       // A house in the middle, 8 m high, whose height nobody measured.
       const houses = join(folder, `${name}-houses.geojson`);
       const [lon, lat] = [(box[0] + box[2]) / 2, HOUSE_LAT];
@@ -434,8 +431,7 @@ test(
       writeFileSync(houses, JSON.stringify({ type: 'FeatureCollection', features: [feature] }));
       const outlines = await inspectFile(
         { path: houses, shownName: basename(houses) },
-        runner,
-        seen,
+        { runner, workDir: seen },
       );
       const outDir = join(folder, `${name}.tpack`);
       const built = await makePack(

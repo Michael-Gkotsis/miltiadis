@@ -12,7 +12,13 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as z from 'zod/mini';
-import { BuildingHeights, HeightsRole, SourceText } from '../../ipc-contract/new-pack.ts';
+import {
+  BuildingHeights,
+  HeightsRole,
+  LayerAnswers,
+  Shapes,
+  SourceText,
+} from '../../ipc-contract/new-pack.ts';
 import { isAbsent } from '../packs/pack-file.ts';
 
 /** What the identifier of an area may hold: it is the name of a file. */
@@ -45,7 +51,9 @@ const UnfinishedArea = z.strictObject({
       source: SourceText,
       role: HeightsRole,
       crs: z.nullable(z.string()),
-      shapes: z.nullable(z.string()),
+      shapes: z.nullable(Shapes),
+      /** What single layers of a drawing show. */
+      layers: LayerAnswers,
     }),
   ),
 });

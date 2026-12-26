@@ -1,0 +1,302 @@
+/**
+ * Contour lines and spot heights among a planner's files: which layers carry heights, what is known of them,
+ * and the raster that the steps of a build read in their place (M18 plan, T06).
+ *
+ * @remarks
+ * Owns: how such a layer is recognised, and bringing the shapes of several files into one surface.
+ * Does not own: the surface itself (`../from-shapes/`) or files that hold a raster already (`inspect.ts`).
+ * Runs in: Node 24 and 26, and an Electron utility process.
+ *
+ * INVARIANT: a number counts as a height only where the file calls it one. A road with a column `level` stays
+ * a road.
+ */
+import { existsSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { DataError, err, ok, utmZoneOf, type Result, type UserError } from '@miltiadis/domain';
+import {
+  cellFor,
+  leftOutErrorMm,
+  rasterOfTriangles,
+  type TriangleOptions,
+  type TriangleRaster,
+  type Vertices,
+} from '../from-shapes/triangles.ts';
+import {
+  writeVertices,
+  type HeightLayer,
+  type ShapesFile,
+  type VertexFacts,
+} from '../from-shapes/vertices.ts';
+import type { GdalRunner } from '../gdal/runner.ts';
+import { boundsIn, utmEpsg } from '../steps/frame.ts';
+import { plain, type LayerFacts } from './feature-rules.ts';
+import type { BuildContext } from '../pipeline.ts';
+import { METRES_PER_FOOT, unitsOf } from './file-facts.ts';
+import type { Box, HeightsFile } from './inspect.ts';
+import { sampledGround } from './point-files.ts';
+import { rastersOfPoints } from './point-rasters.ts';
+
+/** The shapes behind the heights of a file, and their points as the inspection wrote them. */
+export interface HeightShapes extends ShapesFile {
+  readonly written: Vertices & { readonly crs: string };
+  /**
+   * Root-mean-square error of the heights between them in millimetres, found by leaving some out; null when
+   * there are too few.
+   */
+  readonly errorMm: number | null;
+}
+
+/** Vertices in each of the blocks in which the error is measured: a file must be looked at in seconds. */
+const ERROR_POINTS = 100_000;
+
+/** The columns with a height, the likeliest first; the unit may follow the name. */
+const HEIGHT_FIELD =
+  /^(?:elev(?:ation|atio)?|contour(?:_?elev?)?|ele|height|hgt|alt(?:itude)?|z(?:_?(?:value|coord))?|point_z|ypsos|ypsometro|υψοσ|υψομετρο)(?:_?(?:m|ft|feet|metres?|meters?))?$/;
+const FEET_FIELD = /(?:ft|feet)$/;
+const METRES_FIELD = /(?:m|metres?|meters?)$/;
+const LINE_WORDS = /contour|isoline|isohypse|hypso|isoyps|ισουψ|υψομετρ|ypsometr/;
+const POINT_WORDS = /spot|height|elevation|levels|survey|trig|υψομετρ|ypsometr/;
+/** The columns of a bare table of points: coordinates, a height and a number for each row. */
+const BARE_FIELD =
+  /^(?:x|y|lon|lng|long|longitude|lat|latitude|easting|northing|east|north|e|n|x_?coord|y_?coord|point_[xy]|id|fid|ogc_fid|nr|no|point|gpkg_fid)$/;
+
+/** Whether `name` calls lines contours, or points heights. */
+export const isNamedHeights = (name: string, isLines: boolean): boolean =>
+  (isLines ? LINE_WORDS : POINT_WORDS).test(plain(name));
+
+/**
+ * Where the heights of `layer` are, or null when it does not call any number a height. With `isSaid` the planner
+ * says that the shapes are heights, and only the number is looked for.
+ */
+export function heightLayerOf(
+  layer: LayerFacts,
+  isSaid = false,
+): Pick<HeightLayer, 'name' | 'field'> | null {
+  const type = layer.geometry.toUpperCase();
+  const fields = layer.fields.map((name) => ({ name, said: plain(name) }));
+  const field = fields.find(({ said }) => HEIGHT_FIELD.test(said))?.name ?? null;
+  const has3d = / ?Z|25D|3D/.test(type.replace(/^(?:MULTI)?(?:POINT|LINESTRING)/, ''));
+  if (field === null && !has3d) return null;
+  if (isSaid) return type.includes('POLYGON') ? null : { name: layer.name, field };
+  const isLine = type.includes('LINE');
+  const isBare =
+    type.includes('POINT') &&
+    field !== null &&
+    fields.every(({ name, said }) => name === field || BARE_FIELD.test(said));
+  const isNamed = isNamedHeights(`${layer.name} ${layer.file}`, isLine);
+  if (!isBare && !(isNamed && (isLine || type.includes('POINT')))) return null;
+  return { name: layer.name, field };
+}
+
+/** The system in metres in which points are joined, that of a pack in the same place, and a box in it. */
+interface Place {
+  readonly crs: string;
+  readonly box: VertexFacts['box'];
+}
+
+/** `box` in the zone of a pack around its middle. */
+function placeOf([minLon, minLat, maxLon, maxLat]: Box): Result<Place, DataError> {
+  const latDeg = (minLat + maxLat) / 2;
+  const zone = utmZoneOf({ latDeg, lonDeg: (minLon + maxLon) / 2 });
+  const isSouth = latDeg < 0;
+  const bounds = zone.ok ? boundsIn({ minLon, minLat, maxLon, maxLat }, zone.value, isSouth) : null;
+  if (!zone.ok || bounds === null) {
+    const message = 'the heights lie in no UTM zone';
+    return err(new DataError('pack.extent-out-of-zone', { field: 'elevation' }, { message }));
+  }
+  return ok({
+    crs: utmEpsg({ utmZone: zone.value, hemisphere: isSouth ? 'S' : 'N' }),
+    box: [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY],
+  });
+}
+
+/** What a file of heights as shapes gives, besides what is known of every file. */
+export type ShapesFound = Pick<HeightsFile, 'cellMm' | 'minM' | 'maxM' | 'shapes'>;
+
+/** Whole cells around `box`, in metres of the system `crs`. */
+function cellsAround(box: VertexFacts['box'], crs: string, cellM: number): TriangleRaster {
+  const [west, south, east, north] = box.map((edge) => edge / cellM) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  const [col, row] = [Math.floor(west), Math.floor(south)];
+  const [cols, rows] = [Math.ceil(east) - col, Math.ceil(north) - row];
+  return {
+    ...{ crs, cellM, west: col * cellM, south: row * cellM },
+    ...{ cols: Math.max(1, cols), rows: Math.max(1, rows) },
+  };
+}
+
+/**
+ * Reads the heights of `layers` in a file that lies in `box`, and measures how well they give the ground
+ * between them. A column that names no unit has that of the system `wkt` of its layer.
+ *
+ * @returns What is known of the heights, or null when no shape has one.
+ */
+export async function inspectShapes(
+  { path, openWith }: Pick<ShapesFile, 'path' | 'openWith'>,
+  layers: readonly (Omit<HeightLayer, 'toMetres'> & { readonly wkt: string })[],
+  box: Box,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<Result<ShapesFound | null, UserError | DataError>> {
+  const place = placeOf(box);
+  if (!place.ok) return place;
+  const { crs } = place.value;
+  const unitOf = (field: string | null, wkt: string): number => {
+    const name = field === null ? '' : plain(field);
+    if (FEET_FIELD.test(name)) return METRES_PER_FOOT;
+    return METRES_FIELD.test(name) ? 1 : unitsOf(wkt).up;
+  };
+  const file: ShapesFile = {
+    ...{ path, openWith },
+    layers: layers.map(({ wkt, ...layer }) => ({ ...layer, toMetres: unitOf(layer.field, wkt) })),
+  };
+  const written = join(workDir, `points-${randomUUID().slice(0, 8)}.bin`);
+  const facts = await writeVertices(file, crs, written, runner);
+  if (!facts.ok) return facts;
+  // Three points make the first triangle.
+  if (facts.value === null || facts.value.count < 3) return ok(null);
+  const vertices: Vertices = { path: written, facts: facts.value };
+  const cellM = cellFor(facts.value);
+  const raster = cellsAround(facts.value.box, crs, cellM);
+  const error = await leftOutErrorMm([vertices], raster, runner, workDir, {
+    blockPoints: ERROR_POINTS,
+  });
+  if (!error.ok) return error;
+  return ok({
+    cellMm: Math.round(cellM * 1000),
+    minM: Math.round(facts.value.minM),
+    maxM: Math.round(facts.value.maxM),
+    shapes: { ...file, written: { ...vertices, crs }, errorMm: error.value },
+  });
+}
+
+/** Files whose heights make one raster, and that raster; one file alone is its own. */
+export interface ReadableHeights {
+  readonly files: readonly HeightsFile[];
+  readonly raster: HeightsFile;
+  /** Heights with trees and buildings that the same files give, as laser points do. */
+  readonly surface?: HeightsFile;
+}
+
+/** How closely the raster of shapes is worked out. */
+export interface ShapeDetail extends TriangleOptions {
+  /** No cell is smaller, in millimetres. */
+  readonly leastCellMm: number;
+}
+
+/**
+ * `files` as rasters in `area`, in their order. Contour lines and spot heights of all files with the same
+ * vertical reference become one raster, which stands where the first of them stood.
+ */
+export async function readableHeights(
+  files: readonly HeightsFile[],
+  area: Box,
+  detail: ShapeDetail,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile' | 'signal'>,
+): Promise<Result<ReadableHeights[], UserError | DataError>> {
+  const { runner, workDir } = context;
+  const readable: ReadableHeights[] = [];
+  const isDone = new Set<HeightsFile>();
+  for (const file of files) {
+    if (isDone.has(file)) continue;
+    if (file.points !== undefined) {
+      const same = files.filter(
+        ({ points, crs, verticalDatum }) =>
+          points && crs === file.crs && verticalDatum === file.verticalDatum,
+      );
+      for (const one of same) isDone.add(one);
+      const made = await pointHeights(same, area, detail, context);
+      if (!made.ok) return made;
+      readable.push({ files: same, ...made.value });
+      continue;
+    }
+    const together =
+      file.shapes === undefined
+        ? [file]
+        : files.filter((one) => one.shapes && one.verticalDatum === file.verticalDatum);
+    for (const one of together) isDone.add(one);
+    if (file.shapes === undefined) {
+      readable.push({ files: together, raster: file });
+      continue;
+    }
+    const raster = await rasterOf(together, area, detail, runner, workDir);
+    if (!raster.ok) return raster;
+    readable.push({ files: together, raster: raster.value });
+  }
+  return ok(readable);
+}
+
+/** The heights that laser points give: from a part of them for a small picture, else from all. */
+async function pointHeights(
+  files: readonly HeightsFile[],
+  area: Box,
+  { leastCellMm, ...options }: ShapeDetail,
+  context: Pick<BuildContext, 'runner' | 'workDir' | 'decodersFile' | 'signal'>,
+): Promise<Result<Pick<ReadableHeights, 'raster' | 'surface'>, UserError | DataError>> {
+  if (options.mostPoints !== undefined) {
+    const raster = await sampledGround(files, leastCellMm, options, context);
+    return raster.ok ? ok({ raster: raster.value }) : raster;
+  }
+  const rasters = await rastersOfPoints(files, area, leastCellMm, context);
+  if (!rasters.ok) return rasters;
+  return ok({ raster: rasters.value.ground, surface: rasters.value.surface });
+}
+
+/** One raster of the shapes of `files`, as far as they reach into `area`. */
+async function rasterOf(
+  files: readonly HeightsFile[],
+  area: Box,
+  { leastCellMm, ...options }: ShapeDetail,
+  runner: GdalRunner,
+  workDir: string,
+): Promise<Result<HeightsFile, UserError | DataError>> {
+  const place = placeOf(area);
+  if (!place.ok) return place;
+  const { crs } = place.value;
+  const sources: Vertices[] = [];
+  for (const { shapes } of files) {
+    if (shapes === undefined) continue;
+    if (shapes.written.crs === crs && existsSync(shapes.written.path)) {
+      sources.push(shapes.written);
+      continue;
+    }
+    // Written in the zone beside this one when the file was inspected.
+    const path = join(workDir, `points-${randomUUID().slice(0, 8)}.bin`);
+    const facts = await writeVertices(shapes, crs, path, runner);
+    if (!facts.ok) return facts;
+    if (facts.value !== null) sources.push({ path, facts: facts.value });
+  }
+  const [first] = files;
+  if (first === undefined || sources.length === 0) {
+    const message = 'no shape has a height';
+    return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
+  }
+  const boxes = sources.map(({ facts }) => facts.box);
+  const [west, south, east, north] = place.value.box;
+  const box = [
+    Math.max(west, Math.min(...boxes.map((own) => own[0]))),
+    Math.max(south, Math.min(...boxes.map((own) => own[1]))),
+    Math.min(east, Math.max(...boxes.map((own) => own[2]))),
+    Math.min(north, Math.max(...boxes.map((own) => own[3]))),
+  ] as const;
+  if (box[0] >= box[2] || box[1] >= box[3]) {
+    const message = 'the shapes lie beside the area';
+    return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
+  }
+  const cellMm = Math.max(leastCellMm, Math.min(...files.map((file) => file.cellMm)));
+  const raster = cellsAround(box, crs, cellMm / 1000);
+  const path = await rasterOfTriangles(sources, raster, runner, workDir, options);
+  if (!path.ok) return path;
+  return ok({
+    ...{ kind: 'heights', path: path.value, shownName: first.shownName, box: first.box },
+    ...{ crs, cellMm, toMetres: 1, isScaled: false, known: null },
+    minM: Math.min(...files.map((one) => one.minM)),
+    maxM: Math.max(...files.map((one) => one.maxM)),
+    verticalDatum: first.verticalDatum,
+  });
+}

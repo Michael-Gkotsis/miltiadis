@@ -19,7 +19,7 @@ Option (c).
 
 - **Neighbours of one zone share an edge exactly**, with cells on the same lines, so joining them later copies heights. Along a border of zones the packs reach over it and overlap.
 - **No pack is larger than its finest heights allow.** The planner may choose fewer, coarser ones.
-- **Each is a whole pack** and names its area and its number (`area`): the owner's choice of 25 December 2026, 22:42 UTC. Heights and contours are read from beyond the cut, so they meet.
+- **Each is a whole pack** and names its area and its number (`area`): the owner's choice of 25 December 2026, 22:42 UTC. Heights and contours are read from beyond the cut, so they meet. Laser points, contour lines and single heights (ADR-0096) become one raster for the whole area first; the size shown counts the room for it.
 - **One is built after another** into a folder of the area. A stop keeps the finished ones, a failed one does not stop the rest, and what was begun is remembered with the paths of its files, in the application's own folder.
 
 ### Consequences

@@ -28,9 +28,13 @@ export const FEATURE_KINDS = [
 export type FeatureKind = (typeof FEATURE_KINDS)[number];
 
 /** What a planner may say that a file with shapes holds, when the file does not say it. */
-export type ShapeAnswer = (typeof PACK_SHAPES)[number];
+export type ShapeAnswer = FeatureAnswer | 'height';
+/** An answer that makes the shapes features on the map. */
+type FeatureAnswer = (typeof PACK_SHAPES)[number];
+/** Every answer, in the order of a list to choose from. */
+export const SHAPE_ANSWERS: readonly ShapeAnswer[] = [...PACK_SHAPES, 'height'];
 
-const ANSWERED: Readonly<Record<ShapeAnswer, readonly [FeatureKind, string]>> = {
+const ANSWERED: Readonly<Record<FeatureAnswer, readonly [FeatureKind, string]>> = {
   road: ['road', 'minor'],
   path: ['road', 'path'],
   water: ['water', 'lake'],
@@ -42,8 +46,13 @@ const ANSWERED: Readonly<Record<ShapeAnswer, readonly [FeatureKind, string]>> = 
 };
 
 /** The answers that fit a layer with this geometry. */
-export const answersFor = (geometry: string): ShapeAnswer[] =>
-  PACK_SHAPES.filter((answer) => shapesOf(geometry).includes(SHAPE_OF[ANSWERED[answer][0]]));
+export const answersFor = (geometry: string): ShapeAnswer[] => {
+  const shapes = shapesOf(geometry);
+  const answers: ShapeAnswer[] = PACK_SHAPES.filter((answer) =>
+    shapes.includes(SHAPE_OF[ANSWERED[answer][0]]),
+  );
+  return shapes.some((shape) => shape !== 'area') ? [...answers, 'height'] : answers;
+};
 
 /** What is known of a layer before its features are read. */
 export interface LayerFacts {
@@ -146,8 +155,31 @@ const WORDS: readonly (readonly [FeatureKind, RegExp, string | null])[] = [
   ['place', /place|settlement|village|town|cities|oikism|οικισμ|τοπων|toponym/, null],
 ];
 
+/** Whether the shapes of this answer are areas. */
+export const isOfAreas = (answer: ShapeAnswer): boolean =>
+  answer !== 'height' && SHAPE_OF[ANSWERED[answer][0]] === 'area';
+
+/**
+ * What shapes with only a name show; null when it says nothing. Of several answers the one that fits the
+ * first of `geometries` counts: a layer `RIVER` is water when it holds areas, and a river when it holds lines.
+ */
+export function guessOf(name: string, geometries: readonly string[]): ShapeAnswer | null {
+  const named = plain(name).replace(/[^\p{L}]+/gu, ' ');
+  const answers = WORDS.flatMap(([kind, words, always]): FeatureAnswer[] => {
+    if (!words.test(named)) return [];
+    const [, usual] = ANSWERED[kind === 'landcover' ? 'wood' : kind];
+    if (kind === 'landcover' && always === null) return [];
+    const wanted = always ?? usual;
+    return PACK_SHAPES.filter((one) => ANSWERED[one][0] === kind && ANSWERED[one][1] === wanted);
+  });
+  const fits = geometries.flatMap((geometry) =>
+    answers.filter((answer) => shapesOf(geometry).includes(SHAPE_OF[ANSWERED[answer][0]])),
+  );
+  return fits[0] ?? null;
+}
+
 /** `text` without accents, in lower case. */
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ');
 
 /** The first of `names` that the layer has, as it is written there. */
@@ -287,6 +319,7 @@ const corine = (field: string): string => {
  * of the planner counts before everything that the file says.
  */
 export function selectionsOf(layer: LayerFacts, answer: ShapeAnswer | null = null): Selection[] {
+  if (answer === 'height') return [];
   const shapes = shapesOf(layer.geometry);
   const { fields } = layer;
   const made: Selection[] = [];

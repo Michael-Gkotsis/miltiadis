@@ -30,7 +30,7 @@ import { isAsListed, listedFiles, type ListedFile } from '../../packs/listed-fil
 import { openFile, openPackFile, type OpenFile } from '../../packs/pack-file.ts';
 import { openPatches, patchFile, PATCHES } from '../../packs/patches.ts';
 import { readAnyManifest } from '../../packs/read-manifest.ts';
-import { isOverview, type AnyManifest } from '../../packs/shown-manifest.ts';
+import { isOverview, type AnyManifest } from '../../packs/any-manifest.ts';
 import type { SqlDriver } from '../driver.ts';
 import { bindQuery } from '../queries/define-query.ts';
 import { deleteProblem, selectProblem, selectRoots, upsertProblem } from '../queries/library.ts';

@@ -39,7 +39,7 @@ import {
 import type { PackErrorCode, ZipErrorCode } from '../../ipc-contract/errors.ts';
 import { listZip, readEntry, ZipEntryError, type ZipEntry } from '../storage/zip.ts';
 import { listedFiles } from './listed-files.ts';
-import { isOverview, parseAnyManifest, type AnyManifest } from './shown-manifest.ts';
+import { isOverview, parseAnyManifest, type AnyManifest } from './any-manifest.ts';
 
 /** Why a zip was not unpacked. `cancelled` is the person's own wish. */
 export type UnpackFault = PackErrorCode | ZipErrorCode | 'cancelled';

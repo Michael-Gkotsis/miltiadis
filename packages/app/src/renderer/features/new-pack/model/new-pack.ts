@@ -46,7 +46,7 @@ import {
   heightsOf,
   landOf,
   likelyDatum,
-  likelyErrorMm,
+  firstErrorMm,
   nameFrom,
   NO_FILES,
   PICTURE_WIDTH,
@@ -272,7 +272,7 @@ function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
   const everything = around(heightsOf(files).map(boxOf));
   const whole = around(finestOf(files).map(boxOf));
   if (finest === undefined || everything === null || whole === null) return {};
-  const mm = finest.verticalErrorMm ?? likelyErrorMm(finest.cellMm);
+  const mm = firstErrorMm(finest);
   return {
     name: nameFrom(finest.name),
     datum: likelyDatum(finest),

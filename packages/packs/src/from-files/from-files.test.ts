@@ -28,7 +28,8 @@ import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { plainPictures } from './gather-rasters.ts';
-import { ELLIPSOID, inspectFile, type InspectedFile } from './inspect.ts';
+import { ELLIPSOID } from './file-facts.ts';
+import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
 import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
@@ -88,10 +89,12 @@ function bench(binDir: string): Bench {
     async inspect(...paths) {
       const files = await listPlannerFiles(paths, runner, work);
       const found: Record<string, InspectedFile> = {};
-      for (const file of files) found[file.shownName] = await inspectFile(file, runner, work);
+      for (const file of files)
+        found[file.shownName] = await inspectFile(file, { runner, workDir: work });
       return found;
     },
-    inspectAs: (path, answer) => inspectFile({ path, shownName: '' }, runner, work, answer),
+    inspectAs: (path, answer) =>
+      inspectFile({ path, shownName: '' }, { runner, workDir: work }, answer),
   };
 }
 
@@ -242,7 +245,7 @@ test(
       kind: 'features',
       holds: ['place'],
       answer: 'peak',
-      mayBe: ['place', 'peak'],
+      mayBe: ['place', 'peak', 'height'],
     });
     expect(found['done.tpack.zip']).toMatchObject({ reason: 'finished-pack' });
     expect((await inspect(pack))['done.tpack']).toMatchObject({ reason: 'finished-pack' });
@@ -306,13 +309,14 @@ test(
   },
 );
 
-/** The wishes for a small pack of heights in the Greek Grid and OpenStreetMap features. */
-async function smallPack({ folder, gdal, inspect }: Bench) {
+/** The wishes for a small pack of heights in the Greek Grid, and OpenStreetMap features unless a test needs none. */
+async function smallPack({ folder, gdal, inspect }: Bench, hasFeatures = true) {
   const heights = join(folder, 'heights.tif');
   const warp = ['-q', '-s_srs', 'EPSG:4326', '-t_srs', 'EPSG:2100', '-r', 'bilinear'];
   await gdal('gdalwarp', ...warp, '-ot', 'Float32', writeHeights(folder, 'plain'), heights);
-  writeFileSync(join(folder, 'map.osm'), OSM);
-  const files = Object.values(await inspect(heights, join(folder, 'map.osm')));
+  const osm = join(folder, 'map.osm');
+  writeFileSync(osm, OSM);
+  const files = Object.values(await inspect(heights, ...(hasFeatures ? [osm] : [])));
   return {
     name: 'Βόρειο ύψωμα',
     box: [24.001, 38.001, 24.007, 38.007] as const,
@@ -334,7 +338,10 @@ test(
     const { folder, runner, inspect } = own;
     const wishes = await smallPack(own);
     const slope = wishes.files.map(({ file }) => file).filter((file) => file.kind === 'heights');
-    const drawn = await previewHeights(slope, [23.99, 38, 24.01, 38.01], 40, runner, folder);
+    const drawn = await previewHeights(slope, [23.99, 38, 24.01, 38.01], 40, {
+      runner,
+      workDir: folder,
+    });
     if (!drawn.ok) throw drawn.error;
     const { width, height, rgba } = drawn.value;
     expect([width, height]).toEqual([40, 25]);
@@ -475,7 +482,7 @@ test(
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
     const own = bench(binDir);
-    const wishes = await smallPack(own);
+    const wishes = await smallPack(own, false);
     const outDir = join(own.folder, 'lost.tpack');
     const context = { runner: own.runner, workDir: join(own.folder, 'work', 'b'), outDir };
     const outside = { ...wishes, box: [25, 38, 25.01, 38.01] as const };
@@ -621,7 +628,8 @@ test(
     expect(originals.map(({ said }) => said?.verticalDatum ?? null)).toEqual([
       ...['EPSG:5716', null, null, null],
     ]);
-    const read = () => inspectKept(built.value.manifest, outDir, runner, join(folder, 'work'));
+    const read = () =>
+      inspectKept(built.value.manifest, outDir, { runner, workDir: join(folder, 'work') });
     const again = await read();
     expect(again.files.map(({ file, role }) => [file.kind, file.path, role])).toEqual([
       ['heights', join(outDir, 'originals/0/Edafos_1.tif'), 'ground'],
@@ -644,7 +652,7 @@ test(
     if (first === undefined) throw new Error('nothing kept');
     const honest = { bytes: list.length, sha256: createHash('sha256').update(list).digest('hex') };
     const listed = { ...built.value.manifest, originals: [{ ...first, ...honest }] };
-    const named = await inspectKept(listed, outDir, runner, join(folder, 'work'));
+    const named = await inspectKept(listed, outDir, { runner, workDir: join(folder, 'work') });
     expect(named.files[0]?.file).toMatchObject({ kind: 'unusable', reason: 'unreadable' });
     const said = await verifyPack(outDir);
     expect(said.problems).toEqual([

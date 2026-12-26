@@ -22,6 +22,7 @@
  */
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   DataError,
   err,
@@ -38,7 +39,8 @@ import {
 } from '@miltiadis/domain';
 import { BASEMAP_ZOOMS, parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
 import { inspectKept } from '../from-files/from-pack.ts';
-import { ELLIPSOID, inspectFile, type Box } from '../from-files/inspect.ts';
+import { ELLIPSOID } from '../from-files/file-facts.ts';
+import { inspectFile, type Box } from '../from-files/inspect.ts';
 import {
   contoursFor,
   idOf,
@@ -232,7 +234,7 @@ async function fromKeptFiles(
   packs: readonly JoinedPack[],
   context: BuildContext,
 ): Promise<Result<PackBuild, PackError> | null> {
-  const { runner, workDir } = context;
+  const { workDir } = context;
   const files = new Map<string, PackFile>();
   let verticalDatum: string | null = null;
   let buildingHeights: PackWishes['buildingHeights'];
@@ -241,7 +243,10 @@ async function fromKeptFiles(
   for (const [i, { manifest, folder }] of packs.entries()) {
     const seen = join(workDir, `kept-${String(i)}`);
     mkdirSync(seen, { recursive: true });
-    const { files: found, answers } = await inspectKept(manifest, folder, runner, seen);
+    const { files: found, answers } = await inspectKept(manifest, folder, {
+      ...context,
+      workDir: seen,
+    });
     if (answers.buildingHeights !== null) {
       const { typicalMm, floorMm } = answers.buildingHeights;
       buildingHeights ??= answers.buildingHeights;
@@ -253,7 +258,10 @@ async function fromKeptFiles(
       if (file.kind === 'unusable') return null;
       // Packs cut from one area hold copies of the same files.
       const key = originals.map(({ sha256 }) => sha256).join();
-      if (!files.has(key)) files.set(key, { file, source, role });
+      const known = files.get(key);
+      // What was said of one and the same file may differ, and then neither answer counts for all.
+      if (known !== undefined && !isDeepStrictEqual(known.file.said, file.said)) return null;
+      if (known === undefined) files.set(key, { file, source, role });
     }
     verticalDatum ??= answers.verticalDatum;
     if (answers.verticalErrorMm !== null) {
@@ -362,7 +370,7 @@ async function addPatches(
     const made = await gridRaster(source, box, path, { runner, workDir, kernels });
     if (!made.ok) return made;
     if (made.value === null) continue;
-    const file = await inspectFile({ path, shownName: patch.name }, runner, workDir);
+    const file = await inspectFile({ path, shownName: patch.name }, { runner, workDir });
     if (file.kind !== 'heights') continue;
     const patchId = `p${String(count + 1).padStart(4, '0')}`;
     const { title, licence, attribution, verticalErrorMm, verticalErrorBasis, acquiredOn } =
@@ -443,6 +451,10 @@ function configOf(
       path,
       verticalDatum: used.at(-1)?.manifest.verticalDatum ?? '',
       acquiredOn: gridLayer(pack, 'elevation')?.acquiredOn ?? null,
+      // Ground that was estimated from laser points nobody sorted stays called so.
+      ...(pack.manifest.sources.some((source) => isGround(source) && source.isEstimate)
+        ? { isEstimate: true }
+        : {}),
     })),
     vector: {
       ...sourcesOf(packs, ({ role }) => role === 'vector', 'No map features'),
