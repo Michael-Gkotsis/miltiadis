@@ -208,6 +208,25 @@ Commit 4373ce3a.
 - **The heaviest input (Z6)** is spread over this page: the area of 96 by 96 km, the dense city, laser points of a square kilometre and photos of 100 megapixels.
 - **The same figure (Z7)**: a line of 25.8 km and 136° read so on the map, in the list, in its details, on the profile card and in 3D. Prints, pictures and videos draw the same text; the accuracy check of the close reads them.
 
+## One whole piece of work (Z1) and Greek (A10)
+
+Commit 1eaf0454 with its two notes, a survey of 10 by 10 km: heights of the ground and of the surface in cells of 4 m, and a picture of 1 m.
+
+| Step | Time |
+|---|---|
+| Three files dropped and looked at | 0.8 s |
+| An exact pack of 244 MB, checked against its files | 51 s, no block of the window over 50 ms |
+| A line, an area | drawn as fast as the clicks |
+| Sight line, viewshed | under 1.2 s with the pauses of the script; the viewshed itself 83 ms |
+| 3D on | complete within 9 s without a graphics card |
+| A sheet of A4 at 1:25,000 as PDF, 1.9 MB | 9 s with the preview |
+| Video of 1280 by 720 from all drawings, 1.1 MB | 82 s without a graphics card |
+| Project saved to a file of 2.5 KB | 0.7 s |
+| Opened on a second, empty installation with the same pack | 2.6 s at most; lengths, climb, area and perimeter read the same |
+| From English to Greek | 0.25 s; the texts are read when they are first asked for |
+
+Seen on the way, for the reviewer: the printed sheet explains the signs of roads, woods and fields although this pack holds none.
+
 ## Found and changed
 
 | What | Row | State |
