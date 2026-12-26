@@ -105,6 +105,7 @@ export function AddedHeights({ isListed, model, packs, terrain, map }: AddedHeig
                 </Button>
                 <IconButton
                   label={t('list.remove', { name })}
+                  words=""
                   icon={CLOSE_GLYPH}
                   onPress={() => {
                     void model.takeAway(patchId);

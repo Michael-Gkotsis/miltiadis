@@ -200,6 +200,7 @@ function Group({ title, isUsed, files, model, state, roles }: GroupProps) {
             )}
             <IconButton
               label={t('files.remove', { name: file.name })}
+              words=""
               icon={CLOSE_GLYPH}
               onPress={() => {
                 model.remove(file.id);
