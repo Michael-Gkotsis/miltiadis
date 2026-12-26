@@ -8,7 +8,7 @@
  * Runs in: Electron renderer.
  *
  * This is the one writer of the setting. A drag moves by many small steps: each is shown at once, and the
- * last is written when it rests.
+ * last is written when it rests. Every other change is written at once, for the window may close right after it.
  */
 import { SettingDefaults, type Settings, type SettingValue } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -53,15 +53,15 @@ export function createPanelStore(settings: Settings): PanelStore {
     store.setState({ state: stored.ok ? stored.value : SettingDefaults[KEY] });
   });
   /** Nothing can be changed before the setting has been read. */
-  const change = (next: (state: PanelState) => Partial<PanelState>): void => {
-    const { state } = store.getState();
-    if (state === null) return;
-    store.setState({ state: { ...state, ...next(state) } });
+  const change = (next: (state: PanelState) => Partial<PanelState>, isDrag = false): void => {
+    const before = store.getState().state;
+    if (before === null) return;
+    const state = { ...before, ...next(before) };
+    store.setState({ state });
     clearTimeout(saving);
-    saving = setTimeout(() => {
-      const last = store.getState().state;
-      if (last !== null) void settings.set(KEY, last);
-    }, SAVE_AFTER_MS);
+    const save = (): void => void settings.set(KEY, state);
+    if (isDrag) saving = setTimeout(save, SAVE_AFTER_MS);
+    else save();
   };
   return {
     store,
@@ -79,12 +79,12 @@ export function createPanelStore(settings: Settings): PanelStore {
     },
     drag(widthPx, mostPx) {
       if (widthPx < LEAST_WIDTH_PX / 2) {
-        change(() => ({ isOpen: false }));
+        change(() => ({ isOpen: false }), true);
         return;
       }
       const most = Math.max(LEAST_WIDTH_PX, mostPx);
       const width = Math.round(Math.min(most, Math.max(LEAST_WIDTH_PX, widthPx)));
-      change(() => ({ isOpen: true, widthPx: width }));
+      change(() => ({ isOpen: true, widthPx: width }), true);
     },
     resetWidth() {
       change(() => ({ widthPx: null }));

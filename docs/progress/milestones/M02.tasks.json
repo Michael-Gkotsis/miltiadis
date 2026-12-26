@@ -1386,7 +1386,7 @@
         "M02-T150"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "25 Dec 2026: the owner approved the terms (13:14 UTC); they are in docs/glossary/el-terms.csv with the status owner. The Greek texts themselves follow the last English text of M2.",
         "26 Dec 2026: Greek for every namespace but the guide, whose Greek comes with its chapters (docs/decisions/0085-greek-is-whole-or-does-not-build.md). The language is chosen in the Display menu. New words are in docs/glossary/el-terms.csv as provisional. A missing key does not compile; i18n.test.ts holds the keys both ways and the arguments of each message. No new test: three test files changed and the test-only Greek file is gone.",
