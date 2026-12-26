@@ -18,12 +18,12 @@ GEOD = Geod(ellps="WGS84")
 
 
 def places_of(path):
-    """The points of the lines and areas, in the order in which they were drawn."""
+    """The points of the lines, in the order in which they were drawn. An area may go round the other way."""
     found = {}
     for feature in json.load(open(path, encoding="utf-8"))["features"]:
         drawing = feature["properties"].get("md", {})
         points = drawing.get("points")
-        if points and drawing["kind"] != "rings":
+        if points and drawing["kind"] == "line":
             found[str(drawing["id"])] = [
                 (points[i + 1] / 1e8, points[i] / 1e8) for i in range(0, len(points), 2)
             ]
@@ -49,14 +49,15 @@ def group(root, name):
 def main(svg_path, geojson_path, png_path=None):
     root = ET.parse(svg_path).getroot()
     lonlat = places_of(geojson_path)
-    circles = {}
-    for circle in group(root, "map-measure-vertex").iter(SVG + "circle"):
-        at = (float(circle.get("cx")), float(circle.get("cy")))
-        circles.setdefault(circle.get("data-thing"), []).append(at)
-    names = [name for name in circles if len(circles[name]) == len(lonlat.get(name, []))]
+    corners = {}
+    for path in group(root, "map-measure-solid").iter(SVG + "path"):
+        numbers = [float(n) for n in re.findall(r"-?[\d.]+", path.get("d"))]
+        corners[path.get("data-thing")] = list(zip(numbers[0::2], numbers[1::2]))
+    # A curve, and a line that leaves the picture, have other points than were drawn.
+    names = [name for name in corners if len(corners[name]) == len(lonlat.get(name, []))]
     assert names, "no drawing with all its points in the picture"
     places = np.array([p for name in names for p in lonlat[name]])
-    dots = np.array([p for name in names for p in circles[name]])
+    dots = np.array([p for name in names for p in corners[name]])
 
     mercator = Transformer.from_crs(4326, 3857, always_xy=True)
     world = np.column_stack(mercator.transform(places[:, 0], places[:, 1]))

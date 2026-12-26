@@ -11,6 +11,8 @@ interface BlockSwitchProps {
   readonly settings: AnalysisSettingsStore;
   /** Whether the card is about an area, which takes time to work out. */
   readonly isOfArea?: boolean;
+  /** Whether the card shows heights alone, where nothing can be hidden. */
+  readonly isOfHeights?: boolean;
   /** Whether the card shows what is seen, which estimates make look better than it is. */
   readonly doesWarn?: boolean;
 }
@@ -20,6 +22,7 @@ export function BlockSwitch({
   terrain,
   settings,
   isOfArea = false,
+  isOfHeights = false,
   doesWarn = false,
 }: BlockSwitchProps) {
   const { t } = useTranslation('terrain-tools');
@@ -28,12 +31,13 @@ export function BlockSwitch({
   if (state.status !== 'ready' || !hasObjects(state.manifest)) return null;
   const isOn = blockMode !== 'bare';
   const isEstimate = hasEstimates(state.manifest);
+  const off = isOfHeights ? t('block.offHeights') : t('block.off');
   const cost = isEstimate ? t('block.costEstimated') : t('block.costMeasured');
   return (
     <>
       <Switch
-        label={t('block.label')}
-        description={isOfArea ? `${t('block.off')} ${cost}` : t('block.off')}
+        label={isOfHeights ? t('block.labelHeights') : t('block.label')}
+        description={isOfArea ? `${off} ${cost}` : off}
         isSelected={isOn}
         onChange={(isSelected) => {
           settings.change({ blockMode: isSelected ? 'surface' : 'bare' });

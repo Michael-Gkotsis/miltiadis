@@ -147,4 +147,23 @@ After neighbouring packs, estimated buildings and woods, and the new file types 
 - **Estimated trees and buildings hide more, as they should.** Asked with them, nothing said to be seen was wrong. No file outside the pack knows their heights, so the table is for the ground alone (`--bare`).
 - **Slopes agree less often because the cells are half as large, not because they are worse.** The heights lie 30 m apart; how a program fills the space between them now decides more of the bands. Held against ground measured by laser in two open landscapes of 16 by 16 km, slopes out of satellite heights are off by 2.1 to 2.2° in cells of 8 m and by 1.9 to 2.0° in cells of 16 m, and 85 to 86 % against 87 to 88 % of the places get the right band. No slope out of 30 m heights is surer than that, in any program.
 
-Still to come in this round: a joined pack, the new file types, packs drawn from zoom 5, saved projects, exports and figures read off the screen.
+Then both packs were joined in the application, over 91 by 91 km, and the joined pack was asked at other random places:
+
+| Joined pack | Typical, 95 %, worst |
+|---|---|
+| Height at a place, 919 places | 0.25, 0.58, 1.27 m |
+| Heights along a profile, 46,500 | 0.26, 0.59, 2.09 m |
+| Slope in the band that is shown | 82.6 %; 99.8 % in it or the next |
+| "Seen" and "hidden" for certain, 1,500 sight lines | all right |
+| "Seen" and "hidden", cells of viewsheds | 99.6 % of 538 and 98.8 % of 2,624; the wrong ones miss by 0.10 m in the middle, 0.55 m at most |
+
+It is as good as the packs it was joined from. On it, in the application itself:
+
+- **The screen.** At 40 places the bar at the foot was off by less than a metre in position, 0.4 m in height (0.75 m at worst) and always in the right band of slope. Lengths, bearings, angles, lowest and highest ground, climb and areas on the cards of six lines and three areas agreed with the references to the last digit shown; metres climbed were up to 6 % high.
+- **Pictures.** In a saved SVG the points of the drawings are 0.007 pixels off at most, the grid lines 0.1 m, and none of 18 grid values is wrong; the clear PNG has its lines in the same places to half a dot.
+- **Printed maps.** At 1:25,000 in WGS 84, ED50 and Greek Grid the points of a line are 0.4 m off as a rule and 0.9 m at most, which is 0.04 mm of paper. Scale bar and ruler line are true to 0.02 %.
+- **Projects.** Drawings that were saved to a file and opened again are the same in every digit.
+
+`check_picture.py` looked for the points of lines, which a picture no longer shows; it reads the lines themselves now.
+
+Still to come in this round: the new file types, and packs drawn from zoom 5.

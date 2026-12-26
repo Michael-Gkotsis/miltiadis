@@ -2,6 +2,7 @@ import type { ItemId } from '@miltiadis/domain';
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BUILD_STEPS } from '@/shared/api/index.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import { Button, Callout, Dialog, TextField } from '@/shared/ui/index.ts';
 import { sizeOf } from '../model/area.ts';
@@ -247,6 +248,7 @@ export interface JoinPacksProps {
 export function JoinPacks({ model, now, onOpenPack }: JoinPacksProps) {
   const { t } = useTranslation('join-packs');
   const { t: ofPack } = useTranslation('new-pack');
+  const { t: guide } = useTranslation('guide');
   const { bytes } = useWords();
   const state = useSyncExternalStore(model.store.subscribe, model.store.getState);
   const { isOpen, build, name, estimate } = state;
@@ -344,6 +346,11 @@ export function JoinPacks({ model, now, onOpenPack }: JoinPacksProps) {
         }}
         size={build === null ? 'large' : 'wide'}
         title={t('title')}
+        headerLink={
+          <GuideLink to="joinPacks" isInWindow>
+            {guide('links.guide')}
+          </GuideLink>
+        }
         closeLabel={t('close')}
         footer={footer}
       >

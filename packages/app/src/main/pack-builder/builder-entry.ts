@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
+import { constants, setPriority } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DataError, errorFacts, parseTerrainPatch, UserError } from '@miltiadis/domain';
 import {
@@ -242,6 +243,25 @@ process.on('uncaughtException', fault);
 // Electron only warns of an unhandled rejection; Node's default would raise it as an exception.
 process.on('unhandledRejection', fault);
 
+/** What a person waits for at the window. Everything else goes on while they plan. */
+const IS_WAITED_FOR: Partial<Record<BuilderRequest['kind'], true>> = {
+  inspect: true,
+  'inspect-kept': true,
+  'inspect-again': true,
+  preview: true,
+  'look-at-join': true,
+  'sheet-view': true,
+};
+
+/** Lets the map and the calculations go first. The programs that this process starts inherit it. */
+function standBack(): void {
+  try {
+    setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {
+    // A system that refuses this still builds, only not behind the rest.
+  }
+}
+
 const stop = new AbortController();
 process.parentPort.once('message', ({ data }) => {
   // SAFETY: only main holds the other end, and it sends its request first (`builder-client.ts`).
@@ -252,6 +272,7 @@ process.parentPort.once('message', ({ data }) => {
     // Main has the answer when it says so: only then is it safe to end.
     else process.exit(0);
   });
+  if (IS_WAITED_FOR[request.kind] !== true) standBack();
   const { gdal, workDir } = request;
   const folders = [workDir, ...('outDir' in request ? [dirname(request.outDir)] : [])];
   const runner = createProcessRunner({

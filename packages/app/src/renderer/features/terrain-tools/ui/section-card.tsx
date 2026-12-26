@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useHeights } from '@/entities/height-origin/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button } from '@/shared/ui/index.ts';
-import { figuresOf, type StandingObject } from '../lib/section.ts';
+import { figuresOf, HIGHEST_TOLD_MM, type StandingObject } from '../lib/section.ts';
 import { placeNames, titleOf, type PlaceNames } from '../lib/names.ts';
 import type { LineAnswer } from '../model/answers.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
@@ -52,9 +52,12 @@ function useSightWords(names: PlaceNames): (
         : t('sight.margin', { metres: metres(marginMm, 1) });
     const gap = t('sight.gap', { metres: metres(minClearMm, 1) });
     const distance = firstBlockDistMm === null ? '' : metres(firstBlockDistMm);
-    const needed = metres(Math.max(0, requiredMm), 1);
+    const reach = requiredMm > HIGHEST_TOLD_MM ? 'far' : 'near';
+    const needed = reach === 'far' ? metres(HIGHEST_TOLD_MM) : metres(Math.max(0, requiredMm), 1);
     const block =
-      firstBlockDistMm === null ? '' : t('sight.blocked', { ...names, distance, height: needed });
+      firstBlockDistMm === null
+        ? ''
+        : t('sight.blocked', { ...names, distance, height: needed, reach });
     // A key is written out where it is used.
     const height = blockedBy === null ? '' : metres(blockedBy.heightMm);
     const by =
@@ -99,7 +102,7 @@ function useSightWords(names: PlaceNames): (
         const detail =
           by === '' || groundAt === null
             ? `${block} ${error}`
-            : `${by} ${t('sight.byGround', { ...names, distance: metres(groundAt), height: needed })}`;
+            : `${by} ${t('sight.byGround', { ...names, distance: metres(groundAt), height: needed, reach })}`;
         return { main: t('sight.hidden', { ...names }), detail, tone: 'bad' };
       }
       case 'unknown':
@@ -297,7 +300,11 @@ export function SectionCard(props: SectionCardProps & AnswerCardProps) {
               <DataLine terrain={terrain} blockMode={kind === 'sight' ? blockMode : null} />
             </>
           )}
-          <BlockSwitch terrain={terrain} settings={tools.settings} />
+          <BlockSwitch
+            terrain={terrain}
+            settings={tools.settings}
+            isOfHeights={kind === 'profile'}
+          />
           {/* In one row, so that the link does not make the card taller. */}
           <div className={styles['foot']}>
             {kind === 'sight' && (

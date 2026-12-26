@@ -12,7 +12,7 @@
  */
 import type { AirLine, AirPoint } from '@/shared/map-adapter/index.ts';
 import { ALL_SHOWN, blockShareOf, type Drawn } from './overlay.ts';
-import { topMmAt } from './section.ts';
+import { HIGHEST_TOLD_MM, topMmAt } from './section.ts';
 
 /** More steps than this are not seen on a line. */
 const STEPS = 400;
@@ -51,10 +51,12 @@ export function airLinesOf({ line, answer, shown = ALL_SHOWN }: Drawn): AirLine[
   const seen = { color: 'map-seen', isDashed: false, widthPx: 5, opacity } as const;
   if (blockedAt === null) return [{ points: stretch(0, 1, true), ...seen }];
   const footM = (groundMm[last] ?? 0) / 1000;
-  const topM = footM + (answer.sight?.requiredMm ?? 0) / 1000;
+  const requiredMm = answer.sight?.requiredMm ?? 0;
+  const hasMast = end >= 1 && requiredMm <= HIGHEST_TOLD_MM;
+  const topM = footM + requiredMm / 1000;
   return [
     {
-      points: end < 1 ? [] : [footM, topM].map((heightM) => ({ ...b, heightM, footM: null })),
+      points: hasMast ? [footM, topM].map((heightM) => ({ ...b, heightM, footM: null })) : [],
       color: 'map-drawing',
       isDashed: false,
       widthPx: 3,
@@ -75,16 +77,17 @@ export function airLinesOf({ line, answer, shown = ALL_SHOWN }: Drawn): AirLine[
 export function hitOf({ answer }: Drawn): {
   readonly heightMm: number | null;
   readonly distanceMm: number;
-  readonly requiredMm: number;
+  /** Null for one that is higher than is told. */
+  readonly requiredMm: number | null;
 } | null {
   const block = answer?.sight?.firstBlockDistMm ?? null;
   if (answer?.sight == null || block === null) return null;
-  const { section } = answer;
+  const { section, sight } = answer;
   const { groundMm, lengthMm } = section;
   const part = lengthMm === 0 ? 0 : block / lengthMm;
   return {
     heightMm: topMmAt(section, Math.round(part * (groundMm.length - 1))),
     distanceMm: block,
-    requiredMm: answer.sight.requiredMm,
+    requiredMm: sight.requiredMm > HIGHEST_TOLD_MM ? null : sight.requiredMm,
   };
 }

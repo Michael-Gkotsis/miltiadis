@@ -137,10 +137,28 @@
     color: var(--accent);
   }
 
-  /* The credits give way first: they stand whole behind "Sources". */
+  /*
+   * The credits give way first: they stand whole behind "Sources". Where not even a few words have room, they
+   * wrap below the line in front of them, out of sight, so that no cut letter stands alone.
+   */
   .source {
+    display: flex;
     flex: 0 1000 auto;
+    flex-wrap: wrap;
     min-width: 0;
+    height: var(--type-caption-line-height);
+    overflow: hidden;
+  }
+
+  .source::before {
+    width: 0;
+    height: 100%;
+    content: '';
+  }
+
+  .sourceText {
+    flex: 1 1 12ch;
+    min-width: 12ch;
     overflow: hidden;
     text-overflow: ellipsis;
   }

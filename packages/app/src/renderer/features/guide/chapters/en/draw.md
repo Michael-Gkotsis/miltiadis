@@ -42,7 +42,7 @@ The label shows the surface and the perimeter. If it says {{measure:crossing}}, 
 ## Draw range rings {#rings}
 
 1. Press {{key:rings}}, or {{tool:rings}}.
-2. In the card, type the distances in metres, such as `300, 600`. Up to 8 rings.
+2. In the card, type the distances in whole metres, such as `300, 600`, and press {{measure:radii.set}}. Up to 8 rings.
 3. Press the centre on the map.
 
 To change a ring later, choose the rings with {{key:select}} and turn the wheel over one of them. Each ring can have its own colour.
@@ -101,7 +101,7 @@ If a leg does not follow a road, the pack has no road there or your points lie t
 |---|---|
 | Add a point on a line | {{key:addPoint}} with the pointer on the line |
 | Start a side leg | {{key:addLeg}}: it starts at the nearest point |
-| Take a point out | {{measure:menu.takeOut}} in the menu |
+| Take a point out of a line, not one of its ends | {{measure:menu.takeOut}} in the menu |
 | Name it, colour it | Choose it in the list |
 | Remove a leg or the drawing | {{key:remove}} |
 

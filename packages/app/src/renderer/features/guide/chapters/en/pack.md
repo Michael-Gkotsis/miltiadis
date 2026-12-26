@@ -49,7 +49,7 @@ The application finds out most things by itself. It asks when a file does not sa
 | The window asks | Answer |
 |---|---|
 | {{new-pack:systems.choose}} | The system that the numbers in the file belong to. Common ones are in the list. For any other, choose {{new-pack:systems.other}} and type its EPSG number |
-| {{new-pack:shapes.choose}} | What the shapes are: roads, tracks, rivers, buildings, woods, places or summits |
+| {{new-pack:shapes.choose}} | What the shapes are: roads, tracks, rivers, lakes, buildings, woods, places, summits or heights |
 | {{new-pack:role.ground}}, {{new-pack:role.surface}} or {{new-pack:role.canopy}} | For each grid of heights: the bare ground, the top of what stands on it, or only how high the trees are. It is filled in already, as ground if the name does not say otherwise |
 
 The system comes with the file, on the page or from the person who gave it to you. If you choose one that cannot be right for the numbers, the window goes on asking. But a wrong one that could be right is taken, and puts the file somewhere else, sometimes only 200 m away. Compare a road or a summit when the pack is open.
@@ -80,7 +80,7 @@ A file whose name holds `dsm` or `surface` as a word of its own, such as `site_d
 
 The window says the size of both before you build. Take {{new-pack:quality.exact}} if you have the room.
 
-{{new-pack:quality.keep}} puts a copy of your files into the pack. Then you can make a smaller pack from it later without looking for the files. It makes the pack larger by the size of the files.
+{{new-pack:quality.keep}} puts a copy of your files into the pack. Then you can make a smaller pack from it later without looking for the files. It makes the pack larger by the size of the files. In a [large area](#pack/large), every pack that a file reaches into gets a copy of that file.
 
 To make the smaller one, open the exact pack and press {{new-pack:built.smaller}} in {{side-panel:pack}}. The button is there only if the exact pack kept your files. The other way round there is no button: make the exact pack again from your files.
 
@@ -109,25 +109,25 @@ Finer files are accepted and are brought to these cells. Heights that you [add l
 
 ## A large area {#large}
 
-An area longer than about 94 km is cut into several packs. You do nothing for that: the picture shows the cuts as blue lines, with a number for each pack.
+An area close to 100 km long, or longer, is cut into several packs. You do nothing for that: the picture shows the cuts as blue lines, with a number for each pack.
 
 - {{new-pack:area.packs.label}}: how many packs it becomes. More packs keep all cells of your files. Fewer packs have coarser heights.
 - A part without heights is left out.
 - Where the area crosses from one grid zone into the next, the packs reach a little over the border. Nothing is missing there.
 
-The packs are built one after another, and a coarse map of the whole area at the end. You can press {{new-pack:build.stop}} and go on another day: open this window again, and press {{new-pack:begun.goOn}} beside the area. Finished packs are not built again. Leave your files where they are until all packs are ready.
+The packs are built one after another, and a coarse map of the whole area at the end. When all are ready, press {{new-pack:builtArea.open}}. The window says how many packs are ready, and not how close they came to your files. Leave your files where they are until then.
 
-If one pack fails, the others are built all the same. {{new-pack:builtArea.retry}} tries again.
+**To stop and go on later:**
 
-A calculation works in one pack at a time. To look or measure across a cut, [join the packs](#pack/join) around that place.
+1. Press {{new-pack:build.stop}}. To go on at once, press the build button again.
+2. On another day, open this window. If it still shows your answers, press {{new-pack:area.back}} and {{new-pack:files.cancel}}, and open it again.
+3. Press {{new-pack:begun.goOn}} beside the area, then the build button.
 
-## Several packs as one map {#join}
+Finished packs are not built again. If you change an answer, a new area begins. {{new-pack:begun.forget}} gives an area up; its finished packs stay in your library.
 
-All packs of your library that lie near each other are drawn together. You work in one of them, the one with the yellow edge.
+If one pack fails, the others are built all the same, unless the disk is full. {{new-pack:builtArea.retry}} tries again.
 
-- To work in another, press it on the map, then {{region-packs:card.work}}. The list {{region-packs:title}} in {{side-panel:pack}} does the same, and hides packs that you do not want to see.
-- If a view, a sight line or a profile stops at the edge of the pack, its card says so, and offers the pack beside it.
-- {{region-packs:join}} makes one new pack out of those that you choose, up to 100 km long. The old packs stay.
+A calculation works in one pack at a time. To look or measure across a cut, [join the packs](#several-packs/join) around that place. How the map shows them together: [several packs on one map](#several-packs).
 
 ## Read how close it came {#result}
 
@@ -144,17 +144,25 @@ The largest difference is nearly always at a sheer edge, such as a wall or a qua
 
 ## Give a pack to someone else {#share}
 
-1. Find the folder of the pack. Its name ends in `.tpack`.
-2. Make a zip of the whole folder.
+1. Find the folder of the pack. Its name ends in `.tpack`. If you did not choose another place, it is in the folder `packs` of the data folder. The version number in the application opens a window that says where the data folder is.
+2. Make a zip of the whole folder, one zip for each pack.
 3. The other person drops the zip on the window, or uses {{open-pack:actions.openZip}}.
 
-If you [kept your files in the pack](#pack/quality), they travel with it. To send less, make a smaller copy first.
+If you [kept your files in the pack](#pack/quality), they travel with it. To send less, make a smaller copy first. It is made from those files, so it has no better heights and no map sheets.
 
-Better heights that you added to the pack do not travel with the zip. Send their file too, and [add them](#heights/better) on the other computer, or sight lines will differ.
+Better heights that you added to the pack, and its [map sheets](#sheets/kept), are not unpacked from a zip. Send their files too, and [add the heights](#heights/better) on the other computer, or sight lines will differ. Or give the folder itself on a drive, without a zip: then both mostly come along, and {{open-pack:actions.openFolder}} opens it.
 
 Check first that the licences of your files allow it. They stand in the pack, in the folder `licences`.
 
 > A pack says where someone works. Think about who gets it.
+
+## Find or delete a pack {#library}
+
+1. In {{side-panel:pack}}, press {{open-pack:switcher.openLabel}}
+2. Find the pack in the list. With many packs, type a part of its name.
+3. Press {{open-pack:actions.open}}, or {{open-pack:actions.delete}}
+
+A deleted pack goes to the recycle bin of the computer. {{open-pack:switcher.sources}} in the panel says of which large area the open pack is a part, and from which packs it was joined.
 
 ::: What is in the folder
 | File | What it holds |

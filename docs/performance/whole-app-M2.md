@@ -103,6 +103,42 @@ Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with dr
 | E4 | Add a second to fifth place, range 3 km | 0.1 to 0.2 s each, no block |
 | E5 | What is seen along a line of 5.3 km, then 20 steps of the slider | 0.17 s, then 21 ms a step, no block |
 
+## The rows of a joined pack
+
+A pack of 91.6 by 91.6 km, joined from two, commit cf32e6e0 and the ones after it, with the long run of row Z3 beside it on the same four cores. So these figures are the worst case.
+
+| Row | What was done | Longest block or time |
+|---|---|---|
+| A6, C5 | Move the pointer to 60 places; position, kind of ground, height and slope follow | no block |
+| A7 | Change to each look | under 0.2 s, no block |
+| B4 | Look at two height files of 87 MB in "New pack from files" | 0.84 s |
+| B15 | Split 167 by 111 km into 4 packs, "Smaller", beside a video that was being saved | 4 min 5 s at most; the window had said about 3 minutes, and about 37 minutes for "Exact" |
+| C2 | Switch each layer off and on | no block |
+| C3 | Slope colours on, then exact cells, then zoom | 78 ms, no block, 62 ms |
+| C8 | Keep a view and go back to it | no block |
+| D2 | Draw along roads, curved, straight | 111 ms for roads, no block for the others |
+| D9 | Ground under a drawing | no block |
+| E6 | Keep a sight line | 102 ms |
+| E7 | Viewshed of 3 km with trees left out | 84 ms |
+| F5 | Open the studio | 844 ms, under this load; 53 ms on a quiet machine |
+| Z5 | Save a video of 9 s, 1920 by 1080, 271 frames, while packs are built | 4.5 min without a graphics card, 1.25 MB; it says how long is left |
+
+Map sheets have [a benchmark of their own](../progress/milestones/M15.tasks.json): from the choice to the map a page of A0 at 300 dots per inch takes 85.2 s and a picture of 64 megapixels 36.3 s, and the window that draws needs 316 MiB. The limits are 180 s, 60 s and 1,024 MiB.
+
+## Building packs of every kind of file
+
+Commit 05d5c57e, on the same four cores. *Built* runs from the button to the finished and checked pack, exact, with the original files kept.
+
+| Row | Files | Looked at in | Built in | Size of the pack |
+|---|---|---|---|---|
+| B9 | A survey of 10 by 10 km: ground and surface in cells of 4 m, photo of 100 megapixels | 0.9 s | 69 s | 245 MB |
+| B5, B7 | Contour lines every 2 m over the same 10 by 10 km, with a JPEG 2000 photo of 36 megapixels | 0.4 s | 65 s | 85 MB |
+| B7 | Laser points of 1 by 1 km, 95 MB as LAZ, cells of 0.47 m | 5.9 s | 2 min 48 s | 121 MB |
+| B5 | A photo of 100 megapixels with 16 bits | 0.3 s | | |
+
+- **The window while laser points are built**, with drawing: moving, zooming and viewsheds took as long as on a quiet machine. The builder and its programs now stand back behind the map (nice 10): the longest block went from 189 to 158 ms, and the pack was ready just as soon.
+- What a build says at its end was right: heights to the centimetre, or how far they are off, and how much of the tallest buildings the pack cannot hold.
+
 ## Everything on at once
 
 Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cells, buildings and trees as blocks, 300 drawings and a viewshed.
@@ -125,7 +161,7 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 
 - **No round took longer than the first**: 7.8 s each, from the first to the 39th.
 - **No leak.** The heap of JavaScript stays at 68 to 70 MB, nodes and listeners do not grow. What grows is the store of finished viewsheds, which has a limit of its own (M2 plan, section 3), and tiles that are given back at rest.
-- Two hours, as row Z3 asks, are still to be run.
+- **86 minutes of the same work with three packs, the studio, looks and panels**: 462 rounds, 8.0 s for the median of the first twenty and 8.4 s for the last. The heap stays between 54 and 145 MB. The memory of the window went from 1.0 GB to between 1.35 and 1.8 GB. The test then gave up because two other programs used the whole machine. Two hours without a break are still to be run, and what the window holds at rest is to be read then.
 
 ## Found and changed
 
@@ -138,7 +174,14 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 | A disk that fills up while GDAL writes ends the build with "the map program failed" instead of "the disk is full" | B13 | Mended, 0445390b |
 | Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Open: with the next part of the pack builder |
 | Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the next part of the pack builder, before the packs are built again |
+| The preview of a print over several packs showed fewer packs than the sheet, which was right | F3, B14 | Mended |
+| The last letter of the source of the map was cut off in the bottom bar when there was little room | A6 | Mended |
+| The switch for estimated heights said the same on the profile card, where it does something else | E2, E7 | Mended |
+| A sight line named heights of several kilometres where a slope close by hides the target | E1 | Mended: it says that the ground close by hides it |
+| The map moved aside by half the width of the open panel with each visit to the studio | F5, A4 | Mended; the studio journey holds it |
+| A photo on the list that lies beside the chosen area ended the build with an error, after all other steps. In a large area this ended every pack that only the box of a photo touches | B5, B12, B15 | Mended: such files are left out from the start |
+| A build took the same share of the processor as the map | Z5 | Changed: it stands back |
 
 ## Still to measure
 
-Packs: building of every kind, splitting, more than three packs on one map. Map sheets. Day and night looks, Greek. The situations Z1, Z4 and Z6, and Z5 with a video. The reference machine for every row, when the owner is at it.
+Packs: building from features and CAD drawings, better heights for a part. Showing map sheets. Every kind of line. Greek. The situations Z1, Z4, Z6 and Z7. The reference machine for every row, when the owner is at it.

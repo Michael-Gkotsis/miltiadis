@@ -18,7 +18,7 @@ It is not a part of `pnpm check`, which needs neither a real pack nor a network.
 
 ## A saved picture of the map
 
-`check_picture.py` checks places, grid lines with their values, the scale bar and the north arrow in a picture that the application saved. Draw some lines and areas, save "Drawings as GeoJSON" and then the map as SVG and as "PNG, clear", all from the same view, seen from straight above:
+`check_picture.py` checks places, grid lines with their values, the scale bar and the north arrow in a picture that the application saved. Draw some straight lines that lie whole in the view, save "Drawings as GeoJSON" and then the map as SVG and as "PNG, clear", all from the same view, seen from straight above:
 
 ```
 python packages/tools/src/accuracy/check_picture.py map.svg drawings.geojson [map-clear.png]

@@ -167,6 +167,10 @@ test(
     const plan = settings && planOf(settings, session.system());
     if (plan === null) throw new Error('no sheets');
     expect(session.leftOut(plan)).toEqual({ overview: ['Wide'], sheets: ['West'] });
+    // A preview has the packs of the same ground drawn as the job.
+    covered.length = 0;
+    (await session.cover(plan))();
+    expect(covered.map((views) => views.length)).toEqual([3, 0]);
     const pagesCovered = async (most: number) => {
       covered.length = 0;
       takeViews(most);

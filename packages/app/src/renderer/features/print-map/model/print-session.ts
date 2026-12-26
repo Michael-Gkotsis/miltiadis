@@ -91,6 +91,13 @@ export interface PrintSession {
   readonly stop: () => void;
   /** What would be printed now; null with no map or no pack. */
   readonly source: (i18n: I18n) => PrintSource | null;
+  /**
+   * Has the packs of these sheets drawn, for a preview. Resolves once they are on the map, with the function that
+   * lets go of them.
+   *
+   * @throws `TooManyPacksError` when several sheets together need more packs than the map draws at once.
+   */
+  readonly cover: (plan: PrintPlan) => Promise<() => void>;
   /** Which packs these sheets would lack. */
   readonly leftOut: (plan: PrintPlan) => LeftOut;
   readonly system: () => ReferenceSystemId;
@@ -285,6 +292,7 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
     stop,
     close,
     givesBack: () => gives,
+    cover: (plan) => deps.cover(groundsOf(plan)),
     leftOut(plan) {
       const pages = groundsOf(plan).map(deps.leftOut);
       const overview = pages.length > 1 ? pages.shift() : [];

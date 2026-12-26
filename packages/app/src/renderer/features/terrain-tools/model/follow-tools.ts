@@ -61,7 +61,7 @@ function withHit(each: Drawn, settings: Settings, i18n: I18n): Drawn {
     ...(heightMm === null
       ? {}
       : { hitLabel: t('air.hit', { height: heights.short(heightMm), ...far }) }),
-    mastLabel: t('air.mast', { height: metres(requiredMm) }),
+    ...(requiredMm === null ? {} : { mastLabel: t('air.mast', { height: metres(requiredMm) }) }),
   };
 }
 
