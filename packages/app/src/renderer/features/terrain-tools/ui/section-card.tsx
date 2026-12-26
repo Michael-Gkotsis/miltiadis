@@ -14,7 +14,7 @@ import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button } from '@/shared/ui/index.ts';
 import { figuresOf, HIGHEST_TOLD_MM, type StandingObject } from '../lib/section.ts';
 import { placeNames, titleOf, type PlaceNames } from '../lib/names.ts';
-import type { LineAnswer } from '../model/answers.ts';
+import { MOST_REACH_M, type LineAnswer } from '../model/answers.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { BlockSwitch } from './block-switch.tsx';
 import { CardHeader } from './card-header.tsx';
@@ -154,14 +154,25 @@ export function SectionCard(props: SectionCardProps & AnswerCardProps) {
   const section = line?.section;
   const words = line?.sight == null ? null : wordsOf({ ...line, sight: line.sight });
   const figures = section === undefined ? null : figuresOf(section);
+  const problemOf = (problem: NonNullable<typeof lineProblem>): string => {
+    switch (problem) {
+      case 'outside':
+        return t('problems.outside');
+      case 'far':
+        return t('problems.far', { km: MOST_REACH_M / 1000 });
+      case 'near':
+        return t('problems.near');
+      case 'failed':
+      case 'memory':
+        return t('problems.failed');
+    }
+  };
   const status =
-    lineProblem === 'outside'
-      ? t('problems.outside')
-      : lineProblem === 'failed'
-        ? t('problems.failed')
-        : places.line === null
-          ? t('line.first')
-          : t('line.second');
+    lineProblem !== null
+      ? problemOf(lineProblem)
+      : places.line === null
+        ? t('line.first')
+        : t('line.second');
   const summary =
     figures === null
       ? ''

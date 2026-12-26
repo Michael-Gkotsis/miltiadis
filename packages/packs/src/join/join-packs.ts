@@ -479,7 +479,7 @@ function configOf(
       layers: {},
     },
     imagery: null,
-    contours: contoursFor(finestMm),
+    contours: contoursFor(finestMm, Math.max(...used.map(worthMm))),
     grid: {
       // The build puts the error of the joined heights in its place once it has measured them.
       verticalErrorMm: Math.max(

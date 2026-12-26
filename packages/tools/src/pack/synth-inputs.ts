@@ -356,23 +356,23 @@ const LAYERS: PackBuildConfig['vector']['layers'] = {
       `, CASE WHEN "natural" IN ('wood', 'scrub') THEN "natural" WHEN landuse = 'farmland' THEN 'field' ELSE 'built' END AS class`,
       `"natural" IN ('wood', 'scrub') OR landuse IN ('farmland', 'residential')`,
     ),
-    minZoom: 8,
+    minZoom: 5,
   },
   place: {
     sql: sql(
       `, CASE WHEN "natural" = 'peak' THEN 'peak' ELSE place END AS class, name, "name:el" AS name_el, "name:en" AS name_en, ele AS ele_m`,
       `place IS NOT NULL OR "natural" = 'peak'`,
     ),
-    minZoom: 8,
+    minZoom: 5,
   },
   road: {
     sql: sql(
       `, CASE highway WHEN 'tertiary' THEN 'minor' ELSE highway END AS class, CASE bridge WHEN 'yes' THEN 1 ELSE 0 END AS bridge, 0 AS tunnel, name, ref`,
       'highway IS NOT NULL',
     ),
-    minZoom: 8,
+    minZoom: 5,
   },
-  water: { sql: sql(`, 'lake' AS class`, `"natural" = 'water'`), minZoom: 8 },
+  water: { sql: sql(`, 'lake' AS class`, `"natural" = 'water'`), minZoom: 5 },
   waterway: {
     sql: sql(
       `, waterway AS class, CASE intermittent WHEN 'yes' THEN 1 ELSE 0 END AS intermittent`,

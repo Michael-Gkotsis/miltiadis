@@ -18,6 +18,7 @@ import { titleOf } from '../lib/names.ts';
 import { seenFeaturesOf, seenLayers } from '../lib/seen-overlay.ts';
 import { SEEN_CLASSES, seenLengthsOf } from '../lib/seen-runs.ts';
 import { distanceMmAt, stationAt } from '../lib/section.ts';
+import { MOST_REACH_M } from '../model/answers.ts';
 import { areasOf } from '../model/areas.ts';
 import type { OpenPath } from '../model/drawn-lines.ts';
 import { LINE_LOOKS, lineLabels } from '../model/analysis-words.ts';
@@ -120,11 +121,13 @@ function Card({
     ? t('seenFrom.tap')
     : problem === 'outside'
       ? t('problems.outside')
-      : problem === 'failed'
-        ? t('problems.failed')
-        : answer === null
-          ? t('overview.working')
-          : '';
+      : problem === 'far'
+        ? t('seenFrom.far', { km: MOST_REACH_M / 1000 })
+        : problem !== null
+          ? t('problems.failed')
+          : answer === null
+            ? t('overview.working')
+            : '';
   const last = (answer?.classes.length ?? 1) - 1;
   const goTo = (part: number): void => {
     const at = answer?.path.places[Math.round(part * last)];

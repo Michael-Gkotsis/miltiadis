@@ -15,6 +15,7 @@
     "cell": "Finest cell",
     "range": "Heights",
     "rangeOf": "{min} to {max} m",
+    "sampleOf": "{min} to {max} m in a sample of the file",
     "datum": "Measured from",
     "notStated": "Not stated"
   },

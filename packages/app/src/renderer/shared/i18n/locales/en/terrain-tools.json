@@ -36,7 +36,9 @@
   "problems": {
     "outside": "This place lies outside the terrain pack.",
     "failed": "This could not be worked out. Try again, or open the pack again.",
-    "memory": "This computer has too little memory for this range. Choose a shorter one."
+    "memory": "This computer has too little memory for this range. Choose a shorter one.",
+    "far": "A sight line can be at most {km} km long. Choose places that are closer together.",
+    "near": "These two places are too close together. Choose places that are farther apart."
   },
   "line": {
     "first": "Click the first place on the map.",
@@ -209,6 +211,8 @@
     "heightsFromTo": "{lowest} to {highest}",
     "noAnswer": "no answer",
     "failed": "could not be worked out",
+    "far": "too long for a sight line",
+    "near": "its two places are too close together",
     "notShown": "not shown",
     "close": "Close the card; it stays on the map",
     "probablyHidden": "probably hidden"
@@ -362,7 +366,8 @@
     "brief": "{seen} of {length} seen",
     "chart": "Heights along the line: {seen} seen, {uncertain} uncertain, {hidden} not seen",
     "chartEstimated": "Heights along the line: {seen} seen, {uncertain} uncertain, {probably} probably not seen, {hidden} not seen",
-    "probablyHidden": "Probably not seen"
+    "probablyHidden": "Probably not seen",
+    "far": "A part of this line is more than {km} km from that place. Choose a closer place."
   },
   "air": {
     "hit": "Blocked at {height}\n{distance} from {place}",

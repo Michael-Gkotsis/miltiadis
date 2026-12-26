@@ -18,7 +18,7 @@ The arrows and the plus and minus keys work once you have pressed on the map. By
 In {{side-panel:layers}}, at the left edge, each switch shows or hides one thing. Your choice is remembered.
 
 - {{toggle-layers:hillshade.label}} gives the ground its shape, with light from the north-west.
-- {{toggle-layers:contours.label}} are the lines of equal height. Every fifth one is heavier and says its height.
+- {{toggle-layers:contours.label}} are the lines of equal height. Every fifth one is heavier and says its height. They lie 1 m apart in a pack whose heights are all finer than 1 m, as those of a drone survey, and 5, 10 or 20 m apart in others. A pack joined from others can show the lines of each of them.
 - {{toggle-layers:mgrsGrid.label}} draws the grid of the coordinate system that you chose; for TM87 it is called {{toggle-layers:greekGrid.label}}. Its lines stand 100 m to 100 km apart, by zoom.
 - {{toggle-layers:imagery.label}} is there only when the pack has a picture of the ground. It lies over land cover, shading and buildings, and the contours go off with it; switch them on again to see both. {{toggle-layers:imagery.strength}} makes it fainter.
 - {{toggle-layers:objects.label}} is there when the pack knows them, and changes only the map in 3D. See [buildings and trees](#relief/objects).

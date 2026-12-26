@@ -77,7 +77,7 @@ Nothing can be calculated in an overview.
 
 | What you see | Why, and what to do |
 |---|---|
-| Only the edges of the packs, and nothing in them | You are far out. Zoom in |
+| Only the edges of the packs, and nothing in them | You are very far out: zoom in. Packs from earlier versions show their map only from closer by; build them again to see it from far away |
 | One pack is missing | It is hidden: press its eye in the list. Or its folder was moved or deleted |
 | A pack in the list does not show, though it is near | It lies wholly under another that counts more. Hide the other one, or, if that is the pack that you work in, work in this one. Or more than 12 packs are near: zoom in |
 | A step or a line in the hills along an edge | The two packs have heights of different cells, or counted from different references |

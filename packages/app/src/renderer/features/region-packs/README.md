@@ -10,7 +10,8 @@ be drawn, those that a person hid (setting `map.packs.hidden`) and the one whose
 which draws those near the view; `setHidden` and `choose`; `cover(views)`, which also draws the packs of ground
 that a picture, a print or a video shows. Those come before the packs of the window, and it throws
 `TooManyPacksError` where its views together need more than are drawn at once; a view that alone shows more has the
-nearest of them, as the window has, and `leftOut(view)` names the others. `failed(mountId)` takes a pack off
+nearest of them, as the window has, and `leftOut(view)` names the others. So have views further out than zoom 8,
+which take only the places that the closer ones leave. `failed(mountId)` takes a pack off
 whose files stopped answering, until the library changes. `join(wish)` asks for packs to be joined; the panel Pack listens
 with `onJoin` and opens the dialog of `features/new-pack`.
 

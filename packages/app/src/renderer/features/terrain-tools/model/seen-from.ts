@@ -79,7 +79,9 @@ export function createSeenFrom(
     const now = store.getState();
     if (now.line !== line || now.eye !== eye || terrain.store.getState() !== state) return;
     if (!found.ok) {
-      store.setState({ answer: null, problem: 'failed' });
+      // The one thing that the service refuses of such a line is a part that lies too far away.
+      const isFar = found.error.code === 'terrain.request';
+      store.setState({ answer: null, problem: isFar ? 'far' : 'failed' });
       return;
     }
     let next = 0;

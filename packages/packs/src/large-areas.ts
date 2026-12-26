@@ -18,13 +18,13 @@ import { cutLines } from './short-lines.ts';
 /** For a layer: its parts, each with a name, its first zoom and its classes. */
 const PARTS: Readonly<Record<string, readonly (readonly [string, number, string])[]>> = {
   road: [
-    ['road_a', 8, "'motorway','primary'"],
+    ['road_a', 5, "'motorway','primary'"],
     ['road_b', 9, "'secondary'"],
     ['road_c', 11, "'minor'"],
     ['road_d', 12, "'track','path'"],
   ],
   place: [
-    ['place_a', 8, "'city','town'"],
+    ['place_a', 5, "'city','town'"],
     ['place_b', 10, "'village'"],
     ['place_c', 11, "'hamlet','peak'"],
   ],

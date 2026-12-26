@@ -836,7 +836,7 @@
     },
     {
       "basis": "fact",
-      "budget": 115,
+      "budget": 121,
       "compare": "eq",
       "fixture": "fixture-tiny",
       "gate": "counter",

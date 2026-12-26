@@ -16,6 +16,7 @@ const survey = (id: number, west: number): NewPackFile => ({
   box: [west, lat, west + 0.01, lat + 0.01],
   source: { title: 'survey', licence: 'Not stated', attribution: '' },
   cellMm: 1000,
+  isSampled: false,
   minM: 0,
   maxM: 100,
   verticalDatum: null,

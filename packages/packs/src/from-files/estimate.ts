@@ -23,6 +23,7 @@ import {
   type InspectedFile,
   type PictureFile,
 } from './inspect.ts';
+import { contoursFor } from './make-pack.ts';
 import { filesOfSet } from './planner-files.ts';
 
 /** What a pack of one quality costs. */
@@ -49,6 +50,8 @@ export interface PackEstimate extends Readonly<Record<PackQuality, PackCost>> {
 const HEIGHTS = { packBytes: 2.3, workBytes: 9, seconds: 1.8e-6 } as const;
 /** For each square metre: the contours and the map of coarse heights. */
 const GROUND = { packBytes: 0.01, workBytes: 0.02, seconds: 4e-9 } as const;
+/** The same for contours of every metre, measured on a drone survey of rough ground (M02-T184). */
+const CLOSE_CONTOURS = { packBytes: 0.75, workBytes: 4, seconds: 1e-6 } as const;
 /** The same for each pixel of a picture. */
 const PICTURE = { packBytes: 0.35, workBytes: 3, seconds: 0.25e-6 } as const;
 /** The same in an exact pack, whose cells are smaller and pictures lose nothing. */
@@ -123,6 +126,8 @@ export function estimatePack(
   );
   if (heights.length === 0) return null;
   const finest = Math.min(...heights.map(({ cellMm }) => cellMm));
+  const coarsest = Math.max(...heights.map(({ cellMm }) => cellMm));
+  const hasCloseContours = contoursFor(finest, coarsest).intervalM === 1;
   const least = leastGridCellMm(framing.value.frame);
   // Pictures that lie over each other are stored once.
   const pictured = Math.min(
@@ -159,6 +164,7 @@ export function estimatePack(
     const fineCells = isExact || finest >= 1000 ? 0 : squareMm / Math.max(least, finest) ** 2;
     const parts = [
       [GROUND, widthM * heightM],
+      [CLOSE_CONTOURS, hasCloseContours ? widthM * heightM : 0],
       [isExact ? EXACT_HEIGHTS : HEIGHTS, cells],
       [EXACT_HEIGHTS, fineCells],
       [isExact ? EXACT_PICTURE : PICTURE, pixels],
