@@ -9,8 +9,9 @@
  * Runs in: an Electron utility process, one for each request. The build gives it an entry of its own,
  * `out/main/pack-builder-entry.js`.
  *
- * SECURITY: a damaged or hostile file is read by a program that this process starts, never in this
- * process, and that program has no network and ends when it takes too long.
+ * SECURITY: a damaged or hostile file is read by a program that this process starts, which has no network and
+ * ends when it takes too long. The exception are JPEG 2000 pictures: this process finds their tiles, with checked
+ * reads, and a WebAssembly module with a memory of its own decodes them (`packages/packs/src/decoders.ts`).
  */
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync } from 'node:fs';
@@ -83,7 +84,8 @@ const onStep = (name: string): void => {
 };
 
 async function perform(request: BuilderRequest, runner: GdalRunner): Promise<BuilderReply> {
-  const { workDir } = request;
+  const { workDir, decodersFile } = request;
+  const own = { runner, workDir, decodersFile, signal: stop.signal };
   mkdirSync(workDir, { recursive: true });
   switch (request.kind) {
     case 'inspect': {
@@ -92,7 +94,7 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const total = Math.min(found.length, request.mostFiles);
       for (const file of found.slice(0, total)) {
         send({ kind: 'progress', progress: { kind: 'reading', done: files.length, total } });
-        const inspected = await inspectFile(file, runner, workDir);
+        const inspected = await inspectFile(file, own);
         files.push({ file: inspected, source: sourceTextOf(inspected) });
       }
       return { kind: 'inspect', files };
@@ -102,13 +104,13 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       if (typeof manifest === 'string') {
         return { kind: 'refused', code: 'pack.manifest-invalid', message: manifest };
       }
-      const kept = await inspectKept(manifest, request.packDir, runner, workDir, (done, total) => {
+      const kept = await inspectKept(manifest, request.packDir, own, (done, total) => {
         send({ kind: 'progress', progress: { kind: 'reading', done, total } });
       });
       return { kind: 'inspect-kept', kept };
     }
     case 'inspect-again': {
-      const file = await inspectFile(request.file, runner, workDir, request.answer);
+      const file = await inspectFile(request.file, own, request.answer);
       return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
     }
     case 'preview': {
@@ -116,19 +118,19 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const size = estimatePack(files, area, trees);
       if (picture === null) return { kind: 'preview', size, picture: null };
       const { box, width } = picture;
-      const drawn = await previewHeights(picture.files, box, width, runner, workDir);
+      const drawn = await previewHeights(picture.files, box, width, own);
       if (!drawn.ok) return refused(drawn.error);
       return { kind: 'preview', size, picture: drawn.value };
     }
     case 'build': {
       const { wishes, outDir, kernelsFile, geoidFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
       const built = await makePack(wishes, context);
       return built.ok ? { kind: 'build' } : refused(built.error);
     }
     case 'patch': {
       const { packDir, wishes, outDir, kernelsFile, geoidFile } = request;
-      const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
       const made = await makePatch(packDir, wishes, context);
       return made.ok ? { kind: 'patch' } : refused(made.error);
     }

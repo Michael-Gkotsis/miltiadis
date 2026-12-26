@@ -56,7 +56,7 @@ Use planning, course of action, opposing force, red cell, run, outcome.
 - Import direction: domain <- terrain <- sim; domain <- symbology; terrain <- packs; all five <- app; all but app <- tools.
 - Feature-Sliced Design applies only inside `packages/app/src/renderer/`.
 - `domain`, `terrain`, `sim` use integers, no `Date`, no `Intl`, and only `Math` through `det-math/exact.ts`.
-- Rust: `unsafe` only in `crates/kernels-wasm/src/mem.rs` and `exports.rs`. No allocator, no statics.
+- Rust: `unsafe` only in `crates/kernels-wasm/src/mem.rs` and `exports.rs`, and in `decoders/src/exports.rs`. In `crates/` no allocator, no statics.
 - Files that start with `GENERATED:` are not edited by hand; the header names the generator to run.
 - The application makes no network request of any kind. Do not add code or dependencies that do.
 

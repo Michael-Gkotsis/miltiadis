@@ -1,0 +1,43 @@
+# The decoders of compressed source files: JPEG 2000 pictures and LAZ laser points (M18 plan, T02; ADR-0095).
+#
+# A workspace of its own beside the kernels, because it is built the other way round: with third-party
+# crates, an allocator and floating point, on a private memory with a limit. Nothing here takes part in a
+# calculation that has to repeat. Every crate comes from vendor/cargo, as for the kernels, and every command
+# runs with --locked --offline. A new crate or a version change is an owner decision (AGENTS.md).
+[workspace]
+
+[package]
+name = "decoders"
+description = "JPEG 2000 tiles and LAZ points, decoded inside a WebAssembly module of their own."
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+# Tested as WebAssembly, the only form that runs (packages/packs/src/decoders/).
+test = false
+doctest = false
+
+# Admission: docs/security/audit-2026-12-11.md, addendum M18-T01.
+[dependencies]
+# Default features off: `simd` brings in a crate with unsafe code.
+hayro-jpeg2000 = { version = "=0.6.0", default-features = false, features = ["std"] }
+laz = { version = "=0.14.0", default-features = false }
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+# A panic ends the module with a trap, which the host takes as a damaged file. Overflow is one too.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+overflow-checks = true

@@ -223,8 +223,12 @@ function crateProblems(root: string, lists: Lists): string[] {
     [...settings, 'ignore-dev-dependencies = true'],
     '-m crates/kernels-wasm/Cargo.toml',
   );
+  // Their texts are in the notices (`notices.ts`), so only a licence for shipped code will do.
+  const inDecoders = crates(root, settings, '-m decoders/Cargo.toml');
+  const shippedKeys = new Set(inDecoders.map((c) => `${c.name}@${c.version}`));
   return [
     ...licenceProblems(crates(root, settings, '--workspace'), new Set(), lists),
+    ...licenceProblems(inDecoders, shippedKeys, lists),
     ...inModule.map(
       (c) =>
         `${c.name}@${c.version}: a third-party crate in kernels.wasm; the notices have no text for it`,

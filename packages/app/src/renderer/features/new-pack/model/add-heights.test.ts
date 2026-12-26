@@ -20,6 +20,9 @@ const survey = (id: number, west: number): NewPackFile => ({
   maxM: 100,
   verticalDatum: null,
   verticalErrorMm: null,
+  from: 'cells',
+  foundErrorMm: null,
+  mayBe: [],
 });
 
 type Reply = Awaited<ReturnType<Packs['addHeights']>>;

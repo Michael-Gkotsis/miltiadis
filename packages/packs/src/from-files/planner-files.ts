@@ -14,16 +14,18 @@
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import * as z from 'zod/mini';
+import { hasRoom } from '../disk-room.ts';
 import { isInDataset, mainFileOf, stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import type { ShapeAnswer } from './feature-rules.ts';
-import { hasRoom } from './make-pack.ts';
 
 /** What the planner says of a file that does not say it itself. */
 export interface FileAnswer {
   /** The coordinate system, such as `EPSG:2100`. */
   readonly crs: string | null;
   readonly shapes: ShapeAnswer | null;
+  /** What single layers of a drawing show, by their names; null for one that is not used. */
+  readonly layers?: Readonly<Record<string, ShapeAnswer | null>>;
 }
 
 /** A file to look at. `shownName` is what the planner knows it by. */
@@ -32,6 +34,11 @@ export interface PlannerFile {
   readonly shownName: string;
   /** The planner's own file, where `path` is a copy that was made of it. */
   readonly ownPath?: string;
+  /**
+   * `path` is a frame without values, which are still in `ownPath`: the pixels of a picture
+   * (`packed-pictures.ts`) or laser points (`point-files.ts`).
+   */
+  readonly packed?: 'pixels' | 'points';
   /** What the planner said of it. */
   readonly said?: FileAnswer;
   /** Files that GDAL reads with it although they do not carry its name. */
@@ -50,7 +57,7 @@ const MAX_DEPTH = 4;
 
 /** Files that belong to the file of the same name beside them. */
 const COMPANION =
-  /\.(?:prj|dbf|shx|cpg|qix|sbn|sbx|qmd|qml|sld|tfw|tifw|jgw|jpw|pgw|wld|aux|xml|ovr|hdr|id|map|dat|ind|mid|clr|stx|rrd|txt|pdf|html?|md|csvt|lyr|gfs|xsd|sgrd|mgrd)$/i;
+  /\.(?:prj|dbf|shx|cpg|qix|sbn|sbx|qmd|qml|sld|tfw|tifw|jgw|jpw|j2w|pgw|wld|aux|xml|ovr|hdr|id|map|dat|ind|mid|clr|stx|rrd|txt|pdf|html?|md|csvt|lyr|gfs|xsd|sgrd|mgrd)$/i;
 
 /** The name that the planner knows a file by: that of the folder for a grid of Esri. */
 const shownNameOf = (path: string): string => basename(/\.adf$/i.test(path) ? dirname(path) : path);

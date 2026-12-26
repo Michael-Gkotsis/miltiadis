@@ -14,7 +14,7 @@ import { statfs } from 'node:fs/promises';
 import { err, ok, type Result } from '@miltiadis/domain';
 import type { NewPackProgress } from '../../ipc-contract/new-pack.ts';
 import type { AskBuilder } from './builder-client.ts';
-import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
+import type { BuilderReply, BuilderTask } from './builder-messages.ts';
 
 /** Why a call gave nothing: the person stopped it, or it broke. */
 export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';
@@ -24,11 +24,13 @@ export interface BuilderCallDeps {
   readonly ask: AskBuilder;
   /** The folder of the GDAL programs, `null` for those on `PATH`; rejects when they may not be started. */
   readonly gdal: () => Promise<string | null>;
+  /** The module that decodes JPEG 2000 and laser points. */
+  readonly decodersFile: string;
 }
 
-/** Sends one request, whose programs are filled in here. */
+/** Sends one task, to which the programs and the decoders are added here. */
 export type BuilderCall = (
-  request: { readonly gdal: null } & BuilderRequest,
+  task: BuilderTask,
   signal: AbortSignal,
   tell?: (progress: NewPackProgress) => void,
 ) => Promise<Result<BuilderReply, MakerFault>>;
@@ -46,8 +48,12 @@ export async function systemFreeBytes(folder: string): Promise<number> {
 }
 
 /** Makes the function that asks. */
-export function createBuilderCall({ ask, gdal: findGdal }: BuilderCallDeps): BuilderCall {
-  return async (request, signal, tell = () => undefined) => {
+export function createBuilderCall({
+  ask,
+  gdal: findGdal,
+  decodersFile,
+}: BuilderCallDeps): BuilderCall {
+  return async (task, signal, tell = () => undefined) => {
     let gdal: string | null;
     try {
       gdal = await findGdal();
@@ -55,7 +61,7 @@ export function createBuilderCall({ ask, gdal: findGdal }: BuilderCallDeps): Bui
       return err('tools-missing');
     }
     if (isStopped(signal)) return err('cancelled');
-    const reply = await ask({ ...request, gdal }, tell, signal);
+    const reply = await ask({ ...task, gdal, decodersFile }, tell, signal);
     return isStopped(signal) ? err('cancelled') : ok(reply);
   };
 }

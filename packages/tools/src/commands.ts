@@ -26,6 +26,7 @@ import { runCompilerPair } from './ci/compiler-pair.ts';
 import { runSupplyChain } from './ci/supply-chain.ts';
 import { runDocsCheck, runDocsIndex } from './docs/docs-check.ts';
 import { runProbeReport } from './bench/probe-report.ts';
+import { runDecodersBuild } from './decoders/build.ts';
 import { runKernelFuzz } from './kernels/fuzz.ts';
 import { runViewAgreement } from './kernels/view-agreement.ts';
 import { runGate } from './bench/gate.ts';
@@ -120,11 +121,14 @@ const commands: Readonly<Record<string, { help: string; run: Command }>> = {
     },
   },
   'kernels:build': {
-    help: 'builds kernels.wasm, checks it against crates/kernels-wasm/abi.json, generates abi.generated.ts and copies the module into packages/terrain/dist/kernels [--check: the generated file must be current]',
+    help: 'builds kernels.wasm, checks it against crates/kernels-wasm/abi.json, generates abi.generated.ts and copies the module into packages/terrain/dist/kernels; then builds decoders.wasm into packages/packs/dist/decoders [--check: the generated file must be current, and decoders/ formatted and without lints]',
     run: (args) => {
-      const { output, status } = runKernelsBuild(root, args);
-      for (const line of output) console.log(line);
-      return Promise.resolve(status);
+      for (const build of [runKernelsBuild, runDecodersBuild]) {
+        const { output, status } = build(root, args);
+        for (const line of output) console.log(line);
+        if (status !== 0) return Promise.resolve(status);
+      }
+      return Promise.resolve(0);
     },
   },
   tokens: {

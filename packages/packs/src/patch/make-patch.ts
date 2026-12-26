@@ -32,7 +32,9 @@ import {
 import { heightTile, TERRAIN_MODEL_VERSION } from '@miltiadis/terrain';
 import { coarsestFirst, heightsInMetres } from '../from-files/gather-rasters.ts';
 import { convertedErrorMm } from '../from-files/above-sea.ts';
-import { ELLIPSOID, type Box, type HeightsFile } from '../from-files/inspect.ts';
+import { readableHeights } from '../from-files/height-shapes.ts';
+import { ELLIPSOID } from '../from-files/file-facts.ts';
+import { type Box, type HeightsFile } from '../from-files/inspect.ts';
 import type { SourceText } from '../from-files/make-pack.ts';
 import { GridFile } from '../grid/grid-file.ts';
 import { GroundHeight } from '../grid/ground-height.ts';
@@ -72,6 +74,15 @@ interface Cells {
 }
 
 const EDGE_STEPS = 32;
+
+/** The longest title that a manifest takes. */
+const TITLE_MAX = 200;
+const ESTIMATE = ' (estimated ground)';
+/** `title`, and that the ground of one of `files` was estimated: a patch has no other place for it (ADR-0096). */
+export const titleOf = (title: string, files: readonly HeightsFile[]): string =>
+  files.some(({ points }) => points?.isEstimate === true)
+    ? `${title.slice(0, TITLE_MAX - ESTIMATE.length).toWellFormed()}${ESTIMATE}`
+    : title;
 
 function refuse(code: string, message: string): Result<never, DataError> {
   return err(new DataError(code, { field: 'elevation' }, { message }));
@@ -167,8 +178,12 @@ async function build(
   const { col0, row0, cols, rows } = area;
 
   onStep?.('gather');
+  const { minLonE7, minLatE7, maxLonE7, maxLatE7 } = manifest.extentE7;
+  const extent: Box = [minLonE7 / 1e7, minLatE7 / 1e7, maxLonE7 / 1e7, maxLatE7 / 1e7];
+  const readable = await readableHeights(files, extent, { leastCellMm: cellMm }, context);
+  if (!readable.ok) return readable;
   const paths: string[] = [];
-  for (const [i, file] of files.entries()) {
+  for (const [i, { raster: file }] of readable.value.entries()) {
     const isToSea = !isPackOnEllipsoid && isOnEllipsoid(file);
     const path = await heightsInMetres(file, `heights-${String(i)}`, isToSea, context);
     if (!path.ok) return path;
@@ -243,6 +258,7 @@ async function build(
     name: wishes.name,
     source: {
       ...wishes.source,
+      title: titleOf(wishes.source.title, files),
       id: wishes.patchId,
       role: 'elevation',
       acquiredOn: wishes.acquiredOn,

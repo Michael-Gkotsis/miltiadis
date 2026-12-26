@@ -32,7 +32,7 @@ A plain photograph or a scan has no coordinates at all. Look for its world file,
 1. Press {{new-pack:shapes.choose}} beside the file.
 2. Choose what its shapes are.
 
-The answer counts for the whole file. If a file holds several kinds, split it into one file for each kind, or name its layers after what they hold. More about this: [your own shapes](#pack-files/own).
+The answer counts for the whole file, and a [drawing](#pack-files/cad) asks for each of its layers. If another file holds several kinds, split it into one file for each kind, or name its layers after what they hold. More about this: [your own shapes](#pack-files/own).
 
 ## There is nothing in it {#empty}
 

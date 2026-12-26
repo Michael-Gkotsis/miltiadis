@@ -20,7 +20,7 @@ import {
 } from '@miltiadis/domain';
 
 /** The fields that the application shows. */
-const SHOWN: ReadonlySet<PackFieldV4> = new Set<PackFieldV4>(['isEstimate', 'objects']);
+const SHOWN: ReadonlySet<PackFieldV4> = new Set<PackFieldV4>(['height', 'isEstimate', 'objects']);
 
 /** Reads a manifest; one with a field that is not shown yet is refused as that of a newer version. */
 export function parseShownManifest(bytes: Uint8Array): Result<PackManifest, DataError> {

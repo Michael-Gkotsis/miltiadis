@@ -89,14 +89,10 @@ function SystemAnswer({ model, file, state }: AnswerProps) {
   );
 }
 
-/** What the shapes of a file are: as the file says it, or as the planner does. */
-function ShapesAnswer({
-  model,
-  file,
-  state,
-}: AnswerProps & { readonly file: Extract<NewPackFile, { kind: 'features' | 'unusable' }> }) {
+/** What shapes may show, in words. */
+export function useShapeNames(): Readonly<Record<Shapes, string>> {
   const { t } = useTranslation('new-pack');
-  const names: Readonly<Record<Shapes, string>> = {
+  return {
     road: t('shapes.road'),
     path: t('shapes.path'),
     water: t('shapes.water'),
@@ -105,19 +101,31 @@ function ShapesAnswer({
     wood: t('shapes.wood'),
     place: t('shapes.place'),
     peak: t('shapes.peak'),
+    height: t('shapes.height'),
   };
+}
+
+/** What the shapes of a file are: as the file says it, or as the planner does. */
+function ShapesAnswer({
+  model,
+  file,
+  state,
+}: AnswerProps & { readonly file: Exclude<NewPackFile, { kind: 'picture' | 'drawing' }> }) {
+  const { t } = useTranslation('new-pack');
+  const names = useShapeNames();
   const isAsking = file.kind === 'unusable';
+  const own = { value: 'file', label: isAsking ? t('shapes.choose') : t('shapes.file') } as const;
   return (
     <Select<Shapes | 'file'>
       label={t('shapes.label', { name: file.name })}
       isLabelHidden
       isAsking={isAsking}
-      value={state.answers[file.id]?.shapes ?? 'file'}
+      value={state.answers[file.id]?.shapes ?? (file.kind === 'heights' ? 'height' : 'file')}
       onChange={(value) => {
         void model.answer(file.id, { shapes: value === 'file' ? null : value });
       }}
       options={[
-        { value: 'file', label: isAsking ? t('shapes.choose') : t('shapes.file') },
+        ...(file.kind === 'heights' ? [] : [own]),
         ...file.mayBe.map((value) => ({ value, label: names[value] })),
       ]}
     />
@@ -170,10 +178,10 @@ export function FileAnswer({
   return (
     <div className={styles['answers']}>
       {(isPlacedHere || isPlaceless) && <SystemAnswer model={model} file={file} state={state} />}
-      {file.kind === 'heights' && roles !== undefined && (
+      {file.kind === 'heights' && file.from === 'cells' && roles !== undefined && (
         <RoleAnswer file={file} role={roles.shown.get(file.id) ?? 'ground'} onRole={roles.onRole} />
       )}
-      {(file.kind === 'features' || file.kind === 'unusable') && file.mayBe.length > 0 && (
+      {file.kind !== 'picture' && file.kind !== 'drawing' && file.mayBe.length > 0 && (
         <ShapesAnswer model={model} file={file} state={state} />
       )}
     </div>

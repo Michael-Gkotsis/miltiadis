@@ -52,6 +52,8 @@ export interface PlacingState extends PlacedPoints {
   readonly saveFirst: Extract<ChosenSheet, { outcome: 'save-first' }> | null;
   readonly file: ChosenFile | null;
   readonly page: number;
+  /** The page that `sheet` is a drawing of, on which the points stand. */
+  readonly placedPage: number;
   /** The page as it is shown; null until it is drawn, and for a picture. */
   readonly look: SheetPage | null;
   readonly layersOff: readonly string[];
@@ -129,6 +131,7 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       saveFirst: null,
       file: null,
       page: 1,
+      placedPage: 1,
       look: null,
       layersOff: [],
       dpi: FIRST_DPI,
@@ -253,6 +256,7 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
         store.setState({
           file: chosen,
           page: file.page ?? 1,
+          placedPage: file.page ?? 1,
           dpi: file.dpi ?? FIRST_DPI,
           layersOff: file.layersOff,
         });
@@ -300,16 +304,27 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       if (file === null) return;
       const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
       if (ready === null) return;
-      const { sheet: before } = now();
-      const isSame =
-        before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx && now().canUndo;
-      // After a look back at the file the points are still there.
-      if (!isSame) points.placeAsStated(ready);
-      store.setState({ step: 'place', sheet: ready });
+      const { sheet: before, page, placedPage, doubts } = now();
+      // After a look back at the file the points are still there, also on a sharper drawing of the page.
+      // On another page they would stand at places that mean nothing there.
+      const isSameSize = before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx;
+      // Points of a file that names no size may be in the pixels of either drawing: it has to be opened again.
+      const isLost = page !== placedPage || (!isSameSize && doubts.includes('size'));
+      if (before === null || isLost) points.placeAsStated(ready);
+      else if (!isSameSize) {
+        points.scale([ready.widthPx / before.widthPx, ready.heightPx / before.heightPx]);
+      }
+      store.setState({ step: 'place', sheet: ready, placedPage: page });
     },
     back() {
-      if (now().work === null) store.setState({ step: 'file', fault: null });
-      else stop();
+      const { work, file, look: shown, page, layersOff } = now();
+      if (work !== null) {
+        stop();
+        return;
+      }
+      store.setState({ step: 'file', fault: null });
+      // A sheet that is placed anew came here without its page being shown.
+      if (file?.outcome === 'pdf' && shown === null) void look(page, layersOff);
     },
     stop,
     ...points.actions,

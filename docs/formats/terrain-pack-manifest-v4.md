@@ -155,6 +155,9 @@ Every field is required.
 | `originals[].said.crs` | text, matching `^EPSG:\d{4,6}$` or null | Coordinate system of a file that names none. |
 | `originals[].said.shapes` | `road` or `path` or `water` or `waterway` or `building` or `wood` or `place` or `peak` or `height` or null | What its shapes are; `height`: points or lines that give heights. |
 | `originals[].said.verticalDatum` | text, 1 to 40 characters or null | From where its heights are measured, for a file that does not say it. |
+| `originals[].said.layers` | list of object, 1 to 1024 entries | What single layers of a drawing show; left out when nothing was said. |
+| `originals[].said.layers[].name` | text, 1 to 255 characters | Name of the layer. |
+| `originals[].said.layers[].shapes` | `road` or `path` or `water` or `waterway` or `building` or `wood` or `place` or `peak` or `height` or null | What it shows; null for one that is not used. |
 | `joinedFrom` | list of object, at most 1024 entries | The packs that this one was joined from; empty for any other. |
 | `joinedFrom[].id` | text, 3 to 48 characters, matching `^[a-z0-9]+(-[a-z0-9]+)*$` | Identifier of the pack. |
 | `joinedFrom[].name` | text, 1 to 120 characters | Its name. |

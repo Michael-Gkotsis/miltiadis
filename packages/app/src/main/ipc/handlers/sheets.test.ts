@@ -66,6 +66,7 @@ async function harness(
   const maker = createSheetMaker({
     ask: (request, _tell, signal) => answer(request, signal),
     gdal: () => Promise.resolve(null),
+    decodersFile: '',
     pdf: noPdf,
     filesFolder: folder('files'),
     viewsFolder: folder('views'),

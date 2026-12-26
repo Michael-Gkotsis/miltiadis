@@ -10,7 +10,8 @@ builds them (`src/main/sheets/`); `@miltiadis/domain/georef` works out their pla
 - `model/placing.ts`: the window "Import map sheet": its two steps and the one job;
   `model/placed-points.ts`: its points and margin, with their own undo.
 - `lib/sheet-rows.ts`: which sheet of the pack each entry of the project means; `lib/sheet-layer.ts`: a sheet as
-  the map draws it; `lib/sheet-points.ts`: what the points say of the place.
+  the map draws it; `lib/sheet-points.ts`: what the points say of the place;
+  `lib/points-file.ts`: the points as a file of QGIS, with the grid and the size of the sheet.
 - `lib/view-tiles.ts` and `lib/paint-sheet.ts`: the sheet in the window, and over the map while it is placed, on
   the map's `preview` canvas.
 - `ui/sheets-group.tsx`: the group in the Layers panel; `ui/sheets-part.tsx`: the group with its windows;

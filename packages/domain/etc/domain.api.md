@@ -136,6 +136,7 @@ export interface CoordinateText {
     ];
     readonly uncertaintyM: number;
 }
+export declare const DRAWING_LAYERS_MAX = 1024;
 export declare const DRAWN_LENGTH_MAX_MM = 40100000000;
 export declare class DataError extends CodedError {
     readonly name: string;
@@ -1421,6 +1422,20 @@ export declare const PackManifestV4: z.ZodMiniObject<{
         said: z.ZodMiniNullable<z.ZodMiniObject<{
             crs: z.ZodMiniNullable<z.ZodMiniString<string>>;
             verticalDatum: z.ZodMiniNullable<z.ZodMiniString<string>>;
+            layers: z.ZodMiniOptional<z.ZodMiniArray<z.ZodMiniObject<{
+                name: z.ZodMiniString<string>;
+                shapes: z.ZodMiniNullable<z.ZodMiniEnum<{
+                    building: "building";
+                    height: "height";
+                    path: "path";
+                    peak: "peak";
+                    place: "place";
+                    road: "road";
+                    water: "water";
+                    waterway: "waterway";
+                    wood: "wood";
+                }>>;
+            }, z.core.$strict>>>;
             shapes: z.ZodMiniNullable<z.ZodMiniEnum<{
                 building: "building";
                 height: "height";
@@ -2854,9 +2869,9 @@ export declare function fitSheet(model: SheetModel, points: readonly ControlPoin
 export declare function groundPixelM({ toGrid }: SheetFit, place: Place): number;
 export declare function modelOf(paper: PlacedByPoints['paper'], count: number): SheetModel;
 export declare function placeSheet(placed: Pick<PlacedByPoints, 'grid' | 'utmZone' | 'paper' | 'points'>): Result<SheetPlacement, PlacementError>;
-export declare function readQgisPoints(content: string): readonly QgisPoint[] | null;
+export declare function readQgisPoints(content: string): QgisPoints | null;
 export declare function suggestCrossing(fit: SheetFit, points: readonly ControlPoint[], place: Place): Place | null;
-export declare function writeQgisPoints(points: readonly QgisPoint[]): string;
+export declare function writeQgisPoints({ points, epsg, size }: QgisPoints): string;
 ```
 
 ## `@miltiadis/domain/layout`

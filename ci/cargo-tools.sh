@@ -20,8 +20,8 @@
 #   bash ci/cargo-tools.sh install          build what is missing (ci/setup.sh calls it)
 #   bash ci/cargo-tools.sh check            fail unless both binaries of the current key are present
 #   bash ci/cargo-tools.sh run <tool> ...   run `cargo <tool> ...` from the repository root
-#   bash ci/cargo-tools.sh advisories       networked: RustSec and yanked crates for the workspace and
-#                                           for both tools' own lockfiles (ci/full-check.sh)
+#   bash ci/cargo-tools.sh advisories       networked: RustSec and yanked crates for the workspace, the
+#                                           decoders and both tools' own lockfiles (ci/full-check.sh)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -95,6 +95,11 @@ case "${1:-}" in
     dir="$(mktemp -d)"
     cp -r "$root/Cargo.toml" "$root/Cargo.lock" "$root/deny.toml" "$root/crates" "$dir/"
     (cd "$dir" && RUSTUP_TOOLCHAIN="$want_rust" PATH="$bin:$PATH" cargo deny --locked check advisories)
+    rm -r "$dir"
+    say "the decoders (decoders/)"
+    dir="$(mktemp -d)"
+    cp -r "$root/decoders/." "$dir/"
+    (cd "$dir" && RUSTUP_TOOLCHAIN="$want_rust" PATH="$bin:$PATH" cargo deny --locked --config "$root/deny.toml" check advisories)
     rm -r "$dir"
     for pin in "${pins[@]}"; do
       tool="${pin% *}"

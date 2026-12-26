@@ -157,6 +157,7 @@ export async function readSheet(
     crs: '',
     cellMm: 1,
     box: [0, 0, 0, 0],
+    corners: [],
     size,
     isStraight: turnX === 0 && turnY === 0,
     changes: pictureChanges(bands),
