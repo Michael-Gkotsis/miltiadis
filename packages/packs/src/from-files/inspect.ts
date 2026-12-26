@@ -355,7 +355,9 @@ async function inspectRaster(
   const isDrawn = /^(?:PNG|GIF|JPEG|WEBP|BMP)$/.test(raster.driverShortName);
   const isWhole = !isDrawn && /^U?Int|^Byte$/.test(band.type) && raster.bands.length === 1;
   const own = basename(file.ownPath ?? file.path);
-  const map = isWhole ? coverMapOf(own, raster.metadata?.['']?.title) : null;
+  const names = [own, file.shownName, raster.metadata?.['']?.title ?? ''];
+  const map =
+    isWhole && !HEIGHTS_NAME.test(own) ? coverMapOf(names, isEightBits(band) ? 8 : 'more') : null;
   if (map !== null) return { ...common, kind: 'cover', map };
 
   const isPicture = raster.bands.length > 1 || isEightBits(band) || file.packed === 'pixels';

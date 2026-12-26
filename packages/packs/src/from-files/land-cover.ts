@@ -42,8 +42,8 @@ export const COVER_CLASSES = [
 ] as const;
 type CoverKey = (typeof COVER_CLASSES)[number]['key'];
 
-/** The maps of land cover that are known. */
-export const COVER_MAPS = ['worldcover', 'io-lulc', 'corine', 'clcplus'] as const;
+/** The maps of land cover that are known. CLCplus comes first of the two that may say CORINE in their names. */
+export const COVER_MAPS = ['worldcover', 'io-lulc', 'clcplus', 'corine'] as const;
 /** One of them. */
 export type CoverMap = (typeof COVER_MAPS)[number];
 
@@ -89,7 +89,8 @@ const CORINE: readonly Row[] = [
 
 const MAPS: Readonly<Record<CoverMap, Known>> = {
   worldcover: {
-    name: /ESA[ _-]?WorldCover/i,
+    // Beside each map lies a picture of how good its data was.
+    name: /ESA[ _-]?WorldCover(?!.*InputQuality)/i,
     title: 'ESA WorldCover, land cover from Sentinel-1 and Sentinel-2 images',
     licence: 'CC-BY-4.0',
     attribution:
@@ -106,8 +107,11 @@ const MAPS: Readonly<Record<CoverMap, Known>> = {
     rows: [
       [1, 1, 'water'],
       [2, 2, 'wood'],
+      // Only the first map, of 2020, has 3 and 6; later ones say 11 for both.
+      [3, 3, 'grass'],
       [4, 4, 'wetland'],
       [5, 5, 'field'],
+      [6, 6, 'scrub'],
       [7, 7, 'built'],
       [8, 8, 'bare'],
       [9, 9, 'snow'],
@@ -136,7 +140,8 @@ const MAPS: Readonly<Record<CoverMap, Known>> = {
     ],
   },
   corine: {
-    name: /(?<![a-z])(?:corine|clc_?(?:19|20)\d{2})/i,
+    // `U2018_CLC2018_V2020_20u1.tif`, or `g100_clc12_V18_5.tif` of older ones.
+    name: /(?<![a-z])(?:corine|clc[ _-]?(?:(?:19|20)\d{2}|90|00|06|12|18|24))(?![a-z\d])/i,
     title: 'CORINE Land Cover, Copernicus Land Monitoring Service',
     licence: null,
     attribution: "European Union's Copernicus Land Monitoring Service information",
@@ -144,9 +149,20 @@ const MAPS: Readonly<Record<CoverMap, Known>> = {
   },
 };
 
-/** The map of land cover that a file is part of, by its name or by the title in it; null when none is known. */
-export const coverMapOf = (name: string, title = ''): CoverMap | null =>
-  COVER_MAPS.find((map) => MAPS[map].name.test(name) || MAPS[map].name.test(title)) ?? null;
+/**
+ * The map of land cover that a file of whole numbers is part of; null when none is known.
+ *
+ * @param names - Its name, that of its folder where that is the data set, and the title in it. The first that
+ *   names a map counts.
+ * @param bits - Of a number. Only CORINE is published in numbers of more than 8 bits.
+ */
+export function coverMapOf(names: readonly string[], bits: 8 | 'more'): CoverMap | null {
+  for (const name of names) {
+    const map = COVER_MAPS.find((each) => MAPS[each].name.test(name));
+    if (map !== undefined) return bits === 8 || map === 'corine' ? map : null;
+  }
+  return null;
+}
 
 /** The first text for the origin of a file of `map`. */
 export function coverSource(
@@ -154,7 +170,8 @@ export function coverSource(
   shownName: string,
 ): Pick<KnownSource, 'title' | 'licence' | 'attribution'> {
   const { title, licence, attribution } = MAPS[map];
-  const [year] = /(?<!\d)20\d\d/.exec(shownName) ?? [];
+  // Of the file itself, not of the zip that it came in.
+  const [year] = /(?<!\d)20\d\d/.exec(shownName.split(' › ').at(-1) ?? '') ?? [];
   return {
     title: `${title}, ${shownName}`,
     licence: licence ?? 'Not stated',

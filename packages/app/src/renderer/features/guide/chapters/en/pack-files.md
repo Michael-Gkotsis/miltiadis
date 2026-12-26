@@ -118,7 +118,7 @@ A plain photograph has no place on the earth and cannot be used. A world file sa
 
 ## Land cover {#cover}
 
-A land cover map says for each cell what grows or stands there. The application knows these four, by the names that their publishers give the files, so leave the names as they are:
+A land cover map says for each cell what grows or stands there. The application knows these four by the names that their publishers give the files, so leave the names as they are:
 
 | Map | File name |
 |---|---|

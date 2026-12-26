@@ -52,6 +52,8 @@ const HEIGHTS = { packBytes: 2.3, workBytes: 9, seconds: 1.8e-6 } as const;
 const GROUND = { packBytes: 0.01, workBytes: 0.02, seconds: 4e-9 } as const;
 /** The same for contours of every metre, measured on a drone survey of rough ground (M02-T184). */
 const CLOSE_CONTOURS = { packBytes: 0.75, workBytes: 4, seconds: 1e-6 } as const;
+/** The same for land cover on those cells, measured in woods and fields on cells of 4 m (M02-T186). */
+const COVER = { packBytes: 0.07, workBytes: 5, seconds: 0.8e-6 } as const;
 /** The same for each pixel of a picture. */
 const PICTURE = { packBytes: 0.35, workBytes: 3, seconds: 0.25e-6 } as const;
 /** The same in an exact pack, whose cells are smaller and pictures lose nothing. */
@@ -138,6 +140,7 @@ export function estimatePack(
   const hasObjects =
     treesHere.length > 0 ||
     shares.some(({ file }) => file.kind === 'features' && file.holds.includes('building'));
+  const hasCover = shares.some(({ file }) => file.kind === 'cover');
   const pixels = pictured / Math.min(...pictures.map(({ file }) => file.cellMm)) ** 2;
   const unpacked = pictures.reduce(
     (sum, { file: { packed, size } }) => sum + (packed === 'pixels' ? size[0] * size[1] : 0),
@@ -167,6 +170,7 @@ export function estimatePack(
       [CLOSE_CONTOURS, hasCloseContours ? widthM * heightM : 0],
       [isExact ? EXACT_HEIGHTS : HEIGHTS, cells],
       [EXACT_HEIGHTS, fineCells],
+      [COVER, hasCover ? cells : 0],
       [isExact ? EXACT_PICTURE : PICTURE, pixels],
       [UNPACKED, unpacked],
       [FEATURES, featureBytes],
