@@ -40,11 +40,11 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | B2 | Delete a pack | Asks first; the open pack | | | | |
 | B3 | What a pack says of itself | Sources, errors, estimates, credits | | | | |
 | B4 | New pack from files: heights | Every format of the guide; units, ellipsoid heights, gaps, several files | ok, [measured](../performance/whole-app-M2.md) | | | |
-| B5 | New pack from files: pictures | Every format, JPEG 2000, 16 bits, transparency | | | | |
+| B5 | New pack from files: pictures | Every format, JPEG 2000, 16 bits, transparency | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B6 | New pack from files: features | OpenStreetMap, shapefile, GeoPackage and the rest; old Greek letters | | | | |
-| B7 | Laser points, contour lines, spot heights | Sorted and unsorted points; stated error | | | | |
+| B7 | Laser points, contour lines, spot heights | Sorted and unsorted points; stated error | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B8 | CAD drawings | Layers by name and by answer | | | | |
-| B9 | Drone survey | Ground, surface and picture together | | | | |
+| B9 | Drone survey | Ground, surface and picture together | ok, [measured](../performance/whole-app-M2.md) | | | |
 | B10 | Exact or smaller, kept originals, smaller copy | Differences as stated | | | | |
 | B11 | Better heights for a part of a pack | The seam, and which heights count | | | | |
 | B12 | Every reason why a file is refused | The message says what to do | | | | |

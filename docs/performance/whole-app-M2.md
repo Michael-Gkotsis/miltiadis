@@ -125,6 +125,20 @@ A pack of 91.6 by 91.6 km, joined from two, commit cf32e6e0 and the ones after i
 
 Map sheets have [a benchmark of their own](../progress/milestones/M15.tasks.json): from the choice to the map a page of A0 at 300 dots per inch takes 85.2 s and a picture of 64 megapixels 36.3 s, and the window that draws needs 316 MiB. The limits are 180 s, 60 s and 1,024 MiB.
 
+## Building packs of every kind of file
+
+Commit 05d5c57e, on the same four cores. *Built* runs from the button to the finished and checked pack, exact, with the original files kept.
+
+| Row | Files | Looked at in | Built in | Size of the pack |
+|---|---|---|---|---|
+| B9 | A survey of 10 by 10 km: ground and surface in cells of 4 m, photo of 100 megapixels | 0.9 s | 69 s | 245 MB |
+| B5, B7 | Contour lines every 2 m over the same 10 by 10 km, with a JPEG 2000 photo of 36 megapixels | 0.4 s | 65 s | 85 MB |
+| B7 | Laser points of 1 by 1 km, 95 MB as LAZ, cells of 0.47 m | 5.9 s | 2 min 48 s | 121 MB |
+| B5 | A photo of 100 megapixels with 16 bits | 0.3 s | | |
+
+- **The window while laser points are built**, with drawing: moving, zooming and viewsheds took as long as on a quiet machine. The builder and its programs now stand back behind the map (nice 10): the longest block went from 189 to 158 ms, and the pack was ready just as soon.
+- What a build says at its end was right: heights to the centimetre, or how far they are off, and how much of the tallest buildings the pack cannot hold.
+
 ## Everything on at once
 
 Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cells, buildings and trees as blocks, 300 drawings and a viewshed.
@@ -147,7 +161,7 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 
 - **No round took longer than the first**: 7.8 s each, from the first to the 39th.
 - **No leak.** The heap of JavaScript stays at 68 to 70 MB, nodes and listeners do not grow. What grows is the store of finished viewsheds, which has a limit of its own (M2 plan, section 3), and tiles that are given back at rest.
-- Two hours, as row Z3 asks, are still to be run.
+- **86 minutes of the same work with three packs, the studio, looks and panels**: 462 rounds, 8.0 s for the median of the first twenty and 8.4 s for the last. The heap stays between 54 and 145 MB. The memory of the window went from 1.0 GB to between 1.35 and 1.8 GB. The test then gave up because two other programs used the whole machine. Two hours without a break are still to be run, and what the window holds at rest is to be read then.
 
 ## Found and changed
 
@@ -165,7 +179,9 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 | The switch for estimated heights said the same on the profile card, where it does something else | E2, E7 | Mended |
 | A sight line named heights of several kilometres where a slope close by hides the target | E1 | Mended: it says that the ground close by hides it |
 | The map moved aside by half the width of the open panel with each visit to the studio | F5, A4 | Mended; the studio journey holds it |
+| A photo on the list that lies beside the chosen area ended the build with an error, after all other steps. In a large area this ended every pack that only the box of a photo touches | B5, B12, B15 | Mended: such files are left out from the start |
+| A build took the same share of the processor as the map | Z5 | Changed: it stands back |
 
 ## Still to measure
 
-Packs: building from pictures, features, laser points, drawings and drone data. Showing map sheets. Every kind of line. Greek. The situations Z1, Z4, Z6 and Z7. The reference machine for every row, when the owner is at it.
+Packs: building from features and CAD drawings, better heights for a part. Showing map sheets. Every kind of line. Greek. The situations Z1, Z4, Z6 and Z7. The reference machine for every row, when the owner is at it.
