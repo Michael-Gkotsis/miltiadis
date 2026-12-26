@@ -19,6 +19,8 @@
 | **Cell** | One square of the heights. Smaller cells show more detail |
 | **Surface model, DSM** | Heights of the top of everything, roofs and trees too |
 | **Ground model, DTM** | Heights of the bare ground |
+| **Canopy height** | How high the trees are above the ground, as a file of heights |
+| **Estimated height** | Not measured: worked out from the number of floors, a usual height, or a map of tree heights |
 | **Geoid** | The surface that the sea would have under the land. "Above sea level" counts from it |
 | **Ellipsoid** | The smooth shape of the earth that satellites measure from |
 | **Vertical datum** | What heights are measured from |
