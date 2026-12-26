@@ -180,4 +180,20 @@ It is as good as the packs it was joined from. On it, in the application itself:
 
 `check_picture.py` looked for the points of lines, which a picture no longer shows; it reads the lines themselves now.
 
-Still to come in this round: the new file types, and packs drawn from zoom 5.
+**Laser points.** The square kilometre of a town (USGS, 2020) was made into a pack in the application itself, once with the ground that the maker had marked and once without. Both were asked at new random places and held against the maker's own height file, which the application never saw.
+
+| Figure | Marked ground: typical, 95 %, worst | Estimated ground: typical, 95 %, worst |
+|---|---|---|
+| Height at a place, 381 places | 0.09, 0.09, 1.56 m | 0.49, 0.52, 5.39 m |
+| Heights along a profile, 42,864 | 0.07, 0.10, 2.38 m | 0.48, 0.36, 6.30 m |
+| Slope in the band that is shown | 68.4 %; 90.6 % in it or the next | 52.8 %; 81.2 % |
+| "Seen" for certain, sight lines | 99.1 % of 331 | 99.2 % of 262 |
+| "Hidden" for certain, sight lines | 98.8 % of 80 | 62.6 % of 99 |
+| "Seen", cells of viewsheds | 99.7 % of 2,643 | 98.3 % of 2,523 |
+| "Hidden", cells of viewsheds | 96.4 % of 695 | 77.9 % of 815 |
+
+- **Marked ground is as good as the pack says** (0.10 m). The town is flat, so many lines pass the ground by centimetres; the wrong answers miss by 0.05 m in the middle and 1 m at most.
+- **Estimated ground hides too much.** What is left of a roof or a hedge in it stands in the way, so a third of the lines "hidden" were open. "Seen" stays sure. The window says that such ground is an estimate.
+- **Slopes in cells of half a metre are those of kerbs and flower beds.** Two ways to fill a cell from the same points differ there; it is no error in the slope.
+
+Still to come in this round: packs drawn from zoom 5.
