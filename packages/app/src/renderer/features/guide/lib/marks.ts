@@ -81,7 +81,7 @@ const isAction = (value: string): value is GuideAction => Object.hasOwn(ACTION_L
 function labelOf(messages: Messages, path: string): string | undefined {
   const [namespace = '', key = ''] = path.split(':');
   // What the application fills in is left out: "Tilt {degrees}°" reads "Tilt".
-  return messages(namespace, key)?.replace(/:?\s*[“"]?\{[^{}]*\}[”"]?°?/g, '');
+  return messages(namespace, key)?.replace(/:?\s*[“"«]?\{[^{}]*\}[”"»]?°?/g, '');
 }
 
 /** The words of the mark `{{name:value}}`; undefined when it names nothing that the application has. */

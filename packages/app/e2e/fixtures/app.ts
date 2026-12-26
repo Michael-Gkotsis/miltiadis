@@ -140,7 +140,7 @@ async function overlayDone(page: Page): Promise<void> {
   );
   if (JSON.stringify(setting) !== JSON.stringify({ ok: true, value: { value: true } })) return;
   await expect(page.getByRole('region', { name: 'Performance overlay' })).toContainText(
-    /self-test (pass|fail)/,
+    /self-test (pass|fail)|έλεγχος (εντάξει|απέτυχε)/,
   );
 }
 

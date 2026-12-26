@@ -240,7 +240,11 @@ export function GroupRow(props: GroupRowProps) {
           onClick={onPress}
         >
           <span className={styles['name']}>{label}</span>
-          {detail !== '' && <span className={styles['detail']}>{detail}</span>}
+          {detail !== '' && (
+            <span className={styles['detail']} title={detail}>
+              {detail}
+            </span>
+          )}
         </button>
       ) : (
         <NameField {...renaming} />
