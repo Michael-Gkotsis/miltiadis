@@ -297,7 +297,11 @@ export function SectionCard(props: SectionCardProps & AnswerCardProps) {
               <DataLine terrain={terrain} blockMode={kind === 'sight' ? blockMode : null} />
             </>
           )}
-          <BlockSwitch terrain={terrain} settings={tools.settings} />
+          <BlockSwitch
+            terrain={terrain}
+            settings={tools.settings}
+            isOfHeights={kind === 'profile'}
+          />
           {/* In one row, so that the link does not make the card taller. */}
           <div className={styles['foot']}>
             {kind === 'sight' && (
