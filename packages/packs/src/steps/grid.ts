@@ -54,7 +54,7 @@ import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-l
 import { writeWoodSteps, type BlockInputs } from './blocks.ts';
 import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
 import { exactCellMm } from '../quality.ts';
-import { utmEpsg, type Frame } from './frame.ts';
+import { isInside, utmEpsg, type Frame } from './frame.ts';
 import {
   buildingsOf,
   drawOutlines,
@@ -213,7 +213,9 @@ export async function grid(
   if (!plan.ok) return plan;
   const { frame: cells, nativeLevel } = plan.value;
   const cellMm = cells.cellMm << nativeLevel;
-  const isCurve = isExact || cellMm * CELL_TOLERANCE < validated.finestCellMm;
+  const isCurve =
+    isExact ||
+    (config.grid.objects !== undefined && cellMm * CELL_TOLERANCE < validated.finestCellMm);
   const [cols, rows] = nativeSides(cells, nativeLevel);
   const kernels = await builtGridKernels(kernelsFile);
   const [work, out] = [join(workDir, 'grid'), join(outDir, GRID_FOLDER)];
@@ -293,23 +295,22 @@ export async function grid(
       path,
     ];
     const place = { crs: utmEpsg(frame), box, cellM: cellMm / 1000 };
-    const outlines = objects && (await drawOutlines(objects, place, runner, work));
-    if (outlines?.ok === false) return outlines;
-    const drawn = outlines?.value ?? null;
-
     /** The raster `input`, averaged where it holds trees that are to stand as blocks; null for none. */
     const heights = async (
       key: 'dsm' | 'canopy',
       input: typeof dsm,
+      isBlocks: boolean,
     ): Promise<Result<RawRaster | null, PackError>> => {
       if (input === null) return ok(null);
-      const isBlocks = key === 'canopy' && objects !== null;
       const how = isBlocks ? 'average' : heightResampling(isExact, cellMm, []);
       return warped(key, files(input), how, { isFullDetail: isBlocks });
     };
-    const measured = await heights('dsm', dsm);
+    const measured = await heights('dsm', dsm, false);
     if (!measured.ok) return measured;
-    const trees = await heights('canopy', canopy);
+    const outlines = objects && (await drawOutlines(objects, place, runner, work));
+    if (outlines?.ok === false) return outlines;
+    const drawn = outlines?.value ?? null;
+    const trees = await heights('canopy', canopy, objects !== null);
     if (!trees.ok) return trees;
     const canopies = trees.value;
     const all =
@@ -336,6 +337,8 @@ export async function grid(
 
     if (dsm !== null || objects !== null) {
       const estimates = objects === null ? [] : ['buildings', 'canopy'];
+      const isWanted = isInside(config.extent, frame);
+      let isEstimated = dsm === null;
       await writeAbove('surface', ['dsm', ...estimates], (...at) => {
         const bare = ground.value.tile(...at);
         const surface = measured.value?.tile(...at);
@@ -344,9 +347,23 @@ export async function grid(
           if (isNoData(height)) return NaN;
           const top = surface?.[i] ?? NaN;
           // What was measured comes before every estimate.
-          return isNoData(top) ? (estimated?.[i] ?? NaN) : top - height;
+          if (!isNoData(top)) return top - height;
+          const estimate = estimated?.[i] ?? NaN;
+          if (!isEstimated && estimate > 0) {
+            const [col, row] = [i % GRID_TILE_CELLS, Math.floor(i / GRID_TILE_CELLS)];
+            const [x, y] = [at[0] + col + 0.5, at[1] + row + 0.5].map((cell) => cell * place.cellM);
+            isEstimated = isWanted(x ?? 0, y ?? 0);
+          }
+          return estimate;
         });
       });
+      if (objects !== null && !isEstimated) {
+        // The survey left no building and no wood of the area out, so the pack is that of a survey alone:
+        // nothing in it is called an estimate, and its cells are those of its data.
+        for (const raster of open.splice(0)) raster.close();
+        const surveyed = { ...config, grid: { ...config.grid, objects: undefined } };
+        return await grid(surveyed, validated, frame, dem, runner, workDir, outDir, kernelsFile);
+      }
     }
     const treesAlone: Tile | null =
       woods && ((...at) => woodsBesideBuildings(woods(...at), buildings?.(...at) ?? null));

@@ -5,7 +5,7 @@ import type { ShareOf } from '@/shared/map-adapter/index.ts';
 import { featuresOf } from '../lib/overlay.ts';
 import type { LineAnswer } from './answers.ts';
 import type { Kept } from './kept.ts';
-import { drawnAt, shareAt, type ToolsOnMap } from './things-on-map.ts';
+import { drawnAt, profileAt, shareAt, type ToolsOnMap } from './things-on-map.ts';
 
 const A = { latDeg: 40, lonDeg: 22 };
 const B = { latDeg: 40, lonDeg: 23 };
@@ -134,5 +134,41 @@ test(
     // One that spreads out is there as far as a quarter of its 800 m.
     const spreading = shareAt(STATE, at(250, [step(2, { way: 'grow' })]));
     expect(spreading('kept-2-1')).toEqual({ opacity: 1, reachMm: 200_000 });
+  },
+);
+
+test(
+  'the profile beside the map is the last kept one that is there, and knows where its line runs',
+  { tags: ['hot:view'] },
+  () => {
+    const over = (groundMm: readonly (number | null)[]) =>
+      ({ kind: 'profile', section: { lengthMm: 1_000_000, groundMm } }) as unknown as LineAnswer;
+    const profile = (id: number, line: LineAnswer | null, to: Partial<Kept> = {}): Kept =>
+      kept(id, { kind: 'profile', line, ...to });
+    const state = {
+      ...STATE,
+      kept: [
+        profile(1, over([1000, 2000])),
+        profile(2, over([3000, 4000])),
+        profile(3, null),
+        profile(4, over([null, null])),
+        profile(5, over([5000, 6000]), { isAway: true }),
+        profile(6, over([7000, 8000])),
+        kept(7, { line: BLOCKED }),
+      ],
+    };
+    const words = { observer: 'Eye', numbered: (_: unknown, number: number) => String(number) };
+    const shown = (ms: number, second: Partial<SavedStep>) => {
+      const steps = [1, 3, 4, 5, 7].map((id) => step(id, { lengthMs: 0 }));
+      const { name, from, to, tip } =
+        profileAt(state, words, at(ms, [...steps, step(2, second)])) ?? {};
+      return [name, from, to, tip];
+    };
+    // Nothing of the second is there yet; the sixth has no step.
+    expect(shown(0, {})).toEqual(['1', 0, 1, null]);
+    const part = { fromShare: 16_384, toShare: 49_152 };
+    expect(shown(500, part)).toEqual(['2', 0.25, 0.5, 0.5]);
+    expect(shown(500, { ...part, isBackwards: true })).toEqual(['2', 0.5, 0.75, 0.5]);
+    expect(shown(1000, part)).toEqual(['2', 0.25, 0.75, null]);
   },
 );

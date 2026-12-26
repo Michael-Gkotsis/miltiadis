@@ -115,22 +115,24 @@ export function ViewCard({ map, terrain, api }: TerrainToolsProps) {
       ? t('problems.outside')
       : viewProblem === 'failed'
         ? t('problems.failed')
-        : view === null
-          ? t('view.start')
-          : view.isStopped
-            ? t('view.stopped')
-            : view.tookMs === null
-              ? t('view.preview')
-              : [
-                  view.isCached
-                    ? t('view.cached')
-                    : t('view.took', { ms: formatMeasure(locale, view.tookMs) }),
-                  t('view.cells', {
-                    metres: formatMeasure(locale, view.cellMm / 1000, view.cellMm < 1000 ? 1 : 0),
-                  }),
-                  t('view.workers', { count: view.workers }),
-                  view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
-                ].join(' · ');
+        : viewProblem === 'memory'
+          ? t('problems.memory')
+          : view === null
+            ? t('view.start')
+            : view.isStopped
+              ? t('view.stopped')
+              : view.tookMs === null
+                ? t('view.preview')
+                : [
+                    view.isCached
+                      ? t('view.cached')
+                      : t('view.took', { ms: formatMeasure(locale, view.tookMs) }),
+                    t('view.cells', {
+                      metres: formatMeasure(locale, view.cellMm / 1000, view.cellMm < 1000 ? 1 : 0),
+                    }),
+                    t('view.workers', { count: view.workers }),
+                    view.kernels === 'wasm' ? t('view.wasm') : t('view.ts'),
+                  ].join(' · ');
   const title = along === null ? t('view.title') : t('along.title', { name: lineName });
   const unfinished = view?.isStopped === true || view?.tookMs === null ? ` · ${status}` : '';
   const heldText =

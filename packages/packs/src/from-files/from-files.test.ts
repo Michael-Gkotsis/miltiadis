@@ -377,6 +377,8 @@ test(
     expect(p95Mm).toBeGreaterThan(20);
     expect(p95Mm).toBeLessThan(150);
     expect(places).toBeGreaterThan(500);
+    // The tops have no gap, so the outlines of the houses give no height and are not named for one.
+    expect(manifest.analysisGrid?.objects).toBeNull();
     expect(manifest.sources.map(({ title }) => title)).toEqual([
       ...['heights.tif', 'OpenStreetMap data, map.osm', 'tops.asc'],
     ]);

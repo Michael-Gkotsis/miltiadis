@@ -1,6 +1,8 @@
 /** What stands on a picture beside the map (M02-T104). */
 import { expect, test } from 'vitest';
-import { frameMarks, type Frame, type Mark } from './frame-marks.ts';
+import type { FrameChart } from './chart-marks.ts';
+import { frameMarks, type Frame } from './frame-marks.ts';
+import type { Mark } from './mark.ts';
 
 const measure = (text: string, size: number): number => text.length * size * 0.5;
 const CREDIT = 'heights © their maker, roads © their mappers; '.repeat(8).trim();
@@ -11,6 +13,19 @@ const FRAME: Frame = {
   marking: null,
   scale: null,
   credits: [CREDIT],
+};
+const SCALE = { metresPerDot: 7, bearingDeg: 0, north: 'N', lengthText: () => '1 km' };
+/** A hill of 100 m between 200 m and 300 m, with a gap in its heights. */
+const HILL: FrameChart = {
+  name: 'P'.repeat(300),
+  groundMm: [200_000, 300_000, 250_000, null, 200_000],
+  heightText: (mm) => `${String(mm / 1000)} m`,
+  length: '4 km',
+  from: 0,
+  to: 1,
+  tip: null,
+  hasRest: false,
+  opacity: 1,
 };
 const wordsOf = (marks: readonly Mark[]): string =>
   marks.map((mark) => (mark.kind === 'text' ? mark.text : '')).join(' ');
@@ -23,7 +38,15 @@ test('the credits are whole on every frame, and nothing leaves it', { tags: ['fo
     [720, 1280],
   ] as const) {
     const marks = frameMarks(
-      { ...FRAME, widthPx, heightPx, title: 'T'.repeat(300), marking: 'M'.repeat(300) },
+      {
+        ...FRAME,
+        widthPx,
+        heightPx,
+        title: 'T'.repeat(300),
+        marking: 'M'.repeat(300),
+        scale: SCALE,
+        chart: HILL,
+      },
       measure,
     );
     expect(wordsOf(marks)).toContain(CREDIT);
@@ -63,4 +86,23 @@ test('the scale bar is as long as it says, in every size', { tags: ['format'] },
     expect(tip?.[0]).toBeLessThan(tail?.[0] ?? 0);
     expect(tip?.[1]).toBeCloseTo(tail?.[1] ?? 0);
   }
+});
+
+test('a profile rises to scale, as far as the line has come', { tags: ['format'] }, () => {
+  const groundAt = (to: number) =>
+    frameMarks({ ...FRAME, chart: { ...HILL, to, tip: to } }, measure).flatMap((mark) =>
+      mark.kind === 'line' && mark.color !== '#ffffff' ? [mark.points] : [],
+    );
+  const [rise = [], ...others] = groundAt(1);
+  // The last known height stands alone behind the gap, and no line is drawn over the gap.
+  expect(others).toEqual([]);
+  const [[x0, y0] = [0, 0], [x1, y1] = [0, 0], [x2, y2] = [0, 0]] = rise;
+  expect(x2 - x1).toBeCloseTo(x1 - x0);
+  expect((y0 - y2) / (y0 - y1)).toBeCloseTo(0.5);
+  const words = wordsOf(frameMarks({ ...FRAME, chart: HILL }, measure));
+  expect(words).toContain('300 m 200 m 4 km');
+  // Half of the first stretch: half as far, and half as high.
+  const [[, half] = []] = groundAt(0.125);
+  expect(half?.[0]).toBeCloseTo((x0 + x1) / 2);
+  expect(half?.[1]).toBeCloseTo((y0 + y1) / 2);
 });

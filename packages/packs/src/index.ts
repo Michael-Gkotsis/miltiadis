@@ -29,7 +29,6 @@ export {
   type UnusableFile,
 } from './from-files/inspect.ts';
 export {
-  isSurveyed,
   makePack,
   packDatum,
   sourceTextOf,

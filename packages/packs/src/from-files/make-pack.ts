@@ -136,13 +136,6 @@ function contoursFor(cellMm: number): PackBuildConfig['contours'] {
 const together = (texts: readonly string[], most: number): string =>
   [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
 
-/** Whether one of `surfaces` was measured over all of `area`: nothing is estimated beside it then. */
-export const isSurveyed = (surfaces: readonly Pick<HeightsFile, 'box'>[], area: Box): boolean =>
-  surfaces.some(
-    ({ box: [west, south, east, north] }) =>
-      west <= area[0] && south <= area[1] && east >= area[2] && north >= area[3],
-  );
-
 /** The configuration of `wishes`; the inputs that have to be changed first are written into `workDir`. */
 async function configOf(
   wishes: PackWishes,
@@ -281,9 +274,8 @@ async function configOf(
           },
         };
   const hasOutlines = features.value.layers['building'] !== undefined;
-  const hasEstimates =
-    (hasOutlines || treePaths.length > 0) &&
-    !isSurveyed([...surfaces, ...withPoints.map(({ file }) => file)], box);
+  // Where a surface was measured none of them is used; the builder finds its gaps.
+  const hasEstimates = hasOutlines || treePaths.length > 0;
   const objects = {
     buildings: hasOutlines
       ? {

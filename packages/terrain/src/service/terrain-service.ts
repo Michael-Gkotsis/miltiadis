@@ -469,6 +469,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       const result = await run(out, false);
       if (!result.ok) return result;
       // One after the other: a second job of a stream would end the first.
+      if (isBoth && open !== pack) return CANCELLED;
       const bare = isBoth ? await run(bareOut, true) : result;
       if (!bare.ok) return bare;
       const [dx, dy] = [(pair.bx - pair.ax) * cellMm, (pair.by - pair.ay) * cellMm];
@@ -570,6 +571,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
         writeRecord(memory, first + LOS_PAIR.BYTES * i, LOS_PAIR, { ...pair });
       });
       for (const [i, pages] of pairs.length > 0 ? runs.entries() : []) {
+        if (open !== pack) return CANCELLED;
         writeList(offset, tiles);
         const job = submit(options, {
           kind: TERRAIN_JOB.sights,
@@ -805,6 +807,17 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     return { fields, tiles, key, cells: winCols * winRows, isExact, isHighest };
   };
 
+  type BandPlan = ReturnType<typeof planBand>;
+  /** The layer of a band that is held. */
+  interface HeldBand {
+    readonly plan: BandPlan;
+    readonly lease: HeapLease;
+    readonly isCached: boolean;
+  }
+  /** Bytes that making the layer of a band takes besides the layer. */
+  const workBytesOf = ({ tiles, cells, isHighest }: BandPlan): number =>
+    listBytes(tiles) + (4 + (isHighest ? 4 : 1)) * cells + tiles.length;
+
   /** Makes a layer, whose bytes the caller then holds under its key. */
   const makeBand = async (
     pack: Pack,
@@ -816,46 +829,49 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     const { fields, tiles, cells, isExact, isHighest } = plan;
     const list = listBytes(tiles);
     const under = (isHighest ? 4 : 1) * cells;
+    const workBytes = workBytesOf(plan);
+    if (isTwice(pack, request.blockMode)) {
+      // Older layers make way for both runs at once: the first one would else lie where the second needs room.
+      const room = layers.allocate(workBytes + 2 * 4 * cells, HEAP_OWNER.work);
+      if (room !== undefined) layers.free(room);
+    }
     // The larger part comes first: the layer, which stays, would else lie where only both together fit.
-    return withLease(
-      list + 4 * cells + under + tiles.length,
-      async ({ offset }): Promise<Result<HeapLease, TerrainError>> => {
-        const texels = layers.allocate(4 * cells, HEAP_OWNER.layer);
-        if (texels === undefined) return err({ code: 'terrain.heap-full' });
-        const blk = offset + list;
-        const obj = blk + 4 * cells;
-        writeList(offset, tiles);
-        const { winRows, radiusCells } = fields;
-        const sectorsPerOctant = min(max(ceil(radiusCells / 128), 1), MAX_LAST_CHUNKS / 8);
-        const count = isExact ? winRows : 8 * sectorsPerOctant;
-        const step = isExact ? ceil(winRows / MAX_LAST_CHUNKS) : 1;
-        const job = submit(options, {
-          kind: isExact ? TERRAIN_JOB.rows : TERRAIN_JOB.rays,
-          chunks: [pinChunks(tiles), ceil(winRows / WINDOW_ROWS), ceil(count / step)],
-          writeParams(at) {
-            const margins = at + JOB_AT.margins;
-            u32At(memory, margins, 16).set(pack.margins);
-            writeRecord(memory, at, VIEWSHED_PARAMS, {
-              ...fields,
-              blk,
-              obj,
-              ranks: obj + under,
-              out: texels.offset,
-              sectorsPerOctant,
-              margins,
-              targetMm: request.targetHeightMm,
-            });
-            setWords(at, { list: offset, tiles: tiles.length, step, count });
-            setWords(at, { windowStep: WINDOW_ROWS, windowCount: winRows });
-          },
-        });
-        follow(job);
-        const made = await ended(job);
-        if (made.ok) return ok(texels);
-        layers.free(texels);
-        return made;
-      },
-    );
+    return withLease(workBytes, async ({ offset }): Promise<Result<HeapLease, TerrainError>> => {
+      const texels = layers.allocate(4 * cells, HEAP_OWNER.layer);
+      if (texels === undefined) return err({ code: 'terrain.heap-full' });
+      const blk = offset + list;
+      const obj = blk + 4 * cells;
+      writeList(offset, tiles);
+      const { winRows, radiusCells } = fields;
+      const sectorsPerOctant = min(max(ceil(radiusCells / 128), 1), MAX_LAST_CHUNKS / 8);
+      const count = isExact ? winRows : 8 * sectorsPerOctant;
+      const step = isExact ? ceil(winRows / MAX_LAST_CHUNKS) : 1;
+      const job = submit(options, {
+        kind: isExact ? TERRAIN_JOB.rows : TERRAIN_JOB.rays,
+        chunks: [pinChunks(tiles), ceil(winRows / WINDOW_ROWS), ceil(count / step)],
+        writeParams(at) {
+          const margins = at + JOB_AT.margins;
+          u32At(memory, margins, 16).set(pack.margins);
+          writeRecord(memory, at, VIEWSHED_PARAMS, {
+            ...fields,
+            blk,
+            obj,
+            ranks: obj + under,
+            out: texels.offset,
+            sectorsPerOctant,
+            margins,
+            targetMm: request.targetHeightMm,
+          });
+          setWords(at, { list: offset, tiles: tiles.length, step, count });
+          setWords(at, { windowStep: WINDOW_ROWS, windowCount: winRows });
+        },
+      });
+      follow(job);
+      const made = await ended(job);
+      if (made.ok) return ok(texels);
+      layers.free(texels);
+      return made;
+    });
   };
 
   /** Holds the layer of a band: the one that is kept, or a new one. */
@@ -877,21 +893,64 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
     return ok({ lease: other ?? made.value, isCached: false });
   };
 
-  /** Holds the same band over the bare ground; null where a request is worked out once. */
-  const holdBare = async (
+  /**
+   * Holds the layer of a band, and the same band over the bare ground, which is null where a request is
+   * worked out once. The caller ends both holds.
+   */
+  const holdBoth = async (
     pack: Pack,
     request: ViewshedRequest,
     band: ViewBand,
     options: RequestOptions,
     follow: (job: JobHandle) => void,
     isOver: () => boolean,
-  ): Promise<Result<{ key: string; lease: HeapLease; isCached: boolean } | null, TerrainError>> => {
-    if (!isTwice(pack, request.blockMode)) return ok(null);
-    if (isOver()) return CANCELLED;
-    const bare = { ...request, blockMode: 'bare' } as const;
-    const plan = planBand(pack, bare, band);
-    const held = await holdBand(pack, bare, plan, options, follow);
-    return held.ok ? ok({ key: plan.key, ...held.value }) : held;
+  ): Promise<Result<HeldBand & { readonly bare: HeldBand | null }, TerrainError>> => {
+    const plan = planBand(pack, request, band);
+    const held = await holdBand(pack, request, plan, options, follow);
+    if (!held.ok) return held;
+    const first = { plan, ...held.value };
+    if (!isTwice(pack, request.blockMode)) return ok({ ...first, bare: null });
+    const bareRequest = { ...request, blockMode: 'bare' } as const;
+    const barePlan = planBand(pack, bareRequest, band);
+    const kept = layers.hold(barePlan.key);
+    if (kept !== undefined) {
+      return ok({ ...first, bare: { plan: barePlan, lease: kept, isCached: true } });
+    }
+
+    const { cells } = plan;
+    const room = layers.allocate(workBytesOf(barePlan) + 4 * cells, HEAP_OWNER.work);
+    // The widest bands fill the heap: the first layer steps out of it while the second one is made.
+    let aside: Uint32Array | undefined;
+    if (room === undefined) {
+      try {
+        aside = u32At(memory, first.lease.offset, cells).slice();
+      } catch {
+        // The computer has no memory left for the copy either.
+        layers.release(plan.key);
+        return err({ code: 'terrain.heap-full' });
+      }
+    }
+    if (room !== undefined) layers.free(room);
+    if (aside !== undefined) layers.release(plan.key);
+    const under = isOver()
+      ? CANCELLED
+      : await holdBand(pack, bareRequest, barePlan, options, follow);
+    if (!under.ok) {
+      if (aside === undefined) layers.release(plan.key);
+      return under;
+    }
+    const bare = { plan: barePlan, ...under.value };
+    if (aside === undefined) return ok({ ...first, bare });
+    const still = layers.hold(plan.key);
+    if (still !== undefined) return ok({ ...first, lease: still, bare });
+    const lease = layers.allocate(4 * cells, HEAP_OWNER.layer);
+    if (lease === undefined) {
+      layers.release(barePlan.key);
+      return err({ code: 'terrain.heap-full' });
+    }
+    u32At(memory, lease.offset, cells).set(aside);
+    layers.add(plan.key, lease);
+    return ok({ ...first, lease, bare });
   };
 
   /**
@@ -949,24 +1008,18 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
       isPreview: boolean,
     ): Promise<Result<void, TerrainError>> => {
       if (isOver() || open !== pack) return CANCELLED;
-      const plan = planBand(pack, request, place);
-      const { key, fields } = plan;
-      const held = await holdBand(pack, request, plan, options, follow);
+      const isLate = (): boolean => isOver() || open !== pack;
+      const held = await holdBoth(pack, request, place, options, follow, isLate);
       if (!held.ok) return held;
-      const { lease, isCached } = held.value;
+      const { plan, lease, isCached, bare } = held.value;
+      const { key, fields } = plan;
       const { offset } = lease;
-      const under = await holdBare(pack, request, place, options, follow, isOver);
-      if (!under.ok) {
-        layers.release(key);
-        return under;
-      }
-      const { value: bare } = under;
       const releaseBoth = (): void => {
         layers.release(key);
-        if (bare !== null) layers.release(bare.key);
+        if (bare !== null) layers.release(bare.plan.key);
       };
       const overGroundOffset = bare?.lease.offset ?? null;
-      const counts = isOver()
+      const counts = isLate()
         ? CANCELLED
         : await countsOf(
             pack,
@@ -976,7 +1029,7 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
             request.targetHeightMm,
             options,
           );
-      if (!counts.ok || isOver() || open !== pack) {
+      if (!counts.ok || isLate()) {
         releaseBoth();
         return counts.ok ? CANCELLED : counts;
       }
@@ -1212,20 +1265,16 @@ export function createTerrainService({ memory, pool, bytes }: TerrainDeps): Terr
             ...{ level, innerRadiusCells: 0, isHighest: level > first },
             radiusCells: ceil(view.radiusMm / cellMm),
           };
-          const plan = planBand(pack, one, band);
-          const layer = await holdBand(pack, one, plan, options, () => undefined);
+          const layer = await holdBoth(pack, one, band, options, () => undefined, isOver);
           if (!layer.ok) return layer;
-          const { lease } = layer.value;
+          const { plan, lease, bare } = layer.value;
           held.push({ plan, lease });
-          const under = await holdBare(pack, one, band, options, () => undefined, isOver);
-          if (!under.ok) return under;
-          const { value: bare } = under;
           const ground = bare?.lease.offset ?? null;
           const counts = isOver()
             ? CANCELLED
             : await countsOf(pack, lease, ground, plan.cells, targetHeightMm, options);
           // Kept in the cache for the count over the ground, as far as there is room.
-          if (bare !== null) layers.release(bare.key);
+          if (bare !== null) layers.release(bare.plan.key);
           if (!counts.ok) return counts;
           if (isOver()) return CANCELLED;
           onView(counts.value);

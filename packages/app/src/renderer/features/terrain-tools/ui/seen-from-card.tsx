@@ -175,11 +175,15 @@ function Card({
                 settings={api.settings}
                 section={section}
                 marks={marks}
-                label={t('seenFrom.chart', {
-                  seen: lengthOf(lengths.seen),
-                  uncertain: lengthOf(lengths.uncertain),
-                  hidden: lengthOf(lengths.probablyHidden + lengths.hidden),
-                })}
+                label={t(
+                  lengths.probablyHidden > 0 ? 'seenFrom.chartEstimated' : 'seenFrom.chart',
+                  {
+                    seen: lengthOf(lengths.seen),
+                    uncertain: lengthOf(lengths.uncertain),
+                    probably: lengthOf(lengths.probablyHidden),
+                    hidden: lengthOf(lengths.hidden),
+                  },
+                )}
                 cursor={cursor}
                 isTrueScale={false}
                 width={width}

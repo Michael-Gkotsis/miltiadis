@@ -22,6 +22,7 @@ import {
   packFrameOf,
   type Result,
   tmForward,
+  tmInverse,
   utmZoneOf,
 } from '@miltiadis/domain';
 import type { PackBuildConfig } from '../config.ts';
@@ -103,6 +104,24 @@ export function boundsIn(
     grid.add(out[0] ?? 0, out[1] ?? 0);
   }
   return grid;
+}
+
+/**
+ * Whether a place of `frame`, in metres from its south-west corner, lies in `extent`, which the frame
+ * rounds up.
+ */
+export function isInside(
+  { minLon, minLat, maxLon, maxLat }: Extent,
+  { originEastingM, originNorthingM, utmZone, hemisphere }: Frame,
+): (eastM: number, northM: number) => boolean {
+  const out = new Float64Array(4);
+  const lon0 = centralMeridian(utmZone);
+  return (eastM, northM) => {
+    const [easting, northing] = [originEastingM + eastM, originNorthingM + northM];
+    if (tmInverse(lon0, hemisphere === 'S', easting, northing, out) !== GeoStatus.Ok) return false;
+    const [lat = 0, lon = 0] = out;
+    return lon >= minLon && lon <= maxLon && lat >= minLat && lat <= maxLat;
+  };
 }
 
 /** Metres that `extentOf` stays inside the frame: far below the lattice, far above any rounding. */

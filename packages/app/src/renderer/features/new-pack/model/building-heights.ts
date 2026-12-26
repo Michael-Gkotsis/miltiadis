@@ -56,7 +56,8 @@ const showsBuildings = (file: UsableFile): file is WithBuildings =>
 
 /**
  * What a pack of `files` in `area` will estimate; `null` for nothing: there are neither outlines of buildings
- * nor heights of trees, or a surface was measured over all of the area.
+ * nor heights of trees, or the corners of a measured surface take in all of the area. Such a surface may still
+ * have gaps, which the build fills with the usual heights.
  */
 export function estimatesOf(
   files: readonly NewPackFile[],

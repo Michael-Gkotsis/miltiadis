@@ -205,6 +205,7 @@
   },
   "block": {
     "building": "Building · about {height} m high.",
+    "highBuilding": "Building · {height} m high or more. Calculations take {height} m.",
     "trees": "Trees · about {height} m high.",
     "withHeight": "Its outline gives this height.",
     "withFloors": "Estimated from its number of floors.",

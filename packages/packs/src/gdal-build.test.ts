@@ -447,7 +447,7 @@ test(
       [12, 'withHeight', 45, 10, 45.5, 13],
       [20, 'withHeight', 50, 10, 53, 13],
       [6, 'withHeight', 51, 10, 54, 13],
-      [100, 'withHeight', 60, 10, 61, 12],
+      [63.5, 'withHeight', 60, 10, 61, 12],
     ]);
     expect(await blocksOf('woods')).toEqual([
       [12, undefined, 30, 10, 32, 12],
