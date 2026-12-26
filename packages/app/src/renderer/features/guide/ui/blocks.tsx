@@ -25,7 +25,12 @@ interface PieceProps {
 function Mark({ guide, piece }: PieceProps & { readonly piece: Inline & { kind: 'mark' } }) {
   const words = wordsOfMark(guide.words, piece.name, piece.value);
   if (words === undefined) return null;
-  if (words.look === 'key') return <kbd className={styles['key']}>{words.text}</kbd>;
+  if (words.look === 'key') {
+    // What a hand does is said in words, which may go over two lines; a chord of keys may not.
+    const isSaid = piece.name === 'press' && !words.text.includes('+');
+    const look = [styles['key'], isSaid && styles['said']].filter(Boolean).join(' ');
+    return <kbd className={look}>{words.text}</kbd>;
+  }
   const icon = words.action === undefined ? undefined : guide.state.offers[words.action]?.icon;
   return (
     <span className={styles['label']}>
