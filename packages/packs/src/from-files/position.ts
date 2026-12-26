@@ -33,8 +33,8 @@ export function prjBeside(path: string): string | null {
   return found === undefined ? null : join(dirname(path), found);
 }
 
-/** How far to the east a zone of UTM is used; a drawing that counts from a corner of its own lies outside. */
-const UTM_REACH = [100_000, 900_000] as const;
+/** In metres: numbers this small both ways are those of a drawing that counts from a corner of its own. */
+const OWN_CORNER = 20_000;
 
 /**
  * Whether numbers from `[west, south, east, north]` can be places in the system `wkt`. Numbers as small as
@@ -44,9 +44,9 @@ export function isPlaceIn(wkt: string, extent: readonly number[]): boolean {
   const [west = NaN, south = NaN, east = NaN, north = NaN] = extent;
   const isLikeDegrees = west >= -360 && east <= 360 && south >= -90 && north <= 90;
   if (/\bPROJCRS\[/.test(wkt)) {
-    const middle = (west + east) / 2;
-    const isInReach = !isLikeUtm(wkt) || (middle >= UTM_REACH[0] && middle <= UTM_REACH[1]);
-    return extent.every(Number.isFinite) && !isLikeDegrees && isInReach;
+    // In a zone of UTM they would lie in the sea off Africa; other systems have their origin inland.
+    const isOwn = Math.max(...extent.map(Math.abs)) < OWN_CORNER && isLikeUtm(wkt);
+    return extent.every(Number.isFinite) && !isLikeDegrees && !isOwn;
   }
   return /\bGEOGCRS\[/.test(wkt) && isLikeDegrees;
 }

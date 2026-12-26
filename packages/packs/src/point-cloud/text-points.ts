@@ -19,6 +19,15 @@ const HEAD_BYTES = 64 * 1024;
 /** Lines that a file ending in `.txt` needs: a few numbers in a letter are no points. */
 const LEAST_LINES = 20;
 const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+/** A cell of a line of points: a number, nothing, or what programs write for no value. */
+const isCell = (cell: string): boolean => cell === '' || NUMBER.test(cell) || /^-?nan$/i.test(cell);
+/** The byte order mark of UTF-8, also as it looks when its bytes are read one by one. */
+const MARK = /^(?:\uFEFF|\u00EF\u00BB\u00BF)/;
+/** The signs of a comment, which often stand before a header. */
+const COMMENT = /^(?:\/\/|[#%])\s*/;
+/** Columns of the places from which photographs were taken, and how the camera was turned: no ground. */
+const CAMERA = /^(?:omega|phi|kappa|yaw|pitch|roll|label|image|imagename|filename|photo)$/i;
+const FEET = /[^a-z](?:us-?)?(?:ft|feet)\b/i;
 
 interface Layout {
   readonly columns: Columns;
@@ -30,21 +39,17 @@ interface Layout {
   readonly split: (line: string) => string[];
 }
 
-/** Takes the signs of a comment from a header, and the separators that end a line. */
-const plain = (line: string): string => line.trim().replace(/^(?:\/\/|#)\s*/, '');
+const plain = (line: string): string => line.replace(MARK, '').trim().replace(COMMENT, '');
 
-/** Empty cells keep their place, but for those at the end of a line. */
+/** Parts a line. Empty cells keep their place. */
 function cellsBy(separator: string | RegExp, isComma: boolean): Layout['split'] {
-  return (line) => {
-    const cells = plain(line)
+  return (line) =>
+    plain(line)
       .split(separator)
       .map((cell) => {
         const own = cell.trim().replace(/^"(.*)"$/, '$1');
         return isComma ? own.replace(',', '.') : own;
       });
-    while (cells.length > 0 && cells.at(-1) === '') cells.pop();
-    return cells;
-  };
 }
 
 /** The ways to part a line, the surest first. A comma parts numbers only where nothing else does. */
@@ -55,40 +60,62 @@ const SPLITS = [
   cellsBy(/\s+/, true),
 ] as const;
 
-/** How the lines of `head` are laid out; null when they are no points, or when their columns are not known. */
+/** How many cells there are up to the last that is not empty. */
+const filled = (cells: readonly string[]): number =>
+  cells.reduce((count, cell, i) => (cell === '' ? count : i + 1), 0);
+
+/**
+ * How the lines of `head` are laid out; null when they are no points, or when nothing says surely which columns
+ * are the coordinates: a wrong one would be a wrong ground without a word.
+ */
 function layoutOf(head: string): Layout | null {
   // The last line of the piece may be cut.
   const all = head.split(/\r\n|\n|\r/);
   const lines = all.slice(0, Math.max(1, all.length - 1)).filter((line) => line.trim() !== '');
-  const isCell = (cell: string): boolean => cell === '' || NUMBER.test(cell);
   for (const split of SPLITS) {
-    // A name may stand in a line of points, never only names: that is the header.
-    const isPoint = (line: string): boolean => {
-      const cells = split(line);
-      return cells.length >= 3 && cells.filter((cell) => NUMBER.test(cell)).length >= 3;
-    };
+    const isPoint = (line: string): boolean =>
+      split(line).filter((cell) => NUMBER.test(cell)).length >= 3;
     const first = lines.slice(0, HEAD_LINES).findIndex(isPoint);
     if (first < 0) continue;
     const body = lines.slice(first).map(split);
-    const width = Math.max(...body.map((cells) => cells.length));
-    const names = first === 0 ? [] : split(lines[first - 1] ?? '');
-    const isHeader = names.some((name) => /[a-z\u0370-\u03ff]/i.test(name));
-    const known = columnsOf(names);
+    // Text among the points, as the name of a photograph or a code, is another kind of list.
+    if (!body.every((cells) => cells.every(isCell))) return null;
+    const width = Math.max(...body.map(filled));
+    const widest = Math.max(...body.map((cells) => cells.length));
+    // A line with the number of points may stand between the names and the points.
+    const above = lines.slice(0, first).filter((line) => !split(line).every(isCell));
+    const header = above.at(-1);
     const rest = { width, lines: body.length, split };
-    if (isHeader && names.length === width) {
-      // Names that say nothing of a height: any column could be it.
-      return known === null ? null : { columns: known, names, ...rest };
+    if (header !== undefined) {
+      const names = split(header);
+      if (names.some((name) => CAMERA.test(name))) return null;
+      const known = columnsOf(names);
+      if (filled(names) === width || names.length === widest) {
+        const height = known === null ? '' : (names[known[2]] ?? '');
+        // The unit of the heights is that of the coordinate system everywhere else.
+        if (known === null || FEET.test(height)) return null;
+        return { columns: known, names, ...rest };
+      }
+      // Names that do not fit the numbers; only a title in a comment says nothing of them.
+      if (known !== null || (width > 3 && !COMMENT.test(header.replace(MARK, '').trim())))
+        return null;
     }
-    // Names that do not fit the numbers below them cannot be told apart.
-    if (known !== null && isHeader) return null;
-    if (!body.every((cells) => cells.length === width && cells.every(isCell))) return null;
+    if (body.some((cells) => filled(cells) !== width)) return null;
     return { columns: [0, 1, 2, -1], names: [], ...rest };
   }
   return null;
 }
 
-const headOf = (file: Bytes): string =>
-  file.read(0, Math.min(HEAD_BYTES, file.length)).toString('latin1');
+/** The text of the first bytes of a file: UTF-8, or the letters of Windows in Greece. */
+function textOf(bytes: Buffer): string {
+  // The end of the piece may cut a letter in two.
+  const text = bytes.toString('utf8');
+  return text.slice(0, -4).includes('\uFFFD')
+    ? new TextDecoder('windows-1253').decode(bytes)
+    : text;
+}
+
+const headOf = (file: Bytes): string => textOf(file.read(0, Math.min(HEAD_BYTES, file.length)));
 
 /** Columns that only a cloud of points has: a list of measured points has no colours. */
 const CLOUD = /^(?:r|g|b|red|green|blue|intensity|nx|ny|nz|confidence)$/i;
@@ -99,9 +126,9 @@ export function isCloudTable(file: Bytes): boolean {
   return names.some((name) => CLOUD.test(name));
 }
 
-/** What `head`, the first bytes of a text file, holds: many points, and whether more is said of each than its place. */
-export function pointsInText(head: string): 'plain' | 'described' | null {
-  const layout = layoutOf(head);
+/** What `bytes`, the first of a text file, hold: many points, and whether more is said of each than its place. */
+export function pointsInText(bytes: Buffer): 'plain' | 'described' | null {
+  const layout = layoutOf(textOf(bytes));
   if (layout === null || layout.lines < LEAST_LINES) return null;
   return layout.width > 3 ? 'described' : 'plain';
 }

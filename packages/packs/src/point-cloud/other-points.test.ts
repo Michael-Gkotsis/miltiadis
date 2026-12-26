@@ -140,6 +140,30 @@ test(
     const same = (cells: string[]) => cells;
     expect(await cloudOf('unknown.csv', 'Nr,Rechtswert,Hochwert,Hoehe', same)).toBe('unreadable');
     expect(await cloudOf('more.csv', 'X,Y,Time,Z,Red', same)).toBe('unreadable');
+    // Greek names in both encodings, a code between the coordinates, and a mark at the start.
+    const codes = ([x = '', y = '', z = '']: string[]) => [x, y, '101', z];
+    expect(await cloudOf('greek.txt', '\uFEFFΧ,Υ,ΚΩΔ,Υψόμετρο', codes)).toMatchObject({
+      ...right,
+      count,
+    });
+    expect(await cloudOf('kod.txt', 'Rechtswert Hochwert Punkt Art Hoehe', codes)).toBe(
+      'unreadable',
+    );
+    const windows = Buffer.from([0xd7, 0x2c, 0xd5, 0x2c, 0xca, 0xd9, 0xc4, 0x2c, 0xc6, 0x0a]);
+    const coded = lines(',')
+      .split('\n')
+      .map((row) => row.replace(/,([^,]+)$/, ',101,$1'));
+    const old = await copyOf(
+      write('windows.txt', Buffer.concat([windows, Buffer.from(coded.join('\n'))])),
+    );
+    if (typeof old === 'string') throw new Error(old);
+    await withFile(old.path, (file) => {
+      expect(openLas(file)).toMatchObject({ count, min: [right.west, SOUTH + 0.25, right.minZ] });
+    });
+    // Heights in feet, and the places of a camera, are no ground in metres.
+    expect(await cloudOf('feet.txt', 'X,Y,Z (ft),Red', same)).toBe('unreadable');
+    expect(await cloudOf('twice.txt', 'E,N,h,H', same)).toBe('unreadable');
+    expect(await cloudOf('cameras.txt', 'X,Y,Z,Omega', same)).toBe('unreadable');
     expect(await isCloud(write('classes.csv', `x,y,z,class\n${lines(',')}`))).toBe(false);
     expect(await copyOf(write('mesh.ply', ply('ascii', 1)))).toBe('no-map');
     expect(await copyOf(write('letter.txt', 'Dear survey,\nno points\n'))).toBe('unreadable');

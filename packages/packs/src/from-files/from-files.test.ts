@@ -245,7 +245,7 @@ test(
       'PROJCRS["unknown",ENSEMBLE["World Geodetic System 1984 ensemble"],METHOD["Transverse Mercator"],PARAMETER["Longitude of natural origin",21],PARAMETER["Scale factor at natural origin",0.9996],PARAMETER["False easting",500000],PARAMETER["False northing",0]]';
     expect(crsName(zone)).toBe('WGS 84 / UTM zone 34N');
     expect(isPlaceIn(zone, [0, 0, 1200, 900])).toBe(false);
-    expect(isPlaceIn(zone, [104_000, 4_200_000, 106_000, 4_201_000])).toBe(true);
+    expect(isPlaceIn(zone, [-30_000, 6_700_000, -29_000, 6_701_000])).toBe(true);
     // Degrees are no metres of the Greek Grid, and a reference of heights places nothing.
     for (const crs of ['EPSG:2100', 'EPSG:5773']) {
       const wrong = await inspectAs(join(chosen, 'nowhere.asc'), { ...said, crs });

@@ -53,7 +53,7 @@ export function pointsInTextFile(path: string): 'plain' | 'described' | null {
   const file = openSync(path, 'r');
   try {
     const bytes = Buffer.alloc(HEAD_BYTES);
-    return pointsInText(bytes.toString('latin1', 0, readSync(file, bytes, 0, HEAD_BYTES, 0)));
+    return pointsInText(bytes.subarray(0, readSync(file, bytes, 0, HEAD_BYTES, 0)));
   } finally {
     closeSync(file);
   }

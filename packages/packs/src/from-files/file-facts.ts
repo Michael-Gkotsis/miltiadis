@@ -39,7 +39,7 @@ function nameOfZone(wkt: string): string | null {
   if (!isLikeUtm(wkt) || !Number.isInteger(zone) || (north !== 0 && north !== 10_000_000))
     return null;
   const datum = /(?:DATUM|ENSEMBLE)\["([^"]*)"/.exec(wkt)?.[1] ?? '';
-  const known = datum.startsWith("World Geodetic System 1984") ? 'WGS 84' : datum;
+  const known = datum.startsWith('World Geodetic System 1984') ? 'WGS 84' : datum;
   return `${known} / UTM zone ${String(zone)}${north === 0 ? 'N' : 'S'}`;
 }
 

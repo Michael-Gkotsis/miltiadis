@@ -59,7 +59,7 @@ const LINE_WORDS = /contour|isoline|isohypse|hypso|isoyps|ισουψ|υψομε�
 const POINT_WORDS = /spot|height|elevation|levels|survey|trig|υψομετρ|ypsometr/;
 /** The columns of a bare table of points: coordinates, a height and a number for each row. */
 const BARE_FIELD =
-  /^(?:x|y|lon|lng|long|longitude|lat|latitude|easting|northing|east|north|e|n|x_?coord|y_?coord|point_[xy]|id|fid|ogc_fid|nr|no|point|gpkg_fid)$/;
+  /^(?:x|y|lon|lng|long|longitude|lat|latitude|easting|northing|east|north|e|n|x_?coord|y_?coord|point_[xy]|id|fid|ogc_fid|nr|no|point|code|class|classification|gpkg_fid)$/;
 
 /** Whether `name` calls lines contours, or points heights. */
 export const isNamedHeights = (name: string, isLines: boolean): boolean =>

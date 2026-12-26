@@ -147,15 +147,21 @@ const MOST_COARSER = 4;
 /** Cells of finished ground up to this many times as large count before points whose ground is marked. */
 const SAME_DETAIL = 1.5;
 
-/** Whether `box` lies in `around`, but for a twentieth of its sides: points reach a little beyond a raster of them. */
-function isMostlyIn(box: Box, around: Box): boolean {
-  const [spareX, spareY] = [(box[2] - box[0]) / 20, (box[3] - box[1]) / 20];
-  return (
-    box[0] >= around[0] - spareX &&
-    box[1] >= around[1] - spareY &&
-    box[2] <= around[2] + spareX &&
-    box[3] <= around[3] + spareY
+/** Places to each side at which one box is looked for in others. */
+const PROBES = 20;
+/** The part of them that must be found: points reach a little beyond a raster of them. */
+const MOST_COVERED = 0.9;
+
+/** Whether `boxes` together lie under nearly all of `box`, as the sheets of one survey do. */
+function areUnder(boxes: readonly Box[], [west, south, east, north]: Box): boolean {
+  const steps = Array.from({ length: PROBES }, (_, i) => (i + 0.5) / PROBES);
+  const found = steps.flatMap((across) =>
+    steps.filter((up) => {
+      const [x, y] = [west + across * (east - west), south + up * (north - south)];
+      return boxes.some((own) => x >= own[0] && x <= own[2] && y >= own[1] && y <= own[3]);
+    }),
   );
+  return found.length >= MOST_COVERED * PROBES ** 2;
 }
 
 /**
@@ -181,16 +187,19 @@ export function rolesOf(
   const ground = land.filter((file) => said[file.id] !== 'surface' && !isNamed(file, SURFACE_NAME));
   const hasGround = ({ box, cellMm }: HeightsFile): boolean =>
     ground.some((under) => overlaps(under.box, box) && under.cellMm <= cellMm * MOST_COARSER);
-  const isAboveFinished = (file: HeightsFile): boolean =>
-    (file.from === 'laser' || file.from === 'laser-unmarked') &&
-    said[file.id] === undefined &&
-    ground.some(
-      ({ id, name, from, box, cellMm }) =>
-        from === 'cells' &&
-        (GROUND_NAME.test(name) || said[id] === 'ground') &&
-        cellMm <= file.cellMm * (file.from === 'laser' ? SAME_DETAIL : MOST_COARSER) &&
-        isMostlyIn(file.box, box),
+  const isAboveFinished = (file: HeightsFile): boolean => {
+    if (file.from !== 'laser' && file.from !== 'laser-unmarked') return false;
+    if (said[file.id] !== undefined) return false;
+    const coarsest = file.cellMm * (file.from === 'laser' ? SAME_DETAIL : MOST_COARSER);
+    const finished = ground.filter(
+      ({ id, name, from, cellMm }) =>
+        from === 'cells' && (GROUND_NAME.test(name) || said[id] === 'ground') && cellMm <= coarsest,
     );
+    return areUnder(
+      finished.map(({ box }) => box),
+      file.box,
+    );
+  };
   const surfaces = land.filter(
     (file) =>
       said[file.id] === 'surface' ||

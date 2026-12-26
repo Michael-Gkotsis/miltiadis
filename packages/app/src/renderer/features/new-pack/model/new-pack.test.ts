@@ -197,6 +197,12 @@ test(
     const beyond = heights(9, { name: 'wide.laz', from: 'laser-unmarked', box: [25, 40, 27, 42] });
     expect(surfacesOf([dtm, cloud, beyond], {})).toEqual([8]);
     expect(surfacesOf([dsm, cloud], {})).toEqual([5]);
+    // Two sheets lie under them together, one alone does not.
+    const [left, right] = [heights(10, { name: 'dtm_1.tif' }), heights(11, { name: 'dtm_2.tif' })];
+    left.box = [26, 41, 26.1, 41.2];
+    right.box = [26.1, 41, 26.2, 41.2];
+    expect(surfacesOf([left, right, cloud], {})).toEqual([8]);
+    expect(surfacesOf([left, cloud], {})).toEqual([]);
     // Marked ground gives way only to a finished one that is as fine.
     const marked = heights(8, { name: 'model.laz', from: 'laser' });
     expect(surfacesOf([dtm, marked], {})).toEqual([8]);

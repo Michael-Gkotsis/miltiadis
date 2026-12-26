@@ -13,6 +13,8 @@ import { DataError } from '@miltiadis/domain';
 
 const [HEADER_BYTES, NOTE_BYTES, RECORD_BYTES] = [375, 60, 20];
 const PER_UNIT = 1000;
+/** What programs write for a height that was not measured. */
+const NO_HEIGHT = new Set([-9999, -32_767, -32_768, -99_999]);
 const RECORDS_AT_ONCE = 100_000;
 /** The class of a point that nobody sorted. */
 export const UNSORTED = 1;
@@ -35,9 +37,9 @@ export class LasWriter {
     writeSync(this.#file, Buffer.alloc(HEADER_BYTES));
   }
 
-  /** Adds a point; one without a place, or at 0 and 0 as scanners write for no echo, is left out. */
+  /** Adds a point; one without a place or a height, or at 0 and 0 as scanners write for no echo, is left out. */
   readonly add: AddPoint = (x, y, z, kind) => {
-    if (!Number.isFinite(x + y + z) || (x === 0 && y === 0)) return;
+    if (!Number.isFinite(x + y + z) || (x === 0 && y === 0) || NO_HEIGHT.has(z)) return;
     const point = [x, y, z];
     if (this.count === 0)
       for (const axis of [0, 1, 2]) this.#offset[axis] = Math.floor(point[axis] ?? 0);
