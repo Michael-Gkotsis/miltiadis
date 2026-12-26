@@ -88,12 +88,14 @@ test(
     const surface = { ...bare, key: 'surface', path: 'surface.pmtiles' } as const;
     const built = { ...pack, manifest: { ...manifest, layers: [...manifest.layers, surface] } };
     expect.soft(buildStyle(built, OPTIONS)).toEqual(style);
-    expect.soft(buildStyle(built, { ...OPTIONS, relief: 1 }).sources['terrain']).toMatchObject({
+    const onSurface = buildStyle(built, { ...OPTIONS, relief: 1 });
+    expect.soft(onSurface.sources[onSurface.terrain?.source ?? '']).toMatchObject({
       tiles: ['pmtiles://0a/surface.pmtiles/{z}/{x}/{y}'],
     });
-    // Unless the bare ground is wanted.
+    // Unless the bare ground is wanted; under one name for both, MapLibre would keep the ground that it has.
     const bared = buildStyle(built, { ...OPTIONS, relief: 1, hasObjects: false });
-    expect.soft(bared.sources['terrain']).toEqual(raised.sources['elevation']);
+    expect.soft(bared.sources[bared.terrain?.source ?? '']).toEqual(raised.sources['elevation']);
+    expect.soft(bared.terrain?.source).not.toBe(onSurface.terrain?.source);
     // Added heights bring a source of their own; the hillshade keeps that of the pack.
     const ground = { id: 'ground-1', tileUrl: 'ground://1/{z}/{x}/{y}', maxZoom: 17 };
     const better = buildStyle(pack, { ...OPTIONS, relief: 1, ground });
