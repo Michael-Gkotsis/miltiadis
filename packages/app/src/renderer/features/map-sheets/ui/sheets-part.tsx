@@ -1,9 +1,10 @@
 import type { MapSheet } from '@miltiadis/domain';
 import { writeQgisPoints } from '@miltiadis/domain/georef';
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { FileExport } from '@/shared/api/index.ts';
+import { useGuideOffers } from '@/shared/guide-door/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, Dialog } from '@/shared/ui/index.ts';
 import type { MapSheets } from '../model/map-sheets.ts';
@@ -46,6 +47,12 @@ export function SheetsPart(props: SheetsPartProps) {
   const { hasFailed } = useSyncExternalStore(sheets.store.subscribe, sheets.store.getState);
   const { pack } = useSyncExternalStore(packs.store.subscribe, packs.store.getState);
   const [asked, setAsked] = useState<Asked | null>(null);
+  const canImport = map !== null && pack !== null;
+  const offers = useMemo(
+    () => ({ 'map-sheet': { run: canImport ? placing.open : null } }),
+    [canImport, placing],
+  );
+  useGuideOffers(offers);
   return (
     <>
       {isOpen && (
