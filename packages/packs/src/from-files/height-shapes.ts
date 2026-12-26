@@ -49,6 +49,8 @@ export interface HeightShapes extends ShapesFile {
 
 /** Vertices in each of the blocks in which the error is measured: a file must be looked at in seconds. */
 const ERROR_POINTS = 100_000;
+/** How far from a sheet others still say how its lines go on, in degrees: about 5 km. */
+const BESIDE_DEG = 0.05;
 
 /** The columns with a height, the likeliest first; the unit may follow the name. */
 const HEIGHT_FIELD =
@@ -191,8 +193,8 @@ export interface ShapeDetail extends TriangleOptions {
 
 /**
  * `files` as rasters in `area`, in their order. Contour lines and spot heights of all files with the same
- * vertical reference become one raster, which stands where the first of them stood. Those beside the area are left
- * out.
+ * vertical reference become one raster, which stands where the first of them stood; in an area larger than a pack
+ * they become several when they lie too far apart for one zone. Those beside the area are left out.
  */
 export async function readableHeights(
   files: readonly HeightsFile[],
@@ -203,7 +205,6 @@ export async function readableHeights(
   const { runner, workDir } = context;
   const readable: ReadableHeights[] = [];
   const isDone = new Set<HeightsFile>();
-  // Points and lines beside the area give no cell in it. A raster there does no harm.
   const here = files.filter(
     (file) => (file.points ?? file.shapes) === undefined || meets(file.box, area),
   );
@@ -220,18 +221,35 @@ export async function readableHeights(
       readable.push({ files: same, ...made.value });
       continue;
     }
-    const together =
-      file.shapes === undefined
-        ? [file]
-        : here.filter((one) => one.shapes && one.verticalDatum === file.verticalDatum);
-    for (const one of together) isDone.add(one);
     if (file.shapes === undefined) {
-      readable.push({ files: together, raster: file });
+      readable.push({ files: [file], raster: file });
       continue;
     }
-    const raster = await rasterOf(together, area, detail, runner, workDir);
+    const isAlike = (one: HeightsFile): boolean =>
+      one.shapes !== undefined && one.verticalDatum === file.verticalDatum;
+    const together: HeightsFile[] = [];
+    for (const one of here) {
+      if (!isAlike(one) || isDone.has(one)) continue;
+      if (one !== file && !placeOf(placedIn(area, [...together, one])).ok) continue;
+      together.push(one);
+      isDone.add(one);
+    }
+    // The ground between two sheets lies between lines of both, also where only one of them counts here.
+    const [west, south, east, north] = within(area, around(together));
+    const wide: Box = [
+      ...([west - BESIDE_DEG, south - BESIDE_DEG] as const),
+      ...([east + BESIDE_DEG, north + BESIDE_DEG] as const),
+    ];
+    const beside = files.filter(
+      (one) =>
+        isAlike(one) &&
+        !together.includes(one) &&
+        meets(one.box, wide) &&
+        placeOf(around([...together, one])).ok,
+    );
+    const raster = await rasterOf(together, beside, area, detail, runner, workDir);
     if (!raster.ok) return raster;
-    readable.push({ files: together, raster: raster.value });
+    if (raster.value !== null) readable.push({ files: together, raster: raster.value });
   }
   return ok(readable);
 }
@@ -256,6 +274,21 @@ async function pointHeights(
 const meets = (own: Box, other: Box): boolean =>
   own[0] < other[2] && own[2] > other[0] && own[1] < other[3] && own[3] > other[1];
 
+/** The box around `files`. */
+function around(files: readonly HeightsFile[]): Box {
+  const edges = ([0, 1, 2, 3] as const).map((edge) => files.map(({ box }) => box[edge]));
+  const [wests = [], souths = [], easts = [], norths = []] = edges;
+  return [Math.min(...wests), Math.min(...souths), Math.max(...easts), Math.max(...norths)];
+}
+
+/** The part of `own` that lies in `area`. */
+const within = (area: Box, own: Box): Box => [
+  Math.max(area[0], own[0]),
+  Math.max(area[1], own[1]),
+  Math.min(area[2], own[2]),
+  Math.min(area[3], own[3]),
+];
+
 /**
  * The part of `area` that `files` are placed in. That of a pack is all of it, so that their cells lie in its zone. A
  * larger area may reach too far for one zone, and only the part that holds the files counts.
@@ -263,45 +296,48 @@ const meets = (own: Box, other: Box): boolean =>
 function placedIn(area: Box, files: readonly HeightsFile[]): Box {
   const [minLon, minLat, maxLon, maxLat] = area;
   if (frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone: 'auto' }).ok) return area;
-  const boxes = files.map(({ box }) => box);
-  return [
-    Math.max(minLon, Math.min(...boxes.map((own) => own[0]))),
-    Math.max(minLat, Math.min(...boxes.map((own) => own[1]))),
-    Math.min(maxLon, Math.max(...boxes.map((own) => own[2]))),
-    Math.min(maxLat, Math.max(...boxes.map((own) => own[3]))),
-  ];
+  return within(area, around(files));
 }
 
-/** One raster of the shapes of `files`, as far as they reach into `area`. */
+/**
+ * One raster of the shapes of `files`, as far as they reach into `area`; null when no cell gets a height. The shapes
+ * of `beside` count where they lie around it.
+ */
 async function rasterOf(
   files: readonly HeightsFile[],
+  beside: readonly HeightsFile[],
   area: Box,
   { leastCellMm, ...options }: ShapeDetail,
   runner: GdalRunner,
   workDir: string,
-): Promise<Result<HeightsFile, UserError | DataError>> {
+): Promise<Result<HeightsFile | null, UserError | DataError>> {
   const place = placeOf(placedIn(area, files));
   if (!place.ok) return place;
   const { crs } = place.value;
   const sources: Vertices[] = [];
-  for (const { shapes } of files) {
+  /** The boxes of `files` alone: the raster reaches no farther. */
+  const boxes: VertexFacts['box'][] = [];
+  for (const file of [...files, ...beside]) {
+    const { shapes } = file;
     if (shapes === undefined) continue;
     if (shapes.written.crs === crs && existsSync(shapes.written.path)) {
       sources.push(shapes.written);
+      if (files.includes(file)) boxes.push(shapes.written.facts.box);
       continue;
     }
     // Written in the zone beside this one when the file was inspected.
     const path = join(workDir, `points-${randomUUID().slice(0, 8)}.bin`);
     const facts = await writeVertices(shapes, crs, path, runner);
     if (!facts.ok) return facts;
-    if (facts.value !== null) sources.push({ path, facts: facts.value });
+    if (facts.value === null) continue;
+    sources.push({ path, facts: facts.value });
+    if (files.includes(file)) boxes.push(facts.value.box);
   }
   const [first] = files;
-  if (first === undefined || sources.length === 0) {
+  if (first === undefined || boxes.length === 0) {
     const message = 'no shape has a height';
     return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
   }
-  const boxes = sources.map(({ facts }) => facts.box);
   const [west, south, east, north] = place.value.box;
   const box = [
     Math.max(west, Math.min(...boxes.map((own) => own[0]))),
@@ -309,14 +345,12 @@ async function rasterOf(
     Math.min(east, Math.max(...boxes.map((own) => own[2]))),
     Math.min(north, Math.max(...boxes.map((own) => own[3]))),
   ] as const;
-  if (box[0] >= box[2] || box[1] >= box[3]) {
-    const message = 'the shapes lie beside the area';
-    return err(new DataError('pack.input-invalid', { field: 'elevation' }, { message }));
-  }
+  if (box[0] >= box[2] || box[1] >= box[3]) return ok(null);
   const cellMm = Math.max(leastCellMm, Math.min(...files.map((file) => file.cellMm)));
   const raster = cellsAround(box, crs, cellMm / 1000);
   const path = await rasterOfTriangles(sources, raster, runner, workDir, options);
   if (!path.ok) return path;
+  if (path.value === null) return ok(null);
   return ok({
     ...{ kind: 'heights', path: path.value, shownName: first.shownName, box: first.box },
     ...{ crs, cellMm, toMetres: 1, isScaled: false, known: null },

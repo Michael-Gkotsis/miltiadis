@@ -48,7 +48,7 @@ import {
   worstOf,
   type HeightDifference,
 } from '../grid/height-difference.ts';
-import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
+import { NOT_WRITTEN, RawRaster, SparseRaster, tiffOfRaw, warpRaw } from '../grid/raw-raster.ts';
 import { builtGridKernels } from '../grid/read-layer.ts';
 import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-layer.ts';
 import { writeWoodSteps, type BlockInputs } from './blocks.ts';
@@ -101,6 +101,11 @@ export interface BuiltGrid {
   readonly blocks: BlockInputs | null;
   /** How far the heights are from those of each elevation input, in order. */
   readonly differences: readonly HeightDifference[];
+  /**
+   * Where a joined pack whose survey left gaps counts: the ground of this pack and what stands on it, as a raster in
+   * the working folder; null without such packs.
+   */
+  readonly raised: string | null;
 }
 
 /** What is said of a source that comes from joined packs and not from the configuration. */
@@ -114,8 +119,8 @@ export interface JoinedEstimates {
   /** Rasters of what a survey measured, trees and buildings included, the lowest first. They are in `dsm` too. */
   readonly surveys: readonly string[];
   /**
-   * Rasters of packs whose survey left gaps that estimates fill, in metres above their own ground; their heights
-   * above the sea are in `dsm`. Such a pack does not say which cell is which, so all of it counts after the surveys,
+   * Rasters of packs whose survey left gaps that estimates fill, in metres above their own ground; `dsm` names them
+   * by their heights above the sea. Such a pack does not say which cell is which, so all of it counts after the surveys,
    * and where several have a cell the highest counts: that nothing stands there in one of them does not hide what
    * another one measured. Above their own ground, since in the gaps the ground of two packs may lie metres apart.
    */
@@ -261,7 +266,7 @@ export async function grid(
 
   const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
   const box = [west, south, west + widthM, south + heightM] as const;
-  const open: RawRaster[] = [];
+  const open: (RawRaster | SparseRaster)[] = [];
   /** `inputs` on the cells of the native level. */
   const warped = async (
     name: string,
@@ -348,10 +353,19 @@ export async function grid(
     const outlines = objects && (await drawOutlines(objects, place, runner, work));
     if (outlines?.ok === false) return outlines;
     const drawn = outlines?.value ?? null;
-    /** The grid of a pack in which nothing is an estimate: its cells are those of its data. */
+    const stacks = estimates === null || estimates.mixed.length === 0 ? null : estimates;
+    /**
+     * The grid of a pack in which nothing is an estimate: its cells are those of its data. Of joined packs only the
+     * surveys count: where another one has gaps, its ground may lie apart from the one that counts here.
+     */
     const withoutEstimates = () => {
       for (const raster of open.splice(0)) raster.close();
-      const bare = { ...config, grid: config.grid && { ...config.grid, objects: undefined } };
+      const [top, ...under] = [...(stacks?.surveys ?? [])].reverse();
+      const alone = dsm && top !== undefined ? { ...dsm, path: top, under: under.reverse() } : dsm;
+      const bare = {
+        ...config,
+        grid: config.grid && { ...config.grid, objects: undefined, dsm: alone },
+      };
       return grid(bare, validated, frame, dem, runner, workDir, outDir, kernelsFile, isCut);
     };
     const hasBuildings = Object.values(drawn?.counts ?? {}).some((count) => count > 0);
@@ -391,7 +405,6 @@ export async function grid(
           )
         : null;
     if (taken?.ok === false) return taken;
-    const stacks = estimates === null || estimates.mixed.length === 0 ? null : estimates;
     const layered: RawRaster[] = [];
     let survey = measured.value;
     if (stacks !== null) {
@@ -408,10 +421,13 @@ export async function grid(
         layered.push(raster.value);
       }
     }
+    let raised: string | null = null;
     if (dsm !== null || objects !== null || taken !== null) {
       const estimated = objects === null && estimates === null ? [] : [BUILDINGS_ID, 'canopy'];
       const isWanted = isInside(config.extent, frame);
       let isEstimated = survey === null;
+      const standing = stacks && new SparseRaster(join(work, 'raised.bin'), cols, rows);
+      if (standing !== null) open.push(standing);
       await writeAbove('surface', ['dsm', ...estimated], (...at) => {
         const bare = ground.value.tile(...at);
         const surface = survey?.tile(...at);
@@ -419,13 +435,16 @@ export async function grid(
         const guessed = objects
           ? highestOf(buildings?.(...at) ?? null, woods?.(...at) ?? null)
           : taken?.value.tile(...at);
-        return bare.map((height, i) => {
+        const own = new Float32Array(bare.length).fill(NaN);
+        const above = bare.map((height, i) => {
           if (isNoData(height)) return NaN;
           const top = surface?.[i] ?? NaN;
           // What was measured comes before every estimate.
           if (!isNoData(top)) return top - height;
           const highest = Math.max(...partly.map((tile) => heightOr(tile[i], -Infinity)));
-          const estimate = highest > -Infinity ? highest : (guessed?.[i] ?? NaN);
+          const isPartly = highest > -Infinity;
+          if (isPartly) own[i] = height + highest;
+          const estimate = isPartly ? highest : (guessed?.[i] ?? NaN);
           if (!isEstimated && estimate > 0) {
             const [col, row] = [i % GRID_TILE_CELLS, Math.floor(i / GRID_TILE_CELLS)];
             const [x, y] = [at[0] + col + 0.5, at[1] + row + 0.5].map((cell) => cell * place.cellM);
@@ -433,9 +452,17 @@ export async function grid(
           }
           return estimate;
         });
+        standing?.write(...at, own);
+        return above;
       });
       // The survey left no building and no wood of the area out, so the pack is that of a survey alone.
       if ((objects !== null || estimates !== null) && !isEstimated) return await withoutEstimates();
+      if (standing !== null) {
+        raised = join(workDir, 'raised.tif');
+        const shape = { crs: place.crs, box, cols, rows, noData: NOT_WRITTEN };
+        const made = await tiffOfRaw(runner, standing.path, raised, shape);
+        if (!made.ok) return made;
+      }
     }
     const treesAlone: Tile | null =
       woods && ((...at) => woodsBesideBuildings(woods(...at), buildings?.(...at) ?? null));
@@ -484,6 +511,7 @@ export async function grid(
       frame: cells,
       layers,
       differences,
+      raised,
       blocks,
       objects:
         objects === null

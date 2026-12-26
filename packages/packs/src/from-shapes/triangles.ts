@@ -134,6 +134,8 @@ class Reach {
 /** The points for each of `blocks`, as tables on the disk. */
 interface Tables {
   readonly paths: readonly string[];
+  /** How many points each table holds. */
+  readonly counts: readonly number[];
   readonly reach: Reach;
 }
 
@@ -152,6 +154,7 @@ function writeTables(
   const paths = blocks.map((_, i) => `${own}-${String(i)}.csv`);
   const files = paths.map((path) => openSync(path, 'w'));
   const texts = paths.map(() => 'x,y,z\n');
+  const counts = paths.map(() => 0);
   const boxes = blocks.map(({ col0, row0, cols, rows }) => {
     const margin = Math.max(2 * reachM, 0.2 * cellM * Math.max(cols, rows));
     const [x, y] = [west + col0 * cellM, south + row0 * cellM];
@@ -168,6 +171,7 @@ function writeTables(
         for (const [i, box] of boxes.entries()) {
           if (x < box[0] || y < box[1] || x > box[2] || y > box[3]) continue;
           line ||= `${x.toFixed(3)},${y.toFixed(3)},${height.toFixed(3)}\n`;
+          counts[i] = (counts[i] ?? 0) + 1;
           const text = (texts[i] ?? '') + line;
           const isFull = text.length > TABLE_CHUNK;
           if (isFull) writeSync(files[i] ?? 0, text);
@@ -180,7 +184,7 @@ function writeTables(
   } finally {
     for (const file of files) closeSync(file);
   }
-  return { paths, reach };
+  return { paths, counts, reach };
 }
 
 /** Works out one block into the raw raster at `to`, in rows from the north. */
@@ -217,7 +221,8 @@ async function gridBlock(
  * The heights over the triangles between all points of `sources`, which lie in the system of `raster`.
  * Lines and points of several files make one surface.
  *
- * @returns The path of the raster: a small file that points to one raw file for each block, in `workDir`.
+ * @returns The path of the raster: a small file that points to one raw file for each block with a height, in
+ *   `workDir`; null when no cell gets a height.
  */
 export async function rasterOfTriangles(
   sources: readonly Vertices[],
@@ -225,7 +230,7 @@ export async function rasterOfTriangles(
   runner: GdalRunner,
   workDir: string,
   options: TriangleOptions = {},
-): Promise<Result<string, UserError>> {
+): Promise<Result<string | null, UserError>> {
   const count = sources.reduce((sum, { facts }) => sum + facts.count, 0);
   const every = Math.max(1, Math.ceil(count / (options.mostPoints ?? Infinity)));
   const isTaken = (_piece: number, index: number): boolean => index % every === 0;
@@ -236,17 +241,33 @@ export async function rasterOfTriangles(
   const together = 64;
   for (let first = 0; first < plan.blocks.length; first += together) {
     const blocks = plan.blocks.slice(first, first + together);
-    const { paths, reach } = writeTables(sources, plan, blocks, isTaken, `${own}-${String(first)}`);
+    const { paths, counts, reach } = writeTables(
+      sources,
+      plan,
+      blocks,
+      isTaken,
+      `${own}-${String(first)}`,
+    );
     for (const [i, block] of blocks.entries()) {
       const table = paths[i] ?? '';
+      // Files that lie far apart leave blocks without a triangle, which stay out.
+      if ((counts[i] ?? 0) < 3) {
+        rmSync(table);
+        continue;
+      }
       const part = `${own}-${String(first + i)}.bin`;
       const made = await gridBlock(table, block, raster, reach, part, runner);
       if (!made.ok) return made;
-      writeFileSync(part, new Uint8Array(made.value.buffer));
       rmSync(table);
+      if (made.value.every((height) => height === NO_DATA)) {
+        for (const kind of ['bin', 'hdr']) rmSync(part.replace(/bin$/, kind), { force: true });
+        continue;
+      }
+      writeFileSync(part, new Uint8Array(made.value.buffer));
       parts.push(part);
     }
   }
+  if (parts.length === 0) return ok(null);
   const whole = `${own}.vrt`;
   const joined = await runner.run('gdal', [
     'raster',
