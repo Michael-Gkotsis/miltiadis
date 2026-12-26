@@ -14,8 +14,8 @@ import * as z from 'zod/mini';
 import { defineChannel, type RequestOf } from './define-channel.ts';
 import { CHANNEL_NAMES } from './names.ts';
 
-/** What can be saved: a picture of dots or of shapes, a table that a spreadsheet opens, or drawings for other map programs. */
-export const EXPORT_KINDS = ['png', 'svg', 'csv', 'geojson', 'kml', 'gpx'] as const;
+/** What can be saved: a picture of dots or of shapes, a table that a spreadsheet opens, drawings for other map programs, or the points of a map sheet for QGIS. */
+export const EXPORT_KINDS = ['png', 'svg', 'csv', 'geojson', 'kml', 'gpx', 'points'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
 /** UNITS: bytes. A picture of the map with 3,840 x 2,160 dots has about 15 million, at most four to a dot. */

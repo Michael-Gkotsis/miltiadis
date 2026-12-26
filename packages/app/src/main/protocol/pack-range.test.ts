@@ -24,7 +24,7 @@ test(
     const { folder, manifest } = addGrid(shelf.pack('served', { basemapBytes: large }));
     writeFileSync(join(folder, 'other.pmtiles'), anArchive(3));
     const mounts = createPackMounts();
-    expect((await openPack(folder, mounts, { patchesFolder: '' })).ok).toBe(true);
+    expect((await openPack(folder, mounts, { addedFolder: '' })).ok).toBe(true);
     const id = manifest.contentHash.slice(0, 16);
 
     const rejected: Rejection[] = [];

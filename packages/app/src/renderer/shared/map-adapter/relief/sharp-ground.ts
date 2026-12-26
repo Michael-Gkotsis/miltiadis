@@ -3,7 +3,7 @@
  *
  * @remarks
  * Owns: how far the textures of the ground may be blurred where the graphics card does not filter along
- * the ground (anisotropic filtering), and the detail of the aerial photo there.
+ * the ground (anisotropic filtering), and the detail of the aerial photo and of map sheets there.
  * Does not own: trying the card (`shared/graphics`), the textures (MapLibre's painter) or the style
  * (`../style/build-style.ts`).
  * Runs in: Electron renderer.
@@ -25,7 +25,7 @@ const FULL_DETAIL = [6.5, 20] as const;
 /** Keeps the ground of `map` sharp; `isFiltered` tries the card, once, when the ground is first raised. */
 export function createSharpGround(
   map: Pick<MapLibreMap, 'painter' | 'getSource' | 'setSourceTileLodParams'>,
-  photo: string,
+  photos: () => readonly string[],
   isFiltered: () => boolean = filtersAlongGround,
 ): {
   /** After each new style and each new context, which bring sources and a painter of their own. */
@@ -52,9 +52,10 @@ export function createSharpGround(
         hasFilter ??= isFiltered();
         if (!hasFilter) limit(map.painter);
       }
-      if (map.getSource(photo) === undefined) return;
       const [zooms, ratio] = isRaised ? FULL_DETAIL : USUAL_DETAIL;
-      map.setSourceTileLodParams(zooms, ratio, photo);
+      for (const photo of photos()) {
+        if (map.getSource(photo) !== undefined) map.setSourceTileLodParams(zooms, ratio, photo);
+      }
     },
   };
 }

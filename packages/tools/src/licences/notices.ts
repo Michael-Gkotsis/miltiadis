@@ -50,6 +50,11 @@ const standardText = (name: string): string =>
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Folders of a package that ship as they are and have licence files of their own. */
+const SHIPPED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
+  'pdfjs-dist': ['cmaps', 'iccs', 'standard_fonts', 'wasm'],
+};
+
 /** The licence files of a package folder, and its `NOTICE` files. */
 function licenceFiles(folder: string): string[] {
   const files = readdirSync(folder, { withFileTypes: true })
@@ -72,6 +77,9 @@ function packageComponent(
     texts = texts.map((text) =>
       normalise(text.split('\n# Licenses of bundled dependencies')[0] ?? ''),
     );
+  }
+  for (const folder of SHIPPED_FOLDERS[name] ?? []) {
+    texts.push(...licenceFiles(join(path, folder)).map((file) => read(path, folder, file)));
   }
   if (texts.length === 0) {
     const copyright = supplied[`${name}@${version}`]?.copyright;

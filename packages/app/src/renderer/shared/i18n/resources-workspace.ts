@@ -7,6 +7,7 @@ import mapCanvas from './locales/en/map-canvas.json';
 import measure from './locales/en/measure.json';
 import guide from './locales/en/guide.json';
 import addHeights from './locales/en/add-heights.json';
+import mapSheets from './locales/en/map-sheets.json';
 import namedViews from './locales/en/named-views.json';
 import newPack from './locales/en/new-pack.json';
 import openPack from './locales/en/open-pack.json';
@@ -29,6 +30,7 @@ export const EN_WORKSPACE = {
   ground,
   'height-origin': heightOrigin,
   'map-canvas': mapCanvas,
+  'map-sheets': mapSheets,
   measure,
   'add-heights': addHeights,
   'named-views': namedViews,

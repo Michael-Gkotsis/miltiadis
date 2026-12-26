@@ -31,7 +31,7 @@ function harness(folders: readonly string[]) {
     chooseFolder: () => Promise.resolve(null),
     chooseZip: () => Promise.resolve(null),
     packsFolder: '',
-    patchesFolder: '',
+    addedFolder: '',
     unpacking: () => undefined,
     trash: () => Promise.resolve(),
     now: () => 0,
@@ -83,7 +83,7 @@ test(
 
       expect(await open(1)).toEqual({
         ok: true,
-        value: { mountId: idA, manifest: a.manifest, patches: [] },
+        value: { mountId: idA, manifest: a.manifest, patches: [], sheets: [] },
       });
       mounted(idA);
       expect.soft(await open(1)).toMatchObject({ ok: true, value: { mountId: idA } });
