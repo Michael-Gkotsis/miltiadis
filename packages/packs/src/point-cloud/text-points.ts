@@ -9,7 +9,7 @@
  */
 import type { Bytes } from '../open-file.ts';
 import { UNSORTED, type AddPoint } from './las-writer.ts';
-import { columnsOf, hasPlace, damaged, eachLine, type Columns } from './records.ts';
+import { columnsOf, hasPlace, heightsAmong, damaged, eachLine, type Columns } from './records.ts';
 
 /** Lines before the points that may be a header. */
 const HEAD_LINES = 20;
@@ -92,6 +92,8 @@ function layoutOf(head: string): Layout | null {
           !RULE.test(line.replace(MARK, '')) && plain(line) !== '' && !split(line).every(isCell),
       );
     const header = above.at(-1);
+    // A line such as `units: feet` above the names.
+    if (above.slice(0, -1).some((line) => FEET.test(line))) return null;
     const rest = { width, lines: body.length, split };
     if (header !== undefined) {
       const names = split(header);
@@ -104,7 +106,7 @@ function layoutOf(head: string): Layout | null {
         return { columns: known, names, ...rest };
       }
       // Names that do not fit the numbers; only a title in a comment says nothing of them.
-      const isNames = SPLITS.some((other) => hasPlace(other(header)));
+      const isNames = hasPlace(header.split(/[^\p{L}]+/u)) || FEET.test(header);
       if (isNames || (width > 3 && !COMMENT.test(header.replace(MARK, '').trim()))) return null;
     }
     if (body.some((cells) => filled(cells) !== width)) return null;
@@ -112,6 +114,9 @@ function layoutOf(head: string): Layout | null {
   }
   return null;
 }
+
+/** The names in a header, whatever parts them; a unit in brackets belongs to its name. */
+const namesIn = (line: string): string[] => plain(line).split(/\s*[;,\t]\s*|\s+(?![([])/);
 
 /** The text of the first bytes of a file: UTF-8, or the letters of Windows in Greece. */
 function textOf(bytes: Buffer): string {
@@ -123,6 +128,20 @@ function textOf(bytes: Buffer): string {
 }
 
 const headOf = (file: Bytes): string => textOf(file.read(0, Math.min(HEAD_BYTES, file.length)));
+
+/**
+ * Whether the third column of the table in `file` is the height, in the unit of its system: GDAL takes it for one
+ * in a table in even rows, whatever its header says.
+ */
+export function isThirdHeight(file: Bytes): boolean {
+  const lines = headOf(file)
+    .split(/\r\n|\n|\r/)
+    .slice(0, HEAD_LINES);
+  const header = lines.find((line) => hasPlace(namesIn(line)));
+  if (header === undefined) return true;
+  const heights = heightsAmong(namesIn(header));
+  return heights.length === 1 && heights[0] === 2 && !FEET.test(header);
+}
 
 /** Columns that only a cloud of points has: a list of measured points has no colours. */
 const CLOUD = /^(?:r|g|b|red|green|blue|intensity|nx|ny|nz|confidence)$/i;

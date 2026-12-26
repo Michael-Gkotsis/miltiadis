@@ -73,11 +73,22 @@ const plainOf = (names: readonly string[]): string[] =>
       .replace(/[^\p{L}_].*$/u, ''),
   );
 
+/** Names of degrees: a table with them is no cloud of points, but its header is one all the same. */
+const DEGREES = [
+  ['lon', 'lng', 'long', 'longitude'],
+  ['lat', 'latitude'],
+] as const;
+
 /** Whether `names` say where a point lies, also when none of them is known as a height. */
 export function hasPlace(names: readonly string[]): boolean {
   const plain = plainOf(names);
-  return NAMES.slice(0, 2).every((known) => known.some((name) => plain.includes(name)));
+  const isIn = (known: readonly string[]): boolean => known.some((name) => plain.includes(name));
+  return NAMES.slice(0, 2).every(isIn) || DEGREES.every(isIn);
 }
+
+/** The places among `names` of those that are known as a height. */
+export const heightsAmong = (names: readonly string[]): number[] =>
+  plainOf(names).flatMap((name, i) => (NAMES[2].some((one) => one === name) ? [i] : []));
 
 /** The columns by their names, or null without coordinates. */
 export function columnsOf(names: readonly string[]): Columns | null {
@@ -88,9 +99,8 @@ export function columnsOf(names: readonly string[]): Columns | null {
   );
   if (x < 0 || y < 0 || z < 0) return null;
   // `h` and `H`, or `height` and `elevation`, count from two places: nothing says which one is wanted.
-  const heights = plain.filter((name) => NAMES[2].some((one) => one === name));
   const isTwice =
-    heights.length > 1 ||
+    heightsAmong(names).length > 1 ||
     [x, y].some((column) => plain.lastIndexOf(plain[column] ?? '') !== column);
   return isTwice ? null : [x, y, z, kind];
 }

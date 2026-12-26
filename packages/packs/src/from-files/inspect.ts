@@ -37,6 +37,7 @@ import type { FileAnswer, PlannerFile } from './planner-files.ts';
 import { isLas, lookAtPoints, type PointFacts } from './point-files.ts';
 import {
   isCloud,
+  isHeightTable,
   isTextPoints,
   pointFormatOf,
   type PointFormat,
@@ -395,10 +396,14 @@ export async function inspectFile(
     return (await inspectRaster(framed, asked, runner, workDir)) ?? unusableFor(own, 'unreadable');
   }
   if (!/\.csv$/i.test(file.path)) {
+    const isText = isTextPoints(file.path);
+    if (isText && !(await isHeightTable(file.path))) {
+      return inspectPoints(own, asked, context, 'text');
+    }
     const raster = await inspectRaster(own, asked, runner, workDir);
     if (raster !== null) return raster;
     // Points that do not stand in even rows, which would make a raster.
-    if (isTextPoints(file.path)) return inspectPoints(own, asked, context, 'text');
+    if (isText) return inspectPoints(own, asked, context, 'text');
     return inspectFeatures(own, asked, runner, workDir);
   }
   if (asked.shapes === null && (await isCloud(file.path))) {
@@ -415,6 +420,7 @@ export async function inspectFile(
   }
   if (table.kind === 'heights' || (asked.shapes !== null && asked.shapes !== 'height'))
     return table;
+  if (!(await isHeightTable(file.path))) return table;
   const raster = await inspectRaster(own, asked, runner, workDir);
   // Places in even rows are a raster too, though none that a pack can use.
   return raster?.kind === 'heights' || table.kind === 'unusable' ? (raster ?? table) : table;

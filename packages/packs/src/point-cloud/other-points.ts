@@ -18,7 +18,7 @@ import { readE57 } from './e57.ts';
 import { LasWriter } from './las-writer.ts';
 import { readPcd } from './pcd.ts';
 import { readPly } from './ply.ts';
-import { isCloudTable, pointsInText, readTextPoints } from './text-points.ts';
+import { isCloudTable, isThirdHeight, pointsInText, readTextPoints } from './text-points.ts';
 
 /** A format of points. */
 export type PointFormat = 'ply' | 'pcd' | 'e57' | 'text';
@@ -61,6 +61,9 @@ export function pointsInTextFile(path: string): 'plain' | 'described' | null {
 
 /** Whether the table at `path` is a cloud of points and no list of measured ones. */
 export const isCloud = (path: string): Promise<boolean> => withFile(path, isCloudTable);
+
+/** Whether a raster that GDAL makes of the text at `path` holds its heights (`isThirdHeight`). */
+export const isHeightTable = (path: string): Promise<boolean> => withFile(path, isThirdHeight);
 
 /**
  * The points at `path` as a LAS file in `workDir`; made once, however often the file is looked at.
