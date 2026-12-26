@@ -128,9 +128,9 @@
     {
       "id": "M17-X01",
       "text": "On the synthetic town, sight lines and viewsheds equal the independent oracle, buildings included.",
-      "passes": false,
+      "passes": true,
       "evidence": [
-        "Not on the synthetic town: another program with rasters of its own agreed with the service on two real packs for 99.9 and 99.3 % of 240,000 sight lines each, and for 99.96 and 99.66 % of those that clear or miss by more than 1 m. The synthetic town has known heights (gdal-build.test.ts) and known classes (terrain-service.test.ts)."
+        "docs/progress/M17-measurement.md, \"A made-up town with known heights\", on e0adf6f3: 40,000 sight lines with houses and woods and 40,000 over the ground alone lie on the same side as in an independent program, gaps within 1.5 mm; four exact viewsheds agree for at least 99.998 % of the cells and wherever the gap is over 0.1 m; by rays 99.74 to 100 %, within TER-R2-OWNER-V1."
       ]
     },
     {
