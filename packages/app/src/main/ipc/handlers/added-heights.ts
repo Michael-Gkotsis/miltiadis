@@ -17,7 +17,8 @@ import { packsAddHeights, packsRemoveHeights } from '../../../ipc-contract/packs
 import type { PackMaker } from '../../pack-builder/pack-maker.ts';
 import type { PackMounts } from '../../packs/mounts.ts';
 import { openFile, type OpenFile } from '../../packs/pack-file.ts';
-import { openPatches, patchRoots, placePatch, removePatch } from '../../packs/patches.ts';
+import { shelfRoots } from '../../packs/beside-pack.ts';
+import { openPatches, PATCH_SHELF, PATCHES } from '../../packs/patches.ts';
 import { readPackManifest } from '../../packs/read-manifest.ts';
 import type { CatalogueCall } from '../../storage/operations.ts';
 import type { RegisterChannel } from '../register.ts';
@@ -28,8 +29,8 @@ export interface AddedHeightsDeps {
   readonly maker: Pick<PackMaker, 'addHeights'>;
   readonly mounts: PackMounts;
   readonly catalogue: CatalogueCall;
-  /** The application's folder for the heights of packs that cannot be written. */
-  readonly patchesFolder: string;
+  /** The application's folder for what was added to packs that cannot be written. */
+  readonly addedFolder: string;
   /** The wall clock, Unix epoch milliseconds. */
   readonly now: () => number;
   /** A test passes its own to watch the handles. */
@@ -46,7 +47,7 @@ interface OpenedPack {
 
 /** Registers the channels. */
 export function registerAddedHeights(register: RegisterChannel, deps: AddedHeightsDeps): void {
-  const { maker, mounts, catalogue, patchesFolder, now, open = openFile } = deps;
+  const { maker, mounts, catalogue, addedFolder, now, open = openFile } = deps;
 
   const missing = (channel: string) =>
     err<IpcError>({ code: 'pack.missing', message: `${channel}: the pack is not open` });
@@ -57,7 +58,7 @@ export function registerAddedHeights(register: RegisterChannel, deps: AddedHeigh
     const read = await readPackManifest(realDir, open);
     if (!read.ok) return null;
     const manifest = read.value;
-    return { mountId, realDir, manifest, roots: patchRoots(realDir, manifest, patchesFolder) };
+    return { mountId, realDir, manifest, roots: shelfRoots(realDir, manifest, addedFolder) };
   };
 
   /** Serves what lies over the pack now, `except` one, and gives it back. */
@@ -65,7 +66,7 @@ export function registerAddedHeights(register: RegisterChannel, deps: AddedHeigh
     const { mountId, realDir, manifest, roots } = pack;
     const found = await openPatches(roots, manifest, open, except);
     // A pack that was closed meanwhile has its heights on the disk and shows them when it is opened.
-    await mounts.renewPatches({
+    await mounts.renew(PATCHES, {
       mountId,
       realDir,
       archives: new Map(found.map(({ path, file }) => [path, file])),
@@ -81,7 +82,11 @@ export function registerAddedHeights(register: RegisterChannel, deps: AddedHeigh
   register(packsAddHeights, async (request) => {
     const pack = await packOf(request.mountId);
     if (pack === null) return missing(packsAddHeights.name);
-    const added = await maker.addHeights(pack.realDir, () => placePatch(pack.roots), request);
+    const added = await maker.addHeights(
+      pack.realDir,
+      () => PATCH_SHELF.place(pack.roots),
+      request,
+    );
     if (!added.ok) return reply(packsAddHeights.name, added);
     if (added.value.outcome === 'failed') return ok(added.value);
     const patches = await serve(pack);
@@ -94,7 +99,7 @@ export function registerAddedHeights(register: RegisterChannel, deps: AddedHeigh
     if (pack === null) return missing(packsRemoveHeights.name);
     // Closed first: Windows removes no file that is open.
     const patches = await serve(pack, patchId);
-    await removePatch(pack.roots, patchId);
+    await PATCH_SHELF.remove(pack.roots, patchId);
     await index(pack);
     return ok({ patches });
   });

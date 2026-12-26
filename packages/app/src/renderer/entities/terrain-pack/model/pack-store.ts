@@ -16,7 +16,7 @@
  * `isUnreadable` stands from a failed read of the pack until the person dismisses it or a pack is
  * opened; an attempt that is under way or refused leaves it.
  */
-import type { ItemId, PackManifest, TerrainPatch } from '@miltiadis/domain';
+import type { ItemId, MapSheet, PackManifest, TerrainPatch } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { IpcError } from '@/shared/api/index.ts';
 
@@ -36,6 +36,8 @@ export interface PackState {
   readonly pack: OpenPack | null;
   /** The better heights that were added to the pack, in that order. They change while it is open. */
   readonly patches: readonly TerrainPatch[];
+  /** The map sheets that lie beside the pack, in the order in which they were added. */
+  readonly sheets: readonly MapSheet[];
   /** Why the last attempt was refused, while `status` is `failed`. */
   readonly failure: IpcError['code'] | null;
   /** A read of the open pack's files failed, so parts of the map may be missing. */
@@ -48,12 +50,19 @@ export type PackEvent =
       readonly kind: 'opened';
       readonly pack: OpenPack;
       readonly patches: readonly TerrainPatch[];
+      readonly sheets: readonly MapSheet[];
     }
   /** Heights were added to the mount `mountId` or taken away from it. */
   | {
       readonly kind: 'patched';
       readonly mountId: string;
       readonly patches: readonly TerrainPatch[];
+    }
+  /** The sheets beside the mount `mountId` are others now. */
+  | {
+      readonly kind: 'sheets-changed';
+      readonly mountId: string;
+      readonly sheets: readonly MapSheet[];
     }
   | { readonly kind: 'refused'; readonly code: IpcError['code'] }
   /** The open pack is taken off the map and no other takes its place. */
@@ -84,6 +93,7 @@ const NO_PACK: PackState = {
   status: 'none',
   pack: null,
   patches: [],
+  sheets: [],
   failure: null,
   isUnreadable: false,
 };
@@ -97,6 +107,7 @@ function next(state: PackState, event: PackEvent): PackState {
         status: 'open',
         pack: frozen(event.pack),
         patches: frozen(event.patches),
+        sheets: frozen(event.sheets),
         failure: null,
         isUnreadable: false,
       };
@@ -104,6 +115,9 @@ function next(state: PackState, event: PackEvent): PackState {
       // An answer about a pack that was replaced meanwhile is of no use.
       if (state.pack?.mountId !== event.mountId) return state;
       return { ...state, patches: frozen(event.patches) };
+    case 'sheets-changed':
+      if (state.pack?.mountId !== event.mountId) return state;
+      return { ...state, sheets: frozen(event.sheets) };
     case 'refused':
       return { ...state, status: 'failed', failure: event.code };
     case 'closed':

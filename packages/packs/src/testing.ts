@@ -1,14 +1,11 @@
 /**
- * What the tests of the pack builder start from: one build configuration, and a real GDAL.
+ * What the tests of the pack builder start from: one build configuration.
  *
  * @remarks
- * Owns: `aBuildConfig`, `gdalBin`.
- * Does not own: input files (each test writes the ones it needs).
+ * Owns: `aBuildConfig`.
+ * Does not own: input files (each test writes the ones it needs) or a real GDAL (`gdal/gdal-bin.testing.ts`).
  * Runs in: Node 24 and 26 only, in tests.
  */
-import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
-
 const source = { title: 'Synthetic', licence: 'CC0-1.0', attribution: 'Synthetic data' };
 
 /** The text of a fictional configuration, straddling 24 degrees east, its paths relative. */
@@ -42,13 +39,4 @@ export function aBuildConfig() {
     contours: { intervalM: 5, indexEvery: 5, fromCellM: 10 },
     licence: 'CC0-1.0',
   };
-}
-
-/** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
-export function gdalBin(): string | undefined {
-  const named = process.env['MILTIADIS_GDAL_BIN'];
-  if (named !== undefined) return named;
-  const script = resolve(import.meta.dirname, '../../..', 'ci/gdal.sh');
-  const pinned = spawnSync('bash', [script, 'bin'], { encoding: 'utf8' });
-  return pinned.status === 0 ? pinned.stdout.trim() : undefined;
 }

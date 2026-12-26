@@ -22,7 +22,10 @@ import { LAYER_SECTIONS } from './layer-store.ts';
 export const VIDEO_LAYERS = [
   ...LAYER_SECTIONS.ground,
   ...LAYER_SECTIONS.ways,
-  ...LAYER_SECTIONS.names,
+  'labels',
+  // The map sheets of the planner, which lie under the grid.
+  'sheets',
+  'mgrs-grid',
 ] as const;
 
 /** How much of each layer with a step is there at `moment`. */

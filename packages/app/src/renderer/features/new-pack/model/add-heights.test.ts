@@ -49,7 +49,12 @@ function aWorld(files: NewPackFile[]) {
   const packs = createPackStore();
   // SAFETY: the store and the model pass the number on and never read it.
   const item = 1 as never;
-  packs.send({ kind: 'opened', pack: { item, mountId: 'mounted', manifest }, patches: [] });
+  packs.send({
+    kind: 'opened',
+    pack: { item, mountId: 'mounted', manifest },
+    patches: [],
+    sheets: [],
+  });
   const model = createAddHeights({ api: { newPack, packs: { addHeights, removeHeights } }, packs });
   const isReady = (): boolean => canAdd(model.store.getState(), packs.store.getState().pack);
   return {

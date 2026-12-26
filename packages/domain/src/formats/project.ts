@@ -28,6 +28,7 @@ import {
   type ProjectDrawings,
   type SavedDrawing,
 } from '../schemas/drawings.ts';
+import { ProjectSheetsV1, type ProjectSheets } from '../schemas/map-sheet.ts';
 import { PrintSettings } from '../schemas/print.ts';
 import { ProjectGroupsV1, type ProjectGroups } from '../schemas/project-groups.ts';
 import { ProjectTerrainV2, type ProjectTerrain } from '../schemas/kept-terrain.ts';
@@ -63,6 +64,8 @@ const STUDIO_MAX_BYTES = 33_554_432;
 
 /** The largest state of a project that is read, in bytes. */
 const STATE_MAX_BYTES = 4096;
+/** The largest `sheets.json` that is read, in bytes. */
+const SHEETS_MAX_BYTES = 262_144;
 /** Settings of one window, with a title of 80 characters. */
 const PRINT_MAX_BYTES = 4096;
 
@@ -73,6 +76,7 @@ const DRAWINGS = 'drawings.json';
 const GROUPS = 'groups.json';
 const TERRAIN = 'terrain.json';
 const PRINT = 'print.json';
+const SHEETS = 'sheets.json';
 const STUDIO = 'studio.json';
 
 /** What a project is, beside its entries. */
@@ -98,6 +102,8 @@ export interface Project {
   readonly terrain: ProjectTerrain | null;
   /** The parsed `studio.json`; null when the file has none. */
   readonly studio: ProjectStudio | null;
+  /** The parsed `sheets.json`; null when the file has none. */
+  readonly sheets: ProjectSheets | null;
 }
 
 type Reason =
@@ -231,6 +237,15 @@ export function projectStudioEntry(studio: ProjectStudio): ProjectEntry {
 export const parseProjectStudio = (bytes: Uint8Array): Result<ProjectStudio, DataError> =>
   readEntry(STUDIO, 'project-studio', ProjectStudioV1, STUDIO_MAX_BYTES, bytes);
 
+/** `sheets` as an entry of a project. */
+export function projectSheetsEntry(sheets: ProjectSheets): ProjectEntry {
+  return { path: SHEETS, class: 'map', items: sheets.sheets.length, data: canonicalJson(sheets) };
+}
+
+/** Reads the bytes of a `sheets.json`. The codes of a `DataError` are those of `readProject`. */
+export const parseProjectSheets = (bytes: Uint8Array): Result<ProjectSheets, DataError> =>
+  readEntry(SHEETS, 'project-sheets', ProjectSheetsV1, SHEETS_MAX_BYTES, bytes);
+
 /** The entry `path` of a project as `read` gives it; null when there is none. */
 function mapPart<T>(
   entries: readonly ProjectEntry[],
@@ -330,6 +345,8 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
   if (!print.ok) return print;
   const studio = mapPart(held, STUDIO, parseProjectStudio);
   if (!studio.ok) return studio;
+  const sheets = mapPart(held, SHEETS, parseProjectSheets);
+  if (!sheets.ok) return sheets;
   const head = { uid, name, marking, pack };
   return ok({
     head,
@@ -339,6 +356,7 @@ export function readProject(files: ReadonlyMap<string, Uint8Array>): Result<Proj
     groups: groups.value,
     terrain: terrain.value,
     studio: studio.value,
+    sheets: sheets.value,
   });
 }
 

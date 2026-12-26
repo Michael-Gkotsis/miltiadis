@@ -24,10 +24,14 @@ test(
         getSource: () => ({}),
         setSourceTileLodParams: (...detail: unknown[]) => details.push(detail),
       } as unknown as GroundMap;
-      const ground = createSharpGround(map, 'photo', () => {
-        tried += 1;
-        return isFiltered;
-      });
+      const ground = createSharpGround(
+        map,
+        () => ['photo'],
+        () => {
+          tried += 1;
+          return isFiltered;
+        },
+      );
       ground.apply(false);
       expect.soft(tried).toBe(0);
       ground.apply(true);

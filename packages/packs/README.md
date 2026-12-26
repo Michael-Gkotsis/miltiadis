@@ -11,6 +11,7 @@ Node 24 and 26, and an Electron utility process; never in main or the renderer. 
 - `src/from-files/packed-pictures.ts`, `src/jpeg2000/` and `src/decoders.ts`: JPEG 2000 pictures, which GDAL does not read here. Their tiles are found in TypeScript and decoded by the module of `decoders/` (ADR-0095); the pixels go into a plain file that GDAL reads.
 - `src/point-cloud/`, `src/from-files/point-files.ts` and `point-rasters.ts`: laser points (LAS, LAZ) as ground and surface (ADR-0096). `las.ts` reads the points, `cells.ts` counts them into cells, `ground-filter.ts` estimates the ground of points that nobody sorted.
 - `src/from-files/drawing.ts`: DXF drawings. Each layer is what its name or the planner says; a pack takes a copy of each sort of thing, in the system that the planner names, and keeps the drawing once.
+- `src/sheet/`: a map sheet. `recognise.ts` says what a file is by its first bytes, `readSheet` reads a picture or a tile set and cuts it into the tiles of the window that places it, `buildSheet` puts it on the ground and writes `sheet.pmtiles` (ADR-0097).
 - `geoid/egm96-15.tif`: the geoid EGM96, `us_nga_egm96_15.tif` of [PROJ-data](https://github.com/OSGeo/PROJ-data), public domain (NGA). `from-files/above-sea.ts` turns heights above the WGS 84 ellipsoid into heights above the sea with it. A test holds its SHA-256.
 - `@miltiadis/packs/testing`: what the tests start from.
 - Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `grid` (`steps/grid.ts` and `grid/`, which also measures how far the heights are from the files), `contours`, `blocks` (estimated buildings and woods for the map in 3D), `basemap`, `elevation`, `imagery`, `originals` (the planner's files, hashed and kept when wanted), `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
@@ -33,4 +34,4 @@ The formats are [the configuration](../../docs/formats/pack-build-config-v1.md) 
 `pnpm --filter @miltiadis/packs test`. The tests that run GDAL are skipped where there is none: run `bash ci/gdal.sh install` first.
 
 ## Decisions
-- ADR-0006: the terrain pack builder. ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL. ADR-0057: the GDAL in the application.
+- ADR-0006: the terrain pack builder. ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL. ADR-0057: the GDAL in the application. ADR-0097: map sheets.

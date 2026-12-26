@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
 import { createProcessRunner } from '../gdal/process-runner.ts';
 import { hasThousands } from '../from-shapes/vertices.ts';
-import { gdalBin } from '../testing.ts';
+import { gdalBin } from '../gdal/gdal-bin.testing.ts';
 import { statedDatum, unitsOf } from './file-facts.ts';
 import { heightLayerOf, readableHeights } from './height-shapes.ts';
 import { inspectFile } from './inspect.ts';

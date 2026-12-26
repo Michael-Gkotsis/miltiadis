@@ -267,6 +267,9 @@ catalogs:
     maplibre-gl:
       specifier: 6.21.0
       version: 6.21.0
+    pdfjs-dist:
+      specifier: 6.5.438
+      version: 6.5.438
     pmtiles:
       specifier: 4.5.0
       version: 4.5.0
@@ -333,6 +336,7 @@ overrides:
   electron-builder>dmg-builder: '-'
   '@stryker-mutator/core>minimatch': 11.0.13
   '@stryker-mutator/core>rxjs': 7.8.1
+  pdfjs-dist>@napi-rs/canvas: '-'
   typed-rest-client>qs: 6.16.3
 
 importers:
@@ -411,6 +415,9 @@ importers:
       maplibre-gl:
         specifier: 'catalog:'
         version: 6.21.0(@types/react@19.3.4)(immer@10.2.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      pdfjs-dist:
+        specifier: 'catalog:'
+        version: 6.5.438
       pmtiles:
         specifier: 'catalog:'
         version: 4.5.0
@@ -3243,6 +3250,10 @@ packages:
   pbf@5.2.1:
     resolution: {integrity: sha512-5s6y6g3akGMF98eemb+3QZAWTCUHyox40TJOwcY4M1w40RvoXrfbRUVmY02RlRiEPyE6KVaM0xxfF4+4vjSJTQ==}
     hasBin: true
+
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
+    engines: {node: '>=22.13.0 || >=24'}
 
   pe-library@0.4.1:
     resolution: {integrity: sha512-eRWB5LBz7PpDu4PUlwT0PhnQfTQJlDDdPa35urV4Osrm0t0AqQFGn+UIkU3klZvwJ8KPO3VbBFsXquA6p6kqZw==}
@@ -6742,6 +6753,8 @@ snapshots:
   pbf@5.2.1:
     dependencies:
       protocol-buffers-schema: 3.6.1
+
+  pdfjs-dist@6.5.438: {}
 
   pe-library@0.4.1: {}
 

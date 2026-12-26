@@ -11,7 +11,7 @@ import { createProcessRunner } from '../gdal/process-runner.ts';
 import { withFile } from '../open-file.ts';
 import { openLas, pointsOf } from '../point-cloud/las.ts';
 import { titleOf } from '../patch/make-patch.ts';
-import { gdalBin } from '../testing.ts';
+import { gdalBin } from '../gdal/gdal-bin.testing.ts';
 import { readableHeights } from './height-shapes.ts';
 import { inspectFile } from './inspect.ts';
 

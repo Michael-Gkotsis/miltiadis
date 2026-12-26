@@ -15,7 +15,7 @@ import { stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import type { BuildContext } from '../pipeline.ts';
 import type { BuildingCounts } from './building-heights.ts';
-import { pictureBands } from './colours.ts';
+import { pictureBands, type BandNames } from './colours.ts';
 import { inspectDrawing, isDrawing, type DrawingFile } from './drawing.ts';
 import type { FeatureKind, ShapeAnswer } from './feature-rules.ts';
 import {
@@ -214,6 +214,25 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
   SRTMHGT: 'EPSG:5773',
 };
 
+const isEightBits = ({ type }: { readonly type: string }): boolean =>
+  type === 'Byte' || type === 'UInt8';
+
+/** What has to change before the bands of a file are red, green, blue and transparency of 8 bits. */
+export function pictureChanges(
+  bands: readonly (BandNames & { readonly type: string })[],
+): readonly PictureChange[] {
+  const [band] = bands;
+  if (band?.colorInterpretation === 'Palette') return [{ how: 'colour-table' }];
+  const changes: PictureChange[] = [];
+  const { colours, transparency } = pictureBands(bands);
+  const wanted = [...colours, ...(transparency === null ? [] : [transparency])];
+  if (wanted.length !== bands.length || wanted.some((number, i) => number !== i + 1)) {
+    changes.push({ how: 'pick-bands', bands: wanted });
+  }
+  if (band !== undefined && !isEightBits(band)) changes.push({ how: 'eight-bits' });
+  return changes;
+}
+
 const NO_ANSWER: FileAnswer = { crs: null, shapes: null };
 
 async function inspectRaster(
@@ -265,20 +284,9 @@ async function inspectRaster(
   const corners = ring?.slice(0, 4) ?? [];
   const picture = { ...common, corners, size: raster.size, isStraight: xr === 0 && yc === 0 };
 
-  const isEightBits = band.type === 'Byte' || band.type === 'UInt8';
-  const count = raster.bands.length;
-  if (band.colorInterpretation === 'Palette') {
-    return { ...picture, kind: 'picture', changes: [{ how: 'colour-table' }] };
-  }
-  if (count > 1 || isEightBits || file.packed === 'pixels') {
-    const changes: PictureChange[] = [];
-    const { colours, transparency } = pictureBands(raster.bands);
-    const wanted = [...colours, ...(transparency === null ? [] : [transparency])];
-    if (wanted.length !== count || wanted.some((number, i) => number !== i + 1)) {
-      changes.push({ how: 'pick-bands', bands: wanted });
-    }
-    if (!isEightBits) changes.push({ how: 'eight-bits' });
-    return { ...picture, kind: 'picture', changes };
+  const isPicture = raster.bands.length > 1 || isEightBits(band) || file.packed === 'pixels';
+  if (isPicture || band.colorInterpretation === 'Palette') {
+    return { ...picture, kind: 'picture', changes: pictureChanges(raster.bands) };
   }
 
   // A grid whose system names no unit for heights has metres, also where its coordinates are in feet.

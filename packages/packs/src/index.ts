@@ -54,6 +54,22 @@ export { forLargeAreas } from './large-areas.ts';
 export { buildGrid, buildPack, type BuildContext, type PackBuild } from './pipeline.ts';
 export { makePatch, patchLevel, type PatchWishes } from './patch/make-patch.ts';
 export { NodeFileSource } from './pmtiles/node-file-source.ts';
+export { buildSheet, type BuiltSheet, type SheetWishes } from './sheet/build-sheet.ts';
+export {
+  readSheet,
+  VIEW_TILE_PX,
+  viewZooms,
+  writeSheetView,
+  type OwnPlace,
+  type SheetPicture,
+} from './sheet/read-sheet.ts';
+export {
+  recogniseSheet,
+  SHEET_HEAD_BYTES,
+  type NoSheet,
+  type SheetFormat,
+} from './sheet/recognise.ts';
+export type { SheetPart, TiePoint } from './sheet/sheet-files.ts';
 export { stableJson } from './stable-json.ts';
 export { frame, type PackFraming } from './steps/frame.ts';
 export type { PackError } from './steps/validate.ts';

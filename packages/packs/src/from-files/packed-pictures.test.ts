@@ -10,7 +10,7 @@ import { createProcessRunner } from '../gdal/process-runner.ts';
 import { openJpeg2000 } from '../jpeg2000/boxes.ts';
 import { withFile } from '../open-file.ts';
 import { tileOf } from '../jpeg2000/codestream.ts';
-import { gdalBin } from '../testing.ts';
+import { gdalBin } from '../gdal/gdal-bin.testing.ts';
 import { inspectFile, type Box } from './inspect.ts';
 import { unpackPictures } from './packed-pictures.ts';
 

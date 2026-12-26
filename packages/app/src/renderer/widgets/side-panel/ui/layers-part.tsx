@@ -12,6 +12,7 @@ import {
   useLayerCommands,
   useObjectsIn3d,
 } from '@/features/toggle-layers/index.ts';
+import { SheetsPart, type MapSheets, type Placing } from '@/features/map-sheets/index.ts';
 import { SlopeSwitch } from '@/features/terrain-tools/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import type { Api } from '@/shared/api/index.ts';
@@ -25,7 +26,9 @@ interface LayersPartProps {
   readonly map: MapAdapter | null;
   readonly packs: PackStore;
   readonly terrain: TerrainClient;
-  readonly api: Pick<Api, 'settings'>;
+  readonly api: Pick<Api, 'settings' | 'export'>;
+  readonly sheets: MapSheets;
+  readonly placing: Placing;
   readonly panels: PanelStore;
   readonly folded: readonly string[];
   /** Closed it still puts the choice on the map, and shows nothing. */
@@ -38,6 +41,7 @@ const BEFORE_SLOPES: readonly LayerSectionId[] = ['ground', 'ways', 'names'];
 /** The switches of the map's layers, in sections that fold and are hidden as one. */
 export function LayersPart(props: LayersPartProps) {
   const { map, packs, terrain, api, panels, folded, isOpen } = props;
+  const { sheets, placing } = props;
   const { t } = useTranslation('side-panel');
   const [layers] = useState(() => createLayerStore(api.settings));
   const { hiddenSections, ...choice } = useSyncExternalStore(
@@ -62,7 +66,6 @@ export function LayersPart(props: LayersPartProps) {
 
   useObjectsIn3d(map, api.settings);
 
-  if (!isOpen) return null;
   const names = {
     ground: t('section.ground'),
     ways: t('section.ways'),
@@ -70,7 +73,7 @@ export function LayersPart(props: LayersPartProps) {
     drawings: t('section.drawings'),
   };
   /** The folds of the layers, apart from those of the drawings, which are ids. */
-  const fold = (section: LayerSectionId | 'slopes') => ({
+  const fold = (section: LayerSectionId | 'slopes' | 'sheets') => ({
     isFolded: folded.includes(`layers.${section}`),
     onToggle: () => {
       panels.toggleFold(`layers.${section}`);
@@ -110,8 +113,22 @@ export function LayersPart(props: LayersPartProps) {
       </FoldGroup>
     );
   };
+  // The window that places a sheet stays open when the panel closes.
+  const sheetsPart = (
+    <SheetsPart
+      sheets={sheets}
+      placing={placing}
+      packs={packs}
+      map={map}
+      isOpen={isOpen}
+      saves={api.export}
+      {...fold('sheets')}
+    />
+  );
+  if (!isOpen) return sheetsPart;
   return (
     <>
+      {sheetsPart}
       {BEFORE_SLOPES.map(sectionOf)}
       {map !== null && (
         <FoldGroup label={t('section.slopes')} {...fold('slopes')}>

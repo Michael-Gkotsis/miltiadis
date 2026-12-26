@@ -19,7 +19,8 @@ import {
   newPackPreview,
   type FilesPurpose,
 } from '../../../ipc-contract/new-pack.ts';
-import type { MakerFault, PackMaker } from '../../pack-builder/pack-maker.ts';
+import type { MakerFault } from '../../pack-builder/builder-call.ts';
+import type { PackMaker } from '../../pack-builder/pack-maker.ts';
 import type { RegisterChannel } from '../register.ts';
 
 /** What the handlers need. */

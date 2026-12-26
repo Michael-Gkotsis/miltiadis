@@ -208,7 +208,7 @@ test(
       const files = recordingOpen();
       const reads: MockInstance[] = [];
       const opened = await openPack(folder, mounts, {
-        patchesFolder: '',
+        addedFolder: '',
         openPath: async (path, flags) => {
           const handle = await files.open(path, flags);
           reads.push(vi.spyOn(handle, 'read'));

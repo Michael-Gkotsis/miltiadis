@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { toHex } from '../bytes/hex.ts';
 import { sha256 } from '../hash/sha256.ts';
 import { ProjectDrawingsV2, type ProjectDrawings, type SavedDrawing } from '../schemas/drawings.ts';
+import { ProjectSheetsV1, type ProjectSheets } from '../schemas/map-sheet.ts';
 import { ProjectTerrainV2, type ProjectTerrain } from '../schemas/kept-terrain.ts';
 import { ProjectGroupsV1, type ProjectGroups } from '../schemas/project-groups.ts';
 import {
@@ -20,6 +21,7 @@ import {
   projectMapEntry,
   projectStudioEntry,
   projectGroupsEntry,
+  projectSheetsEntry,
   projectTerrainEntry,
   readProject,
   writeProject,
@@ -226,6 +228,22 @@ const studio: ProjectStudio = {
   ],
 };
 
+const sheets: ProjectSheets = {
+  kind: 'project-sheets',
+  schemaVersion: 1,
+  isShown: true,
+  sheets: [
+    {
+      sheetId: 's0002',
+      sha256: 'c'.repeat(64),
+      name: 'Φύλλο 2',
+      isShown: true,
+      strengthPct: 70,
+      hidesMap: false,
+    },
+  ],
+};
+
 const head: ProjectHead = {
   uid: '0123456789abcdef0123456789abcdef',
   name: 'Example project',
@@ -286,6 +304,7 @@ test(
       projectGroupsEntry(groups),
       projectTerrainEntry(terrain),
       projectStudioEntry(studio),
+      projectSheetsEntry(sheets),
     ];
     const files = writeProject(head, entries);
     expect([...files.keys()]).toEqual([
@@ -293,6 +312,7 @@ test(
       'drawings.json',
       'groups.json',
       'map.json',
+      'sheets.json',
       'sheets/later.bin',
       'studio.json',
       'terrain.json',
@@ -306,10 +326,12 @@ test(
       groups,
       terrain,
       studio,
+      sheets,
       entries: [
         projectDrawingsEntry(drawings),
         projectGroupsEntry(groups),
         projectMapEntry(map),
+        projectSheetsEntry(sheets),
         unknown,
         projectStudioEntry(studio),
         projectTerrainEntry(terrain),
@@ -327,6 +349,7 @@ test(
         groups: null,
         terrain: null,
         studio: null,
+        sheets: null,
         entries: [],
       },
     });
@@ -587,7 +610,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | \`<name>.miltiadis\`, a zip; its files are the entries below |
 | \`kind\`, \`schemaVersion\` | \`project\`, \`1\`; each entry has a kind and a version of its own |
-| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV2\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectGroupsV1\`](../../packages/domain/src/schemas/project-groups.ts), [\`ProjectTerrainV2\`](../../packages/domain/src/schemas/kept-terrain.ts), [\`ProjectStudioV1\`](../../packages/domain/src/schemas/studio.ts) |
+| Schema | [\`ProjectManifestV1\` and \`ProjectMapV1\`](../../packages/domain/src/schemas/project.ts), [\`ProjectDrawingsV2\`](../../packages/domain/src/schemas/drawings.ts), [\`ProjectGroupsV1\`](../../packages/domain/src/schemas/project-groups.ts), [\`ProjectTerrainV2\`](../../packages/domain/src/schemas/kept-terrain.ts), [\`ProjectStudioV1\`](../../packages/domain/src/schemas/studio.ts), [\`ProjectSheetsV1\`](../../packages/domain/src/schemas/map-sheet.ts) |
 | Reader and writer | [\`readProject\` and \`writeProject\`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -636,6 +659,12 @@ ${fieldTable(ProjectTerrainV2)}
 Of class \`map\`. Every field is required. A step names a thing by its id; one whose thing is gone is kept, and the studio says so. A step that has not what its thing needs is refused, and so is an id that is there twice or above the highest.
 
 ${fieldTable(ProjectStudioV1)}
+
+## \`sheets.json\`
+
+Of class \`map\`. Every field is required. The sheets themselves lie beside the pack ([map sheet](map-sheet-v1.md)) and are not in the project. One that is not there, or whose \`sha256\` is another, stays in the list, and the application says which is missing. A sheet that is there twice is refused.
+
+${fieldTable(ProjectSheetsV1)}
 
 ## The store of the application
 

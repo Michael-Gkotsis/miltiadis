@@ -2,25 +2,29 @@
  * How a style layer says which layer group it belongs to (M1 plan 7.2).
  *
  * @remarks
- * Owns: the metadata key and `inGroup`, which every fragment wraps its layers in.
+ * Owns: the metadata key and `inGroup`, which every fragment wraps its layers in; `MapGroupId`, the groups with
+ * that of the map sheets, which has no switch and so no place among the settings.
  * Does not own: the groups and their order (`LAYER_GROUP_IDS`, `@miltiadis/domain`).
  * Runs in: Electron renderer.
  */
 import type { LayerGroupId } from '@miltiadis/domain';
 import type { LayerSpecification } from 'maplibre-gl';
 
+/** A group of layers on the map; `sheets` are the map sheets of the planner, each shown by the project. */
+export type MapGroupId = LayerGroupId | 'sheets';
+
 const GROUP = 'miltiadis:group';
 
 /** `layers` as members of `group`. */
 export function inGroup<Layer extends LayerSpecification>(
-  group: LayerGroupId,
+  group: MapGroupId,
   layers: Layer[],
 ): Layer[] {
   return layers.map((layer) => ({ ...layer, metadata: { [GROUP]: group } }));
 }
 
 /** The group of a layer, or `undefined` for one that is always shown. */
-export function groupOf(layer: { readonly metadata?: unknown }): LayerGroupId | undefined {
+export function groupOf(layer: { readonly metadata?: unknown }): MapGroupId | undefined {
   // SAFETY: `inGroup` is the only writer of the key.
-  return (layer.metadata as Record<string, LayerGroupId> | undefined)?.[GROUP];
+  return (layer.metadata as Record<string, MapGroupId> | undefined)?.[GROUP];
 }

@@ -67,7 +67,12 @@ function Bar({ project, packs, api }: ProjectProps) {
 }
 
 function Panel({ project, ...props }: MapPartProps & Pick<ProjectProps, 'project'>) {
-  return <SidePanel {...props} views={use(project).views} />;
+  const { views, sheets, placing } = use(project);
+  return <SidePanel {...props} views={views} sheets={sheets} placing={placing} />;
+}
+
+function Status({ project, ...props }: MapPartProps & Pick<ProjectProps, 'project'>) {
+  return <StatusBar {...props} sheets={use(project).sheets} />;
 }
 
 function Results({ project, ...props }: MapPartProps & Pick<ProjectProps, 'project'>) {
@@ -156,6 +161,6 @@ export function workspaceSlots(props: MapPartProps, project: Promise<WindowProje
     over: slot(<MapOverlays {...props} />),
     results: slot(<Results {...props} project={project} />),
     scale: slot(<ScaleBar {...props} />),
-    statusBar: slot(<StatusBar {...props} />),
+    statusBar: slot(<Status {...props} project={project} />),
   };
 }

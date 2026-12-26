@@ -2,19 +2,20 @@
  * Layer groups of a map that are there in part, as when a video fades one in (M2 plan 1.11, T105).
  *
  * @remarks
- * Owns: `createGroupShares`: every opacity of the layers of a group times its share, and what they were before.
+ * Owns: `createGroupShares`: every opacity of the layers of a group times its share, and what they were before;
+ * the names under a map sheet while a video shows none.
  * Does not own: which groups the map shows otherwise (`../index.ts`) or when one fades (`features/toggle-layers`).
  * Runs in: Electron renderer.
  *
  * INVARIANT: a new style has the opacities as they were designed, so `again` must follow every one, once.
  */
-import type { LayerGroupId } from '@miltiadis/domain';
-import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
-import { groupOf } from './group.ts';
+import type { FilterSpecification, LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
+import { filterBefore } from './fragments/sheets.ts';
+import { groupOf, type MapGroupId } from './group.ts';
 import { times } from './grown.ts';
 
 /** How much of a group is there, 0 to 1; a group that is not named is as the map has it. */
-export type GroupShares = ReadonlyMap<LayerGroupId, number>;
+export type GroupShares = ReadonlyMap<MapGroupId, number>;
 
 /** What makes a layer of each kind fainter, with its usual value. */
 const FAINTER: Partial<Record<LayerSpecification['type'], Readonly<Record<string, number>>>> = {
@@ -40,7 +41,7 @@ export interface FadingGroups {
 export function createGroupShares(
   map: MapLibreMap,
   show: (layerId: string, isVisible: boolean) => void,
-  isUsual: (group: LayerGroupId) => boolean,
+  isUsual: (group: MapGroupId) => boolean,
 ): FadingGroups {
   let shares: GroupShares = new Map();
   /** The values that a layer had before it was made fainter. */
@@ -65,7 +66,7 @@ export function createGroupShares(
       map.setPaintProperty(id, nameOf(name), times(value, share) as number);
     }
   };
-  const apply = (groups: ReadonlySet<LayerGroupId>): void => {
+  const apply = (groups: ReadonlySet<MapGroupId>): void => {
     if (groups.size === 0) return;
     for (const id of map.getLayersOrder()) {
       const group = groupOf(map.getLayer(id) ?? {});
@@ -77,17 +78,36 @@ export function createGroupShares(
       if (share === undefined) designed.delete(id);
     }
   };
+  /** The filters of names that stand aside for a sheet, while a video shows none and they stand as ever. */
+  const aside = new Map<string, FilterSpecification>();
+  const nameAll = (): void => {
+    if (shares.get('sheets') !== 0) {
+      for (const [id, filter] of aside) if (map.getLayer(id)) map.setFilter(id, filter);
+      aside.clear();
+      return;
+    }
+    for (const id of map.getLayersOrder()) {
+      const filter = map.getFilter(id);
+      const own = filterBefore(filter);
+      if (!filter || own === undefined) continue;
+      aside.set(id, filter);
+      map.setFilter(id, own);
+    }
+  };
   return {
     set(next) {
       const before = shares;
       shares = next;
       const named = new Set([...before.keys(), ...next.keys()]);
       apply(new Set([...named].filter((group) => before.get(group) !== next.get(group))));
+      if ((before.get('sheets') === 0) !== (next.get('sheets') === 0)) nameAll();
     },
     now: () => shares,
     again() {
       designed.clear();
+      aside.clear();
       apply(new Set(shares.keys()));
+      if (shares.get('sheets') === 0) nameAll();
     },
   };
 }

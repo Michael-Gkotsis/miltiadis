@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
 import { createProcessRunner } from '../gdal/process-runner.ts';
-import { gdalBin } from '../testing.ts';
+import { gdalBin } from '../gdal/gdal-bin.testing.ts';
 import { inspectFile } from './inspect.ts';
 
 type Place = readonly [number, number];

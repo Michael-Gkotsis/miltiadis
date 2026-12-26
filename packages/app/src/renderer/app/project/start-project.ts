@@ -10,6 +10,7 @@
  * the pack of a project (`pack-of-project.ts`).
  * Runs in: Electron renderer, in the chunk of the workspace's parts.
  */
+import { outputMarking } from '@miltiadis/domain';
 import type { i18n as I18n } from 'i18next';
 import type { StoreApi } from 'zustand/vanilla';
 import {
@@ -32,6 +33,13 @@ import {
   type DrawingExchange,
   type MeasureSession,
 } from '@/features/measure/index.ts';
+import {
+  createMapSheets,
+  createPlacing,
+  SHEETS_PART,
+  type MapSheets,
+  type Placing,
+} from '@/features/map-sheets/index.ts';
 import {
   createNamedViews,
   keepPresentView,
@@ -79,6 +87,7 @@ import {
   createIpcDrawings,
   createIpcPrint,
   createIpcProjects,
+  createIpcSheets,
   type Api,
 } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
@@ -96,6 +105,7 @@ const PARTS: readonly AnyProjectPart[] = [
   KEPT_PART,
   STUDIO_PART,
   PRINT_PART,
+  SHEETS_PART,
 ];
 
 /** What the project of the window works with. */
@@ -116,6 +126,10 @@ export interface WindowProject {
   readonly print: PrintSession;
   /** Views of its map with a name. */
   readonly views: NamedViews;
+  /** The map sheets that it shows over the pack. */
+  readonly sheets: MapSheets;
+  /** The window that makes one. */
+  readonly placing: Placing;
   /** What its marking is now; empty for none. */
   readonly markingOf: () => string;
   /** What another pack than its own changed of its answers. */
@@ -161,6 +175,23 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   packs.store.subscribe(followPack);
   followPack();
 
+  const sheetCalls = createIpcSheets();
+  const sheets = createMapSheets({ document: project.document, packs, api: sheetCalls });
+  const placing = createPlacing({ api: sheetCalls, packs, sheets });
+  const creditsNow = (): readonly string[] => {
+    const { pack: open, patches } = packs.store.getState();
+    const ground = [open?.manifest.attribution, ...patches.map(({ source }) => source.attribution)];
+    // What was only estimated is said on everything that leaves the application.
+    const estimates = open === null ? [] : estimateNotices(i18n, open.manifest);
+    const all = [...estimates, ...ground, ...sheets.sources()].filter((each) => each !== undefined);
+    return [...new Set(all)].filter((each) => each !== '');
+  };
+  /** The marking of what shows the map: that of the project with those of the sheets on it. */
+  const markingNow = (): string | null => {
+    const own = project.document.get(TITLE).marking.trim();
+    return outputMarking([own, ...sheets.markings()].filter((each) => each !== '').join(' · '));
+  };
+
   const answers = createAnswerChanges();
   /** Joins what works on the map to the project, once there is a map. */
   let session: MeasureSession | null = null;
@@ -168,6 +199,7 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   const join = (): void => {
     const { map } = host.store.getState();
     if (session !== null || map === null) return;
+    sheets.follow(map);
     // First of all: the drawings of a session that was made without the project would not be saved.
     session = measureSessionOf(map, api.settings, project.document);
     const { drawings } = session;
@@ -213,6 +245,8 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     settings: mapSettings,
     print: createIpcPrint(),
     mapNow: () => host.store.getState().map,
+    creditsNow,
+    markingNow,
     drawings: (i18n, metresPerPx) =>
       session === null
         ? {}
@@ -232,21 +266,19 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   const mapNow = () => host.store.getState().map;
   const gridFor: Parameters<typeof createPictures>[0]['overlaysFor'] = (pose, size) =>
     gridForPicture(pose, size, mapSettings.store.getState().system);
-  const creditsNow = (): readonly string[] => {
-    const { pack: open, patches } = packs.store.getState();
-    return [
-      ...(open === null ? [] : estimateNotices(i18n, open.manifest)),
-      open?.manifest.attribution,
-      ...patches.map(({ source }) => source.attribution),
-    ].filter((each): each is string => each !== undefined && each !== '');
-  };
   /** What is made anew for a picture: the grid for its view, and the drawings in the colours of pictures. */
   const overlaysFor: typeof gridFor = (pose, size) => {
     const metresPerPx = metresPerPixelAt(pose.center.latDeg, pose.zoom);
     const drawn = session && drawingsAt(session, mapSettings, i18n, null, metresPerPx);
     return new Map([...gridFor(pose, size), ...(drawn ?? [])]);
   };
-  const pictures = createPictures({ mapNow, overlaysFor, creditsNow, saves: api.export });
+  const pictures = createPictures({
+    mapNow,
+    overlaysFor,
+    creditsNow,
+    markingNow,
+    saves: api.export,
+  });
 
   /** The things that were listed last: the same until what is shown or the language changes. */
   let listed: { of: readonly unknown[]; things: readonly StudioThing[] } | null = null;
@@ -300,12 +332,18 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
       const hasPhoto = packs.store
         .getState()
         .pack?.manifest.layers.some(({ key }) => key === 'imagery');
-      return VIDEO_LAYERS.filter((layer) => layer !== 'imagery' || hasPhoto === true).map(
-        (layer) => ({ layer, name: texts[layer].label }),
-      );
+      const isThere = (layer: (typeof VIDEO_LAYERS)[number]): boolean => {
+        if (layer === 'imagery') return hasPhoto === true;
+        return layer !== 'sheets' || sheets.isAnyShown();
+      };
+      const sheetsName = i18n.getFixedT(null, 'map-sheets')('title');
+      return VIDEO_LAYERS.filter(isThere).map((layer) => ({
+        layer,
+        name: layer === 'sheets' ? sheetsName : texts[layer].label,
+      }));
     },
     paints: FILES.paints,
-    marksOf: marksOfVideos(project.document, i18n, creditsNow),
+    marksOf: marksOfVideos(i18n, creditsNow, markingNow),
   });
   const saving = createSaving({ studio, mapNow, scene, saves: api.export });
   const markingOf = (): string => project.document.get(TITLE).marking;
@@ -314,6 +352,8 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     exchange,
     print,
     views,
+    sheets,
+    placing,
     markingOf,
     answers,
     pack,

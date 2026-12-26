@@ -36,6 +36,8 @@ const BUILT = [
   'out/main/pack-builder-entry.js',
   'out/main/egm96-15.tif',
   'out/main/decoders.wasm',
+  'out/main/pdf-data/iccs/CGATS001Compat-v2-micro.icc',
+  'out/renderer/assets/pdf-page.js',
   'out/main/worker-BUdpvp2l.js',
   'out/preload/index.cjs',
   'out/renderer/index.html',
