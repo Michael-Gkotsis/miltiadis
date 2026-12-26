@@ -31,6 +31,7 @@ import {
   isDiskFull,
   joinPacks,
   listPlannerFiles,
+  newFiles,
   makeAreaOverview,
   makePack,
   makePatch,
@@ -125,13 +126,14 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
     case 'inspect': {
       const found = await listPlannerFiles(request.paths, runner, workDir);
       const files: ReadFile[] = [];
-      const total = Math.min(found.length, request.mostFiles);
-      for (const file of found.slice(0, total)) {
+      const added = newFiles(found, new Set(request.known), request.mostFiles);
+      const total = added.files.length;
+      for (const file of added.files) {
         send({ kind: 'progress', progress: { kind: 'reading', done: files.length, total } });
         const inspected = await inspectFile(file, own);
         files.push({ file: inspected, source: sourceTextOf(inspected) });
       }
-      return { kind: 'inspect', files, isCut: found.length > total };
+      return { kind: 'inspect', files, isCut: added.isCut };
     }
     case 'inspect-kept': {
       const manifest = readManifestOf(request.packDir);

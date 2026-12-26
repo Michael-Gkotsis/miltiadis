@@ -48,6 +48,7 @@ import {
   likelyDatum,
   firstErrorMm,
   nameFrom,
+  idsOf,
   NO_FILES,
   PICTURE_WIDTH,
   readInto,
@@ -433,10 +434,10 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       else set({ isOpen: false });
     },
     discard,
-    chooseFiles: () => read(() => api.newPack.chooseFiles('pack')),
+    chooseFiles: () => read(() => api.newPack.chooseFiles('pack', idsOf(get()))),
     takeDropped(files) {
       set({ isOpen: true, ...(get().step === 'area' ? { step: 'files' } : {}) });
-      void read(() => api.newPack.addDropped('pack', files));
+      void read(() => api.newPack.addDropped('pack', idsOf(get()), files));
     },
     answer: (id, change) => answerInto(api, 'pack', [id, change], get, set, () => round),
     remove(id) {

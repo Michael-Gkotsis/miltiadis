@@ -106,8 +106,10 @@ export interface PackMakerDeps extends BuilderCallDeps {
 
 /** What the handlers and the end of the application call. */
 export interface PackMaker {
+  /** Reads the files at `paths`; of those of before only the numbers in `kept` stay. */
   readonly add: (
     paths: readonly string[],
+    kept: readonly number[],
   ) => Promise<Result<ResponseOf<typeof newPackAddDropped>, PackFault>>;
   /** Reads the files that the pack in `packDir` kept; those that were there before are forgotten. */
   readonly addKept: (
@@ -696,6 +698,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
         kind: 'inspect',
         workDir: join(filesFolder, randomUUID().slice(0, 8)),
         paths: chosenPaths,
+        known: [...files.values()].map(({ file }) => ownPathOf(file)),
         mostFiles: MAX_FILES - files.size,
       },
       signal,
@@ -793,7 +796,10 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     },
     resume: (id) => track(resumed(id)),
     forgetArea: (id) => areas.remove(id),
-    add: (chosenPaths) => track(readChosen(chosenPaths)),
+    add(chosenPaths, kept) {
+      for (const id of [...files.keys()]) if (!kept.includes(id)) files.delete(id);
+      return track(readChosen(chosenPaths));
+    },
 
     addKept: (packDir) =>
       track(

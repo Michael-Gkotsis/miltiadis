@@ -210,9 +210,23 @@ async function judgeZip(
   return !isBomb && hasRoom(workDir, bytes) ? 'files' : 'refused';
 }
 
+/** The files of `found` that are not `known` yet, as far as there is room; `isCut` when that leaves some out. */
+export function newFiles(
+  found: readonly PlannerFile[],
+  known: ReadonlySet<string>,
+  room: number,
+): { readonly files: PlannerFile[]; readonly isCut: boolean } {
+  const added = found.filter(({ path }) => !known.has(path));
+  const forMap = added.filter(({ spare }) => spare === undefined);
+  // Those set aside only take places that are left.
+  const files = [...forMap, ...added.filter(({ spare }) => spare !== undefined)].slice(0, room);
+  return { files, isCut: forMap.length > room };
+}
+
 /**
- * The files that `paths` name, up to one more than `MAX_FILES`: that one says that some are left out. A zip that
- * cannot be unpacked stays as it is, for `inspect` to refuse.
+ * The files that `paths` name, and one of each sort that was set aside. Of more than `MAX_FILES` there is at least
+ * one too many, which says that some are left out. A zip that cannot be unpacked stays as it is, for `inspect` to
+ * refuse.
  */
 export async function listPlannerFiles(
   paths: readonly string[],
@@ -221,6 +235,13 @@ export async function listPlannerFiles(
 ): Promise<PlannerFile[]> {
   const files: PlannerFile[] = [];
   const all = nothingFound();
+  // Each folder is read once, however many of its files are named.
+  const judges = new Map<string, ReturnType<typeof spareIn>>();
+  const judgeOf = (folder: string): ReturnType<typeof spareIn> => {
+    const judge = judges.get(folder) ?? spareIn(readdirSync(folder));
+    judges.set(folder, judge);
+    return judge;
+  };
   for (const named of paths.map((path) => resolve(path))) {
     if (files.length > MAX_FILES) break;
     // Any file of a grid of Esri stands for the whole grid.
@@ -236,7 +257,7 @@ export async function listPlannerFiles(
     }
     // Of photographs that are chosen one by one too, one stands for the others.
     if (!statSync(chosen).isDirectory()) {
-      const sort = spareIn(readdirSync(dirname(chosen)))(chosen, basename(chosen));
+      const sort = judgeOf(dirname(chosen))(chosen, basename(chosen));
       if (sort === 'no-position') {
         setAside(chosen, sort, all);
         continue;
@@ -274,11 +295,9 @@ export async function listPlannerFiles(
   }
   files.push(...spareOf(all, shownNameOf));
   const seen = new Set<string>();
-  return files
-    .filter(({ path }) => {
-      if (seen.has(path)) return false;
-      seen.add(path);
-      return true;
-    })
-    .slice(0, MAX_FILES + 1);
+  return files.filter(({ path }) => {
+    if (seen.has(path)) return false;
+    seen.add(path);
+    return true;
+  });
 }

@@ -111,6 +111,9 @@ export interface FilesModel {
   readonly answer: (id: number, change: Partial<FileAnswer>) => Promise<void>;
 }
 
+/** The numbers of the files in the list. */
+export const idsOf = ({ files }: FilesState): number[] => files.map(({ id }) => id);
+
 /** The layers of a drawing that are used. */
 export const usedLayersOf = ({ layers }: DrawingFile): DrawingFile['layers'] =>
   layers.filter(({ shapes }) => shapes !== null);

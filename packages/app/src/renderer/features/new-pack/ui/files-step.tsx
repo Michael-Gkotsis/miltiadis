@@ -265,7 +265,7 @@ export function FilesStep({
       )}
       {isCut && files.length > 0 && (
         <Callout tone="warning" role="alert">
-          {t('files.tooMany', { most: MAX_FILES })}
+          {t(isHeightsOnly ? 'files.tooManyHeights' : 'files.tooMany', { most: MAX_FILES })}
         </Callout>
       )}
       <Group title={t('files.asking')} isUsed files={askingOf(files)} {...row} />

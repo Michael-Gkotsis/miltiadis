@@ -33,7 +33,7 @@ import { crsName, ELLIPSOID } from './file-facts.ts';
 import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
 import { contoursFor, idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
-import { listPlannerFiles, MAX_FILES, type FileAnswer } from './planner-files.ts';
+import { listPlannerFiles, MAX_FILES, newFiles, type FileAnswer } from './planner-files.ts';
 import { isPlaceIn } from './position.ts';
 import { previewHeights } from './preview.ts';
 
@@ -126,6 +126,13 @@ test(
     const paths = readdirSync(many).map((name) => join(many, name));
     for (const named of [[many], paths])
       expect(await listPlannerFiles(named, runner, folder)).toHaveLength(MAX_FILES + 1);
+    // Files that are there already take no second place, and what is set aside only one that is left.
+    const aside = { path: 'c', shownName: 'c', spare: { sort: 'no-position', others: 4 } } as const;
+    const [a, b] = ['a', 'b'].map((path) => ({ path, shownName: path }));
+    if (a === undefined || b === undefined) throw new Error('two files');
+    expect(newFiles([a, aside, b], new Set(['a']), 1)).toEqual({ files: [b], isCut: false });
+    expect(newFiles([a, aside, b], new Set(), 1)).toEqual({ files: [a], isCut: true });
+    expect(newFiles([a, aside], new Set(), 5)).toEqual({ files: [a, aside], isCut: false });
     const chosen = join(folder, 'chosen');
     mkdirSync(chosen);
     const plain = writeHeights(folder, 'plain');

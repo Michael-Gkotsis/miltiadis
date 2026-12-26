@@ -127,7 +127,7 @@ function harness(
     freeBytes: () => Promise.resolve(disk.free),
   });
   const build = async () => {
-    const files = await maker.add(['/home/a planner/maps/north.tif']);
+    const files = await maker.add(['/home/a planner/maps/north.tif'], [1]);
     if (!files.ok) throw new Error(files.error);
     const layers = [{ name: 'FRAME', shapes: 'wood' as const }];
     if (cut) await maker.answer(1, answerOf({ crs: null, shapes: null, layers }));
@@ -189,6 +189,9 @@ test(
         answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300, buildingHeights: null },
       },
     });
+    // A file that was taken off the list is forgotten: added again it is a new one.
+    const again = await maker.add(['/home/a planner/maps/north.tif'], []);
+    expect(again.ok && again.value.files.map(({ id }) => id)).toEqual([3]);
   },
 );
 
