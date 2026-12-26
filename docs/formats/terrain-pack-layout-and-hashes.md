@@ -38,7 +38,7 @@ R = t >> 16;  G = (t >> 8) & 255;  B = t & 255      // h = R * 256 + G + B / 256
 
 Holes in the heights are filled from within 100 cells of their edge. Ground that opens to the edge of the pack, or
 that is too wide to be filled whole, is filled for 4 cells only; what is left, and the ground outside
-the frame, is drawn at 0 m. `noDataFilled` is true when the frame had such a cell. **No number is read from
+the frame, is drawn at the lowest height of the pack, or at 0 m around a pack without such cells. `noDataFilled` is true when the frame had such a cell. **No number is read from
 this archive.**
 
 ## Hashes

@@ -19,7 +19,7 @@ import * as z from 'zod/mini';
 import { PackLayerV4, PackManifestV4 } from './pack-manifest-v4.ts';
 import { TerrainSourceV3 } from './pack-manifest-v3.ts';
 
-/** The last zoom of an overview, about 230 m of ground for a pixel; terrain packs begin there. */
+/** The last zoom of an overview, about 230 m of ground for a pixel; nearer in, terrain packs show more. */
 export const OVERVIEW_ZOOM_MAX = 8;
 
 const shared = PackManifestV4.shape;

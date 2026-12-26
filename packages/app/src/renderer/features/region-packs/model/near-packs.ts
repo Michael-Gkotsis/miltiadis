@@ -15,8 +15,8 @@ import type { SeenGround } from '@/shared/map-adapter/index.ts';
 
 /** The most packs beside the open one. The core holds 16 mounts (`main/packs/mounts.ts`). */
 export const MOST_BESIDE = 12;
-/** The coarsest zoom of the archives: further out there is nothing to draw but outlines. */
-const DRAWN_FROM_ZOOM = 8;
+/** The first zoom of the archives of a pack: further out there is nothing to draw but outlines. */
+const DRAWN_FROM_ZOOM = 5;
 /** A pack is opened within half a screen of the view and closed beyond a whole one, so that no small movement does both. */
 const NEAR = { opened: 1, closed: 0.5 } as const;
 const KEPT_ZOOMS = 0.5;

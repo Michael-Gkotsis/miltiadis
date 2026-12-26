@@ -77,7 +77,7 @@ A coarse map of a large region, drawn under and between the terrain packs of the
 - The file is UTF-8 JSON of at most ${String(PACK_MANIFEST_MAX_BYTES)} bytes, and every object is strict.
 - It has no frame, no zone, no analysis grid and no stated error, so nothing can calculate with it. An application that knows only terrain packs refuses it.
 - An \`overview-pack\` with a \`schemaVersion\` above 1 is refused as \`pack.newer-schema\`; every other refusal is \`pack.invalid\`.
-- There is one archive of each key, and no zoom is above ${String(OVERVIEW_ZOOM_MAX)}, where terrain packs begin. Nearer in, the last zoom is drawn larger.
+- There is one archive of each key, and no zoom is above ${String(OVERVIEW_ZOOM_MAX)}. Nearer in, the last zoom is drawn larger.
 - The box is ordered, does not cross the antimeridian and ends at 85 degrees north and south.
 - The layers of the vector tiles are those of a terrain pack, with only the larger water, roads and places.
 

@@ -10,8 +10,8 @@
  *
  * INVARIANT: a place belongs to the first pack whose frame holds it, for every layer: a later pack shows
  * nothing there, not even a layer that the first one does not have. So nothing is drawn twice, and heights,
- * roads and photo of one place come from one pack. A pack counts only at zooms at which it has tiles: further out
- * an overview shows its ground too.
+ * roads and photo of one place come from one pack. A pack counts only from the first zoom of its base map on:
+ * further out an overview shows its ground too, for its heights alone would be relief without sea or roads.
  *
  * UNITS: the square of the world, 0 to 1 eastward and southward, or that of one tile.
  */
@@ -61,7 +61,7 @@ export function partsOf<P extends GroundPack>(
   key: TileLayer,
   [z, x, y]: TilePart['at'],
 ): readonly TilePart<P>[] {
-  const drawn = packs.filter(({ layers }) => layers.some(({ minZoom }) => minZoom <= z));
+  const drawn = packs.filter(({ layers }) => (layerOf(layers, 'basemap')?.minZoom ?? 0) <= z);
   const frames = drawn.map(({ frame }) => frame(z));
   return sharesOf(frames, [z, x, y]).flatMap(({ index, areas }): TilePart<P>[] => {
     const pack = drawn[index];

@@ -19,7 +19,7 @@ Option (b), and one working pack.
 
 - **A tile address names the layer, not the pack.** `pack-ground.ts` says which pack gives which part of a tile: the first whose frame holds the ground, for every layer alike. The working pack comes first, then finer heights, then the later build.
 - **A tile that an edge crosses is put together** in a worker: lines and areas are cut at the edge, pictures and heights taken by the pixel. Every other tile passes through as it is.
-- **Packs near the view are open**, at most 12 beside the working one; from about zoom 7.5 outwards only their outlines and an overview are drawn.
+- **Packs near the view are open**, at most 12 beside the working one; from about zoom 4.5 outwards (7.5 for packs whose base map begins at zoom 8) only their outlines and an overview are drawn.
 - **Calculations stop at the edge of the working pack**, and their cards say what is missing and offer the pack beyond, or joining.
 - **An overview** is a kind of pack of its own, with coarse tiles and no heights for calculation, so it cannot be worked in by mistake.
 

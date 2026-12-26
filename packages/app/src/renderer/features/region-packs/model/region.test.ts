@@ -174,7 +174,7 @@ test(
     letGo();
     await at.drawn(6);
     // So far out that no archive has a tile.
-    at.see({ zoom: 6 });
+    at.see({ zoom: 4 });
     await at.drawn();
 
     // One that does not open is asked for once, and again after the library changed.
