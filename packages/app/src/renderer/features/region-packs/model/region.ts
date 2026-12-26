@@ -287,7 +287,8 @@ function createRegion({ api, packs }: RegionDeps): Region {
       try {
         update();
         await settled;
-        const request = requestFor(views);
+        // Every view: one that was left out may show a pack that a crowded view beside it had no room for.
+        const request = requestFor(all);
         if (request !== null && isLacking(request)) throw new TooManyPacksError();
       } catch (error) {
         letGo();
