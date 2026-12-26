@@ -9,7 +9,7 @@ builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-m
 | File | Holds |
 |---|---|
 | `manifest.json` | Kind `terrain-pack`, schema 4 (older packs have 1 to 3). Written last: a folder without it is an unfinished build |
-| `basemap.pmtiles` | Vector tiles (MVT, gzip), zooms 5 to 15 (8 to 15 in packs built before 26 December 2026), written by GDAL |
+| `basemap.pmtiles` | Vector tiles (MVT, gzip), zooms 5 to 15 (8 to 15 in packs built before 26 December 2026, and in those joined from them), written by GDAL |
 | `contours.pmtiles` | Vector tiles, zooms 11 to 15, written by GDAL; absent when the ground gives no contour |
 | `elevation.pmtiles` | Display elevation: 512-pixel PNG tiles, Terrarium, zooms 5 (8 in older packs) to the source's own, 8 at least |
 | `surface.pmtiles` | Optional, from version 3: the same with trees and buildings, to which the map in 3D raises the ground |

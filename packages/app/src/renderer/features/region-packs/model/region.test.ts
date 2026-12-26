@@ -271,6 +271,16 @@ test(
     letGoOfFew();
     row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55, zoom: 11 });
     await row.drawn();
+    // One that starts over the whole region is taken, with all the packs that it comes close to.
+    const letGoOfWide = await row.region.cover([
+      ...[20, 24, 28].map((west) => ({ ...far, west, east: west + 12, zoom: 6 })),
+      { ...near, west: 39.3, east: 39.7, zoom: 9 },
+    ]);
+    const wide = row.packs.store.getState().beside.map(({ item }) => item);
+    expect(wide).toContain(20);
+    expect(wide).toHaveLength(MOST_BESIDE);
+    letGoOfWide();
+    await row.drawn();
     await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);
     // A crowded view goes without its farthest pack; the view beside it shows that one, and has room for it.
     const high = { south: 34, north: 46, zoom: 9 };

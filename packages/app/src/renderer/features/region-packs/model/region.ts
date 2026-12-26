@@ -21,6 +21,7 @@ import type { Api } from '@/shared/api/index.ts';
 import { TooManyPacksError, type MapAdapter, type SeenGround } from '@/shared/map-adapter/index.ts';
 import {
   isDrawable,
+  isCloseUp,
   isLacking,
   nearPacks,
   overviewFor,
@@ -69,7 +70,7 @@ export interface Region {
    * the map, with the function that lets go of them.
    *
    * @throws `TooManyPacksError` when together they need more packs than are drawn at once. One view that alone shows
-   *   more has the nearest of them, as the window has.
+   *   more has the nearest of them, as the window has, and so have views of a whole region.
    */
   readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
   readonly setHidden: (pack: RegionPack, isHidden: boolean) => void;
@@ -133,7 +134,9 @@ function createRegion({ api, packs }: RegionDeps): Region {
     const request = map && requestFor([map.camera.view()]);
     if (request === null) return [];
     // By their ground alone: what the window has drawn so far must not count for more here.
-    const saved = nearPacks({ ...request, views: [...covered].flat(), drawn: new Set() });
+    const asked = [...covered].flat();
+    const near = (views: typeof asked) => nearPacks({ ...request, views, drawn: new Set() });
+    const saved = withRoomFor(near(asked.filter(isCloseUp)), near(asked));
     return withRoomFor(saved, nearPacks(request));
   };
   /** Draws `open` beside the open pack, those that are wanted, in their order. */

@@ -136,8 +136,8 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 | A view that the edge of a pack cuts off offered only to join, also where the pack beside it holds the whole view | B14 | Mended, a8b0fd8e |
 | The heading of the viewshed card broke into two lines beside a scroll bar | E3 | Mended, a8b0fd8e |
 | A disk that fills up while GDAL writes ends the build with "the map program failed" instead of "the disk is full" | B13 | Mended, 0445390b |
-| Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Open: with the next part of the pack builder |
-| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the next part of the pack builder, before the packs are built again |
+| Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Mended: such ground stays empty after 4 cells |
+| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Mended: base map and heights begin at zoom 5, in packs that are built again |
 
 ## Still to measure
 
