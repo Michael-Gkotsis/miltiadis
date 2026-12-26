@@ -3,14 +3,14 @@
  * (M17; ADR-0100).
  *
  * @remarks
- * Owns: which tiles of buildings are there and with how much of the photo, their triangles and pictures on the
+ * Owns: reading tiles of buildings and how much of the photo they get, their triangles and pictures on the
  * graphics card, and the layer on the map, which is there only while raised ground shows such buildings.
- * Does not own: the shapes (`workers/standing/roofs.ts`), taking the same buildings out of the ground
+ * Does not own: which tiles are wanted (`roof-tiles.ts`), the shapes (`workers/standing/roofs.ts`), taking the same buildings out of the ground
  * (`../pmtiles/protocol.ts`) or the switch (`relief.ts`).
  * Runs in: Electron renderer.
  *
- * The tiles are those of the map's own levels, so a building far away has fewer triangles and a smaller picture,
- * and the work is the same at every zoom. Beyond the last level the ground itself is raised to the buildings.
+ * A building far away has fewer triangles and a smaller picture, so the work is about the same at every zoom. Where
+ * the ground is too coarse for bodies, it is itself raised to the buildings.
  *
  * INVARIANT: as in `air-layer.ts`: WebGL is called in `render` only, and when the layer goes; and the objects live as long as the context,
  * not as the layer.
@@ -21,21 +21,24 @@ import type {
   Map as MapLibreMap,
 } from 'maplibre-gl';
 import type { RoofMesh } from '../../worker-client/index.ts';
+import { DataError } from '@miltiadis/domain';
 import type { Archive } from '../frame-ground.ts';
 import { worldFromGeodetic } from '../points/mercator-grid.ts';
-import { ROOF_ZOOM, tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
+import { tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
 import { inkOf, metresAt, programOf } from './gl.ts';
+import { groundOf, roofTilesOn, type At } from './roof-tiles.ts';
 
 const LAYER_ID = 'roofs';
-/** The deepest level: a cell of a roof is then as large as half a metre. */
-const DEEPEST = 18;
 /** The dots along the picture of a tile, which is some 512 CSS pixels wide on the screen. */
 const PICTURE_PX = 1024;
-/** The most tiles at a time, the nearest first; and those out of view that are kept. */
-const MOST = 40;
+/** Tiles out of view that are kept. */
 const SPARE = 12;
 /** Tiles that are made at the same time. */
 const AT_ONCE = 3;
+/** How often a tile is asked for when something else than its bytes was at fault, such as a worker that ended. */
+const TRIES = 3;
+/** UNITS: m. The highest that a building may stand over the ground of its tile to be looked for in the view. */
+const TALLEST_M = 300;
 
 const VERTEX = `#version 300 es
 precision highp float;
@@ -68,8 +71,6 @@ void main() {
 const CORNER_BYTES = 16;
 const UNIFORMS = ['u_matrix', 'u_up', 'u_part', 'u_photo', 'u_color', 'u_strength'] as const;
 
-type At = readonly [z: number, x: number, y: number];
-
 /** What is drawn on a roof. */
 interface Photo {
   /** The pictures that lie side by side on the tile, with their places in it, counted in pictures. */
@@ -101,7 +102,7 @@ interface RoofTile {
 /** What the layer reads and how it looks; asked at every drawing. */
 export interface RoofDeps {
   readonly protocol: Pick<PackProtocol, 'load' | 'roofs'>;
-  /** Whether raised ground shows measured buildings now. */
+  /** Whether raised ground shows measured buildings. */
   readonly isWanted: () => boolean;
   /** The photo of the packs on the map; undefined for none. */
   readonly photo: () => Archive | undefined;
@@ -148,23 +149,48 @@ async function photoOf(
   const zoom = Math.min(archive.maxZoom, z + Math.max(0, Math.log2(PICTURE_PX / pieceTilePx)));
   const [along, times] = [2 ** Math.max(0, zoom - z), 2 ** Math.max(0, z - zoom)];
   const [left, top] = [Math.floor(x / times) * along, Math.floor(y / times) * along];
-  const read = Array.from({ length: along * along }, async (_, i) => {
+  const read = Array.from({ length: along * along }, async (_, i): Promise<Photo['pieces']> => {
     const [column, row] = [i % along, Math.floor(i / along)];
     const url = tileAt(tileUrlOf('imagery'), zoom, left + column, top + row);
     const { data } = await protocol.load({ url, type: 'image' }, abort);
-    if (data === null) return null;
+    if (data === null) return [];
     const picture = data instanceof ImageBitmap ? data : await createImageBitmap(new Blob([data]));
-    return [column, row, picture] as const;
+    return [[column, row, picture]];
   });
-  const pieces = (await Promise.all(read)).filter((piece) => piece !== null);
+  const ended = await Promise.allSettled(read);
+  const pieces = ended.flatMap((piece) => (piece.status === 'fulfilled' ? piece.value : []));
   const part = [(x % times) / times, (y % times) / times, 1 / times] as const;
   return pieces.length === 0 ? null : { pieces, along, piecePx: pieceTilePx, part };
+}
+
+/** Whether a tile, from the first to the second of `heights` in units of the map, may be in the picture. */
+function isBoxInView(
+  m: ArrayLike<number>,
+  [z, x, y]: At,
+  heights: readonly [low: number, high: number],
+): boolean {
+  const corners = [x, x + 1].flatMap((column) =>
+    [y, y + 1].flatMap((row) =>
+      heights.map((height) => {
+        const at = [column / 2 ** z, row / 2 ** z, height, 1];
+        return [0, 1, 3].map((line) =>
+          at.reduce((sum, part, i) => sum + part * (m[i * 4 + line] ?? 0), 0),
+        );
+      }),
+    ),
+  );
+  // Outside when one side of the picture has all corners behind it.
+  return ![0, 1].some((axis) =>
+    [1, -1].some((side) =>
+      corners.every((corner) => (corner[axis] ?? 0) * side > Math.max(0, corner[2] ?? 0)),
+    ),
+  );
 }
 
 /** Makes the layer. */
 export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
   const { protocol, isWanted, exaggeration, look, before, isStyleLoaded } = deps;
-  let tiles = new Map<string, RoofTile>();
+  const tiles = new Map<string, RoofTile>();
   let held: {
     readonly program: WebGLProgram;
     readonly at: Readonly<Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>>;
@@ -176,6 +202,9 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
   let isWhole = true;
   const matrix = new Float32Array(16);
 
+  /** Faults of tiles that may be read at another try. */
+  const faults = new Map<string, number>();
+
   const giveUp = (key: string): void => {
     const tile = tiles.get(key);
     if (tile === undefined) return;
@@ -186,6 +215,7 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
   };
   const forget = (): void => {
     for (const key of [...tiles.keys()]) giveUp(key);
+    faults.clear();
   };
 
   const make = async (tile: RoofTile): Promise<void> => {
@@ -193,11 +223,20 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     let made: RoofTile['made'] = { mesh: null, photo: null };
     try {
       const mesh = await protocol.roofs(at, abort.signal);
-      // A photo that cannot be read leaves the roofs grey; its pack is told of by the map's own reading.
-      const photo = mesh === null ? null : await photoOf(deps, at, abort).catch(() => null);
+      // A part of the photo that cannot be read leaves its roofs grey; reading it told of its pack.
+      const photo = mesh === null ? null : await photoOf(deps, at, abort);
       made = { mesh, photo };
-    } catch {
-      // As a tile that cannot be read elsewhere: what it shows stays away, and its pack was told of.
+    } catch (error) {
+      const key = keyOf(at);
+      if (tiles.get(key) !== tile) return;
+      const count = (faults.get(key) ?? 0) + 1;
+      faults.set(key, count);
+      // A damaged tile stays away, and its pack was told of. Anything else gets another try.
+      if (!(error instanceof DataError) && count < TRIES) {
+        giveUp(key);
+        map.triggerRepaint();
+        return;
+      }
     }
     if (tiles.get(keyOf(at)) !== tile) {
       for (const [, , picture] of made.photo?.pieces ?? []) picture.close();
@@ -239,14 +278,12 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     return { vao, buffer, count, photo: texture, part: photo?.part ?? NO_PART };
   };
 
-  /** The tiles in view, the nearest to its middle first; asks for those that are not there. */
-  const inView = (): RoofTile[] => {
-    const ids = map.coveringTiles({ tileSize: 512, minzoom: ROOF_ZOOM, maxzoom: DEEPEST });
-    const wanted = new Map<string, At>();
-    for (const { canonical } of ids) {
-      const at = [canonical.z, canonical.x, canonical.y] as const;
-      if (wanted.size < MOST) wanted.set(keyOf(at), at);
-    }
+  /** The tiles in view, the nearest first; asks for those that are not there. `up` as in the shader. */
+  const inView = (matrixOfMap: ArrayLike<number>, up: number): RoofTile[] => {
+    const ats = roofTilesOn(groundOf(map), ([z, x, y], { low, high }) =>
+      isBoxInView(matrixOfMap, [z, x, y], [low * up, (high + TALLEST_M) * up]),
+    );
+    const wanted = new Map(ats.map((at) => [keyOf(at), at]));
     for (const key of wanted.keys()) {
       const tile = tiles.get(key);
       if (tile !== undefined) tile.last = drawing;
@@ -296,7 +333,11 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     const up = exaggeration();
     if (up === null || !isWanted()) return;
     drawing += 1;
-    const wanted = inView();
+    const m = defaultProjectionData.mainMatrix;
+    const { y: middle } = worldFromGeodetic(map.getCenter().lat, 0);
+    // As the ground of the map, whose heights all have the scale of the middle of the view.
+    const perMetre = 1 / metresAt(middle);
+    const wanted = inView(m, perMetre);
     if (held === null) {
       const program = programOf(gl, VERTEX, FRAGMENT);
       const at = Object.fromEntries(
@@ -323,13 +364,10 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     const drawn = new Set(
       wanted.flatMap((tile) => (isWaiting(tile) ? insteadOf(tile.at) : [tile])),
     );
-    const m = defaultProjectionData.mainMatrix;
     const { at, none } = held;
     const { color, opacity, light } = look();
     gl.useProgram(held.program);
-    const { y: middle } = worldFromGeodetic(map.getCenter().lat, 0);
-    // As the ground of the map, whose heights all have the scale of the middle of the view.
-    gl.uniform1f(at.u_up, up / metresAt(middle));
+    gl.uniform1f(at.u_up, up * perMetre);
     gl.uniform3f(at.u_color, ...inkOf(color));
     gl.uniform2f(at.u_strength, opacity, light);
     gl.uniform1i(at.u_photo, 0);
@@ -383,9 +421,9 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     },
     lost() {
       held = null;
+      forget();
+      // What they held went with the context.
       left = [];
-      for (const tile of tiles.values()) tile.abort.abort();
-      tiles = new Map();
     },
     destroy: forget,
   };

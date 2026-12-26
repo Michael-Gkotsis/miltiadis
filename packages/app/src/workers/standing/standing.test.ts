@@ -158,6 +158,19 @@ test(
     expect.soft(shares.reduce((all, each) => all + each, 0)).toBeCloseTo(builtM2, 1);
     expect.soft(shares.map((share) => share > 0)).toEqual([true, false, true, false]);
 
+    // A hall as large as the tile, whose outline goes on without end beyond it.
+    const far = 2 ** 60;
+    const hall = roofMesh({
+      ...parts,
+      outlines: [area(box(0, -far, 1, far))],
+      surface: new Float32Array(400 * 400).fill(110),
+      bare: new Float32Array(400 * 400).fill(100),
+      sidePx: 400,
+      pixelM: 8,
+    });
+    // Two triangles on each cell of the tile.
+    expect.soft(hall?.length).toBeGreaterThanOrEqual(256 * 256 * 2 * 3 * ROOF_FLOATS);
+
     // An outline with nothing on it is no building.
     expect.soft(roofMesh({ ...parts, surface: grid(() => 101) })).toBeNull();
   },

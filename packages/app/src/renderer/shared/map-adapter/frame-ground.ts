@@ -30,7 +30,8 @@ export function tilePackOf({ mountId, manifest }: GroundOnMap): TilePack {
   const pack = {
     mountId,
     opening: manifest,
-    layers: manifest.layers,
+    // What is not drawn is not read either: woods on a measured surface would stand on its trees.
+    layers: manifest.layers.filter(({ key }) => key !== 'objects' || hasFreeBlocks({ manifest })),
     ...(manifest.kind === 'overview-pack'
       ? { frame: boxGround(manifest.extentE7), hasMixedPhotos: false, isOverview: true }
       : {

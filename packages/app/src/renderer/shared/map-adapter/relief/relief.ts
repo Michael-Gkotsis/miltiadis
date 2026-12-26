@@ -54,7 +54,7 @@ export interface ReliefControl extends Relief {
     readonly ground: StyleGround | null;
     readonly hasObjects: boolean;
   };
-  /** Whether raised ground shows buildings of measured height, which are bodies of their own. */
+  /** Whether ground that is raised, in this map or in a picture, shows measured buildings as bodies of their own. */
   hasBodies(): boolean;
   /** Another pack is about to be drawn: the better heights of the earlier one are of no use. */
   forgetHeights(): void;
@@ -150,7 +150,7 @@ export function createRelief(
     },
     canRaise: () => archive() !== undefined,
     hasObjects,
-    hasBodies: () => get() !== null && isWanted && archives().has('raised'),
+    hasBodies: () => isWanted && archives().has('raised'),
     areObjectsShown: () => get() !== null && isWanted && hasObjects(),
     style: () => ({ relief: get(), ground, hasObjects: isWanted }),
     set(times) {

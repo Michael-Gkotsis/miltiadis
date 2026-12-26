@@ -118,7 +118,7 @@ function roofHeights(
   };
   let sure: number[] = [];
   const feet = areas.map(() => NaN);
-  const list = new Float32Array(Math.max(1, ...pixels.map(({ length }) => length)));
+  const list = new Float32Array(pixels.reduce((most, { length }) => Math.max(most, length), 1));
   for (const [area, own] of pixels.entries()) {
     own.forEach((i, at) => (list[at] = above(i)));
     if (own.length === 0 || middleOf(list, own.length) < STANDS_FROM_M) continue;
@@ -127,7 +127,8 @@ function roofHeights(
     const inside = high.filter((i) => isInside(i, area + 1));
     const kept = inside.length * 5 >= own.length ? inside : high;
     for (const i of kept) roofs[i] = surface[i] ?? 0;
-    sure.push(...kept);
+    // One by one: a hall has more pixels than a call may have arguments.
+    for (const i of kept) sure.push(i);
   }
   while (sure.length > 0) sure = spread(sure, (to, by) => owners[to] === owners[by]);
   // Smoothed only with heights of the same building.
@@ -205,12 +206,14 @@ class Corners {
   }
 }
 
-/** The places where a line from `a` to `b` crosses the cells of the grid, both ends included. */
+/** The places where a line from `a` to `b` crosses the cells and the edges of the tile, both ends included. */
 function cutByCells(a: SquarePoint, b: SquarePoint): SquarePoint[] {
   const shares = new Set([0, 1]);
   for (const axis of [0, 1] as const) {
     const [from, to] = [a[axis] * CELLS, b[axis] * CELLS];
-    for (let line = Math.ceil(Math.min(from, to)); line < Math.max(from, to); line += 1) {
+    // Beside the tile it is not cut, however far it goes.
+    const last = Math.min(CELLS, Math.max(from, to));
+    for (let line = Math.max(0, Math.ceil(Math.min(from, to))); line <= last; line += 1) {
       const share = (line - from) / (to - from);
       if (share > 0 && share < 1) shares.add(share);
     }
@@ -319,7 +322,14 @@ function addRoof(
     }),
   );
   const ys = edges.flatMap(([a, b]) => [a[1], b[1]]);
-  const [north, south] = [Math.max(0, Math.min(...ys)), Math.min(1, Math.max(...ys))];
+  const north = Math.max(
+    0,
+    ys.reduce((least, y) => Math.min(least, y), 1),
+  );
+  const south = Math.min(
+    1,
+    ys.reduce((most, y) => Math.max(most, y), 0),
+  );
   const cuts = new Set([north, south, ...ys.filter((y) => y > north && y < south)]);
   for (let line = Math.ceil(north * CELLS); line < south * CELLS; line += 1) cuts.add(line / CELLS);
   const rows = [...cuts].filter((y) => y >= north).sort((a, b) => a - b);

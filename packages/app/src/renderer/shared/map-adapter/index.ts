@@ -506,6 +506,13 @@ export function createMapAdapter({
       const layer = on.getLayer(id);
       return layer !== undefined && groupOf(layer) === 'analysis' && isUpright(layer);
     });
+  /** How strong `on` draws the photo now, 0 to 1: a video may fade it for itself. */
+  const photoStrengthOn = (on: MapLibreMap): number => {
+    if (on.getLayer(IMAGERY_LAYER) === undefined) return 0;
+    if (on.getLayoutProperty(IMAGERY_LAYER, 'visibility') === 'none') return 0;
+    const strength: unknown = on.getPaintProperty(IMAGERY_LAYER, 'raster-opacity');
+    return typeof strength === 'number' ? strength : 1;
+  };
   /** The buildings of measured height on a map in `inLook`, under every name. */
   const roofsOn = (
     on: MapLibreMap,
@@ -520,7 +527,7 @@ export function createMapAdapter({
       photo: () => archivesOf(groundOnMap()).get('imagery'),
       look: () => ({
         color: inLook().palette['map-block-building'],
-        opacity: hidden.has('imagery') ? 0 : imageryOpacity,
+        opacity: photoStrengthOn(on),
         light: inLook().imageryLight ?? 1,
       }),
       before: () => on.getLayersOrder().find((id) => on.getLayer(id)?.type === 'symbol'),

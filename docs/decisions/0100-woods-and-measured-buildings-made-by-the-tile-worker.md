@@ -17,8 +17,8 @@ In 3D, a measured surface raised the ground to its roofs (ADR-0089): every wall 
 ## Decision Outcome
 Option (b). Every pack with a measured surface already holds all four, so nothing is written twice, no format changes, packs that exist show it at once, and older versions of the application are not affected.
 
-- **The ground.** The map in 3D stands on tiles that the tile worker makes from those of the packs (`relief` in `pmtiles/pack-ground.ts`): woods are added as one smoothed surface, and buildings with an outline are taken off, with the ragged strip that a survey sees beside a wall. Trees stay as they were measured, and so does a building without an outline.
-- **Buildings.** For every map tile from zoom 15 on, the worker gives triangles: a roof of the measured height, smoothed only within its own building, up to the outline, and walls along the outline. An outline with less than 2 m on it is no building. A layer of our own draws them, with the photo on the roofs and plain grey on the walls.
+- **The ground.** The map in 3D stands on tiles that the tile worker makes from those of the packs (`relief` in `pmtiles/pack-ground.ts`): woods are added as one smoothed surface, and from zoom 13 of the heights on (some 7 m on the ground; about zoom 15 of the map) buildings with an outline are taken off, with the ragged strip that a survey sees beside a wall. Trees stay as they were measured, and so does a building without an outline.
+- **Buildings.** On every tile of the drawn ground whose heights are without them, and on no other, the worker gives triangles: a roof of the measured height, smoothed only within its own building, up to the outline, and walls along the outline. An outline with less than 2 m on it is no building. A layer of our own draws them, with the photo on the roofs and plain grey on the walls.
 - **Woods** use the pieces of the archive `objects` as they are. The flat tint keeps the colour that the blocks had.
 - **One switch** as before, "Buildings and trees in 3D", for all of it.
 
@@ -29,8 +29,11 @@ Option (c) carries no photo, and gives a church and its nave one height.
 - Good, because the shapes follow the level of zoom: a building far away costs little.
 - Bad, because the shapes are made again each time a tile comes into view, in the worker, where they wait for each other.
 - Bad, because each tile of buildings holds a part of the photo on the graphics card a second time.
+- Bad, because from far away the buildings are still smooth bumps, and change into bodies as the view comes near.
+- Bad, because on a very large screen the photo on far roofs is half as sharp: beyond 40 tiles the far ones are taken coarser. None is left out.
+- Bad, because which ground is drawn is read from inside MapLibre (`relief/roof-tiles.ts`), to be looked at with each update of it.
 - Bad, because a building without an outline in the base map stays a smooth bump.
 - For the eye only: sight lines and viewsheds go on reading the grid (ADR-0094), whose cells are not these shapes.
 
 ### Confirmation
-`workers/standing/standing.test.ts`, the test of the ground tile in `pmtiles/protocol.test.ts`, and the figures in `docs/performance/ground-3d-M2.md`.
+`workers/standing/standing.test.ts`, the two tests of the ground in `pmtiles/protocol.test.ts`, one of which holds that a building is in the ground or a body at every zoom, and the figures in `docs/performance/ground-3d-M2.md`.

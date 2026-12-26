@@ -5,7 +5,10 @@
  * Owns: moving areas into the square of another tile, and `fillAreas`.
  * Does not own: reading them (`@miltiadis/domain/tiles`) or what a pixel gets (`ground.ts`, `roofs.ts`).
  * Runs in: Web Worker. Pure.
+ *
+ * SECURITY: a pack is read as it comes, so a tile whose areas would take minutes or all memory is refused.
  */
+import { DataError } from '@miltiadis/domain';
 import { readAreas, type TileArea } from '@miltiadis/domain/tiles';
 
 /** A tile of features and where it lies in the tile that is made: a place `p` of it is at `p * times - from`. */
@@ -15,9 +18,35 @@ export interface AreaTile {
   readonly from: readonly [x: number, y: number];
 }
 
-/** The areas of the layer `name` of `tiles` in the square of the tile that is made. */
+/** The most corners of one area, and the most sides of a tile that all its lines go from north to south. */
+const MOST_CORNERS = 10_000;
+const MOST_SIDES = 5_000;
+
+/** Throws when no real tile has such areas. */
+function check(areas: readonly TileArea[]): void {
+  let sides = 0;
+  const inReach = (y: number): number => Math.min(1.1, Math.max(-0.1, y));
+  for (const { rings } of areas) {
+    let corners = 0;
+    for (const ring of rings) {
+      corners += ring.length;
+      for (const [i, [, from]] of ring.entries()) {
+        const [, to] = ring[(i + 1) % ring.length] ?? [0, from];
+        sides += Math.abs(inReach(to) - inReach(from));
+      }
+    }
+    if (corners > MOST_CORNERS) throw new DataError('pack.tile-unknown');
+  }
+  if (sides > MOST_SIDES) throw new DataError('pack.tile-unknown');
+}
+
+/**
+ * The areas of the layer `name` of `tiles` in the square of the tile that is made.
+ *
+ * @throws DataError `pack.tile-unknown` when a tile cannot be read or has more in it than any real one.
+ */
 export function areasIn(tiles: readonly AreaTile[], name: string, attribute?: string): TileArea[] {
-  return tiles.flatMap(({ bytes, times, from: [left, top] }) =>
+  const areas = tiles.flatMap(({ bytes, times, from: [left, top] }) =>
     readAreas(bytes, name, attribute).map(({ rings, value }) => ({
       value,
       rings: rings.map((ring) =>
@@ -25,6 +54,8 @@ export function areasIn(tiles: readonly AreaTile[], name: string, attribute?: st
       ),
     })),
   );
+  check(areas);
+  return areas;
 }
 
 /** A grid over the square of a tile. */

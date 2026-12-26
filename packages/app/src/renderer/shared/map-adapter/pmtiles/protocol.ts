@@ -81,7 +81,7 @@ export interface PackProtocol {
     at: TilePart['at'],
     signal: AbortSignal,
   ) => Promise<HeightTile>;
-  /** The bodies of the buildings of the tile `at` whose heights a survey measured; null for none. */
+  /** The bodies of the buildings of the tile `at`, no coarser than the outlines, whose heights a survey measured. */
   readonly roofs: (at: TilePart['at'], signal: AbortSignal) => Promise<RoofMesh | null>;
   /** The loader that MapLibre calls for a `pmtiles://` URL. */
   readonly load: (request: TileRequest, abort: AbortController) => Promise<TileResponse>;
@@ -117,11 +117,12 @@ const isMade = (key: TileLayer): boolean => KINDS[key] === 'heights';
 const isLayer = (key: string): key is keyof typeof KINDS => Object.hasOwn(KINDS, key);
 
 /**
- * From this zoom on measured buildings are bodies of their own, and no longer part of the ground. The map draws its
- * ground with heights of one zoom less than its own.
+ * From this zoom on tiles of the ground are without the measured buildings that `roofs` gives, which are bodies of
+ * their own there. `relief/roof-tiles.ts` draws them on such tiles only.
  */
-export const ROOF_ZOOM = 15;
-const CLEARED_ZOOM = ROOF_ZOOM - 1;
+export const CLEARED_ZOOM = 13;
+/** The outlines of buildings are read from this zoom on, where they are not yet simplified much. */
+const OUTLINES_ZOOM = CLEARED_ZOOM + 1;
 
 /** The tile URL template of a layer, for a source of the style. */
 export const tileUrlOf = (key: TileLayer): string => `pmtiles://map/${key}/{z}/{x}/{y}`;
@@ -135,6 +136,11 @@ export const sheetTileUrlOf = (key: string): string => `pmtiles://sheet/${key}/{
 /** The URL of one tile of a template. */
 export const tileAt = (template: string, z: number, x: number, y: number): string =>
   template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
+
+/** Gives back the memory of a picture that the worker has a copy of. */
+const free = (tile: TileBytes): void => {
+  if (tile !== null && !(tile instanceof ArrayBuffer)) tile.close();
+};
 
 /** A pack on the map with the readers of its archives, by the key of the layer. */
 interface OpenPack extends TilePack {
@@ -208,6 +214,12 @@ export function createPackProtocol(
     if (!packs.includes(pack) || pack.hasFailed) return;
     pack.hasFailed = true;
     onReadFailure(error, pack.mountId);
+  }
+
+  /** Tells of the pack of a tile that the worker could not make. Of several packs none is known to be at fault. */
+  function blame(from: readonly OpenPack[], error: DataError): void {
+    const [only] = from;
+    if (from.length === 1 && only !== undefined) tell(only, error);
   }
 
   /** The bytes that one pack gives to a tile, and telling when it cannot. */
@@ -333,8 +345,27 @@ export function createPackProtocol(
 
   const isMeasured = ({ layers }: OpenPack): boolean => layers.some(({ key }) => key === 'surface');
 
-  /** `heights` of the tile `at`, with woods and without the buildings that are bodies. */
+  /**
+   * `heights` of the tile `at`, with woods and without the buildings that are bodies. The ground stays as it is where
+   * what stands on it cannot be read.
+   */
   async function dressed(
+    from: readonly OpenPack[],
+    heights: HeightTile,
+    at: TilePart['at'],
+    signal?: AbortSignal,
+  ): Promise<HeightTile> {
+    try {
+      return await dressedOrNot(from, heights, at, signal);
+    } catch (error) {
+      // An aborted tile is of no use, and a worker that ended says nothing about this one.
+      if (!(error instanceof DataError) || signal?.aborted === true) throw error;
+      blame(from, error);
+      return heights;
+    }
+  }
+
+  async function dressedOrNot(
     from: readonly OpenPack[],
     heights: HeightTile,
     at: TilePart['at'],
@@ -349,11 +380,17 @@ export function createPackProtocol(
       signal,
     );
     const hasBodies = at[0] >= CLEARED_ZOOM && from.some(isMeasured);
-    const outlines = hasBodies ? await featuresIn(from, 'basemap', at, CLEARED_ZOOM, signal) : [];
+    const outlines = hasBodies ? await featuresIn(from, 'basemap', at, OUTLINES_ZOOM, signal) : [];
     if (objects.length === 0 && outlines.length === 0) return heights;
     const bare = outlines.length === 0 ? null : await tileOf(from, 'elevation', at, signal);
-    signal?.throwIfAborted();
-    return ground({ heights, bare, outlines, objects, sideM: tileSideM(at) });
+    try {
+      signal?.throwIfAborted();
+      const tile = await ground({ heights, bare, outlines, objects, sideM: tileSideM(at) });
+      free(heights);
+      return tile;
+    } finally {
+      free(bare);
+    }
   }
 
   /** One tile of the packs that are on the map now. */
@@ -440,8 +477,8 @@ export function createPackProtocol(
       const deepest = Math.max(
         ...from.map(({ layers }) => layers.find(({ key }) => key === 'surface')?.maxZoom ?? 0),
       );
-      if (deepest === 0 || z < ROOF_ZOOM) return null;
-      const outlines = await featuresIn(from, 'basemap', [z, x, y], ROOF_ZOOM, signal);
+      if (deepest === 0) return null;
+      const outlines = await featuresIn(from, 'basemap', [z, x, y], OUTLINES_ZOOM, signal);
       if (outlines.length === 0) return null;
       const depth = Math.max(0, z - deepest);
       const [times, at] = [2 ** depth, [z - depth, x >> depth, y >> depth] as const];
@@ -449,10 +486,19 @@ export function createPackProtocol(
         tileOf(from, 'raised', at, signal),
         tileOf(from, 'elevation', at, signal),
       ]);
-      signal.throwIfAborted();
-      if (surface === null || bare === null) return null;
       const place = [x % times, y % times] as const;
-      return roofs({ surface, bare, outlines, times, from: place, sideM: tileSideM([z, x, y]) });
+      const sideM = tileSideM([z, x, y]);
+      try {
+        signal.throwIfAborted();
+        if (surface === null || bare === null) return null;
+        return await roofs({ surface, bare, outlines, times, from: place, sideM });
+      } catch (error) {
+        if (error instanceof DataError) blame(from, error);
+        throw error;
+      } finally {
+        free(surface);
+        free(bare);
+      }
     },
     async load({ url, type }, { signal }) {
       const [, sheet = '', ...at] = SHEET_URL.exec(url) ?? [];

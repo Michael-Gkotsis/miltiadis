@@ -54,7 +54,7 @@ Since 26 December 2026 the tile worker makes the ground with woods on it and the
 
 - **Until the first picture is complete:** 21 s before and 26 s after in the dense city, 16 and 22 s in the town, since the worker shares the processor with the drawing here.
 - **One tile in the worker, alone:** the ground of the dense city 31 ms at zoom 14 and 92 ms at zoom 13, which is made of four tiles; in the mountain town 18 and 23 ms. The bodies of a tile with 490 buildings of the dense city 210 to 320 ms, of the mountain town 40 to 140 ms; the dense city has no measured surface, so its buildings were made here on invented heights.
-- **A tile of bodies** has 10,000 to 110,000 triangles, 48 bytes for each, and a picture of 1024 by 1024 pixels, 5.6 MB with its smaller copies. At most 40 tiles are drawn, and 12 out of view are kept.
+- **A tile of bodies** has 10,000 to 110,000 triangles, 48 bytes for each, and a picture of 1024 by 1024 pixels, 5.6 MB with its smaller copies. Up to some 40 tiles are drawn, more only on ground that has more tiles itself, and 12 out of view are kept.
 - Compare within a row. The times differ from the table above, which took other views.
 
 ## Open: the reference machine
