@@ -33,14 +33,14 @@ The names of the map's sources always stand on the picture, because their licenc
 
 {{studio:bar.back}} at the top left brings you back to the map. The video is saved with the project, and a project can have several.
 
-> Profiles cannot be in a video yet. A sight line or a viewshed can have steps of its own once it is kept in the project. One that is only open in its tool, and the colours of slopes, stay in the whole video: close them first if you do not want them.
+> A sight line, a profile or a viewshed can have steps of its own once it is kept in the project. One that is only open in its tool, and the colours of slopes, stay in the whole video: close them first if you do not want them.
 
 ## What is where {#parts}
 
 | Part | What it is for |
 |---|---|
 | The bar at the top | The video that is open, its settings under {{studio:bar.more}}, undo, and saving |
-| {{studio:list.label}}, at the left | Everything that you drew, the sight lines and viewsheds that you kept, and {{studio:list.layers}}. What is faded has no step in this video: press the plus to give it one. Until then a drawing is not seen, and a layer stays as it is on the map |
+| {{studio:list.label}}, at the left | Everything that you drew, the sight lines, profiles and viewsheds that you kept, and {{studio:list.layers}}. What is faded has no step in this video: press the plus to give it one. Until then a drawing is not seen, and a layer stays as it is on the map |
 | The map, in the middle | The video at the moment that is chosen. What you see is what is saved |
 | {{studio:step.label}}, at the right | What the chosen thing does, when, and for how long |
 | {{studio:time.label}}, at the foot | One row for each thing, one bar for each step |
@@ -81,6 +81,8 @@ A line that fills along its way can do more:
 | {{studio:step.tip}} | Writes at the tip how long the line is up to there |
 
 {{studio:parts.label}} lets the line, the fill, the label or each ring have a step of its own. So a name can come after its area.
+
+A profile that you kept also stands beside the map, at the upper right of the picture. The ground there fills as its line runs, with the lowest and the highest height of the whole line. If several are there at one moment, the one that you kept last is shown.
 
 ## Let it change or leave {#change}
 

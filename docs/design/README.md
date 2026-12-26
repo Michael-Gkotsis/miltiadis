@@ -39,8 +39,8 @@ Surfaces the plans promise that have no approved mockup yet (review U5). "Mockup
 | "New pack from files" | M2 | mockup needed |
 | Neighbouring packs as one map, with an overview of a region | M2 | mockup needed, for the decision at M02 Stop B |
 | Tool keys in `s_main.py` and `s_diag.py` (Bearing `B`, Range rings `R`) | M1 | old since 24 Dec 2026: `keys.md` holds the keys; changed when the mockups are next generated |
-| Map sheet import wizard | M15 (after M2) | mockup needed |
-| Georeference workspace (blocks M15 T07, question A1-6) | M15 (after M2) | mockup needed |
+| Map sheet import wizard | M15 (in M2) | approved 25 Dec 2026 |
+| Georeference workspace (M15 T07) | M15 (in M2) | approved 25 Dec 2026 |
 | Settings | M3 | compose from components |
 | Scenario new, open, save as and recover dialogs | M3 | compose from components |
 | Capability CSV import | M3 | mockup needed |

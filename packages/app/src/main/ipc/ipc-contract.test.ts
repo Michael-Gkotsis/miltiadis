@@ -37,6 +37,16 @@ const A_BUILD = {
   rootId: 3,
 };
 
+const SHEET_TEXTS = { name: 'North', source: 'Own drawing', marking: '' };
+const A_SHEET = {
+  ...SHEET_TEXTS,
+  mountId: '0123456789abcdef',
+  replaces: null,
+  placed: { by: 'file', crs: 'ED50 / UTM zone 34N' },
+  margin: null,
+  isWhiteClear: true,
+};
+
 const UID = '0123456789abcdef0123456789abcdef';
 const A_HEAD = { name: 'Ridge', marking: '', pack: null };
 const AN_ENTRY = { path: 'map.json', class: 'map', items: null, data: new Uint8Array(2) };
@@ -111,6 +121,13 @@ const GOOD: Readonly<Record<ChannelName, unknown>> = {
   'print:savePdf': { job: JOB, name: 'Map' },
   'print:send': { job: JOB },
   'print:cancel': { job: JOB },
+  'sheets:choose': { from: { by: 'drop', path: '/x/sheet.pdf' } },
+  'sheets:look': { page: 1, layersOff: [] },
+  'sheets:prepare': { drawing: { page: 1, dpi: 300, layersOff: ['12R'] } },
+  'sheets:build': A_SHEET,
+  'sheets:cancel': { forget: true },
+  'sheets:change': { mountId: '0123456789abcdef', sheetId: 's0001', ...SHEET_TEXTS },
+  'sheets:remove': { mountId: '0123456789abcdef', sheetId: 's0001' },
 };
 
 /** Payloads of the right shape with one wrong part, beyond the unknown key every channel refuses. */
@@ -176,6 +193,20 @@ const WRONG: Readonly<Partial<Record<ChannelName, readonly unknown[]>>> = {
   ],
   'print:send': [{ job: JOB, deviceName: 'x' }, {}],
   'print:cancel': [{}],
+  'sheets:choose': [
+    { from: { by: 'dialog', path: '/x' } },
+    { from: { by: 'drop', path: '' } },
+    { from: { by: 'sheet', mountId: '0123456789abcdef', sheetId: '../s0001' } },
+  ],
+  'sheets:look': [{ page: 0, layersOff: [] }],
+  'sheets:prepare': [{ drawing: { page: 1, dpi: 5000, layersOff: [] } }, { drawing: '/x' }],
+  'sheets:build': [
+    { ...A_SHEET, replaces: 'p0001' },
+    { ...A_SHEET, name: '' },
+    { ...A_SHEET, folder: '/x' },
+  ],
+  'sheets:change': [{ mountId: '0123456789abcdef', sheetId: 's0001' }],
+  'sheets:remove': [{ mountId: '../0123456789abc', sheetId: 's0001' }],
   'packs:recent': [{ limit: 21 }, {}],
   'packs:openFolder': [{ folder: '/x' }],
   'packs:openZip': [{ path: '/x' }],

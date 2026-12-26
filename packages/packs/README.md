@@ -7,6 +7,7 @@ Node 24 and 26, and an Electron utility process; never in main or the renderer. 
 ## Public interface
 - `@miltiadis/packs`: `src/index.ts`. `buildPack` runs every step, `buildGrid` only those of the analysis grid, `verifyPack` reads a finished pack again, `parsePackBuildConfig` reads a configuration, `forLargeAreas` changes the calls of GDAL for a pack of up to 100 by 100 km.
 - `src/from-files/`: a pack from a planner's own files. `listPlannerFiles` opens folders and zips, `inspectFile` says what a file holds (heights, a picture, features, or why it cannot be used), `previewHeights` draws the heights small, and `makePack` builds. Features are recognised by the rules of `feature-rules.ts`; what no rule knows is left out.
+- `src/sheet/`: a map sheet. `recognise.ts` says what a file is by its first bytes, `readSheet` reads a picture or a tile set and cuts it into the tiles of the window that places it, `buildSheet` puts it on the ground and writes `sheet.pmtiles` (ADR-0097).
 - `geoid/egm96-15.tif`: the geoid EGM96, `us_nga_egm96_15.tif` of [PROJ-data](https://github.com/OSGeo/PROJ-data), public domain (NGA). `from-files/above-sea.ts` turns heights above the WGS 84 ellipsoid into heights above the sea with it. A test holds its SHA-256.
 - `@miltiadis/packs/testing`: what the tests start from.
 - Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `grid` (`steps/grid.ts` and `grid/`, which also measures how far the heights are from the files), `contours`, `basemap`, `elevation`, `imagery`, `originals` (the planner's files, hashed and kept when wanted), `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
@@ -29,4 +30,4 @@ The formats are [the configuration](../../docs/formats/pack-build-config-v1.md) 
 `pnpm --filter @miltiadis/packs test`. The tests that run GDAL are skipped where there is none: run `bash ci/gdal.sh install` first.
 
 ## Decisions
-- ADR-0006: the terrain pack builder. ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL. ADR-0057: the GDAL in the application.
+- ADR-0006: the terrain pack builder. ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL. ADR-0057: the GDAL in the application. ADR-0097: map sheets.

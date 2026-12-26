@@ -3,13 +3,14 @@
  *
  * @remarks
  * Owns: the overlay with the lines, the places and what is kept, the lines in the air of the raised ground, and
- * how much of each view is there while a video is shown; `toolsAt`: the same for one frame of a video.
+ * how much of each view is there while a video is shown; `toolsAt` and `profileBesideAt`: the same for one
+ * frame of a video.
  * Does not own: what is drawn (`things-on-map.ts`), its features (`../lib`) or the answers (`terrain-tools.ts`).
  * Runs in: Electron renderer.
  */
 import type { Settings } from '@miltiadis/domain';
 import type { i18n as I18n } from 'i18next';
-import { heightOriginOf, heightsOf } from '@/entities/height-origin/index.ts';
+import { heightOriginOf, heightsOf, type Heights } from '@/entities/height-origin/index.ts';
 import { isSameOnMap, momentOnMapOf, type Moment } from '@/entities/moment/index.ts';
 import { formatMeasure } from '@/shared/lib/index.ts';
 import type { AirLine, MapAdapter, OverlayData, ShareOf } from '@/shared/map-adapter/index.ts';
@@ -21,18 +22,32 @@ import { featuresOf, toolLayers, type Drawn } from '../lib/overlay.ts';
 import { areasOf } from './areas.ts';
 import { drawnLinesOf } from './drawn-lines.ts';
 import { terrainToolsOf, type TerrainTools } from './terrain-tools.ts';
-import { drawnAt, drawnNow, keptThings, shareAt, type KeptThing } from './things-on-map.ts';
+import {
+  drawnAt,
+  drawnNow,
+  keptThings,
+  profileAt,
+  shareAt,
+  type KeptThing,
+  type ProfileShown,
+} from './things-on-map.ts';
 
 /** The id of the overlay. */
 const TOOLS = 'terrain-tools';
+
+const heightsNow = (settings: Settings, i18n: I18n): Heights =>
+  heightsOf(
+    heightOriginOf(settings).store.getState(),
+    i18n.getFixedT(null, 'height-origin'),
+    i18n.language,
+  );
 
 /** On the raised ground the height at which a line meets it is written beside the place. */
 function withHit(each: Drawn, settings: Settings, i18n: I18n): Drawn {
   const hit = hitOf(each);
   if (hit === null) return each;
   const t = i18n.getFixedT(null, 'terrain-tools');
-  const origin = heightOriginOf(settings).store.getState();
-  const heights = heightsOf(origin, i18n.getFixedT(null, 'height-origin'), i18n.language);
+  const heights = heightsNow(settings, i18n);
   const metres = (mm: number): string =>
     t('metres', { value: formatMeasure(i18n.language, mm / 1000) });
   const { heightMm, distanceMm, requiredMm } = hit;
@@ -71,6 +86,31 @@ export function toolsAt(
     overlays: new Map([[TOOLS, featuresOf(all)]]),
     air: isRaised ? all.flatMap(airLinesOf) : [],
     shareOf: shareAt(state, moment),
+  };
+}
+
+/** A profile beside the map, and how its heights and its length read. */
+export interface ProfileBeside extends Omit<ProfileShown, 'lengthMm'> {
+  readonly heightText: (mm: number) => string;
+  readonly length: string;
+}
+
+/** The kept profile that `moment` shows beside the map; null for none. */
+export function profileBesideAt(
+  { store }: Pick<TerrainTools, 'store'>,
+  settings: Settings,
+  i18n: I18n,
+  moment: Moment,
+): ProfileBeside | null {
+  const t = i18n.getFixedT(null, 'terrain-tools');
+  const profile = profileAt(store.getState(), nameWordsOf(t), moment);
+  if (profile === null) return null;
+  const { lengthMm, ...shown } = profile;
+  const heights = heightsNow(settings, i18n);
+  return {
+    ...shown,
+    heightText: (mm) => heights.short(mm),
+    length: lengthText(t, i18n.language, lengthMm / 1000),
   };
 }
 

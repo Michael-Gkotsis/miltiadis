@@ -39,11 +39,10 @@ test(
     });
 
     // The groups lie together and in their order.
+    const known: readonly string[] = LAYER_GROUP_IDS;
     const groups = style.layers.map(groupOf).filter((group) => group !== undefined);
     expect.soft([...new Set(groups)]).toEqual(groups.filter((g, i) => g !== groups[i - 1]));
-    expect
-      .soft(groups)
-      .toEqual([...groups].sort((a, b) => LAYER_GROUP_IDS.indexOf(a) - LAYER_GROUP_IDS.indexOf(b)));
+    expect.soft(groups).toEqual([...groups].sort((a, b) => known.indexOf(a) - known.indexOf(b)));
     // Only the ground and the cover outside the frame cannot be switched off.
     const fixed = style.layers.filter((layer) => groupOf(layer) === undefined);
     expect.soft(fixed.map(({ id }) => id)).toEqual(['background', 'frame-outside', 'frame-edge']);
@@ -223,5 +222,58 @@ test(
     grid.remove();
     expect.soft(overlays.all.size).toBe(0);
     expect.soft(restyles).toBe(4);
+  },
+);
+
+test(
+  'map sheets lie over all of the pack in their order, and names leave only where one hides the map',
+  { tags: ['hot:view'] },
+  () => {
+    const pack = { mountId: '0a', manifest: fixture(), labelLocale: 'en' } as const;
+    const outline = [
+      [24, 38.01],
+      [24.01, 38.01],
+      [24.01, 38],
+      [24, 38],
+    ] as const;
+    const sheet = {
+      minZoom: 10,
+      maxZoom: 16,
+      outline,
+      strength: 1,
+      hidesMap: false,
+      bounds: [24, 38, 24.01, 38.01],
+    } as const;
+    const lower = { ...sheet, key: 's0001-aa', path: 'sheets/s0001/sheet.pmtiles', strength: 0.4 };
+    const upper = { ...sheet, key: 's0002-bb', path: 'sheets/s0002/sheet.pmtiles' };
+    const layersOf = (sheets: StyleOptions['sheets'] = []) =>
+      buildStyle(pack, { ...OPTIONS, sheets }).layers;
+    const isUp = (id: string) => layersOf().some((layer) => layer.id === id && isUpright(layer));
+
+    const seeThrough = layersOf([lower, upper]);
+    const ids = seeThrough.map(({ id }) => id);
+    const at = ids.indexOf('sheet-s0001-aa');
+    expect.soft(ids[at + 1]).toBe('sheet-s0002-bb');
+    expect.soft(ids.slice(0, at).some(isUp)).toBe(false);
+    expect.soft(ids.slice(at + 2).every(isUp)).toBe(true);
+    expect.soft(seeThrough[at]?.paint).toMatchObject({ 'raster-opacity': 0.4 });
+    // Every name of the pack is still there, wherever it stands.
+    const names = (layers: ReturnType<typeof layersOf>) =>
+      Object.fromEntries(
+        layers.flatMap((layer) =>
+          layer.type === 'symbol' ? [[layer.id, JSON.stringify(layer.filter)]] : [],
+        ),
+      );
+    expect.soft(names(seeThrough)).toEqual(names(layersOf()));
+
+    const hiding = layersOf([{ ...lower, hidesMap: true }, upper]);
+    const from = hiding.findIndex(({ id }) => id === 'sheet-s0001-aa-ground');
+    // The white under it is whole, however weakly the sheet itself is shown.
+    expect.soft(hiding[from]?.paint).not.toHaveProperty('raster-opacity');
+    expect.soft(hiding[from + 1]?.id).toBe('sheet-s0001-aa');
+    const kept = Object.values(names(hiding));
+    expect.soft(kept.length).toBe(Object.keys(names(layersOf())).length);
+    expect.soft(kept.every((filter) => filter.includes('"within"'))).toBe(true);
+    expect.soft(kept[0]).toContain('[[[[24,38.01],[24.01,38.01],[24.01,38],[24,38],[24,38.01]]]]');
   },
 );

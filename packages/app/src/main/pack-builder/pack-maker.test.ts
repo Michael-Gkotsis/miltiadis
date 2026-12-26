@@ -12,8 +12,9 @@ import { join } from 'node:path';
 import type { InspectedFile } from '@miltiadis/packs';
 import { expect, onTestFinished, test } from 'vitest';
 import { packShelf } from '../packs/pack-folder.testing.ts';
+import { withoutPaths } from './builder-call.ts';
 import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
-import { createPackMaker, withoutPaths } from './pack-maker.ts';
+import { createPackMaker } from './pack-maker.ts';
 
 const source = { title: 'Heights', licence: 'CC-BY-4.0', attribution: '' };
 const area = [24, 38, 24.1, 38.1] as [number, number, number, number];
@@ -73,6 +74,9 @@ function harness(answer: (request: BuilderRequest, signal: AbortSignal) => Promi
         case 'build':
         case 'patch':
           return answer(request, signal);
+        case 'sheet-view':
+        case 'sheet-build':
+          throw new Error('no sheets here');
       }
     },
     gdal: () => Promise.resolve(null),

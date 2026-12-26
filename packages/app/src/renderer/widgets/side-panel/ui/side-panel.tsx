@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
+import type { MapSheets, Placing } from '@/features/map-sheets/index.ts';
 import { ViewsPart, type NamedViews } from '@/features/named-views/index.ts';
 import { useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
@@ -28,7 +29,10 @@ export interface SidePanelProps {
   readonly terrain: TerrainClient;
   /** The views with a name; their document is the project that holds the groups as well. */
   readonly views: NamedViews;
-  readonly api: Pick<Api, 'settings'> & PackPartProps['api'];
+  /** The map sheets over the pack, and the window that makes one. */
+  readonly sheets: MapSheets;
+  readonly placing: Placing;
+  readonly api: Pick<Api, 'settings' | 'export'> & PackPartProps['api'];
 }
 
 const glyph = (path: string) => (
@@ -60,7 +64,8 @@ function useWidth() {
 }
 
 /** The icon strip at the left edge of the workspace and the panel that its icons open and close. */
-export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
+export function SidePanel(props: SidePanelProps) {
+  const { map, packs, terrain, views, sheets, placing, api } = props;
   const { t } = useTranslation('side-panel');
   const keyOf = useKeyOf();
   const base = useId();
@@ -117,6 +122,8 @@ export function SidePanel({ map, packs, terrain, views, api }: SidePanelProps) {
             api={api}
             panels={panels}
             isOpen={isOpen}
+            sheets={sheets}
+            placing={placing}
             folded={state?.folded ?? []}
           />
         );

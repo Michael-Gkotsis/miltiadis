@@ -16,21 +16,18 @@
  * `LAYER_GROUP_IDS`; a layer that is added to a group goes in by that order. In a pack with a photo the
  * buildings and then the photo lie between the shading and the contours, whether the photo is shown or not,
  * so slope and visibility colours lie over the buildings there. The cover of the ground outside the frame
- * belongs to no group and lies under the labels.
+ * belongs to no group and lies under the labels. Map sheets, the group `sheets`, lie over all of the pack
+ * but its names, and under the grid and whatever is drawn or worked out.
  */
-import {
-  LAYER_GROUP_IDS,
-  type LayerGroupId,
-  type PackLayer,
-  type PackManifest,
-} from '@miltiadis/domain';
+import { LAYER_GROUP_IDS, type PackLayer, type PackManifest } from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import { buildingLayers, roadLayers } from './fragments/culture.ts';
 import { frameLayers, frameSource } from './fragments/frame.ts';
 import { imageryLayers, landcoverLayers, waterLayers } from './fragments/ground.ts';
 import { labelLayers, type LabelLocale } from './fragments/labels.ts';
 import { contourLayers, hillshadeLayers } from './fragments/relief.ts';
-import { groupOf } from './group.ts';
+import { asideFrom, sheetLayers, sheetSources, type MapSheetLayer } from './fragments/sheets.ts';
+import { groupOf, type MapGroupId } from './group.ts';
 import { MAP_FONT, type MapLook } from './look.ts';
 import { isAsleep, isUpright, type StyleOverlay } from './overlay.ts';
 
@@ -48,10 +45,12 @@ export interface BasePack {
 export interface StyleOptions {
   readonly look: MapLook;
   /** The groups that are not shown. */
-  readonly hidden: ReadonlySet<LayerGroupId>;
+  readonly hidden: ReadonlySet<MapGroupId>;
   readonly tileUrl: (mountId: string, file: string) => string;
   /** 0 to 1; opaque without it. */
   readonly imageryOpacity?: number;
+  /** The map sheets over the pack, the lowest first. */
+  readonly sheets?: readonly MapSheetLayer[];
   /** What is drawn over a pack. */
   readonly overlays?: Iterable<StyleOverlay>;
   /** How many times its height the ground is raised; null for a flat map. */
@@ -89,10 +88,8 @@ export function boundsOf({ extentE7 }: PackManifest): [number, number, number, n
 }
 
 /** Whether a photo of the ground is drawn: the pack has one and its group is not hidden. */
-export const isPhotoShown = (
-  { layers }: PackManifest,
-  hidden: ReadonlySet<LayerGroupId>,
-): boolean => !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
+export const isPhotoShown = ({ layers }: PackManifest, hidden: ReadonlySet<MapGroupId>): boolean =>
+  !hidden.has('imagery') && layers.some(({ key }) => key === 'imagery');
 
 /**
  * The heights to which the map in 3D raises the ground: with trees and buildings when the pack has them, for
@@ -137,7 +134,7 @@ function hide(
 }
 
 /** Whether the group of a layer is one of `hidden`. */
-const isIn = (hidden: ReadonlySet<LayerGroupId>) => (layer: LayerSpecification) => {
+const isIn = (hidden: ReadonlySet<MapGroupId>) => (layer: LayerSpecification) => {
   const group = groupOf(layer);
   return group !== undefined && hidden.has(group);
 };
@@ -179,16 +176,16 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   }
   const elevation = archives.get('elevation');
   const heights = raisedFrom(manifest.layers);
-  const { relief = null, ground = null } = options;
+  const { relief = null, ground = null, sheets = [] } = options;
   const isRaised = relief !== null && heights !== undefined;
   // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
   const terrain = ground?.id ?? 'terrain';
   if (isRaised) {
-    const own = sourceOf(heights, pack, options);
+    const raised = sourceOf(heights, pack, options);
     sources[terrain] =
-      ground === null || own.type !== 'raster-dem'
-        ? own
-        : { ...own, tiles: [ground.tileUrl], maxzoom: ground.maxZoom };
+      ground === null || raised.type !== 'raster-dem'
+        ? raised
+        : { ...raised, tiles: [ground.tileUrl], maxzoom: ground.maxZoom };
   }
   const font = [...MAP_FONT];
   const overlays = [...(options.overlays ?? [])].sort(
@@ -196,8 +193,13 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
   );
   for (const { id, data } of overlays) sources[id] = { type: 'geojson', data };
 
+  Object.assign(
+    sources,
+    sheetSources(sheets, (key) => options.tileUrl(pack.mountId, key)),
+  );
+
   const hasPhoto = archives.has('imagery');
-  const layers = [
+  const own = [
     background,
     ...landcoverLayers(palette),
     ...waterLayers(palette),
@@ -216,6 +218,15 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
     ...labelLayers(look, font, labelLocale),
   ];
+  // With a sheet the heights of the contours go up to the other names, or it would cover them alone.
+  const layers =
+    sheets.length === 0
+      ? own
+      : [
+          ...own.filter((layer) => !isUpright(layer)),
+          ...sheetLayers(sheets, look.imageryLight ?? 1),
+          ...asideFrom(sheets, own.filter(isUpright)),
+        ];
   // The groups of overlays lie over those of the pack.
   const layersOf = (of: readonly StyleOverlay[]) =>
     of.flatMap((overlay) =>

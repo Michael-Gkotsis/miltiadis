@@ -5,18 +5,18 @@
  * @remarks
  * Owns: the numbers that stand for files, the temporary folders and their removal, the free space, one
  * build at a time, the final place of a pack and why a build failed.
- * Does not own: reading files and building (`builder-entry.ts`), the dialogs and channels
+ * Does not own: reading files and building (`builder-entry.ts`, asked through `builder-call.ts`), the dialogs and channels
  * (`../ipc/handlers/new-pack.ts`) or the library (`../storage/`).
  * Runs in: Electron main.
  *
- * SECURITY: paths stay in main. What a program said reaches the window without them (`withoutPaths`).
+ * SECURITY: paths stay in main. What a program said reaches the window without them (`builder-call.ts`).
  *
  * INVARIANT: a folder named `*.tpack` appears only when the whole pack is on the disk and verified: it is
  * built below a temporary folder on the same disk and renamed. A failure, a stop and a quit remove that
  * folder; one that a crash left behind is removed by the next build into the same library folder.
  */
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, stat, statfs } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { err, ok, parsePackManifest, type PackManifest, type Result } from '@miltiadis/domain';
 import type { FileAnswer, HeightsFile, InspectedFile, SourceText } from '@miltiadis/packs';
@@ -32,12 +32,16 @@ import type {
   NewPackProgress,
 } from '../../ipc-contract/new-pack.ts';
 import { folderNameOf } from '../packs/unpack-pack.ts';
-import type { PatchPlace } from '../packs/patches.ts';
-import type { AskBuilder } from './builder-client.ts';
-import type { BuilderReply, BuilderRequest } from './builder-messages.ts';
-
-/** Why a call gave nothing: the person stopped it, or it broke. */
-export type MakerFault = 'cancelled' | 'tools-missing' | 'failed';
+import type { ShelfPlace } from '../packs/beside-pack.ts';
+import {
+  createBuilderCall,
+  FULL_BYTES,
+  systemFreeBytes,
+  withoutPaths,
+  type BuilderCall,
+  type BuilderCallDeps,
+  type MakerFault,
+} from './builder-call.ts';
 
 type BuildAnswer = ResponseOf<typeof newPackBuild>;
 type FailedAnswer = Extract<BuildAnswer, { outcome: 'failed' }>;
@@ -48,10 +52,7 @@ interface AddedAnswer {
 type HeightsRequest = RequestOf<typeof packsAddHeights>;
 
 /** What the maker needs. */
-export interface PackMakerDeps {
-  readonly ask: AskBuilder;
-  /** The folder of the GDAL programs, `null` for those on `PATH`; rejects when they may not be started. */
-  readonly gdal: () => Promise<string | null>;
+export interface PackMakerDeps extends BuilderCallDeps {
   readonly kernelsFile: string;
   /** The geoid EGM96, for heights that count from the ellipsoid. */
   readonly geoidFile: string;
@@ -96,7 +97,7 @@ export interface PackMaker {
    */
   readonly addHeights: (
     packDir: string,
-    makePlace: () => Promise<PatchPlace | null>,
+    makePlace: () => Promise<ShelfPlace | null>,
     request: HeightsRequest,
   ) => Promise<Result<AddedAnswer | FailedAnswer, MakerFault>>;
   /** Stops what is under way; with `forget` the files are forgotten too. Resolves when it is over. */
@@ -106,18 +107,8 @@ export interface PackMaker {
 const BUILDING = '.building-';
 /** The most files of one pack (`../../ipc-contract/new-pack.ts`). */
 const MOST_FILES = 200;
-/** Less than this and a program that failed most likely failed for want of space. */
-const FULL_BYTES = 64 * 1024 * 1024;
 /** Left free beside what a build is estimated to need. */
 const SPARE_BYTES = 256 * 1024 * 1024;
-
-async function systemFreeBytes(folder: string): Promise<number> {
-  const { bavail, bsize } = await statfs(folder);
-  return bavail * bsize;
-}
-
-/** Read anew each time: a stop comes while main waits. */
-const isStopped = (signal: AbortSignal): boolean => signal.aborted;
 
 const describe = (id: number, file: InspectedFile, source: SourceText): NewPackFile => {
   const facts = { id, name: file.shownName };
@@ -200,22 +191,11 @@ const FAILURES: Readonly<Record<string, BuildFailureCode>> = {
   'pack.gdal-too-old': 'tools-missing',
 };
 
-/**
- * `text` without the folders of any path in it: `known` ones first, which may hold spaces, then what looks
- * like a path of Windows or Linux.
- */
-export function withoutPaths(text: string, known: readonly string[]): string {
-  let plain = text;
-  for (const folder of [...new Set(known)].sort((a, b) => b.length - a.length)) {
-    if (folder.length < 3) continue;
-    plain = plain.replaceAll(folder, '').replaceAll(folder.replaceAll('\\', '/'), '');
-  }
-  return plain.replace(/(?:\b[A-Za-z]:|\\\\\?|(?<!\w))[\\/](?:[^\s\\/'"`:;,()]+[\\/]+)*/g, '');
-}
-
 /** Makes a maker: the application has one for new packs and one for heights that are added. */
 export function createPackMaker(deps: PackMakerDeps): PackMaker {
-  const { ask, packsFolder, filesFolder } = deps;
+  const { packsFolder, filesFolder } = deps;
+  const call = createBuilderCall(deps);
+  const send: BuilderCall = (request, signal) => call(request, signal, deps.tell);
   const freeBytes = deps.freeBytes ?? systemFreeBytes;
   const files = new Map<number, { file: InspectedFile; source: SourceText }>();
   let lastId = 0;
@@ -248,22 +228,6 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     return packsFolder;
   }
 
-  /** Asks a builder process with the programs of this build. */
-  async function send(
-    request: { gdal: null } & BuilderRequest,
-    signal: AbortSignal,
-  ): Promise<Result<BuilderReply, MakerFault>> {
-    let gdal: string | null;
-    try {
-      gdal = await deps.gdal();
-    } catch {
-      return err('tools-missing');
-    }
-    if (signal.aborted) return err('cancelled');
-    const reply = await ask({ ...request, gdal }, deps.tell, signal);
-    return isStopped(signal) ? err('cancelled') : ok(reply);
-  }
-
   const failed = (code: BuildFailureCode, details: string): Result<FailedAnswer, MakerFault> => {
     deps.report(code);
     return ok({ outcome: 'failed', code, details });
@@ -286,7 +250,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
 
   async function patchInto(
     packDir: string,
-    { patchId, temporary, keep }: PatchPlace,
+    { id: patchId, temporary, keep }: ShelfPlace,
     request: HeightsRequest,
     signal: AbortSignal,
   ): Promise<Result<AddedAnswer | FailedAnswer, MakerFault>> {
