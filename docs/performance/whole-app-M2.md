@@ -205,8 +205,8 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 | A view that the edge of a pack cuts off offered only to join, also where the pack beside it holds the whole view | B14 | Mended, a8b0fd8e |
 | The heading of the viewshed card broke into two lines beside a scroll bar | E3 | Mended, a8b0fd8e |
 | A disk that fills up while GDAL writes ends the build with "the map program failed" instead of "the disk is full" | B13 | Mended, 0445390b |
-| Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Mended: such ground stays empty after 4 cells |
-| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Mended: base map and heights begin at zoom 5, in packs that are built again |
+| Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Mended: such ground stays empty after 4 cells || Mended for packs that are built from now on |
+| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Mended: base map and heights begin at zoom 5, in packs that are built again || Mended for packs that are built from now on |
 | The preview of a print over several packs showed fewer packs than the sheet, which was right | F3, B14 | Mended |
 | The last letter of the source of the map was cut off in the bottom bar when there was little room | A6 | Mended |
 | The switch for estimated heights said the same on the profile card, where it does something else | E2, E7 | Mended |
@@ -217,7 +217,7 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 | The window for new packs gave the range of heights of a small sample: 1 to 75 m for a file that reaches 234 m. The pack was right | B5 | Mended: a file is read whole, and a very large one says that it is a sample |
 | The list of packs showed the code EPSG:5703 as the height reference of an American pack | B3 | Mended: NAVD88 |
 | Esc and the arrow keys no longer reached a window after its focused button was replaced, such as at the end of a probe | A9, A11 | Mended for every window; the diagnostics journey holds it |
-| An exact pack with a surface makes its two height pictures one after the other, on one core: 32 s of 2 minutes | B7 | Open: side by side, after the change of the same step that is on its way |
+| An exact pack with a surface made its two height pictures one after the other, on one core: 71 s of 2 minutes | B7, B10 | Mended: side by side, 41 s; the pack is ready after 91 s instead of 123 s |
 | A build took the same share of the processor as the map | Z5 | Changed: it stands back |
 
 ## Still to measure
