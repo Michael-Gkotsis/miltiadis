@@ -51,7 +51,7 @@ Your sheet is at the left, the map beside it.
 
 1. Under {{map-sheets:place.grid}}, choose the grid of your sheet. Its margin mostly names it.
 2. Make the sheet larger with the wheel or with two fingers, and press exactly on a crossing of its grid.
-3. Type its place: east, then north, in full metres, such as `758000 4270000`. For a grid in degrees, type latitude, then longitude, such as `41.1500, 26.3000`.
+3. Type its place: east, then north, in full metres, such as `758000 4270000`. For a grid in degrees, type latitude, then longitude, such as `38.5400, 23.9600`.
 4. Do the same for a second crossing, far from the first. The sheet now lies over the map.
 5. Press three or more further crossings, near the other corners and in the middle. The application mostly suggests which ones they are. Check that each is what is printed, and type it where nothing is suggested.
 6. Move {{map-sheets:place.over}} to and fro, and see whether roads and rivers of the sheet lie on those of the map.
