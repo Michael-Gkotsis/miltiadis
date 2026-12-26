@@ -70,6 +70,12 @@ test(
     const read = await readableHeights(files, box, detail, context);
     if (!read.ok) throw read.error;
     expect(read.value).toHaveLength(1);
+    // An area of many packs, wider than one zone reaches, and one that the files lie beside.
+    const coarse = { leastCellMm: 50_000 };
+    const wide = await readableHeights(files, [18, 36, 30, 40], coarse, context);
+    expect(wide).toMatchObject({ ok: true, value: [{ raster: { kind: 'heights' } }] });
+    const beside = await readableHeights(files, [24.5, 38, 24.6, 38.1], coarse, context);
+    expect(beside).toEqual({ ok: true, value: [] });
     const size = 40;
     const raw = join(work, 'ground.bin');
     const warped = await runner.run('gdalwarp', [
