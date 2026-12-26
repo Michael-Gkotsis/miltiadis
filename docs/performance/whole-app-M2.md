@@ -14,6 +14,7 @@ What was measured for the column *Speed* of [the final check](../progress/M2-fin
 | A3, A1 | Nothing touched for 5 s, without and with a pack, in 2D and 3D | | none | 0.00 s | Uses no processor time at all |
 | A4 | Change between the four panels | | none | 0.05 s | |
 | A5, F7, A8 | Open Export, Display, the guide, the shortcuts | under 0.1 s | none | 0.06 s | |
+| A5 | Open each of the six cards of the bar at the top, eight times each, commit b66d55b0 | 11 to 29 ms the first time, 14 to 19 ms after it | none | 9 to 20 ms | As quick as the menus before it, measured the same way at 98bcca6c: 19 to 41 ms, then 14 to 19 ms |
 | C4 | Search a place, 5 letters | | none | 0.2 s | |
 | B1 | Open the pack: from the answer of the dialog to the new view | 0.07 s | none | | |
 
