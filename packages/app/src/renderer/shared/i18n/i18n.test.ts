@@ -67,6 +67,16 @@ test(
       expect(root.lang).toBe('en');
     });
     expect(i18n.t('diagnostics-panel:probe.workers', { count: 2 })).toBe('2 worker threads');
+
+    // Greek takes longer to come than English, and the last choice holds.
+    const taken: string[] = [];
+    i18n.on('languageChanged', (language) => taken.push(language));
+    await Promise.all([settings.set('ui.locale', 'el'), settings.set('ui.locale', 'en')]);
+    await vi.waitFor(() => {
+      expect(taken).toContain('en');
+    });
+    await vi.dynamicImportSettled();
+    expect([i18n.language, root.lang]).toEqual(['en', 'en']);
     stop();
   },
 );
