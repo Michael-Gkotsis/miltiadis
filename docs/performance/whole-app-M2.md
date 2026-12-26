@@ -72,6 +72,17 @@ The card says how long a view took from the question to the picture. Without a g
 | F3 | Open the print window | 1.2 s, with drawing |
 | F3 | Save an A4 sheet as PDF | 7.5 s, with drawing; 1.1 MB |
 
+## Several packs
+
+Two packs of about 90 by 90 km that overlap by a fifth, commit 206be0a7, with drawing.
+
+| Row | What was done | Result |
+|---|---|---|
+| B14 | Open the second beside the first | in view after 1.5 s, longest block 202 ms, the window from 350 to 570 MB |
+| B14 | Nothing touched for 3 s | 0.00 s of work |
+| E3, B14 | Viewshed of 8 km at the edge | 0.8 to 0.9 s; the card says what is cut off |
+| B15 | The window before joining | says about 6 minutes and 207 MB for 90 by 90 km; the joining itself is still to be measured |
+
 ## Memory and long use
 
 | Row | What was done | Window | Graphics process |
@@ -91,7 +102,10 @@ The card says how long a view took from the question to the picture. Without a g
 |---|---|---|
 | Ground outside the pack printed in the dark colour of the screen, a sheet full of ink; the design says that it prints as empty ground | F3 | Mended, 3baa9e6a |
 | Where magnetic north lies to the west, its arm ran into the last figure of the scale bar | F3 | Mended, 3baa9e6a |
+| A view that the edge of a pack cuts off offered only to join, also where the pack beside it holds the whole view | B14 | Mended, a8b0fd8e |
+| The heading of the viewshed card broke into two lines beside a scroll bar | E3 | Mended, a8b0fd8e |
+| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the packs that are built again |
 
 ## Still to measure
 
-Packs: building of every kind, joining and splitting, several packs on one map. Map sheets. Exports as picture, video and project file, and what they leave free for other work. Start with a large project. Day and night looks, Greek. Several observers, and what is seen along a line. The situations Z1, Z2, Z4, Z5 and Z6. The reference machine for every row, when the owner is at it.
+Packs: building of every kind, joining and splitting, more than two packs on one map. Map sheets. Exports as picture, video and project file, and what they leave free for other work. Start with a large project. Day and night looks, Greek. Several observers, and what is seen along a line. The situations Z1, Z2, Z4, Z5 and Z6. The reference machine for every row, when the owner is at it.
