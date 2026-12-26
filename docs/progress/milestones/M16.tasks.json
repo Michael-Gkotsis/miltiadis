@@ -154,7 +154,7 @@
         "Written by claude-opus-5-6.",
         "Commit fce38560. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
         "6078c998: estimated buildings and woods of joined packs stay estimates (ADR-0092, ADR-0094); `join-packs.parity.test.ts` joins two packs with a house each, from their files and from their grids.",
-        "ceaa00af, after two more reviews (321b749f, 3b4d1249, fd43a646): surveys count at their measured height, what stands on a pack whose survey has gaps counts above its own ground, blocks are left out only where a survey has heights, and a file that two packs use differently is not read again. `join-packs.parity.test.ts` holds each."
+        "ceaa00af, after two more reviews (321b749f, 3b4d1249, fd43a646): surveys count at their measured height, what stands on a pack whose survey has gaps counts above its own ground, blocks are left out only where a survey has heights, and a file that two packs use differently is not read again. `join-packs.parity.test.ts` holds each, for the blocks only where they are left out."
       ]
     },
     {
@@ -246,7 +246,7 @@
         "Trial in the packaged application: 333 x 111 km over two zones from eight 90 m tiles and roads, 8 packs, stopped in pack 2, listed as 1 of 8 finished, gone on; all ready after 435 s (exact) and 150 s (smaller) on the build machine.",
         "Written by claude-opus-5-6.",
         "Commit 3abd21b5. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`.",
-        "ceaa00af: contours, spot heights and laser points work in areas wider than one zone reaches, and those beside a pack are left out of it; `height-shapes.test.ts`."
+        "Contours, spot heights and laser points work in areas wider than one zone reaches; those far apart make several rasters, and those beside a pack are left out of it. `split-area.parity.test.ts` holds it for contours."
       ]
     },
     {

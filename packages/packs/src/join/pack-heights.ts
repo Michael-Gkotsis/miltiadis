@@ -12,7 +12,7 @@
  *
  * SECURITY: a grid file comes from another person's machine. A damaged one is a `DataError`.
  */
-import { closeSync, openSync, rmSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, openSync, rmSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { boxesOf, SquareMask } from './value-boxes.ts';
 import {
@@ -27,7 +27,7 @@ import { PLANE, tileKey } from '@miltiadis/terrain';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { GridFile } from '../grid/grid-file.ts';
 import type { GridKernels } from '../grid/kernels.ts';
-import { NO_DATA } from '../grid/raw-raster.ts';
+import { NO_DATA, tiffOfRaw } from '../grid/raw-raster.ts';
 import { nativeSides } from '../grid/write-layer.ts';
 import { utmEpsg } from '../steps/frame.ts';
 
@@ -103,7 +103,7 @@ export async function gridRaster(
   let above: GridFile | null = null;
   /** Where the raster has values, from the south-west. */
   let mask: SquareMask;
-  let place: { west: number; south: number; east: number; north: number; cellM: number };
+  let place: Record<'west' | 'south' | 'east' | 'north' | 'cellM' | 'width' | 'height', number>;
   const { frame } = ground.header;
   try {
     above = source.above === undefined ? null : GridFile.open(source.above);
@@ -117,7 +117,8 @@ export async function gridRaster(
     const cellM = (frame.cellMm * 2 ** level) / 1000;
     const west = frame.originEastingMm / 1000 + col0 * cellM;
     const south = frame.originNorthingMm / 1000 + row0 * cellM;
-    place = { west, south, east: west + width * cellM, north: south + height * cellM, cellM };
+    const [east, north] = [west + width * cellM, south + height * cellM];
+    place = { west, south, east, north, cellM, width, height };
     mask = new SquareMask(width, height);
     const read = tileReader(ground, level, kernels);
     const readAbove = above && tileReader(above, level, kernels);
@@ -148,36 +149,20 @@ export async function gridRaster(
     } finally {
       closeSync(out);
     }
-    const head = ['ENVI', `samples = ${String(width)}`, `lines = ${String(height)}`];
-    writeFileSync(
-      `${raw.slice(0, -'.bin'.length)}.hdr`,
-      [...head, 'bands = 1', 'data type = 4', 'interleave = bsq', 'byte order = 0', ''].join('\n'),
-    );
   } finally {
     ground.close();
     above?.close();
   }
   const boxes = boxesOf(mask);
-  if (boxes.length === 0) return ok(null);
-  const { west, south, east, north, cellM } = place;
-  const made = await runner.run('gdal', [
-    ...['raster', 'pipeline', '--quiet', '!', 'read', raw],
-    ...['!', 'edit', '--crs', utmEpsg(frame), '--bbox', [west, south, east, north].join(',')],
-    ...['--nodata', String(NO_DATA)],
-    ...[
-      '!',
-      'write',
-      '--overwrite',
-      '--of',
-      'GTiff',
-      '--co',
-      'TILED=YES',
-      '--co',
-      'COMPRESS=DEFLATE',
-    ],
-    ...['--co', 'PREDICTOR=3', '--co', 'BIGTIFF=IF_SAFER', path],
-  ]);
-  rmSync(raw, { force: true });
+  if (boxes.length === 0) {
+    rmSync(raw, { force: true });
+    return ok(null);
+  }
+  const { west, south, east, north, cellM, width, height } = place;
+  const made = await tiffOfRaw(runner, raw, path, {
+    ...{ crs: utmEpsg(frame), box: [west, south, east, north] },
+    ...{ cols: width, rows: height, noData: NO_DATA },
+  });
   if (!made.ok) return made;
   return ok(
     boxes.map(([col0, row0, col1, row1]) => [

@@ -372,6 +372,7 @@ function configOf(
       (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
   const ground = here(gathered.ground);
+  if (ground.length === 0) return noHeightsHere();
   const elevation: PackBuildConfig['elevation'] = ground.map(({ own, path }) => ({
     ...joined(own, ''),
     path,
