@@ -203,8 +203,9 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
         wasPressHere.current = true;
       }}
       onPointerMove={onPass}
-      onPointerLeave={() => {
-        hovered.current = null;
+      onPointerLeave={({ pointerType }) => {
+        // A finger leaves as it is lifted, before its press is told.
+        if (pointerType === 'mouse') hovered.current = null;
       }}
     >
       <Toolbar aria-label={label} className={styles['words'] ?? ''}>
