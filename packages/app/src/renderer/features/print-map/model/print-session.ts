@@ -12,11 +12,11 @@
  * INVARIANT: one job at a time, and its pages show the settings of the moment it began: while it runs,
  * nothing in the window can be changed. Whatever ends it, main forgets its pages.
  */
-import { outputMarking, type PrintSettings, type ReferenceSystemId } from '@miltiadis/domain';
+import { type PrintSettings, type ReferenceSystemId } from '@miltiadis/domain';
 import type { i18n as I18n } from 'i18next';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TITLE, type ProjectDocument } from '@/entities/map-project/index.ts';
-import { creditsOf, type PackStore } from '@/entities/terrain-pack/index.ts';
+import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import { MAX_PAGE_LENGTH, pictureName, type IpcError, type PagePrint } from '@/shared/api/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
 import type { MapAdapter, OverlayData, SeenGround } from '@/shared/map-adapter/index.ts';
@@ -93,6 +93,10 @@ export interface PrintDeps {
   readonly settings: MapSettingsStore;
   readonly print: PagePrint;
   readonly mapNow: () => MapAdapter | null;
+  /** Whose data the map shows. */
+  readonly creditsNow: () => readonly string[];
+  /** The marking of what the map shows; null for none. */
+  readonly markingNow: () => string | null;
   /** The drawings of the project, as `PrintSource` has them. */
   readonly drawings: (i18n: I18n, metresPerPx: number) => Readonly<Record<string, OverlayData>>;
   /** Has all packs of some ground drawn; resolves with the function that lets go of them. */
@@ -145,6 +149,7 @@ const abortOf = (signal: AbortSignal): Promise<void> =>
 
 export function createPrintSession(deps: PrintDeps): PrintSession {
   const { document, packs, settings: mapSettings, print, mapNow, drawings, analysis } = deps;
+  const { creditsNow, markingNow } = deps;
   const store = createStore<PrintState>()(() => ({
     settings: null,
     job: null,
@@ -194,15 +199,14 @@ export function createPrintSession(deps: PrintDeps): PrintSession {
 
   const source = (i18n: I18n): PrintSource | null => {
     const map = mapNow();
-    const onMap = packs.store.getState();
-    const { pack } = onMap;
+    const { pack } = packs.store.getState();
     if (map === null || pack === null) return null;
     return {
-      credits: creditsOf(onMap).join(' · '),
+      credits: creditsNow().join(' · '),
       map,
       pack,
       system: system(),
-      marking: outputMarking(document.get(TITLE).marking),
+      marking: markingNow(),
       drawings: (metresPerPx) => drawings(i18n, metresPerPx),
       analysis: analysis(map).explained(i18n),
       t: i18n.getFixedT(null, 'print-map'),

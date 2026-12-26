@@ -108,6 +108,9 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Keep the ground and the surface apart in a pack, and raise the map in 3D to the surface](decisions/0089-ground-and-surface-in-one-pack.md): A drone survey and many laser surveys give two files of heights: the bare ground, and the surface with trees and buildings.
 - [An icon strip with one panel at the left of the map, and groups of drawings in the project](decisions/0090-an-icon-strip-one-panel-and-groups-in-the-project.md): Layers, the pack, drawings, kept sight lines and named views had grown into one long column and a button beside the map controls.
 - [Let estimated buildings and woods block, and call what only they hide probably hidden](decisions/0094-estimated-buildings-and-woods.md): Public heights hold no buildings and no trees.
+- [Work out the place of a map sheet ourselves, and let GDAL put it there](decisions/0097-map-sheets-placed-by-our-fit-and-built-by-gdal.md): A planner lays a map that was made in CorelDRAW or LibreOffice Draw, or scanned, over the pack, by a few known points.
+- [Read PDF files with pdf.js in a hidden window that can reach nothing](decisions/0098-a-closed-window-that-reads-pdf-files.md): CorelDRAW and LibreOffice Draw save a map as PDF.
+- [Keep map sheets beside their pack, and how they are shown in the project](decisions/0099-map-sheets-beside-the-pack-shown-by-the-project.md): A sheet takes from some to several hundred megabytes and is the same for every project on its pack.
 
 ## Decision sources
 
@@ -147,6 +150,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.
 - [Words](../packages/app/src/renderer/features/guide/chapters/en/words.md)
 - [features/manage-projects](../packages/app/src/renderer/features/manage-projects/README.md): What a planner does with whole projects: finding one, opening, copying, naming and deleting it, going back to a version, and saving to a .miltiadis file.
+- [features/map-sheets](../packages/app/src/renderer/features/map-sheets/README.md): Map sheets over the terrain pack: maps saved as PDF or picture, placed by a few known points (what is built; ADR-0097 to ADR-0099).
 - [features/measure](../packages/app/src/renderer/features/measure/README.md): Measuring and drawing on the map (M1 plan 4.5 to 4.7, 8; ADR-0074): distance (leg by leg, with branches), bearing with mils, area, range rings and text; lines, arrows, areas,...
 - [features/named-views](../packages/app/src/renderer/features/named-views/README.md): Views of the map with a name, and the view that a project is opened with.
 - [features/new-pack](../packages/app/src/renderer/features/new-pack/README.md): What is made of a planner's own files: a terrain pack (M2 plan 1.6, T26), or better heights for a part of the open one (4.16, T22).
@@ -236,6 +240,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 ## Progress
 
 - [M1 reconcile: the plan against the code after M0](progress/M1-reconcile.md): Written 23 December 2026 on milestone/m1 at 003f31e.
+- [M15 reconcile: map sheets, the old design against the application of today](progress/M15-reconcile.md): Started 25 December 2026 on milestone/m2 at b4b49eb.
 - [M17-T01: do buildings and woods make "what can be seen" better?](progress/M17-measurement.md): Measured on 25 December 2026, for the owner's decision.
 - [How exact the figures of M2 are](progress/M2-accuracy.md): The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results.
 - [M2: which branch comes in when](progress/M2-branches.md): Since 25 December 2026 several sessions build parts of M2 at the same time, each on its own branch (the owner's cards of that day).
@@ -301,6 +306,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Format: kernel capture (version 1)](formats/kernel-capture-v1.md): One call of a kernel in a file, <name>.kcap: its parameters, every byte it read and every byte it should have written.
 - [Format: known-answer vector files](formats/known-answer-vectors.md): Inputs and the answers that every implementation must give.
 - [Map print settings, version 1](formats/map-print-v1.md): What the print window was set to.
+- [Format: map sheet (version 1)](formats/map-sheet-v1.md): A map from a drawing program, a scan or a photograph, placed on the ground beside a terrain pack.
 - [Format: shared memory layout (version 2)](formats/memory-layout-v2.md): The one shared WebAssembly.Memory of the terrain kernels: a fixed part of 32 MiB, then the tile pool and the work heap.
 - [Format: overview pack manifest (version 1)](formats/overview-pack-manifest-v1.md): A coarse map of a large region, drawn under and between the terrain packs of the library.
 - [Format: pack build configuration (version 1)](formats/pack-build-config-v1.md): The JSON file that pnpm tools pack build --config <file> reads: the area, the input files and their licences.

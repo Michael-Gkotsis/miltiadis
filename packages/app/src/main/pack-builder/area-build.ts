@@ -24,7 +24,7 @@ import type { AreaAnswer, BuildFailureCode, NewPackProgress } from '../../ipc-co
 import { isAbsent } from '../packs/pack-file.ts';
 import { isOverview, parseAnyManifest } from '../packs/shown-manifest.ts';
 import { plainName } from '../packs/unpack-pack.ts';
-import type { MakerFault } from './pack-maker.ts';
+import type { PackFault } from './pack-maker.ts';
 
 /** What became of one pack. */
 export type PartAnswer =
@@ -48,21 +48,21 @@ export interface AreaTools {
   readonly gather: (
     wishes: PackWishes,
     workDir: string,
-  ) => Promise<Result<GatheredFiles, MakerFault | Extract<PartAnswer, { outcome: 'failed' }>>>;
+  ) => Promise<Result<GatheredFiles, PackFault | Extract<PartAnswer, { outcome: 'failed' }>>>;
   /** Builds one pack into `folder` and puts it into the library. */
   readonly build: (
     folder: string,
     wishes: PackWishes,
     gathered: GatheredFiles,
     tell: (progress: NewPackProgress) => void,
-  ) => Promise<Result<PartAnswer, MakerFault>>;
+  ) => Promise<Result<PartAnswer, PackFault>>;
   /** Makes the overview of the area in `folder` and puts it into the library; false when that failed. */
   readonly overview: (
     folder: string,
     wishes: PackWishes,
     gathered: GatheredFiles,
     area: { readonly id: string; readonly name: string },
-  ) => Promise<Result<boolean, MakerFault>>;
+  ) => Promise<Result<boolean, PackFault>>;
   /** The number in the library of a pack that is there already. */
   readonly itemOf: (folder: string) => Promise<number>;
   /** Whether the disk of the folder has room for so many bytes. */
@@ -162,7 +162,7 @@ async function bytesOf(folder: string): Promise<number> {
 export async function buildArea(
   { id, folder, wishes, cut }: AreaJob,
   tools: AreaTools,
-): Promise<Result<AreaAnswer, MakerFault>> {
+): Promise<Result<AreaAnswer, PackFault>> {
   const { parts } = cut;
   const failed: AreaAnswer['failed'] = [];
   const items: number[] = [];
@@ -171,7 +171,7 @@ export async function buildArea(
   await mkdir(folder, { recursive: true });
   const { parts: finished, ...before } = await finishedOf(folder, id);
   let { hasOverview } = before;
-  const answer = (): Result<AreaAnswer, MakerFault> =>
+  const answer = (): Result<AreaAnswer, PackFault> =>
     ok({ outcome: 'area', parts: parts.length, items, bytes, hasOverview, failed });
   for (const own of finished.values()) {
     items.push(await tools.itemOf(own));

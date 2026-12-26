@@ -17,7 +17,7 @@ mount, once for each opening; not an aborted read, nor one of a pack that was ta
 `jumpTo` that is `isUnderWay` ends no movement, so `onMoveEnd` is not called) and
 `pointer` (`pointer.ts`: gestures with their places on the ground, the latest position, at most one
 call a frame when it or the view changed, and the `draw` mode in which a one-pointer drag does not
-pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live,
+pan). `live` (`live.ts`) is a canvas over the map for what changes while a drag is live (`preview` is a second one, for the sheet that is being placed),
 `createGeoJsonOverlay(id, group, layers)` (`style/overlay.ts`) draws data that every later style has
 again; its layers can be a function of the colours of the map, and then they follow the look. `palette` gives
 those colours, `setLook` draws the map in others (ADR-0084), and `onLook` is for who writes colours into its
@@ -37,6 +37,8 @@ the map keeps follows the screen and not the number of packs
 `pmtiles://map/<layer>/{z}/{x}/{y}`, and `pmtiles/pack-ground.ts` says which pack has which part of that tile:
 the first in the order given whose frame holds the ground, for every layer alike.
 
+- `setSheets(sheets)` lays map sheets over the packs. Each names the mount of its pack, is a source of its own
+  (`pmtiles://sheet/<key>/{z}/{x}/{y}`) and is drawn while that pack is on the map.
 - A tile that lies in one pack passes through as it is. One that a frame edge crosses is put together by
   `tile-join.worker.ts` with `@miltiadis/domain/tiles`: lines and areas are cut at the edge, pictures and
   heights taken by the pixel. A pack whose archive is coarser than its neighbour's is enlarged for that tile.
@@ -135,7 +137,7 @@ by id, and `grow` makes lines and letters larger for a view closer than its scal
 shares the `pmtiles://` protocol and the worker with the first map; `destroy` it after the last picture, which also empties the canvas that `draw` gave. A
 size above what the graphics card draws is refused before anything is made.
 
-For a video, `setData`, `setShares` (analysis rasters), `setGroupShares` (layer groups, `style/group-shares.ts`)
+For a video, `setData`, `setShares` (analysis rasters), `setGroupShares` (layer groups and the map sheets, `style/group-shares.ts`)
 and `setAir` (lines in the air) say what this map alone shows from the next `draw` on. A pose with
 `isHeightHeld` keeps the middle of the view at `centerHeightM`, so that a flight over hills does not go up and
 down with them.

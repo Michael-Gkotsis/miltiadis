@@ -104,10 +104,16 @@ const ALLOWED: readonly RegExp[] = [
   /^gdal-files\.json$/,
   /^out\/main\/[\w-]+\.js$/,
   /^out\/main\/egm96-15\.tif$/,
+  // What the PDF reader loads while it reads: character maps, a colour profile, fonts and decoders (ADR-0098).
+  /^out\/main\/pdf-data\/cmaps\/[\w-]+\.bcmap$/,
+  /^out\/main\/pdf-data\/iccs\/[\w-]+\.icc$/,
+  /^out\/main\/pdf-data\/standard_fonts\/[\w-]+\.(pfb|ttf)$/,
+  /^out\/main\/pdf-data\/wasm\/(jbig2|openjpeg|qcms_bg)\.wasm$/,
   /^out\/preload\/index\.cjs$/,
   /^out\/renderer\/index\.html$/,
   /^out\/renderer\/kernels\.wasm$/,
   /^out\/renderer\/assets\/[\w.-]+\.(js|css|woff2)$/,
+  /^out\/renderer\/assets\/pdf\.worker\.min-[\w-]+\.mjs$/,
 ];
 
 /** What it must hold. */
@@ -120,6 +126,8 @@ const REQUIRED: readonly string[] = [
   'out/main/utility-entry.js',
   'out/main/pack-builder-entry.js',
   'out/main/egm96-15.tif',
+  'out/main/pdf-data/iccs/CGATS001Compat-v2-micro.icc',
+  'out/renderer/assets/pdf-page.js',
   'out/renderer/index.html',
   KERNELS_PATH,
 ];

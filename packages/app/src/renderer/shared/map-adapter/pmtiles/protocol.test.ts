@@ -9,7 +9,7 @@ import type { PackLayer } from '@miltiadis/domain';
 import { boxOf, boxShape } from '@miltiadis/domain/tiles';
 import type { TileJoinRequest } from '../../worker-client/index.ts';
 import { RangeCounter } from './app-range-source.ts';
-import { createPackProtocol, type TilePack } from './protocol.ts';
+import { createPackProtocol, sheetTileUrlOf, tileAt, type TilePack } from './protocol.ts';
 
 /** `bytes` compressed as the format `format`, by the runtime's own stream. */
 async function compressed(bytes: Uint8Array, format: CompressionFormat): Promise<Uint8Array> {
@@ -157,6 +157,19 @@ test(
     await expect.soft(load('basemap', 1)).rejects.toMatchObject({
       code: 'pack.tile-unknown',
     });
+
+    // A map sheet is read from the mount of its own pack until it is taken away.
+    files.set('~pack/0b/sheets/s0001/sheet.pmtiles', await archive(tile));
+    const sheet = { key: 's0001-0b', mountId: '0b', path: 'sheets/s0001/sheet.pmtiles' };
+    const loadSheet = () =>
+      protocol.load(
+        { url: tileAt(sheetTileUrlOf(sheet.key), 1, 0, 0), type: 'image' },
+        new AbortController(),
+      );
+    protocol.showSheets([{ ...sheet, opening: {} }]);
+    expect.soft(bytesOf((await loadSheet()).data)).toEqual(tile);
+    protocol.showSheets([]);
+    await expect.soft(loadSheet()).rejects.toMatchObject({ code: 'pack.tile-unknown' });
 
     // Anything but a range answer is refused.
     serve(files, 403);

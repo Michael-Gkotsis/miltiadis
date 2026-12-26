@@ -46,7 +46,7 @@ function aRegion(rows: readonly PackSummary[]) {
     const manifest = aPackManifest({ contentHash, extentE7: row?.extent ?? square(0) });
     const mountId = contentHash.slice(0, 16);
     mounted.add(mountId);
-    return { mountId, manifest, patches: [] };
+    return { mountId, manifest, patches: [], sheets: [] };
   };
   const api = {
     packs: {
@@ -98,8 +98,8 @@ function aRegion(rows: readonly PackSummary[]) {
     stored: () => stored,
     /** Opens a pack to work in, as the dialog does. */
     work(item: ItemId) {
-      const { patches, ...pack } = opened(item);
-      packs.send({ kind: 'opened', pack: { item, ...pack }, patches });
+      const { patches, sheets, ...pack } = opened(item);
+      packs.send({ kind: 'opened', pack: { item, ...pack }, patches, sheets });
     },
     see(change: Partial<ViewState>) {
       look = { ...look, ...change };

@@ -52,7 +52,13 @@ import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPictureMap, type PictureMap, type PictureOptions } from './picture-map.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
 import { archivesOf, raisedOf, tilePackOf, type GroundOnMap } from './frame-ground.ts';
-import { createPackProtocol, tileAt, packTileUrlOf, tileUrlOf } from './pmtiles/protocol.ts';
+import {
+  createPackProtocol,
+  packTileUrlOf,
+  tileAt,
+  tileUrlOf,
+  type SheetFile,
+} from './pmtiles/protocol.ts';
 import type { WorldBox } from './pmtiles/read-ahead.ts';
 import { createTileMemory, MOST_KEPT_TILES, type TileMemory } from './tile-memory.ts';
 import {
@@ -65,9 +71,10 @@ import {
 } from './style/build-style.ts';
 import { roadLayers } from './style/fragments/culture.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
+import { isSheetLayer, sheetLayerId, type MapSheetLayer } from './style/fragments/sheets.ts';
 import { forPaper } from './style/for-paper.ts';
 import { createGroupShares, type GroupShares } from './style/group-shares.ts';
-import { groupOf } from './style/group.ts';
+import { groupOf, type MapGroupId } from './style/group.ts';
 import { grown } from './style/grown.ts';
 import type { InColors, MapPalette } from './style/look.ts';
 import {
@@ -111,6 +118,7 @@ export type {
 } from './points/point-path.ts';
 export type { PointPathKind } from './points/point-paths.ts';
 export type { BaseOverview, BasePack, MapLook } from './style/build-style.ts';
+export type { MapSheetLayer } from './style/fragments/sheets.ts';
 export type { InColors, MapColor, MapPalette, MapTextPx } from './style/look.ts';
 export type {
   GeoJsonOverlay,
@@ -166,6 +174,8 @@ export interface MapAdapter {
   readonly pointer: MapPointer;
   /** A canvas over the map for what changes while a drag is live. */
   readonly live: LiveOverlay;
+  /** A second one, for the window that places a map sheet: the tools clear `live` as they need. */
+  readonly preview: LiveOverlay;
   /** What the terrain service worked out, on the ground. */
   readonly analysis: AnalysisLayer;
   /** Lines that stand in the air; drawn in 3D only. */
@@ -202,6 +212,11 @@ export interface MapAdapter {
     beside?: readonly BasePack[],
     overview?: BaseOverview | null,
   ): Promise<void>;
+  /**
+   * Lays `sheets` over the packs, the lowest first, in place of those of before. Each is shown while the mount
+   * that it lies in is on the map.
+   */
+  setSheets(sheets: readonly MapSheetLayer[]): void;
   /** Calls `listener` once other packs, or none, are on the map; returns the stop. */
   onBasePack(listener: () => void): () => void;
   /**
@@ -256,7 +271,7 @@ export interface MapAdapter {
 }
 
 /** The groups that are drawn over an analysis. */
-const OVER_ANALYSIS: ReadonlySet<LayerGroupId | undefined> = new Set(
+const OVER_ANALYSIS: ReadonlySet<MapGroupId | undefined> = new Set(
   LAYER_GROUP_IDS.slice(LAYER_GROUP_IDS.indexOf('contours')),
 );
 
@@ -306,7 +321,7 @@ export function createMapAdapter({
   let look = firstLook;
   const palette = (): MapPalette => look.palette;
   const lookListeners = new Set<() => void>();
-  const hidden = new Set<LayerGroupId>();
+  const hidden = new Set<MapGroupId>();
   let imageryOpacity = 1;
   let shown: BasePack | null = null;
   let beside: readonly BasePack[] = [];
@@ -314,6 +329,18 @@ export function createMapAdapter({
   const packsOnMap = (): readonly BasePack[] => (shown === null ? [] : [shown, ...beside]);
   const groundOnMap = (): readonly GroundOnMap[] =>
     overview === null ? packsOnMap() : [...packsOnMap(), overview];
+  let laid: readonly MapSheetLayer[] = [];
+  /** The sheets of the packs that are shown. */
+  const sheetsShown = (): readonly MapSheetLayer[] => {
+    const mounts = new Set(packsOnMap().map(({ mountId }) => mountId));
+    return laid.filter(({ mountId }) => mounts.has(mountId));
+  };
+  const sheetFiles = (): readonly SheetFile[] =>
+    packsOnMap().flatMap(({ mountId, manifest: opening }) =>
+      laid
+        .filter((sheet) => sheet.mountId === mountId)
+        .map(({ key, path }) => ({ key, mountId, path, opening })),
+    );
   const style = (
     pack = shown,
     { inLook = look, times = relief.get(), over = overlays.all }: StyleChoice = {},
@@ -322,6 +349,7 @@ export function createMapAdapter({
       look: inLook,
       hidden,
       imageryOpacity,
+      sheets: sheetsShown(),
       overlays: over,
       beside,
       overview,
@@ -439,21 +467,27 @@ export function createMapAdapter({
     fadeDuration: 0, // no frames for names that fade in (M1 plan 5.2)
   });
   const memory = createTileMemory({ map, ahead: protocol.ahead, forget: protocol.forget });
-  holdGround(map);
+  const startAnew = holdGround(map);
   map.on('movestart', ({ originalEvent }) => {
     if (originalEvent !== undefined) map.setCenterClampedToGround(true);
   });
   const pointer = createPointer(map);
-  const sharpGround = createSharpGround(map, 'imagery');
+  const sharpGround = createSharpGround(map, () => [
+    'imagery',
+    ...sheetsShown().map(({ key }) => sheetLayerId(key)),
+  ]);
   const frameBox = () => (shown === null ? null : boundsOf(shown.manifest));
   const camera = createCamera(map, frameBox, relief);
   const live = createLiveOverlay(map, camera);
+  const preview = createLiveOverlay(map, camera);
   const points = createPointPaths(map, palette, () => isStyleLoaded);
 
   // Under the contours, roads and names, which stay readable, and over a photo, which has the buildings
-  // under it.
+  // under it. Over a map sheet, which would hide it.
   const overAnalysis = (on: MapLibreMap) => (): string | undefined => {
     const order = on.getLayersOrder();
+    const sheet = order.findLastIndex(isSheetLayer);
+    if (sheet !== -1) return order[sheet + 1];
     const overPhoto = order.slice(order.indexOf(IMAGERY_LAYER) + 1);
     return overPhoto.find((id) => OVER_ANALYSIS.has(groupOf(on.getLayer(id) ?? {})));
   };
@@ -553,6 +587,7 @@ export function createMapAdapter({
     camera,
     pointer,
     live,
+    preview,
     analysis,
     air,
     relief,
@@ -566,6 +601,7 @@ export function createMapAdapter({
       const moveTo = (parent: HTMLElement): void => {
         if (host.parentElement === parent) return;
         parent.append(host);
+        startAnew();
         map.resize();
       };
       moveTo(container);
@@ -619,6 +655,7 @@ export function createMapAdapter({
       overview = pack === null ? null : under;
       if (isChange) {
         protocol.show(groundOnMap().map(tilePackOf));
+        protocol.showSheets(sheetFiles());
         memory.show(...sourcesOnMap());
         if (isOpening) {
           relief.forgetHeights();
@@ -639,6 +676,28 @@ export function createMapAdapter({
         });
         map.triggerRepaint(); // so that `idle` comes when the style did not change
       });
+    },
+    setSheets(sheets) {
+      const before = sheetsShown();
+      laid = sheets;
+      const now = sheetsShown();
+      if (shown === null || (before.length === 0 && now.length === 0)) return;
+      const isOnlyFainter =
+        isStyleLoaded &&
+        !fading.now().has('sheets') &&
+        before.length === now.length &&
+        now.every(
+          (sheet, i) =>
+            JSON.stringify(sheet) === JSON.stringify({ ...before[i], strength: sheet.strength }),
+        );
+      if (!isOnlyFainter) {
+        protocol.showSheets(sheetFiles());
+        restyle();
+        return;
+      }
+      for (const { key, strength } of now) {
+        map.setPaintProperty(sheetLayerId(key), 'raster-opacity', strength);
+      }
     },
     onBasePack(listener) {
       packListeners.add(listener);
@@ -753,6 +812,7 @@ export function createMapAdapter({
       memory.destroy();
       pointer.destroy();
       live.destroy();
+      preview.destroy();
       map.remove();
       host.remove();
       removeProtocol('pmtiles');

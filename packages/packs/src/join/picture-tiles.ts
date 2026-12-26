@@ -29,9 +29,9 @@ import { layPixels, type Convex } from '@miltiadis/domain/tiles';
 import type { GdalRunner } from '../gdal/runner.ts';
 import { tileFiles } from '../raster/imagery-pack.ts';
 import { mercatorBounds } from '../raster/mercator.ts';
-import { FORMATS, IMAGERY_TILE_PX, type ImageryFormat } from '../steps/imagery.ts';
+import { FORMATS, TILE_PX, type ImageryFormat } from '../raster/tile-archive.ts';
 
-const SIDE = IMAGERY_TILE_PX;
+const SIDE = TILE_PX;
 const TILE_PIXELS = SIDE * SIDE;
 
 /** What one pack gives to a tile. */

@@ -3,9 +3,9 @@
  * (M1 plan 2.5, 7.3; M16 plan T03, T04).
  *
  * @remarks
- * Owns: one `pmtiles` reader for each archive of each pack on the map, the one tile URL of a layer, the
- * answer to each tile request, reading tiles ahead, and telling of the first read of a pack that fails at each
- * opening.
+ * Owns: one `pmtiles` reader for each archive of each pack on the map and of the map sheets beside them, the one
+ * tile URL of a layer and that of a sheet, the answer to each tile request, reading tiles ahead, and telling of
+ * the first read of a pack that fails at each opening.
  * Does not own: registering with MapLibre (`../index.ts`), the reads (`app-range-source.ts`), which pack gives
  * which ground (`pack-ground.ts`), putting tiles together (`shared/worker-client`) or which packs are mounted
  * (main).
@@ -20,7 +20,7 @@
  * earlier opening may be read from a cache. A pack that stays on the map keeps its readers.
  * INVARIANT: a tile is of the packs that are on the map when it is given out: one that was read while they
  * changed is read again.
- * SECURITY: only an archive named at the last `show` is read; any other URL fails.
+ * SECURITY: only an archive named at the last `show` or `showSheets` is read; any other URL fails.
  * A failed read is told only of a pack that is on the map: a request that was aborted says nothing,
  * and nor does a read of a pack that has since been replaced, whose mount may be closing.
  * A reader reads the first 16 KiB of its archive once, for header and root directory, and every
@@ -51,12 +51,25 @@ export interface TilePack extends GroundPack {
   readonly opening: object;
 }
 
+/** The archive of a map sheet that lies beside a pack. */
+export interface SheetFile {
+  /** Stands for it in a tile URL: lower-case letters, digits and hyphens. */
+  readonly key: string;
+  readonly mountId: string;
+  /** Its path in the mount. */
+  readonly path: string;
+  /** That of the pack that it lies beside. */
+  readonly opening: object;
+}
+
 export interface PackProtocol {
   /**
    * Reads the archives of `packs` from now on, and no other. Where two share ground, the earlier one
    * counts.
    */
   show(packs: readonly TilePack[]): void;
+  /** Reads these map sheets as well, each from its own mount, and those of the call before no more. */
+  showSheets(sheets: readonly SheetFile[]): void;
   /** The loader that MapLibre calls for a `pmtiles://` URL. */
   readonly load: (request: TileRequest, abort: AbortController) => Promise<TileResponse>;
   /**
@@ -76,6 +89,7 @@ const SHELF_BYTES = 8 * 1024 * 1024;
 const AHEAD_AT_ONCE = 4;
 
 const TILE_URL = /^pmtiles:\/\/(map|packs)\/([a-z]+)\/(\d+)\/(\d+)\/(\d+)$/;
+const SHEET_URL = /^pmtiles:\/\/sheet\/([a-z\d-]+)\/(\d+)\/(\d+)\/(\d+)$/;
 const KINDS = {
   basemap: 'features',
   contours: 'features',
@@ -92,6 +106,9 @@ export const tileUrlOf = (key: TileLayer): string => `pmtiles://map/${key}/{z}/{
 /** The same without an overview: for reading what lies on the ground, such as its roads. */
 export const packTileUrlOf = (key: TileLayer): string => `pmtiles://packs/${key}/{z}/{x}/{y}`;
 
+/** The tile URL template of a map sheet. */
+export const sheetTileUrlOf = (key: string): string => `pmtiles://sheet/${key}/{z}/{x}/{y}`;
+
 /** The URL of one tile of a template. */
 export const tileAt = (template: string, z: number, x: number, y: number): string =>
   template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
@@ -100,6 +117,13 @@ export const tileAt = (template: string, z: number, x: number, y: number): strin
 interface OpenPack extends TilePack {
   readonly readers: ReadonlyMap<string, PMTiles>;
   /** Aborted when the pack leaves the map, so that no read asks for a mount that is being closed. */
+  readonly left: AbortController;
+  hasFailed: boolean;
+}
+
+/** A map sheet on the map; its reader ends with the sheet as that of a pack ends with the pack. */
+interface OpenSheet extends SheetFile {
+  readonly reader: PMTiles;
   readonly left: AbortController;
   hasFailed: boolean;
 }
@@ -114,9 +138,41 @@ export function createPackProtocol(
 ): PackProtocol {
   const counters = new Uint32Array(2);
   let packs: readonly OpenPack[] = [];
+  let sheets = new Map<string, OpenSheet>();
   const shelf = createTileShelf(SHELF_BYTES);
   let waiting: string[] = [];
   let underWay = 0;
+
+  const readerOf = (mountId: string, path: string, left: AbortController): PMTiles =>
+    new PMTiles(
+      new AppRangeSource(`${mountId}/${path}`, counters, left.signal),
+      new SharedPromiseCache(),
+    );
+
+  // A read that requests share can be aborted by another of them, so the name counts too.
+  const isAborted = (error: unknown, signal: AbortSignal): boolean =>
+    signal.aborted || (error instanceof Error && error.name === 'AbortError');
+
+  /** One tile of a map sheet; null where it has none. */
+  async function sheetTile(
+    key: string,
+    at: readonly string[],
+    signal: AbortSignal,
+  ): Promise<TileBytes> {
+    const sheet = sheets.get(key);
+    if (sheet === undefined) throw new DataError('pack.tile-unknown');
+    const [z, x, y] = at.map(Number);
+    try {
+      return (await sheet.reader.getZxy(z ?? 0, x ?? 0, y ?? 0, signal))?.data ?? null;
+    } catch (error) {
+      // A sheet that was taken away meanwhile is no failure.
+      if (sheets.get(key) === sheet && !isAborted(error, signal) && !sheet.hasFailed) {
+        sheet.hasFailed = true;
+        onReadFailure(error, sheet.mountId);
+      }
+      throw error;
+    }
+  }
 
   /** The bytes that one pack gives to a tile, and telling when it cannot. */
   async function bytesOf(
@@ -126,11 +182,9 @@ export function createPackProtocol(
     try {
       return (await pack.readers.get(layer.key)?.getZxy(...at, signal))?.data ?? null;
     } catch (error) {
-      // A read that requests share can be aborted by another of them, so the name counts too.
-      const isAborted =
-        signal?.aborted === true || (error instanceof Error && error.name === 'AbortError');
       // One that was read ahead is told of when the map itself asks for the tile.
-      if (signal !== undefined && packs.includes(pack) && !isAborted && !pack.hasFailed) {
+      if (signal === undefined || isAborted(error, signal)) throw error;
+      if (packs.includes(pack) && !pack.hasFailed) {
         pack.hasFailed = true;
         onReadFailure(error, pack.mountId);
       }
@@ -231,16 +285,29 @@ export function createPackProtocol(
         const open = packs.find((each) => each.opening === pack.opening);
         if (open !== undefined) return open;
         const left = new AbortController();
-        const readers = pack.layers.map(({ key, path }) => {
-          const source = new AppRangeSource(`${pack.mountId}/${path}`, counters, left.signal);
-          return [key, new PMTiles(source, new SharedPromiseCache())] as const;
-        });
+        const readers = pack.layers.map(
+          ({ key, path }) => [key, readerOf(pack.mountId, path, left)] as const,
+        );
         return { ...pack, readers: new Map(readers), left, hasFailed: false };
       });
       for (const pack of before) if (!packs.includes(pack)) pack.left.abort();
     },
+    showSheets(next) {
+      const before = sheets;
+      sheets = new Map(
+        next.map((sheet) => {
+          const open = before.get(sheet.key);
+          if (open?.opening === sheet.opening) return [sheet.key, open];
+          const left = new AbortController();
+          const reader = readerOf(sheet.mountId, sheet.path, left);
+          return [sheet.key, { ...sheet, reader, left, hasFailed: false }];
+        }),
+      );
+      for (const [key, sheet] of before) if (sheets.get(key) !== sheet) sheet.left.abort();
+    },
     async load({ url, type }, { signal }) {
-      const tile = await current(url, signal);
+      const [, sheet = '', ...at] = SHEET_URL.exec(url) ?? [];
+      const tile = await (sheet === '' ? current(url, signal) : sheetTile(sheet, at, signal));
       if (tile !== null) return { data: tile };
       // An archive holds only tiles with something in them: a vector tile is then empty, and a
       // picture is none.

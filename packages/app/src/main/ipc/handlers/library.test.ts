@@ -58,7 +58,7 @@ function harness(folder: string, packsFolder = '') {
     log,
     chooseZip: chooseFolder,
     packsFolder,
-    patchesFolder: '',
+    addedFolder: '',
     unpacking: (progress) => void told.push(progress),
     trash: (folder) => {
       if (bin.refuses) return Promise.reject(new Error('no recycle bin'));

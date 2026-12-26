@@ -10,6 +10,7 @@ Node 24 and 26, and an Electron utility process; never in main or the renderer. 
 - `src/join/`: a pack from other packs. `joinPacks` takes heights, roads, contours and photos as they are where one pack has the ground and puts them together at the borders; packs that all kept their files are built again from those. `estimateJoin` and `pictureOfPacks` say and show what it would be.
 - `src/from-files/` also makes an area larger than one pack: `planArea` says into which packs it can be cut (`splitArea`) and what they cost, `gatherFiles` reads the files once for all of them, `makePack` builds each, and `makeAreaOverview` the overview. Heights and contours of two neighbours are taken from beyond the cut, so that they meet.
 - `src/overview/`: the overview of a region. `makeOverview` warps heights and copies the larger water, roads and towns into tiles of zooms 4 to 8. Its manifest is a kind of its own (`docs/formats/overview-pack-manifest-v1.md`); `verifyPack` checks it too.
+- `src/sheet/`: a map sheet. `recognise.ts` says what a file is by its first bytes, `readSheet` reads a picture or a tile set and cuts it into the tiles of the window that places it, `buildSheet` puts it on the ground and writes `sheet.pmtiles` (ADR-0097).
 - `geoid/egm96-15.tif`: the geoid EGM96, `us_nga_egm96_15.tif` of [PROJ-data](https://github.com/OSGeo/PROJ-data), public domain (NGA). `from-files/above-sea.ts` turns heights above the WGS 84 ellipsoid into heights above the sea with it. A test holds its SHA-256.
 - `@miltiadis/packs/testing`: what the tests start from.
 - Steps, in the order of `pipeline.ts`: `validate`, `frame`, `dem-utm`, `grid` (`steps/grid.ts` and `grid/`, which also measures how far the heights are from the files), `contours`, `basemap`, `elevation`, `imagery`, `originals` (the planner's files, hashed and kept when wanted), `magnetic`, `manifest` (hashes, data card, licence notices, build report, then `manifest.json`), `verify`.
@@ -32,4 +33,4 @@ The formats are [the configuration](../../docs/formats/pack-build-config-v1.md) 
 `pnpm --filter @miltiadis/packs test`. The tests that run GDAL are skipped where there is none: run `bash ci/gdal.sh install` first.
 
 ## Decisions
-- ADR-0006: the terrain pack builder. ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL. ADR-0057: the GDAL in the application.
+- ADR-0006: the terrain pack builder. ADR-0045, ADR-0046: the pack format and our raster writer. ADR-0054: which GDAL. ADR-0057: the GDAL in the application. ADR-0097: map sheets.

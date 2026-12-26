@@ -1,26 +1,49 @@
-import type { LayerGroupId } from '@miltiadis/domain';
 import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
 import { expect, test } from 'vitest';
 import { createGroupShares } from './group-shares.ts';
-import { inGroup } from './group.ts';
+import { asideFrom, sheetLayers, type MapSheetLayer } from './fragments/sheets.ts';
+import { inGroup, type MapGroupId } from './group.ts';
 
 const byZoom = (a: number, b: number) => ['interpolate', ['linear'], ['zoom'], 10, a, 16, b];
 
-/** A map with contours and a hidden layer of roads, which keeps what is set on it. */
+const SHEET: MapSheetLayer = {
+  key: 's0001',
+  mountId: '0a',
+  path: 'sheets/s0001/sheet.pmtiles',
+  minZoom: 8,
+  maxZoom: 16,
+  bounds: [24, 38, 24.1, 38.1],
+  outline: [
+    [24, 38],
+    [24.1, 38],
+    [24.1, 38.1],
+  ],
+  strength: 0.8,
+  hidesMap: true,
+};
+
+/** A map with a sheet, contours and a hidden layer of roads, which keeps what is set on it. */
 function fakeMap() {
-  const layers = [
-    ...inGroup<LayerSpecification>('contours', [
-      {
-        id: 'lines',
-        type: 'line',
-        source: 's',
-        paint: { 'line-opacity': byZoom(0.4, 0.8) as unknown as number },
-      },
-      { id: 'heights', type: 'symbol', source: 's' },
-    ]),
-    ...inGroup<LayerSpecification>('roads', [{ id: 'roads', type: 'line', source: 's' }]),
-  ];
+  const layers = asideFrom(
+    [SHEET],
+    [
+      ...inGroup<LayerSpecification>('contours', [
+        {
+          id: 'lines',
+          type: 'line',
+          source: 's',
+          paint: { 'line-opacity': byZoom(0.4, 0.8) as unknown as number },
+        },
+        { id: 'heights', type: 'symbol', source: 's' },
+      ]),
+      ...sheetLayers([SHEET], 1),
+      ...inGroup<LayerSpecification>('roads', [{ id: 'roads', type: 'line', source: 's' }]),
+    ],
+  );
   const paint = new Map<string, unknown>();
+  const filters = new Map<string, unknown>(
+    layers.map((layer) => [layer.id, 'filter' in layer ? layer.filter : undefined]),
+  );
   const restyle = (): void => {
     paint.clear();
     for (const [key, value] of layers.flatMap(({ id, paint: its }) =>
@@ -40,20 +63,22 @@ function fakeMap() {
     getPaintProperty: (id: string, name: string) => paint.get(`${id} ${name}`),
     setPaintProperty: (id: string, name: string, value: unknown) =>
       paint.set(`${id} ${name}`, value),
+    getFilter: (id: string) => filters.get(id),
+    setFilter: (id: string, filter: unknown) => filters.set(id, filter),
   } as unknown as MapLibreMap;
   const shares = createGroupShares(
     map,
     (id, isVisible) => visible.set(id, isVisible),
-    (group: LayerGroupId) => group !== 'roads',
+    (group: MapGroupId) => group !== 'roads',
   );
-  return { shares, visible, restyle, at: (key: string) => paint.get(key) };
+  return { shares, visible, filters, restyle, at: (key: string) => paint.get(key) };
 }
 
 test(
   'a layer that a video fades has its share of the opacity it was designed with, and gets back what the map had',
   { tags: ['hot:view'] },
   () => {
-    const { shares, visible, at, restyle } = fakeMap();
+    const { shares, visible, filters, at, restyle } = fakeMap();
     shares.set(
       new Map([
         ['contours', 0.5],
@@ -71,6 +96,14 @@ test(
     shares.again();
     expect(at('lines line-opacity')).toEqual(byZoom(0.2, 0.4));
 
+    // A sheet over the map fades with the white under it, and gives the names their place back at the end.
+    shares.set(new Map([['sheets', 0.5]]));
+    expect([at('sheet-s0001 raster-opacity'), at('sheet-s0001-ground raster-opacity')]).toEqual([
+      0.4, 0.5,
+    ]);
+    shares.set(new Map([['sheets', 0]]));
+    expect(filters.get('heights')).toBeNull();
+
     shares.set(new Map([['contours', 0]]));
     expect([visible.get('lines'), visible.get('roads')]).toEqual([false, false]);
 
@@ -78,5 +111,6 @@ test(
     expect(visible.get('lines')).toBe(true);
     expect(at('lines line-opacity')).toEqual(byZoom(0.4, 0.8));
     expect(at('roads line-opacity')).toBe(1);
+    expect(filters.get('heights')).not.toBeNull();
   },
 );

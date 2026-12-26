@@ -2,14 +2,14 @@
  * The steps with a real GDAL: what the recorded tests cannot show. It is skipped, with a note, where no
  * GDAL is installed.
  */
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { PMTiles } from 'pmtiles';
 import { expect, onTestFinished, test } from 'vitest';
 import { NodeFileSource } from './pmtiles/node-file-source.ts';
 import { parsePackBuildConfig } from './config.ts';
+import { gdalBin } from './gdal/gdal-bin.testing.ts';
 import { createProcessRunner } from './gdal/process-runner.ts';
 import { buildPack } from './pipeline.ts';
 import { basemap } from './steps/basemap.ts';
@@ -18,15 +18,6 @@ import { demUtm } from './steps/dem-utm.ts';
 import type { PackFraming } from './steps/frame.ts';
 import { validate } from './steps/validate.ts';
 import { aBuildConfig } from './testing.ts';
-
-/** The GDAL of `MILTIADIS_GDAL_BIN`, or else the pinned one of `ci/gdal.sh` when it is installed. */
-function gdalBin(): string | undefined {
-  const named = process.env['MILTIADIS_GDAL_BIN'];
-  if (named !== undefined) return named;
-  const script = resolve(import.meta.dirname, '../../..', 'ci/gdal.sh');
-  const pinned = spawnSync('bash', [script, 'bin'], { encoding: 'utf8' });
-  return pinned.status === 0 ? pinned.stdout.trim() : undefined;
-}
 
 /** A frame in zone 34 around 24 E 38 N, and its box in WGS 84. */
 const framing: PackFraming = {

@@ -12,7 +12,8 @@
 import { realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ItemId } from '@miltiadis/domain';
-import { openPatches, patchRoots } from '../packs/patches.ts';
+import { shelfRoots } from '../packs/beside-pack.ts';
+import { openPatches } from '../packs/patches.ts';
 import { isAbsent, openFile } from '../packs/pack-file.ts';
 import { readPackManifest } from '../packs/read-manifest.ts';
 import type { CatalogueCall } from '../storage/operations.ts';
@@ -21,14 +22,14 @@ import type { PlacedPack } from './builder-messages.ts';
 /** What `createPackPlace` needs. */
 export interface PackPlaceDeps {
   readonly catalogue: CatalogueCall;
-  /** The folder of the application for heights that were added to packs which cannot be written. */
-  readonly patchesFolder: string;
+  /** The folder of the application for what was added to packs which cannot be written. */
+  readonly addedFolder: string;
 }
 
 /** Makes the search for the folders of a pack; it gives null for one that is gone, damaged or not readable. */
 export function createPackPlace({
   catalogue,
-  patchesFolder,
+  addedFolder,
 }: PackPlaceDeps): (item: ItemId) => Promise<PlacedPack | null> {
   return async (item) => {
     const place = await catalogue('packs.place', { item });
@@ -42,7 +43,7 @@ export function createPackPlace({
     }
     const read = await readPackManifest(folder, openFile);
     if (!read.ok) return null;
-    const roots = patchRoots(folder, read.value, patchesFolder);
+    const roots = shelfRoots(folder, read.value, addedFolder);
     const added = await openPatches(roots, read.value, openFile);
     await Promise.all(added.map(({ file }) => file.handle.close()));
     return { folder, patches: added.map(({ root, path }) => dirname(join(root, path))) };

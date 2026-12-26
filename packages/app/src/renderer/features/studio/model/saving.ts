@@ -92,7 +92,11 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
       file,
       widthPx: size.widthPx,
       heightPx: size.heightPx,
-      marks: { ...marksOf(video), words: wordsAt(video, moment) },
+      marks: {
+        ...marksOf(video),
+        words: wordsAt(video, moment),
+        chart: scene.chartAt(moment),
+      },
     };
     const seen = { pose: heldPoseOf(moment.view), size: STAGE[video.shape] };
     const bytes = await takePicture(map, scene.gridFor, wish, signal, seen);

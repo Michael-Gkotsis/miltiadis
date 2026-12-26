@@ -9,10 +9,11 @@
  *
  * Both sides are of one build and share these types, and nothing but main can write to the process.
  */
-import type { ErrorFacts } from '@miltiadis/domain';
+import type { ErrorFacts, MapSheet } from '@miltiadis/domain';
 import type {
   AreaPlan,
   Box,
+  BuiltSheet,
   FileAnswer,
   GatheredFiles,
   HeightsFile,
@@ -25,6 +26,9 @@ import type {
   PatchWishes,
   PlannerFile,
   Preview,
+  SheetFormat,
+  SheetPicture,
+  SheetWishes,
   SourceText,
 } from '@miltiadis/packs';
 import type { NewPackProgress } from '../../ipc-contract/new-pack.ts';
@@ -41,6 +45,14 @@ interface Common {
   /** A folder for intermediate files, made when it is not there. */
   readonly workDir: string;
 }
+
+/** What a sheet is read from: a file of pictures, or the pictures of a page that was drawn already. */
+export type SheetOrigin =
+  | { readonly path: string; readonly format: Exclude<SheetFormat, 'pdf'> }
+  | { readonly drawn: SheetPicture };
+
+/** The size and the SHA-256 of a file. */
+export type FileDigest = Pick<MapSheet['file'], 'bytes' | 'sha256'>;
 
 /** What a process is asked to do, once. */
 export type BuilderRequest = Common &
@@ -105,6 +117,22 @@ export type BuilderRequest = Common &
         readonly kernelsFile: string;
         readonly geoidFile: string;
       }
+    | {
+        /** Reads a map sheet and cuts it into the tiles that the window shows. */
+        readonly kind: 'sheet-view';
+        readonly from: SheetOrigin;
+        readonly viewDir: string;
+      }
+    | {
+        readonly kind: 'sheet-build';
+        readonly picture: SheetPicture;
+        readonly wishes: SheetWishes;
+        /** The archive that is written. */
+        readonly tilesPath: string;
+        /** The file that the sheet was made from, and where its copy goes; null for no copy. */
+        readonly sourcePath: string;
+        readonly copyPath: string | null;
+      }
   );
 
 /** A file with the text for its origin. */
@@ -138,6 +166,18 @@ export type BuilderReply =
   | { readonly kind: 'overview' }
   | { readonly kind: 'join' }
   | { readonly kind: 'patch' }
+  | {
+      readonly kind: 'sheet-view';
+      readonly picture: SheetPicture;
+      /** The zoom of the view at which a pixel of a tile is one of the sheet. */
+      readonly lastZoom: number;
+    }
+  | {
+      readonly kind: 'sheet-build';
+      readonly built: BuiltSheet;
+      readonly tiles: FileDigest;
+      readonly source: FileDigest;
+    }
   /** A program or an input failed. `message` may hold paths. */
   | { readonly kind: 'refused'; readonly code: string; readonly message: string }
   /** Something that nothing in the process caught. */

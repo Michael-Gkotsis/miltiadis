@@ -54,7 +54,7 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
     const row = rows.find((found) => found.item === item);
     const contentHash = row?.contentHash ?? '';
     const manifest = aPackManifest({ id: row?.uid ?? '', name: row?.name ?? '', contentHash });
-    return { mountId: contentHash.slice(0, 16), manifest, patches: [] };
+    return { mountId: contentHash.slice(0, 16), manifest, patches: [], sheets: [] };
   };
   let tell: Parameters<Packs['onUnpacking']>[0] = () => undefined;
   const packs: Packs = {
@@ -93,7 +93,7 @@ function aWorld(rows: readonly PackDetail[], recentItems: readonly ItemId[] = []
       return Promise.resolve(outcome === null ? failure('pack.not-deleted') : ok({ outcome }));
     },
     addHeights: () => Promise.resolve(failure('new-pack.failed')),
-    removeHeights: () => Promise.resolve(ok({ patches: [] })),
+    removeHeights: () => Promise.resolve(ok({ patches: [], sheets: [] })),
     close: (mountId) => {
       asked.closed.push(mountId);
       return Promise.resolve(ok({}));

@@ -3,8 +3,8 @@
  * (M2 plan 3.6, 10).
  *
  * @remarks
- * Owns: `listedFiles`, the one list that opening, serving and indexing a pack go by; `isAsListed`, the
- * check that a file begins as its kind does.
+ * Owns: `listedFiles`, the one list that opening, serving and indexing a pack go by; `isAsListed` and
+ * `isPmtiles`, the checks that a file begins as its kind does.
  * Does not own: opening the files (`pack-file.ts`), their digests (`../storage/indexers/`) or the rest of
  * a grid file's header, which a terrain worker checks before it reads a tile.
  * Runs in: Electron main and the database thread.
@@ -77,12 +77,19 @@ const GRID_MAGIC = [0x54, 0x47, 0x53, 0x31];
 /** Where a grid file states its content hash: byte 80 of its header (`docs/formats/grid-store-v1.md`). */
 const GRID_HASH_AT = 80;
 
-/** Whether an open file begins as `file` has to: its kind and, for a grid file, its content hash. */
-export async function isAsListed(file: ListedFile, { handle, bytes }: PackFile): Promise<boolean> {
-  const isGrid = file.format === 'gridstore';
-  const start = new Uint8Array(isGrid ? GRID_HASH_AT + 32 : PM_HEADER_BYTES);
+/** Whether an open file begins as an archive of map tiles does. */
+export async function isPmtiles({ handle, bytes }: PackFile): Promise<boolean> {
+  const start = new Uint8Array(PM_HEADER_BYTES);
   if (bytes < start.length || (await readAt(handle, start, 0)) < start.length) return false;
-  const magic = isGrid ? GRID_MAGIC : PMTILES_V3;
-  if (!magic.every((byte, i) => start[i] === byte)) return false;
-  return !isGrid || toHex(start.subarray(GRID_HASH_AT)) === file.contentHash;
+  return PMTILES_V3.every((byte, i) => start[i] === byte);
+}
+
+/** Whether an open file begins as `file` has to: its kind and, for a grid file, its content hash. */
+export async function isAsListed(file: ListedFile, open: PackFile): Promise<boolean> {
+  if (file.format === 'pmtiles') return isPmtiles(open);
+  const { handle, bytes } = open;
+  const start = new Uint8Array(GRID_HASH_AT + 32);
+  if (bytes < start.length || (await readAt(handle, start, 0)) < start.length) return false;
+  if (!GRID_MAGIC.every((byte, i) => start[i] === byte)) return false;
+  return toHex(start.subarray(GRID_HASH_AT)) === file.contentHash;
 }

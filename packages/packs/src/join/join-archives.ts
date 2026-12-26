@@ -34,7 +34,7 @@ import { NodeFileSource } from '../pmtiles/node-file-source.ts';
 import { PmtilesWriter, type PmtilesOptions } from '../pmtiles/writer.ts';
 import { RASTER_MIN_ZOOM } from '../raster/mercator.ts';
 import type { PackFraming } from '../steps/frame.ts';
-import type { ImageryFormat } from '../steps/imagery.ts';
+import type { ImageryFormat } from '../raster/tile-archive.ts';
 import type { VectorArchive } from '../steps/pmtiles-archive.ts';
 import { laidTogether, SHEET_TILES, type PicturePart } from './picture-tiles.ts';
 import { tilesOf, type SharedTile } from './tile-shares.ts';

@@ -15,7 +15,7 @@
  */
 import type { Geodetic, ItemId } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { OpenPack, PackStore } from '@/entities/terrain-pack/index.ts';
+import type { BesidePack, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
 import type { MapAdapter, SeenGround } from '@/shared/map-adapter/index.ts';
 import { isDrawable, nearPacks, overviewFor, type RegionPack } from './near-packs.ts';
@@ -116,7 +116,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
     });
   };
   /** Draws `open` beside the open pack, those that are wanted, in their order. */
-  const draw = (open: readonly OpenPack[], rows: readonly RegionPack[]): void => {
+  const draw = (open: readonly BesidePack[], rows: readonly RegionPack[]): void => {
     const next = rows.flatMap(({ item }) => open.find((pack) => pack.item === item) ?? []);
     const { beside } = packs.store.getState();
     if (next.length === beside.length && next.every((pack, i) => pack === beside[i])) return;
@@ -164,7 +164,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
     return true;
   }
   /** What is wanted, with a pack that has just been opened: the view may have left it already. */
-  const wantedWith = ({ item }: OpenPack): readonly RegionPack[] => {
+  const wantedWith = ({ item }: BesidePack): readonly RegionPack[] => {
     const rows = wanted();
     const own = store.getState().rows.filter((row) => row.item === item);
     return rows.some((row) => row.item === item) ? rows : [...rows, ...own];
@@ -213,9 +213,9 @@ function createRegion({ api, packs }: RegionDeps): Region {
   };
 
   let working = packs.store.getState().pack;
-  packs.store.subscribe(({ pack, beside }) => {
+  packs.store.subscribe(({ pack, beside }, before) => {
     if (pack === working) return;
-    const previous = working;
+    const previous = working && { ...working, sheets: before.sheets };
     working = pack;
     // The one that gives way is drawn on, from the mount that it has, and then opened again as one beside.
     if (previous !== null && pack !== null && previous.mountId !== pack.mountId) {
@@ -226,7 +226,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
     update();
   });
   /** Tells the core that the pack is no longer the open one. */
-  async function keep(previous: OpenPack): Promise<void> {
+  async function keep(previous: BesidePack): Promise<void> {
     const reply = await api.packs.openBeside(previous.item);
     const { beside } = packs.store.getState();
     if (!beside.includes(previous)) {

@@ -52,7 +52,8 @@ along a line, what can be seen from a place (viewshed), and slopes.
   places and what is kept, on raised ground also in the air (`lib/air.ts`). `app/` starts it once for a map, so it
   is there on every page. While the studio shows a video, only what is kept and has a step is drawn, as far as the
   moment says: a line up to a part of its length, the colours of a view by their share. `toolsAt(…)` gives the same for
-  one frame of a file, `thingsKept(…)` the list for the studio.
+  one frame of a file, `profileBesideAt(…)` the profile that stands beside the map, and `thingsKept(…)` the list for
+  the studio.
 - `lib/names.ts`, `lib/under.ts`: what kept ones are called, and which is under the pointer.
 - `lib/sources.ts`: what the heights rest on, for the line in both cards that names their sources and error.
 - The kind of ground along a line is asked of `entities/ground`; what heights count from where they are read is
@@ -86,7 +87,7 @@ setting `map.strengths`; `features/toggle-layers` puts it on the map.
 `KEPT_PART`, `keepInProject(tools, terrain, project, packOnMap)` and `keepQuestions(areas, tools, drawn, project)`: what is
 kept, and what is asked of several places or of a drawn line (`areasOf`), as a part of the project.
 `followTools(map, terrain, settings, i18n)` paints the tools on the map, or what a video shows of them;
-`toolsAt(...)` gives the same for one moment of a picture, and `thingsKept(tools, i18n)` lists what can have steps.
+`toolsAt(...)` gives the same for one moment of a picture, `profileBesideAt(...)` the kept profile that stands beside it, and `thingsKept(tools, i18n)` lists what can have steps.
 In a video a kept line runs from its first place to the other, and a visible area spreads out from its eye.
 `DrawnFigures({ map, terrain, api, drawing })`: what the ground under one drawing is like.
 

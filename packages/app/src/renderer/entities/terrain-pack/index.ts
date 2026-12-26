@@ -16,6 +16,6 @@ export { isOnPack } from './lib/is-on-pack.ts';
 export { creditsOf, isOnMap } from './lib/on-map.ts';
 export { extentOnGround, sizeInUnits } from './lib/pack-figures.ts';
 export { createPackStore } from './model/pack-store.ts';
-export type { OpenPack, PackEvent, PackState, PackStore } from './model/pack-store.ts';
+export type { BesidePack, OpenPack, PackEvent, PackState, PackStore } from './model/pack-store.ts';
 export { PackCard, usePackState } from './ui/pack-card.tsx';
 export type { PackCardProps, PackRelation } from './ui/pack-card.tsx';

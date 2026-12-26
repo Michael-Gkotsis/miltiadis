@@ -25,7 +25,7 @@ import {
   type FilesPurpose,
 } from '../../../ipc-contract/new-pack.ts';
 import type { PlacedPack } from '../../pack-builder/builder-messages.ts';
-import type { MakerFault, PackMaker } from '../../pack-builder/pack-maker.ts';
+import type { PackFault, PackMaker } from '../../pack-builder/pack-maker.ts';
 import type { RegisterChannel } from '../register.ts';
 
 /** What the handlers need. */
@@ -48,7 +48,7 @@ const CODES = {
 } as const;
 
 /** The reply for what the maker answered. */
-export function reply<T>(channel: string, result: Result<T, MakerFault>): Result<T, IpcError> {
+export function reply<T>(channel: string, result: Result<T, PackFault>): Result<T, IpcError> {
   if (result.ok) return result;
   return err({ code: CODES[result.error], message: `${channel}: ${result.error}` });
 }

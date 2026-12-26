@@ -8,7 +8,7 @@ Everything a planner made on a map, in one file: drawings, kept sight lines and 
 |---|---|
 | File | `<name>.miltiadis`, a zip; its files are the entries below |
 | `kind`, `schemaVersion` | `project`, `1`; each entry has a kind and a version of its own |
-| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV2`](../../packages/domain/src/schemas/drawings.ts), [`ProjectGroupsV1`](../../packages/domain/src/schemas/project-groups.ts), [`ProjectTerrainV2`](../../packages/domain/src/schemas/kept-terrain.ts), [`ProjectStudioV1`](../../packages/domain/src/schemas/studio.ts) |
+| Schema | [`ProjectManifestV1` and `ProjectMapV1`](../../packages/domain/src/schemas/project.ts), [`ProjectDrawingsV2`](../../packages/domain/src/schemas/drawings.ts), [`ProjectGroupsV1`](../../packages/domain/src/schemas/project-groups.ts), [`ProjectTerrainV2`](../../packages/domain/src/schemas/kept-terrain.ts), [`ProjectStudioV1`](../../packages/domain/src/schemas/studio.ts), [`ProjectSheetsV1`](../../packages/domain/src/schemas/map-sheet.ts) |
 | Reader and writer | [`readProject` and `writeProject`](../../packages/domain/src/formats/project.ts) |
 | Plan | [Map projects, section 2](../plans/map-projects.md) |
 
@@ -308,6 +308,23 @@ Of class `map`. Every field is required. A step names a thing by its id; one who
 | `videos[].steps[].view.heightScaleMilli` | integer, 1000 to 3000 | How many times higher the ground is shown than it is, in thousandths. |
 | `videos[].steps[].view.centreHeightMm` | integer, -12000000 to 12000000 or null | Height of the ground at the centre, in millimetres; null when not known. |
 | `videos[].steps[].follows` | integer, 1 to 1000000000 or null | The drawn line that a step of the view follows on its way; null for none. |
+
+## `sheets.json`
+
+Of class `map`. Every field is required. The sheets themselves lie beside the pack ([map sheet](map-sheet-v1.md)) and are not in the project. One that is not there, or whose `sha256` is another, stays in the list, and the application says which is missing. A sheet that is there twice is refused.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `kind` | `project-sheets` | Entry kind; always project-sheets. |
+| `schemaVersion` | `1` | Version of this entry; this schema reads only 1. |
+| `isShown` | true or false | Whether the map shows sheets at all. |
+| `sheets` | list of object, at most 256 entries | The sheets, the topmost first. |
+| `sheets[].sheetId` | text, matching `^s\d{4}$` | Name of the sheet at the pack of the project. |
+| `sheets[].sha256` | text, matching `^[0-9a-f]{64}$` | SHA-256 of the file that it was made from, to know it on another machine. |
+| `sheets[].name` | text, at most 120 characters | Its name when it was saved, to say which sheet is missing. |
+| `sheets[].isShown` | true or false | Whether the map shows it. |
+| `sheets[].strengthPct` | integer, 0 to 100 | How strongly it is shown, in percent. |
+| `sheets[].hidesMap` | true or false | Whether the map under it is hidden where it lies. |
 
 ## The store of the application
 

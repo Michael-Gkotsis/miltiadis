@@ -31,6 +31,7 @@ import {
   type SeenGround,
   type ShareOf,
 } from '@/shared/map-adapter/index.ts';
+import type { FrameChart } from '../lib/chart-marks.ts';
 import { measureText, paintMarks } from '../lib/draw-marks.ts';
 import { dotsToUnit, frameMarks, type Frame, type FrameWords } from '../lib/frame-marks.ts';
 import { dotsOf, STAGE, type VideoHeight } from '../lib/video-size.ts';
@@ -46,6 +47,10 @@ export interface Scene {
     readonly shareOf: ShareOf;
     readonly groups: GroupShares;
   };
+  /** The height profile that stands beside the map; null for none. */
+  readonly chartAt: (moment: Moment) => FrameChart | null;
+  /** Calls `heard` whenever a profile may have changed; the result ends it. */
+  readonly onChart: (heard: () => void) => () => void;
   /** Resolves once what the video shows is worked out. */
   readonly settled: () => Promise<void>;
   /** Has all packs of some ground drawn; resolves with the function that lets go of them. */
@@ -55,7 +60,7 @@ export interface Scene {
 }
 
 /** What stands on a video beside its own words. */
-export type VideoMarks = Omit<PictureWish['marks'], 'words'>;
+export type VideoMarks = Omit<PictureWish['marks'], 'words' | 'chart'>;
 
 export interface Frames {
   /**
@@ -105,6 +110,7 @@ export function frameAt(
   video: Pick<SavedVideo, 'words'>,
   moment: Moment,
   marks: VideoMarks,
+  chart: FrameChart | null,
   size: { readonly widthPx: number; readonly heightPx: number; readonly pixelRatio: number },
 ): Frame {
   const { center, zoom, bearingDeg } = poseOf(moment.view);
@@ -118,6 +124,7 @@ export function frameAt(
       bearingDeg,
     },
     words: wordsAt(video, moment),
+    chart,
   };
 }
 
@@ -168,7 +175,7 @@ export function createFrames(
       }
       if (!isSameView) put(scene.gridFor(pose, STAGE[video.shape]));
       const drawn = await picture.draw(pose, signal);
-      const frame = frameAt(video, moment, marks, size);
+      const frame = frameAt(video, moment, marks, scene.chartAt(moment), size);
       context.clearRect(0, 0, size.widthPx, size.heightPx);
       context.drawImage(drawn, 0, 0);
       paintMarks(context, frameMarks(frame, measureText(context)), dotsToUnit(frame));

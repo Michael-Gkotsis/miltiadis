@@ -72,6 +72,14 @@ A printed map was checked on 25 December 2026 with [`check_print.py`](../../pack
 
 A sharp pencil line is 0.2 mm wide, so nothing of this can be seen or measured by hand. It is the line of the drawing against the grid of the sheet; the ground under it is a picture, fitted to within 0.3 mm. What a printer adds is its own: the line of 100 mm shows it.
 
+A map sheet was checked on 25 December 2026: the PDF of the exercise sheet (A4, 1:25 000, 300 dots per inch), placed in the application by four crossings of its grid that were pressed with the mouse. Its grid lines were looked up in the finished tiles, 548 places, with PROJ. The scripts are kept with the project's files (`map-sheets/accuracy/`).
+
+| A placed map sheet | Typical | Worst |
+|---|---|---|
+| Grid lines of the sheet on the ground, one pixel is 1.9 m | 0.5 m | 0.9 m |
+
+The application said "Fits within 1 m". With two points more, one of them mistyped by 1 km, the sheet lay just as well. Of the difference, 0.7 m to the west is the press itself, a third of a pixel beside the crossing; the rest is under 0.3 m. A scan or a folded sheet lies as well as its paper and its points allow, which is what the window says of it.
+
 Pictures of the 3D map were held against the map in the window on 25 December 2026, 1920 by 1080 against 896 by 724: a line of five corners, flat, raised, and turned with heights ×2. Half of its dots lie within 0.4 of a dot of the picture. What lies on the raised ground is blurred there, which does not move it.
 
 Open: paper from a real printer, and other places on the earth.

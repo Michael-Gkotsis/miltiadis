@@ -16,7 +16,7 @@ interface StageProps {
   readonly children: ReactNode;
 }
 
-/** Paints the words, the title and the scale over the map, as they stand on the file. */
+/** Paints the words, the title, the scale and the height profile over the map, as they stand on the file. */
 function useMarks(studio: Studio) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { video } = useVideo(studio);
@@ -32,7 +32,8 @@ function useMarks(studio: Studio) {
       const view = savedView(map.camera.pose());
       const pixelRatio = canvas.width / STAGE[video.shape].width;
       const size = { widthPx: canvas.width, heightPx: canvas.height, pixelRatio };
-      const frame = frameAt(video, { ...moment, view }, studio.marksOf(video), size);
+      const chart = studio.chartAt(moment);
+      const frame = frameAt(video, { ...moment, view }, studio.marksOf(video), chart, size);
       paintMarks(context, frameMarks(frame, measureText(context)), dotsToUnit(frame));
     };
     let asked = 0;
@@ -40,7 +41,7 @@ function useMarks(studio: Studio) {
       cancelAnimationFrame(asked);
       asked = requestAnimationFrame(paint);
     };
-    const stops = [momentOnMapOf(map).subscribe(ask), map.onMoveEnd(ask)];
+    const stops = [momentOnMapOf(map).subscribe(ask), map.onMoveEnd(ask), studio.onChart(ask)];
     ask();
     return () => {
       cancelAnimationFrame(asked);

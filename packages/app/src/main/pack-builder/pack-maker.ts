@@ -5,18 +5,19 @@
  * @remarks
  * Owns: the numbers that stand for files, the temporary folders and their removal, the free space, one
  * build at a time, the final place of a pack and why a build failed.
- * Does not own: the order of the packs of a large area (`area-build.ts`), reading files and building (`builder-entry.ts`), the dialogs and channels
+ * Does not own: the order of the packs of a large area (`area-build.ts`), reading files and building
+ * (`builder-entry.ts`, asked through `builder-call.ts`), the dialogs and channels
  * (`../ipc/handlers/new-pack.ts`) or the library (`../storage/`).
  * Runs in: Electron main.
  *
- * SECURITY: paths stay in main. What a program said reaches the window without them (`withoutPaths`).
+ * SECURITY: paths stay in main. What a program said reaches the window without them (`builder-call.ts`).
  *
  * INVARIANT: a folder named `*.tpack` appears only when the whole pack is on the disk and verified: it is
  * built below a temporary folder on the same disk and renamed. A failure, a stop and a quit remove that
  * folder; one that a crash left behind is removed by the next build into the same library folder.
  */
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, stat, statfs } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   err,
@@ -51,15 +52,23 @@ import type {
   NewPackProgress,
 } from '../../ipc-contract/new-pack.ts';
 import { folderNameOf } from '../packs/unpack-pack.ts';
-import type { PatchPlace } from '../packs/patches.ts';
+import type { ShelfPlace } from '../packs/beside-pack.ts';
 import { parseAnyManifest } from '../packs/shown-manifest.ts';
 import { areaFolderOf, areaIdOf, buildArea, finishedOf, type PartAnswer } from './area-build.ts';
-import type { AskBuilder } from './builder-client.ts';
-import type { BuilderReply, BuilderRequest, PlacedPack } from './builder-messages.ts';
+import {
+  createBuilderCall,
+  FULL_BYTES,
+  systemFreeBytes,
+  withoutPaths,
+  type BuilderCall,
+  type BuilderCallDeps,
+  type MakerFault,
+} from './builder-call.ts';
+import type { BuilderRequest, PlacedPack } from './builder-messages.ts';
 import { createUnfinishedAreas } from './unfinished-areas.ts';
 
-/** Why a call gave nothing: the person stopped it, or it broke. */
-export type MakerFault = 'cancelled' | 'tools-missing' | 'files-missing' | 'failed';
+/** Why a call gave nothing: as for every maker, or files of an area that is gone on with are not there. */
+export type PackFault = MakerFault | 'files-missing';
 
 type AnyAnswer = ResponseOf<typeof newPackBuild>;
 type BuildAnswer = ResponseOf<typeof newPackJoin>;
@@ -71,10 +80,7 @@ interface AddedAnswer {
 type HeightsRequest = RequestOf<typeof packsAddHeights>;
 
 /** What the maker needs. */
-export interface PackMakerDeps {
-  readonly ask: AskBuilder;
-  /** The folder of the GDAL programs, `null` for those on `PATH`; rejects when they may not be started. */
-  readonly gdal: () => Promise<string | null>;
+export interface PackMakerDeps extends BuilderCallDeps {
   readonly kernelsFile: string;
   /** The geoid EGM96, for heights that count from the ellipsoid. */
   readonly geoidFile: string;
@@ -101,47 +107,47 @@ export interface PackMakerDeps {
 
 /** What the handlers and the end of the application call. */
 export interface PackMaker {
-  readonly add: (paths: readonly string[]) => Promise<Result<NewPackFile[], MakerFault>>;
+  readonly add: (paths: readonly string[]) => Promise<Result<NewPackFile[], PackFault>>;
   /** Reads the files that the pack in `packDir` kept; those that were there before are forgotten. */
   readonly addKept: (
     packDir: string,
-  ) => Promise<Result<ResponseOf<typeof newPackAddKept>, MakerFault>>;
+  ) => Promise<Result<ResponseOf<typeof newPackAddKept>, PackFault>>;
   /** Reads the file with this number again, with what the person says of it. */
   readonly answer: (
     id: number,
     answer: FileAnswer,
-  ) => Promise<Result<{ readonly file: NewPackFile }, MakerFault>>;
+  ) => Promise<Result<{ readonly file: NewPackFile }, PackFault>>;
   readonly preview: (
     request: RequestOf<typeof newPackPreview>,
-  ) => Promise<Result<ResponseOf<typeof newPackPreview>, MakerFault>>;
+  ) => Promise<Result<ResponseOf<typeof newPackPreview>, PackFault>>;
   readonly build: (
     request: RequestOf<typeof newPackBuild>,
-  ) => Promise<Result<AnyAnswer, MakerFault>>;
+  ) => Promise<Result<AnyAnswer, PackFault>>;
   /** The large areas that are not finished. */
   readonly unfinished: () => Promise<ResponseOf<typeof newPackUnfinished>>;
   /** Reads the files of an unfinished area again; those that were there before are forgotten. */
-  readonly resume: (id: string) => Promise<Result<ResponseOf<typeof newPackResume>, MakerFault>>;
+  readonly resume: (id: string) => Promise<Result<ResponseOf<typeof newPackResume>, PackFault>>;
   /** Forgets an unfinished area. Its packs stay. */
   readonly forgetArea: (id: string) => Promise<void>;
   /** What a pack joined from `packs` would be; `used` are places in that list. */
   readonly lookAtJoin: (
     packs: readonly PlacedPack[],
     request: Pick<RequestOf<typeof newPackLookAtJoin>, 'area' | 'picture'>,
-  ) => Promise<Result<ResponseOf<typeof newPackLookAtJoin>, MakerFault>>;
+  ) => Promise<Result<ResponseOf<typeof newPackLookAtJoin>, PackFault>>;
   /** Joins `packs` into a new one in the application's own library folder. */
   readonly join: (
     packs: readonly PlacedPack[],
     request: Pick<RequestOf<typeof newPackJoin>, 'area' | 'name'>,
-  ) => Promise<Result<BuildAnswer, MakerFault>>;
+  ) => Promise<Result<BuildAnswer, PackFault>>;
   /**
    * Cuts heights for the pack in `packDir` out of the files and puts them where `makePlace` says, which is
    * asked once nothing else is being built; null when the pack can take no more.
    */
   readonly addHeights: (
     packDir: string,
-    makePlace: () => Promise<PatchPlace | null>,
+    makePlace: () => Promise<ShelfPlace | null>,
     request: HeightsRequest,
-  ) => Promise<Result<AddedAnswer | FailedAnswer, MakerFault>>;
+  ) => Promise<Result<AddedAnswer | FailedAnswer, PackFault>>;
   /** Stops what is under way; with `forget` the files are forgotten too. Resolves when it is over. */
   readonly cancel: (forget: boolean) => Promise<void>;
 }
@@ -176,18 +182,8 @@ const BUILDING = '.building-';
 const UNFINISHED = '.unfinished-areas';
 /** The most files of one pack (`../../ipc-contract/new-pack.ts`). */
 const MOST_FILES = 200;
-/** Less than this and a program that failed most likely failed for want of space. */
-const FULL_BYTES = 64 * 1024 * 1024;
 /** Left free beside what a build is estimated to need. */
 const SPARE_BYTES = 256 * 1024 * 1024;
-
-async function systemFreeBytes(folder: string): Promise<number> {
-  const { bavail, bsize } = await statfs(folder);
-  return bavail * bsize;
-}
-
-/** Read anew each time: a stop comes while main waits. */
-const isStopped = (signal: AbortSignal): boolean => signal.aborted;
 
 const describe = (id: number, file: InspectedFile, source: SourceText): NewPackFile => {
   const facts = { id, name: file.shownName };
@@ -278,22 +274,11 @@ const FAILURES: Readonly<Record<string, BuildFailureCode>> = {
   'pack.gdal-too-old': 'tools-missing',
 };
 
-/**
- * `text` without the folders of any path in it: `known` ones first, which may hold spaces, then what looks
- * like a path of Windows or Linux.
- */
-export function withoutPaths(text: string, known: readonly string[]): string {
-  let plain = text;
-  for (const folder of [...new Set(known)].sort((a, b) => b.length - a.length)) {
-    if (folder.length < 3) continue;
-    plain = plain.replaceAll(folder, '').replaceAll(folder.replaceAll('\\', '/'), '');
-  }
-  return plain.replace(/(?:\b[A-Za-z]:|\\\\\?|(?<!\w))[\\/](?:[^\s\\/'"`:;,()]+[\\/]+)*/g, '');
-}
-
 /** Makes a maker: the application has one for new packs and one for heights that are added. */
 export function createPackMaker(deps: PackMakerDeps): PackMaker {
-  const { ask, packsFolder, filesFolder, turn } = deps;
+  const { packsFolder, filesFolder, turn } = deps;
+  const call = createBuilderCall(deps);
+  const send: BuilderCall = (request, signal, tell = deps.tell) => call(request, signal, tell);
   const freeBytes = deps.freeBytes ?? systemFreeBytes;
   const files = new Map<number, { file: InspectedFile; source: SourceText }>();
   /** What the person chose, from which the files came; null where a pack kept them. */
@@ -328,24 +313,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     return packsFolder;
   }
 
-  /** Asks a builder process with the programs of this build. */
-  async function send(
-    request: { gdal: null } & BuilderRequest,
-    signal: AbortSignal,
-    tell = deps.tell,
-  ): Promise<Result<BuilderReply, MakerFault>> {
-    let gdal: string | null;
-    try {
-      gdal = await deps.gdal();
-    } catch {
-      return err('tools-missing');
-    }
-    if (signal.aborted) return err('cancelled');
-    const reply = await ask({ ...request, gdal }, tell, signal);
-    return isStopped(signal) ? err('cancelled') : ok(reply);
-  }
-
-  const failed = (code: BuildFailureCode, details: string): Result<FailedAnswer, MakerFault> => {
+  const failed = (code: BuildFailureCode, details: string): Result<FailedAnswer, PackFault> => {
     deps.report(code);
     return ok({ outcome: 'failed', code, details });
   };
@@ -355,7 +323,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     { code, message }: { readonly code: string; readonly message: string },
     folders: readonly [string, ...string[]],
     used: readonly InspectedFile[],
-  ): Promise<Result<FailedAnswer, MakerFault>> {
+  ): Promise<Result<FailedAnswer, PackFault>> {
     const isFull = (await freeBytes(folders[0])) < FULL_BYTES;
     const known = [
       ...folders,
@@ -367,10 +335,10 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
 
   async function patchInto(
     packDir: string,
-    { patchId, temporary, keep }: PatchPlace,
+    { id: patchId, temporary, keep }: ShelfPlace,
     request: HeightsRequest,
     signal: AbortSignal,
-  ): Promise<Result<AddedAnswer | FailedAnswer, MakerFault>> {
+  ): Promise<Result<AddedAnswer | FailedAnswer, PackFault>> {
     const used = chosen(request.files).filter(
       (file): file is HeightsFile => file.kind === 'heights',
     );
@@ -415,7 +383,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     library: string,
     request: RequestOf<typeof newPackBuild>,
     signal: AbortSignal,
-  ): Promise<Result<AnyAnswer, MakerFault>> {
+  ): Promise<Result<AnyAnswer, PackFault>> {
     const entries = request.files.flatMap(({ id, source, isSurface }) => {
       const file = files.get(id)?.file;
       return file === undefined || file.kind === 'unusable' ? [] : [{ file, source, isSurface }];
@@ -473,7 +441,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     wishes: PackWishes,
     cut: AreaCut,
     signal: AbortSignal,
-  ): Promise<Result<AnyAnswer, MakerFault>> {
+  ): Promise<Result<AnyAnswer, PackFault>> {
     const { sideM } = cut;
     const id = await areaIdOf(wishes, sideM, keyOf);
     const known = wishes.files.map(({ file }) => file);
@@ -543,7 +511,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     gathered: GatheredFiles,
     tell: PackMakerDeps['tell'],
     signal: AbortSignal,
-  ): Promise<Result<PartAnswer, MakerFault>> {
+  ): Promise<Result<PartAnswer, PackFault>> {
     const built = await intoLibrary(folder, {
       known: wishes.files.map(({ file }) => file),
       leftOut: [],
@@ -552,7 +520,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       asked: (folders) => ({ kind: 'build', ...folders, wishes, gathered }),
     });
     if (!built.ok || built.value.outcome === 'failed')
-      return built as Result<PartAnswer, MakerFault>;
+      return built as Result<PartAnswer, PackFault>;
     const { item, compared } = built.value;
     return ok({ outcome: 'built', item, bytes: compared.bytes });
   }
@@ -562,7 +530,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
     folder: string,
     { asked, gathered, area }: OverviewJob,
     signal: AbortSignal,
-  ): Promise<Result<boolean, MakerFault>> {
+  ): Promise<Result<boolean, PackFault>> {
     return inTemporary(folder, async (temporary) => {
       const outDir = join(temporary, 'overview.tpack');
       const workDir = join(temporary, 'work');
@@ -593,7 +561,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   async function intoLibrary(
     library: string,
     { asked, known, leftOut, signal, tell }: LibraryBuild,
-  ): Promise<Result<BuildAnswer, MakerFault>> {
+  ): Promise<Result<BuildAnswer, PackFault>> {
     return inTemporary(library, async (temporary) => {
       const outDir = join(temporary, 'pack.tpack');
       const request = asked({
@@ -643,8 +611,8 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
 
   /** Runs `work` when no other pack is being built. */
   async function inTurn<T>(
-    work: () => Promise<Result<T | FailedAnswer, MakerFault>>,
-  ): Promise<Result<T | FailedAnswer, MakerFault>> {
+    work: () => Promise<Result<T | FailedAnswer, PackFault>>,
+  ): Promise<Result<T | FailedAnswer, PackFault>> {
     if (turn.isTaken) return failed('busy', '');
     turn.isTaken = true;
     try {
@@ -657,7 +625,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   /** Reads what the person chose and gives each file its number. */
   async function readChosen(
     chosenPaths: readonly string[],
-  ): Promise<Result<NewPackFile[], MakerFault>> {
+  ): Promise<Result<NewPackFile[], PackFault>> {
     const { signal } = stop;
     cleaned ??= rm(filesFolder, { recursive: true, force: true });
     await cleaned;
@@ -689,7 +657,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   async function answered(
     id: number,
     answer: FileAnswer,
-  ): Promise<Result<{ file: NewPackFile }, MakerFault>> {
+  ): Promise<Result<{ file: NewPackFile }, PackFault>> {
     const known = files.get(id);
     if (known === undefined) return err('failed');
     const { shownName } = known.file;
@@ -711,9 +679,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   }
 
   /** Reads the files of an unfinished area again, with what was said of them when it was begun. */
-  async function resumed(
-    id: string,
-  ): Promise<Result<ResponseOf<typeof newPackResume>, MakerFault>> {
+  async function resumed(id: string): Promise<Result<ResponseOf<typeof newPackResume>, PackFault>> {
     const area = await areas.get(id);
     if (area === null) return err('failed');
     files.clear();

@@ -29,7 +29,7 @@ import { drawnShapes, numbered, withPictures } from './shapes/drawn-shapes.ts';
 import { shapeNodes } from './shapes/shape-nodes.ts';
 import type { PaperLook } from './style/for-paper.ts';
 import { createGroupShares, type GroupShares } from './style/group-shares.ts';
-import { groupOf } from './style/group.ts';
+import { groupOf, type MapGroupId } from './style/group.ts';
 import { CONTOUR_TILE_LAYERS } from './style/fragments/relief.ts';
 import {
   givePictures,
@@ -266,7 +266,7 @@ export function createPictureMap(
   /** Written by the events of the map while a frame waits. */
   const seen: { failure: Error | null; isIdle: boolean } = { failure: null, isIdle: false };
   /** The groups that the style leaves out, though a moment of a video may show them. */
-  const isInStyle = (group: LayerGroupId): boolean =>
+  const isInStyle = (group: MapGroupId): boolean =>
     style.layers.some((layer) => groupOf(layer) === group && layer.layout?.visibility !== 'none');
   let shares = groupShares;
   let raisedBy = style.terrain?.exaggeration ?? null;

@@ -1,6 +1,6 @@
 /**
- * The pack builder process: it reads a planner's files and builds a pack of them, away from main and the
- * window (M2 plan 1.6, T26).
+ * The pack builder process: it reads a planner's files and builds a pack, or a map sheet, of them, away from
+ * main and the window (M2 plan 1.6, T26; M15-T04).
  *
  * @remarks
  * Owns: one request from start to answer, telling how far it is, and stopping the program that runs.
@@ -12,10 +12,13 @@
  * SECURITY: a damaged or hostile file is read by a program that this process starts, never in this
  * process, and that program has no network and ends when it takes too long.
  */
-import { mkdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, mkdirSync, readFileSync } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { errorFacts, parseTerrainPatch, UserError } from '@miltiadis/domain';
+import { DataError, errorFacts, ok, parseTerrainPatch, UserError } from '@miltiadis/domain';
 import {
+  buildSheet,
   createProcessRunner,
   estimateJoin,
   estimatePack,
@@ -31,9 +34,11 @@ import {
   pictureOfPacks,
   previewHeights,
   readManifestOf,
+  readSheet,
+  sourceTextOf,
+  writeSheetView,
   type GdalRunner,
   type JoinedPack,
-  sourceTextOf,
 } from '@miltiadis/packs';
 import type { BuildStep } from '../../ipc-contract/new-pack.ts';
 import type {
@@ -41,6 +46,7 @@ import type {
   BuilderOrder,
   BuilderReply,
   BuilderRequest,
+  FileDigest,
   PlacedPack,
   ReadFile,
 } from './builder-messages.ts';
@@ -61,11 +67,25 @@ const SHOWN: Readonly<Record<string, BuildStep>> = {
   verify: 'check',
 };
 
-const refused = ({ code, message }: { code: string; message: string }): BuilderReply => ({
+const refused = (error: UserError | DataError): BuilderReply => ({
   kind: 'refused',
-  code,
-  message,
+  code: error.code,
+  // A sheet that cannot be used is described by the part of it that is wrong.
+  message: error instanceof DataError ? (error.field ?? error.message) : error.message,
 });
+
+/** The size and the SHA-256 of a file, which may have gigabytes. */
+async function digestOf(path: string): Promise<FileDigest> {
+  const hash = createHash('sha256');
+  let bytes = 0;
+  for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20 })) {
+    // SAFETY: a stream without an encoding gives buffers.
+    const part = chunk as Buffer;
+    hash.update(part);
+    bytes += part.length;
+  }
+  return { bytes, sha256: hash.digest('hex') };
+}
 
 const onStep = (name: string): void => {
   const step = SHOWN[name];
@@ -168,6 +188,24 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       const context = { runner, workDir, outDir, kernelsFile, geoidFile, onStep };
       const made = await makePatch(packDir, wishes, context);
       return made.ok ? { kind: 'patch' } : refused(made.error);
+    }
+    case 'sheet-view': {
+      const { from, viewDir } = request;
+      const read =
+        'drawn' in from ? ok(from.drawn) : await readSheet(from.path, from.format, runner, workDir);
+      if (!read.ok) return refused(read.error);
+      const lastZoom = await writeSheetView(read.value, viewDir, runner, workDir);
+      if (!lastZoom.ok) return refused(lastZoom.error);
+      return { kind: 'sheet-view', picture: read.value, lastZoom: lastZoom.value };
+    }
+    case 'sheet-build': {
+      const { picture, wishes, tilesPath, sourcePath, copyPath } = request;
+      const built = await buildSheet(picture, wishes, tilesPath, runner, workDir);
+      if (!built.ok) return refused(built.error);
+      if (copyPath !== null) await copyFile(sourcePath, copyPath);
+      // The copy is what a later placing reads, so its digest is the one that is kept.
+      const source = await digestOf(copyPath ?? sourcePath);
+      return { kind: 'sheet-build', built: built.value, tiles: await digestOf(tilesPath), source };
     }
   }
 }

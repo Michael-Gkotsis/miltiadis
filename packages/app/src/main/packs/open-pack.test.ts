@@ -209,7 +209,7 @@ test(
       const files = recordingOpen();
       const reads: MockInstance[] = [];
       const opened = await openPack(folder, mounts, {
-        patchesFolder: '',
+        addedFolder: '',
         openPath: async (path, flags) => {
           const handle = await files.open(path, flags);
           reads.push(vi.spyOn(handle, 'read'));
@@ -256,7 +256,7 @@ test(
       const mounts = createPackMounts();
       const files = recordingOpen();
       const refused = await openPack(overview.folder, mounts, {
-        patchesFolder: '',
+        addedFolder: '',
         openPath: files.open,
       });
       expect(refused).toEqual({ ok: false, error: 'pack.overview' });

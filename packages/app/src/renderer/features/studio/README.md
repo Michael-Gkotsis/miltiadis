@@ -22,10 +22,10 @@ menu, and the studio, in which everything that is drawn appears, changes and lea
   `model/step-pictures.ts` as numbered pictures in a ZIP file (`lib/stored-zip.ts`).
 - `model/take-picture.ts`: one picture as PNG or SVG; `model/pictures.ts`: the state of the window for it.
 - `lib/frame-marks.ts`: the words, the title, the marking, the scale, north and the credits as plain data, in
-  units of the frame; `lib/draw-marks.ts` draws them on a canvas or writes them as SVG. The credits cannot be
-  left out.
+  units of the frame (`lib/mark.ts`); `lib/chart-marks.ts`: the height profile beside the map;
+  `lib/draw-marks.ts` draws them on a canvas or writes them as SVG. The credits cannot be left out.
 
-What is drawn, the layers of the map, the grid and whose data it is are given by `app` (`Scene`, `things`,
+What is drawn, the profile beside the map, the layers of the map, the grid and whose data it is are given by `app` (`Scene`, `things`,
 `layers`, `marksOf`).
 
 ## Public interface

@@ -25,16 +25,20 @@ export interface PicturesDeps {
   readonly overlaysFor: OverlaysFor;
   /** Whose data the map shows. */
   readonly creditsNow: () => readonly string[];
+  /** The marking of what the map shows; null for none. */
+  readonly markingNow: () => string | null;
   readonly saves: Pick<FileExport, 'saveFile'>;
 }
 
-/** The credits are not asked for: they are always there. Words belong to a video. */
+/** The credits and the marking are not asked for: they are always there. Words and a profile belong to a video. */
 export interface PictureAsked extends Omit<PictureWish, 'marks'> {
-  readonly marks: Omit<PictureWish['marks'], 'credits' | 'words'>;
+  readonly marks: Omit<PictureWish['marks'], 'credits' | 'marking' | 'words' | 'chart'>;
 }
 
 export interface Pictures {
   readonly store: StoreApi<PicturesState>;
+  /** The marking that a picture would carry now. */
+  readonly marking: () => string | null;
   /** Opens the window; nothing without a map. */
   readonly open: () => void;
   /** Closes it, and stops a picture that is being drawn. */
@@ -50,7 +54,8 @@ const CLOSED: PicturesState = {
   hasFailed: false,
 };
 
-export function createPictures({ mapNow, overlaysFor, creditsNow, saves }: PicturesDeps): Pictures {
+export function createPictures(deps: PicturesDeps): Pictures {
+  const { mapNow, overlaysFor, creditsNow, markingNow, saves } = deps;
   const store = createStore<PicturesState>()(() => CLOSED);
   let work: AbortController | null = null;
   const close = (): void => {
@@ -60,6 +65,7 @@ export function createPictures({ mapNow, overlaysFor, creditsNow, saves }: Pictu
   };
   return {
     store,
+    marking: markingNow,
     open() {
       const map = mapNow();
       if (map === null) return;
@@ -75,7 +81,7 @@ export function createPictures({ mapNow, overlaysFor, creditsNow, saves }: Pictu
       const outcome = await takePicture(
         map,
         overlaysFor,
-        { ...asked, marks: { ...marks, credits: creditsNow() } },
+        { ...asked, marks: { ...marks, credits: creditsNow(), marking: markingNow() } },
         mine.signal,
       )
         .then(async (bytes) => {

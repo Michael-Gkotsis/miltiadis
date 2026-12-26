@@ -64,6 +64,8 @@ function started() {
       cancel: () => did.push('forget'),
     } as unknown as PagePrint,
     mapNow: () => map as unknown as MapAdapter,
+    creditsNow: () => ['© A'],
+    markingNow: () => null,
     drawings: () => ({}),
     cover: () => Promise.resolve(() => undefined),
     analysis: () => ({
