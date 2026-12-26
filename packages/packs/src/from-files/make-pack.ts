@@ -22,11 +22,11 @@ import {
   err,
   ok,
   PACK_ATTRIBUTION_MAX,
-  UserError,
   type PackManifest,
   type Result,
 } from '@miltiadis/domain';
 import { parsePackBuildConfig, type PackBuildConfig } from '../config.ts';
+import { noSpace } from '../disk-room.ts';
 import { latin } from '../latin.ts';
 import { forLargeAreas } from '../large-areas.ts';
 import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
@@ -409,6 +409,7 @@ function configOf(
       (file.verticalDatum !== null && file.verticalDatum !== verticalDatum),
   );
   const ground = inSurveys(here(gathered.ground));
+  if (ground.length === 0) return noHeightsHere();
   const elevation: PackBuildConfig['elevation'] = ground.map((survey) => {
     const own = survey.flatMap((one) => one.own);
     const paths = survey.map(({ path }) => path);
@@ -563,10 +564,9 @@ export async function orNoSpace<T>(
   try {
     return await work();
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOSPC') {
-      return err(new UserError('pack.no-space', { message: 'the disk is full', cause: error }));
-    }
-    throw error;
+    const full = noSpace(error);
+    if (full === null) throw error;
+    return err(full);
   }
 }
 

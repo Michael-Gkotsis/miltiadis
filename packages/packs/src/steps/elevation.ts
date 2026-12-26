@@ -115,7 +115,7 @@ export interface HeightArchives {
 /**
  * Writes `elevation.pmtiles` into `outDir`, and `surface.pmtiles` when there are heights of the surface.
  * `working` is the working raster of the ground, `gridCellMm` the cell of the heights for analysis, null for a
- * pack without them.
+ * pack without them. `surfaces` are the heights of the surface, a later one over an earlier one.
  */
 export async function elevation(
   config: PackBuildConfig,
@@ -123,6 +123,7 @@ export async function elevation(
   framing: PackFraming,
   working: UtmDem,
   gridCellMm: number | null,
+  surfaces: readonly string[],
   runner: GdalRunner,
   workDir: string,
   outDir: string,
@@ -141,10 +142,9 @@ export async function elevation(
   if (!bare.ok) return bare;
   const ground = await write('elevation', bare.value);
   if (!ground.ok) return ground;
-  const dsm = config.grid?.dsm ?? null;
-  if (dsm === null) return ok({ ground: ground.value, surface: null });
+  if (surfaces.length === 0) return ok({ ground: ground.value, surface: null });
   // Where the surface has no height, it is the ground.
-  const over = await warp([...inputs, ...(dsm.under ?? []), dsm.path], 'dem_surface.tif');
+  const over = await warp([...inputs, ...surfaces], 'dem_surface.tif');
   if (!over.ok) return over;
   const surface = await write('surface', over.value);
   return surface.ok ? ok({ ground: ground.value, surface: surface.value }) : surface;

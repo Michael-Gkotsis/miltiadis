@@ -94,6 +94,8 @@ export interface ProcessRunnerOptions {
   readonly sourceDateEpoch?: number;
   /** Ends the programs that run, and every later one before it starts. */
   readonly signal?: AbortSignal;
+  /** Asked when a program failed: whether a disk that it writes to is full. */
+  readonly isDiskFull?: () => boolean;
   /** The environment of this process. */
   readonly env: Readonly<Record<string, string | undefined>>;
 }
@@ -191,7 +193,10 @@ export function createProcessRunner(options: ProcessRunnerOptions): GdalRunner {
             const message = isTimeout
               ? `${program} did not end within ${String(timeout)} ms`
               : `${program} failed (${String(error.code ?? error.signal)})\n${said}`;
-            const code = isTimeout ? 'pack.gdal-timeout' : 'pack.gdal-failed';
+            // Asked at once: what is cleaned away after a failure makes room again.
+            const isFull = !isTimeout && options.isDiskFull?.() === true;
+            const failure = isFull ? 'pack.no-space' : 'pack.gdal-failed';
+            const code = isTimeout ? 'pack.gdal-timeout' : failure;
             done(err(new UserError(code, { message, data: { program }, cause: error })));
           },
         );

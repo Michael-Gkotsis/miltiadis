@@ -7,7 +7,8 @@
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
  * A survey may be a strip, or several corners of a pack. One box around all of it would take in ground that nobody
- * measured. The boxes take in every cell with a value, and at an edge up to one square more.
+ * measured. The boxes take in every cell with a value, and at an edge up to one square more; the squares are larger where a long
+ * edge would give too many boxes.
  *
  * DETERMINISM: the same cells give the same boxes in the same order.
  */

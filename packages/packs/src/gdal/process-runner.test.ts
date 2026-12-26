@@ -84,6 +84,9 @@ test(
       'pack.gdal-failed',
       expect.stringContaining('no such table'),
     ]);
+    const full = createProcessRunner({ binDir, env, isDiskFull: () => true });
+    const unwritten = await full.run('ogr2ogr', []);
+    expect(!unwritten.ok && unwritten.error.code).toBe('pack.no-space');
     const stuck = await createProcessRunner({ binDir, env, timeoutMs: 200 }).run('gdalwarp', []);
     expect(!stuck.ok && stuck.error.code).toBe('pack.gdal-timeout');
     const absent = await runner.run('ogrinfo', []);

@@ -46,10 +46,11 @@
     white-space: nowrap;
   }
 
+  /* Narrow gaps: with a scroll bar beside it the card has just room for all of it on one line. */
   .header {
     display: flex;
     align-items: center;
-    gap: var(--space-8);
+    gap: var(--space-4);
   }
 
   .foot {
@@ -71,7 +72,6 @@
   .headerEnd {
     display: flex;
     flex: none;
-    gap: var(--space-8);
     margin-left: auto;
   }
 

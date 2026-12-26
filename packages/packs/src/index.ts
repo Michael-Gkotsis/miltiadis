@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-export { hasRoom } from './disk-room.ts';
+export { hasRoom, isDiskFull } from './disk-room.ts';
 export { parsePackBuildConfig, type PackBuildConfig } from './config.ts';
 export { datacard } from './datacard.ts';
 export { createProcessRunner, type ProcessRunnerOptions } from './gdal/process-runner.ts';

@@ -3,14 +3,11 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Callout } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { cutsOf, placesBeyond, type Side } from '../lib/edge.ts';
+import { cutsOf, groundOfViews, type Side } from '../lib/edge.ts';
 import { useLength } from './use-metres.ts';
 
-/**
- * Offers what helps with places that lie off the open pack; nothing where nothing does. With `isCutOff` the first
- * place is on it, and a view from there goes on to the others.
- */
-export type WayOn = (places: readonly Geodetic[], isCutOff?: boolean) => ReactNode;
+/** Offers what helps with places of which some lie off the open pack; nothing where nothing does. */
+export type WayOn = (places: readonly Geodetic[]) => ReactNode;
 
 export interface EdgeNoticeProps {
   readonly terrain: Pick<TerrainClient, 'store'>;
@@ -47,7 +44,7 @@ export function EdgeNotice({ terrain, places, radiusM, wayOn }: EdgeNoticeProps)
       <Callout tone="warning">
         {t('edge.cut', { name: state.manifest.name, parts: parts.join(', ') })}
       </Callout>
-      {wayOn(placesBeyond(state.frame, places, radiusM), true)}
+      {wayOn(groundOfViews(state.frame, places, radiusM))}
     </>
   );
 }

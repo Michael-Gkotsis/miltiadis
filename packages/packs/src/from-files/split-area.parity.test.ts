@@ -12,6 +12,7 @@ import { createProcessRunner } from '../gdal/process-runner.ts';
 import { dumpGrid } from '../grid/read-layer.ts';
 import { extentOf, type Frame } from '../steps/frame.ts';
 import { estimatePack } from './estimate.ts';
+import { readableHeights } from './height-shapes.ts';
 import { inspectFile, type Box } from './inspect.ts';
 import { gatherFiles, makePack, sourceTextOf, type PackWishes } from './make-pack.ts';
 
@@ -188,5 +189,46 @@ test(
     const ends = await endsAtCut('west');
     expect(ends.length).toBeGreaterThan(10);
     expect(await endsAtCut('east')).toEqual(ends);
+
+    // Contours in an area of many packs, wider than one zone reaches: those far apart make a raster for each zone.
+    const sheet = async (lon: number) => {
+      const lines = Array.from({ length: 12 }, (_, i) => ({
+        type: 'Feature',
+        properties: { elevation: 300 + i * 5 },
+        geometry: {
+          type: 'LineString',
+          coordinates: Array.from({ length: 40 }, (_, j) => [lon + j * 0.0002, 38 + i * 0.0004]),
+        },
+      }));
+      const name = `contours-${String(lon)}`;
+      const path = join(folder, `${name}.geojson`);
+      writeFileSync(path, JSON.stringify({ type: 'FeatureCollection', features: lines }));
+      const found = await inspectFile(
+        { path, shownName: name },
+        { runner, workDir: scratch(name) },
+      );
+      if (found.kind !== 'heights') throw new Error('no heights');
+      return found;
+    };
+    const sheets = await Promise.all([19.9, 22.9, 28.2].map(sheet));
+    const named = (of: Awaited<ReturnType<typeof readableHeights>>) => {
+      if (!of.ok) throw of.error;
+      return of.value.map(({ files }) => files.map(({ shownName }) => shownName));
+    };
+    const read = async (box: Box) =>
+      named(
+        await readableHeights(
+          sheets,
+          box,
+          { leastCellMm: 1000 },
+          { runner, workDir: scratch('read') },
+        ),
+      );
+    expect(await read([18, 36, 30, 40])).toEqual([
+      ['contours-19.9', 'contours-22.9'],
+      ['contours-28.2'],
+    ]);
+    expect(await read([22.8, 37.9, 23, 38.1])).toEqual([['contours-22.9']]);
+    expect(await read([24.5, 38, 24.6, 38.1])).toEqual([]);
   },
 );
