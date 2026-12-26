@@ -26,7 +26,7 @@ import type { Archive } from '../frame-ground.ts';
 import { worldFromGeodetic } from '../points/mercator-grid.ts';
 import { tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
 import { inkOf, metresAt, programOf } from './gl.ts';
-import { groundOf, isHeldBy, roofTilesOn, standInsFor, type At } from './roof-tiles.ts';
+import { groundOf, roofTilesOn, standInsFor, WHOLE, type At, type Part } from './roof-tiles.ts';
 
 const LAYER_ID = 'roofs';
 /** The dots along the picture of a tile, which is some 512 CSS pixels wide on the screen. */
@@ -46,22 +46,28 @@ layout(location = 0) in vec4 a_corner;
 uniform mat4 u_matrix;
 uniform float u_up;
 uniform vec3 u_part;
+out vec2 v_at;
 out vec2 v_on;
 out float v_light;
 void main() {
+  v_at = a_corner.xy;
   gl_Position = u_matrix * vec4(a_corner.xy, a_corner.z * u_up, 1.0);
   v_on = a_corner.xy * u_part.z + u_part.xy;
   v_light = a_corner.w;
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
+in vec2 v_at;
 in vec2 v_on;
 in float v_light;
+uniform vec3 u_within;
 uniform sampler2D u_photo;
 uniform vec3 u_color;
 uniform vec2 u_strength;
 out vec4 fragColor;
 void main() {
+  vec2 at = (v_at - u_within.xy) / u_within.z;
+  if (at != clamp(at, -0.0001, 1.0001)) discard;
   vec4 photo = texture(u_photo, v_on);
   float share = v_light < 0.0 ? photo.a * u_strength.x : 0.0;
   vec3 seen = photo.rgb / max(photo.a, 0.001) * u_strength.y;
@@ -69,7 +75,15 @@ void main() {
 }`;
 /** Bytes of a corner: `ROOF_FLOATS` of the worker. */
 const CORNER_BYTES = 16;
-const UNIFORMS = ['u_matrix', 'u_up', 'u_part', 'u_photo', 'u_color', 'u_strength'] as const;
+const UNIFORMS = [
+  'u_matrix',
+  'u_up',
+  'u_part',
+  'u_within',
+  'u_photo',
+  'u_color',
+  'u_strength',
+] as const;
 
 /** What is drawn on a roof. */
 interface Photo {
@@ -229,6 +243,7 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
       // A part of the photo that cannot be read leaves its roofs grey; reading it told of its pack.
       const photo = mesh === null ? null : await photoOf(deps, at, abort);
       made = { mesh, photo };
+      faults.delete(keyOf(at));
     } catch (error) {
       const key = keyOf(at);
       if (tiles.get(key) !== tile) return;
@@ -312,23 +327,20 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
   };
 
   /** What is drawn now for the tiles `wanted`, or in the place of those that are not ready; frees what is spare. */
-  const drawnFor = (wanted: ReadonlyMap<string, At>): readonly RoofTile[] => {
+  const drawnFor = (wanted: ReadonlyMap<string, At>): (readonly [RoofTile, Part])[] => {
     const there = [...tiles.values()].filter(({ held: isThere }) => isThere !== null);
-    const drawn = new Set<RoofTile>();
+    const drawn: (readonly [RoofTile, Part])[] = [];
     for (const [key, at] of wanted) {
       const tile = tiles.get(key);
       const isReady = tile !== undefined && (tile.held !== null || tile.made?.mesh === null);
-      for (const each of isReady ? [tile] : standInsFor(at, there)) drawn.add(each);
+      if (isReady) drawn.push([tile, WHOLE]);
+      else drawn.push(...standInsFor(at, there));
     }
-    const old: [key: string, tile: RoofTile][] = [];
-    for (const [key, tile] of tiles) {
-      if (drawn.has(tile)) tile.last = drawing;
-      if (tile.last !== drawing) old.push([key, tile]);
-    }
+    for (const [tile] of drawn) tile.last = drawing;
+    const old = [...tiles].filter(([, { last }]) => last !== drawing);
     old.sort(([, a], [, b]) => b.last - a.last);
     for (const [key] of old.slice(SPARE)) giveUp(key);
-    // What a coarser one shows for a neighbour is not drawn twice.
-    return [...drawn].filter(({ at }) => !isHeldBy(at, drawn));
+    return drawn;
   };
 
   const isDue = (): boolean => exaggeration() !== null && isWanted();
@@ -390,10 +402,11 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     gl.depthFunc(gl.LEQUAL);
-    for (const {
-      at: [z, x, y],
-      held: on,
-    } of drawn) {
+    for (const [tile, within] of drawn) {
+      const {
+        at: [z, x, y],
+        held: on,
+      } = tile;
       if (on === null) continue;
       const side = 1 / 2 ** z;
       for (let row = 0; row < 4; row += 1) {
@@ -405,6 +418,7 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
       }
       gl.uniformMatrix4fv(at.u_matrix, false, matrix);
       gl.uniform3f(at.u_part, ...on.part);
+      gl.uniform3f(at.u_within, ...within);
       gl.bindTexture(gl.TEXTURE_2D, on.photo ?? none);
       gl.bindVertexArray(on.vao);
       gl.drawArrays(gl.TRIANGLES, 0, on.count);

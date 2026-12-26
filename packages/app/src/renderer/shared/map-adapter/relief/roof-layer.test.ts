@@ -6,8 +6,10 @@ import type { At } from './roof-tiles.ts';
 /** A layer on a map whose ground is `ground` now, seen whole; `rest` draws for as long as the map is asked to. */
 function layerOn(roofs: RoofDeps['protocol']['roofs']) {
   const now = { ground: [] as readonly At[], drawn: 0, isAsked: false };
+  const given: number[][] = [];
   const gl = new Proxy({} as WebGL2RenderingContext, {
     get: (_, name) => {
+      if (name === 'uniform3f') return (_at: unknown, ...of: number[]) => given.push(of);
       if (name === 'drawArrays') return () => (now.drawn += 1);
       return /^[A-Z_\d]+$/.test(String(name)) ? 1 : () => ({});
     },
@@ -54,7 +56,7 @@ function layerOn(roofs: RoofDeps['protocol']['roofs']) {
     }
     throw new Error('drawn without end');
   };
-  return { roofLayer, draw, rest, show: (ground: readonly At[]) => (now.ground = ground) };
+  return { roofLayer, given, draw, rest, show: (ground: readonly At[]) => (now.ground = ground) };
 }
 
 test(
@@ -63,7 +65,7 @@ test(
   async () => {
     const mesh = () => Promise.resolve(new Float32Array(12));
     let make: RoofDeps['protocol']['roofs'] = mesh;
-    const { roofLayer, draw, rest, show } = layerOn((at, signal) => make(at, signal));
+    const { roofLayer, given, draw, rest, show } = layerOn((at, signal) => make(at, signal));
     const row = (z: number, count: number, from = 0) =>
       Array.from({ length: count }, (_, x): At => [z, from + x, 0]);
 
@@ -77,6 +79,20 @@ test(
     expect.soft(draw()).toBe(16);
     expect.soft(roofLayer.isComplete()).toBe(false);
     expect.soft(await rest()).toBe(4);
+
+    // Beside a tile that is there, a coarser one shows no more than its part for one that is not.
+    show([[14, 3, 0]]);
+    await rest();
+    show(row(18, 1, 48));
+    await rest();
+    show(row(18, 2, 48));
+    expect.soft(draw()).toBe(2);
+    // The last number of each tile that is given to the shader is the part of it that is drawn.
+    expect.soft([given.at(-3), given.at(-1)]).toEqual([
+      [0, 0, 1],
+      [1 / 8, 0, 1 / 8],
+    ]);
+    await rest();
 
     // A tile that fails for no fault of its own is tried again, and no more than three times.
     let tries = 0;

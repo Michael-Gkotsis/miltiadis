@@ -26,7 +26,11 @@ export interface TileArea {
 /** The kinds of a number in a tile. */
 const VALUE = { float: 2, double: 3, int: 4, uint: 5, sint: 6 } as const;
 
+/** Bytes of the longest number with its field; anything longer is a text, or no number that a pack writes. */
+const NUMBER_BYTES = 16;
+
 function numberOf(bytes: Uint8Array): number | null {
+  if (bytes.length > NUMBER_BYTES) return null;
   let value: number | null = null;
   eachField(bytes, (field, message) => {
     if (field === VALUE.float || field === VALUE.double) {

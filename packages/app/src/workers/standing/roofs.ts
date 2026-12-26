@@ -34,8 +34,12 @@ const HEM_M = 1.5;
 const CELLS = 256;
 /** The most corners of the triangles of a tile, 48 MB: seven times those of a dense city. */
 const MOST_CORNERS = 3_000_000;
-/** The most looks at an edge while all roofs are cut into rows, some seconds; a dense city has some millions. */
-const MOST_LOOKS = 50_000_000;
+/**
+ * The most work for one tile, a few seconds; a dense city takes a tenth of it. Counted in looks at an edge while a roof
+ * is cut into rows; to cut out a piece of a roof or a wall takes as long as some fifty of them.
+ */
+const MOST_WORK = 50_000_000;
+const PIECE = 50;
 /** The numbers of a corner: place in the square of the tile, height in metres, light. */
 export const ROOF_FLOATS = 4;
 
@@ -186,6 +190,16 @@ function heightAt({ sidePx, times, from }: RoofParts, heights: Float32Array, x: 
   return weight > 0 ? sum / weight : NaN;
 }
 
+/** Counts work, and ends it when it is more than any real tile takes. */
+class Work {
+  #left = MOST_WORK;
+
+  spend(looks: number): void {
+    this.#left -= looks;
+    if (this.#left < 0) throw new DataError('pack.tile-unknown');
+  }
+}
+
 /** A list of numbers that grows. */
 class Corners {
   #data = new Float32Array(1 << 14);
@@ -290,25 +304,32 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
     curtain(a, b, (height) => height - HEM_M, -lightOn(0, 0, 1));
   };
 
-  let looks = 0;
+  const work = new Work();
   for (const [area, { rings }] of parts.outlines.entries()) {
     const foot = (feet[area] ?? NaN) - FOOT_M;
     // Nothing stands on it, though a neighbour's roof reaches a little over its edge.
     if (Number.isNaN(foot)) continue;
-    looks += addRoof(rings, MOST_LOOKS - looks, roof, hem);
+    addRoof(rings, work, roof, hem);
     // The rings of a tile keep the building on their right, those of its courtyards too.
     for (const ring of rings) {
       for (const [i, a] of ring.entries()) {
         const b = ring[(i + 1) % ring.length] ?? a;
         const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (length === 0) continue;
+        // What lies in the margin of the tile belongs to its neighbour.
+        const isBeside = [0, 1].some((axis) => {
+          const [from = 0, to = 0] = [a[axis], b[axis]];
+          return Math.max(from, to) < 0 || Math.min(from, to) >= 1;
+        });
+        if (isBeside) continue;
         const light = lightOn((b[1] - a[1]) / length, (a[0] - b[0]) / length, 0);
         const line = cutByCells(a, b);
+        work.spend(line.length * PIECE);
         for (const [j, p] of line.entries()) {
           const q = line[j + 1];
           if (q === undefined) break;
           const [x, y] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-          // What lies in the margin of the tile belongs to its neighbour, also the line that cut it there.
+          // Also the line that cut it there.
           if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
           curtain(p, q, () => foot, light);
         }
@@ -322,15 +343,13 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
 /**
  * Cuts the area inside `rings` and inside the tile into triangles no larger than a cell. Between two heights at
  * which nothing begins or ends, an area is a row of pieces with straight sides, whatever its shape.
- *
- * Gives how many looks at an edge it took, and throws a `DataError` when that is more than `most`.
  */
 function addRoof(
   rings: TileArea['rings'],
-  most: number,
+  work: Work,
   roof: (a: SquarePoint, b: SquarePoint, c: SquarePoint) => void,
   hem: (a: SquarePoint, b: SquarePoint) => void,
-): number {
+): void {
   const edges = rings.flatMap((ring) =>
     ring.flatMap((a, i) => {
       const b = ring[(i + 1) % ring.length] ?? a;
@@ -350,8 +369,7 @@ function addRoof(
   const cuts = new Set([north, south, ...ys.filter((y) => y > north && y < south)]);
   for (let line = Math.ceil(north * CELLS); line < south * CELLS; line += 1) cuts.add(line / CELLS);
   const rows = [...cuts].filter((y) => y >= north).sort((a, b) => a - b);
-  const looks = rows.length * edges.length;
-  if (looks > most) throw new DataError('pack.tile-unknown');
+  work.spend(rows.length * edges.length);
   for (const [i, top] of rows.entries()) {
     const bottom = rows[i + 1];
     if (bottom === undefined) break;
@@ -374,6 +392,7 @@ function addRoof(
       ];
       const first = Math.max(0, Math.floor(Math.min(left.top, left.bottom) * CELLS));
       const last = Math.min(CELLS, Math.ceil(Math.max(right.top, right.bottom) * CELLS));
+      work.spend(Math.max(0, last - first) * PIECE);
       for (let column = first; column < last; column += 1) {
         const piece = between(between(shape, column / CELLS, 1), (column + 1) / CELLS, -1);
         const [a] = piece;
@@ -389,7 +408,6 @@ function addRoof(
       }
     }
   }
-  return looks;
 }
 
 /** What of a convex shape lies east (`side` 1) or west (-1) of `x`. */

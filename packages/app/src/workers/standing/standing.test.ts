@@ -171,6 +171,12 @@ test(
     // Two triangles on each cell of the tile.
     expect.soft(hall?.length).toBeGreaterThanOrEqual(256 * 256 * 2 * 3 * ROOF_FLOATS);
 
+    // A tile that was made to take minutes is refused.
+    const zigzag = Array.from({ length: 8_000 }, (_, i) => [i % 2, 0.5 + i / 1e5] as const);
+    expect
+      .soft(() => roofMesh({ ...parts, surface: grid(() => 110), outlines: [area(zigzag)] }))
+      .toThrow('pack.tile-unknown');
+
     // An outline with nothing on it is no building.
     expect.soft(roofMesh({ ...parts, surface: grid(() => 101) })).toBeNull();
     // Also right beside one that stands.

@@ -20,7 +20,7 @@ export interface AreaTile {
 
 /** More than any real tile has: bytes, corners of one building or wood, and corners of all. */
 const MOST_BYTES = 4 * 1024 * 1024;
-const MOST_CORNERS_OF_ONE = 4_000;
+const MOST_CORNERS_OF_ONE = 2_000;
 const MOST_CORNERS = 300_000;
 /** The same for how many sides of a tile all lines go from north to south, which is the work of `fillAreas`. */
 const MOST_SIDES = 5_000;

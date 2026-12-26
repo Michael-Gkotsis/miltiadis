@@ -78,13 +78,24 @@ export function roofTilesOn(
 const isIn = ([z, x, y]: At, [oz, ox, oy]: At): boolean =>
   oz < z && x >> (z - oz) === ox && y >> (z - oz) === oy;
 
-/** Whether one of `tiles` is coarser than the tile `at` and holds it. */
-export const isHeldBy = (at: At, tiles: Iterable<{ readonly at: At }>): boolean =>
-  [...tiles].some((tile) => isIn(at, tile.at));
+/** The square of a coarser tile that the buildings of one tile fill; the whole one for `[0, 0, 1]`. */
+export type Part = readonly [x: number, y: number, side: number];
+export const WHOLE: Part = [0, 0, 1];
 
-/** What of `there` shows the buildings of the tile `at` until it is made: the finest that holds it, else those in it. */
-export function standInsFor<T extends { readonly at: At }>(at: At, there: readonly T[]): T[] {
-  const holding = there.filter((tile) => isIn(at, tile.at));
-  if (holding.length > 0) return holding.sort((a, b) => b.at[0] - a.at[0]).slice(0, 1);
-  return there.filter((tile) => isIn(tile.at, at));
+/**
+ * What of `there` shows the buildings of the tile `at` until it is made: its part of the finest that holds it, else
+ * those in it. A part only, for its neighbours may be there already.
+ */
+export function standInsFor<T extends { readonly at: At }>(
+  at: At,
+  there: readonly T[],
+): (readonly [tile: T, part: Part])[] {
+  const [z, x, y] = at;
+  const holding = there.filter((tile) => isIn(at, tile.at)).sort((a, b) => b.at[0] - a.at[0]);
+  const [finest] = holding;
+  if (finest === undefined) {
+    return there.filter((tile) => isIn(tile.at, at)).map((tile) => [tile, WHOLE]);
+  }
+  const times = 2 ** (z - finest.at[0]);
+  return [[finest, [(x % times) / times, (y % times) / times, 1 / times]]];
 }

@@ -461,11 +461,22 @@ test(
       standInsFor(
         [z, x, y],
         there.map((each) => ({ at: each })),
-      ).map((each) => each.at);
-    expect.soft(standIns(17, 5, 5)).toEqual([[16, 2, 2]]);
+      ).map(([each, part]) => [each.at, part]);
+    expect.soft(standIns(17, 5, 5)).toEqual([
+      [
+        [16, 2, 2],
+        [0.5, 0.5, 0.5],
+      ],
+    ]);
     expect.soft(standIns(16, 4, 4)).toEqual([
-      [17, 9, 9],
-      [17, 8, 8],
+      [
+        [17, 9, 9],
+        [0, 0, 1],
+      ],
+      [
+        [17, 8, 8],
+        [0, 0, 1],
+      ],
     ]);
     expect.soft(standIns(16, 9, 9)).toEqual([]);
 
