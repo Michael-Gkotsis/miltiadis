@@ -40,7 +40,7 @@ Keep the drawing at its true size, and leave its grid with the numbers visible: 
 
 | Set | When |
 |---|---|
-| {{map-sheets:file.sharpness}}, for a PDF | 300 is right for most sheets. Take more for very small print, less if it is too slow. It cannot be changed later |
+| {{map-sheets:file.sharpness}}, for a PDF | 300 is right for most sheets. Take more for very small print, less if it is too slow. To change it later, press {{map-sheets:menu.points}}, then {{map-sheets:place.back}}; the points move along |
 | {{map-sheets:file.white}} | For a drawing without a background, so that only its lines lie on the map |
 
 What you write under {{map-sheets:words.source}} and {{map-sheets:words.marking}} goes onto every print, picture and video that shows the sheet.
@@ -128,13 +128,13 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 
 ### Use the points again
 
-{{map-sheets:menu.savePoints}} writes the points of a sheet into a file, and {{map-sheets:place.open}} reads one, also one that QGIS made. Three things must be the same as when the points were made, because the file does not say them:
+{{map-sheets:menu.savePoints}} writes the points of a sheet into a file, and {{map-sheets:place.open}} reads one, also one that QGIS made. Open them on the same page of the same file.
 
-- the same page of the same file,
-- the same {{map-sheets:file.sharpness}}, for a PDF,
-- the same grid: choose it under {{map-sheets:place.grid}}.
+A file of this application also says its grid and how large the sheet was. The grid is then chosen for you, and for a PDF the {{map-sheets:file.sharpness}} may be another one: the points are moved to fit.
 
-> If one of them differs, the sheet lies on the wrong place although the window says that the points fit. So look whether roads and rivers lie on those of the map.
+A file of QGIS says less, and one saved here before this was added does too. The window then tells you what it could not check. Choose the grid under {{map-sheets:place.grid}}, and for a PDF take the sharpness with which the points were made. If you change it, open the file again.
+
+> Points in the wrong grid, or made on a drawing of another size, still fit each other. So look whether roads and rivers lie on those of the map.
 
 ## What files can I use? {#files}
 

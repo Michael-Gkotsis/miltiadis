@@ -7,7 +7,7 @@ bash ci/gdal-app/build.sh linux     # about 14 minutes on 4 cores; the folder is
 bash ci/gdal-app/build.sh windows   # longer; most of it is GDAL itself
 ```
 
-A finished set is kept under a key of the files in this folder, so a second call only prints its place.
+A finished set is kept under a key of the files in this folder, so a second call only prints its place. The tests of the pack builder run with it where it is built (`built.sh`), and with the set of `ci/gdal.lock` elsewhere, which is slower.
 
 ## What is in it
 

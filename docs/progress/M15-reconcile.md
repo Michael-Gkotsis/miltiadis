@@ -12,7 +12,7 @@ GDAL has shipped since M2 (ADR-0057, ADR-0070), and a process of its own already
 | T05: `ImageSheetSource`, `TiffSheetSource`, the library `geotiff` in the window | Not built. GDAL reads PNG, JPEG, TIFF, BigTIFF, BMP and WebP | No limit of 64 megapixels, and one dependency less |
 | T05, T06: a PDF is rendered in blocks while it is warped | The hidden window draws the page once as pictures of 2,048 pixels; the builder takes them as one picture | The page is drawn in seconds, and the window can close before the warp starts |
 | T09: `tools sheet import`, equal hashes from the application and the tools | Not built, as the foundation review (A14) advises | One way in |
-| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process | Already shipped and already isolated |
+| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process. | Already shipped and already isolated |
 | Warp workers beside the map, budgets for them | The builder process, which M2 has measured beside the map | Nothing new competes with the map |
 | 110 tests | 22 tests, 1 journey (below) | Most of the code is not written |
 
@@ -111,3 +111,13 @@ T02 (fit and formats), T04 (choose, recognise, keep), T05 (hidden window), T06 (
 The journey `own-packs` found that the working folders of a sheet lay in the library of packs; they are in `sheet-work` of the application's folder now.
 
 The points and their undo have a module of their own (`placed-points.ts`). In a video the sheets fade as one layer, "Map sheets".
+
+## Found by the review of the guide, and mended (26 December 2026)
+
+1. Points saved for QGIS were pixels of a drawing whose sharpness the file did not name. Opened on the same page drawn twice as sharp they fitted each other within 0 m, and the sheet lay kilometres off. The file names the size of the sheet now, in two columns that QGIS passes over, and the window scales the points. For a file without that size it says that the fit was not checked against it. Taking opened points back brings the grid of the old ones back too.
+2. The same file did not name its grid. It does now, as an EPSG number in the first line, in a form that QGIS reads, and the window takes the grid from there or asks for it.
+3. With two points the window promised a check after one more. It takes two more, because the third changes the model.
+4. After "Move the points…" of a page, "Back" led to a step without a picture of the page and without a way on. The points are kept there: they move along onto a sharper drawing of the page, and another page starts without them.
+5. A file with a grid of the other side of the equator, or of a sheet whose shape differs by more than the rounding of its pixels, is not taken without a word. What could not be checked stays on the screen for as long as the points do.
+
+Not told apart: another page or file of exactly the same shape. The guide asks for the same page. A sheet that is built keeps no note of what was in doubt about its points: the planner was told before it was built, and points saved from it name the grid and size that it was built with.

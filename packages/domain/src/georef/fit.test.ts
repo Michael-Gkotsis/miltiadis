@@ -262,11 +262,20 @@ test(
     expect(distanceBetween([out[0] ?? 0, out[1] ?? 0], [740_000, 4_200_000])).toBeGreaterThan(150);
 
     const points = FIVE.map(({ id, sheet, grid }) => ({ sheet, grid, isUsed: id !== 4 }));
-    expect(readQgisPoints(writeQgisPoints(points))).toEqual(points);
+    const file = { points, epsg: 32_634, size: [5_000, 7_000] as const };
+    expect(readQgisPoints(writeQgisPoints(file))).toEqual(file);
     const older = '#CRS: x\r\nmapX,mapY,pixelX,pixelY,enable\r\n730000.5,4.2e6,10.25,-20,1\r\n';
-    expect(readQgisPoints(older)).toEqual([
-      { sheet: [10.25, 20], grid: [730_000.5, 4_200_000], isUsed: true },
-    ]);
+    const point = { sheet: [10.25, 20], grid: [730_000.5, 4_200_000], isUsed: true };
+    expect(readQgisPoints(older)).toEqual({ points: [point], epsg: null, size: null });
+    // The system of WKT is the last that it names; the ones before are of its parts.
+    const wkt = 'PROJCRS["x",BASEGEOGCRS["y",ID["EPSG",4230]],ID["EPSG",23034]]';
+    expect(readQgisPoints(older.replace(': x', `: ${wkt}`))?.epsg).toBe(23_034);
+    // Rows that do not agree on the size of the sheet say nothing of it.
+    const sizes = (last: string) =>
+      readQgisPoints(
+        `mapX,mapY,sourceX,sourceY,sheetWidth,sheetHeight\n1,2,3,-4,90,80\n1,2,3,-4,${last}`,
+      )?.size;
+    expect([sizes('90,80'), sizes('45,40'), sizes(',')]).toEqual([[90, 80], null, null]);
     for (const wrong of ['', 'a,b\n1,2', 'mapX,mapY,sourceX,sourceY\n1,2,=1,3']) {
       expect(readQgisPoints(wrong)).toBeNull();
     }

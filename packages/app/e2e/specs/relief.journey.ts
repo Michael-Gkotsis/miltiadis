@@ -77,12 +77,15 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
     const clip = { x, y, width: 24, height: 24 };
     const ground = () => drawn(() => page.screenshot({ clip }));
     const before = await ground();
+    // For a picture of a part of the page Playwright puts the mouse in the middle of the window. By touch the
+    // graph lies there and reads a place, so the card is taken as it stands after the first picture.
+    const read = await sight.innerText();
     await press(button('Display'));
     await press(page.getByText('Night', { exact: true }));
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await ground()).equals(before)).toBe(false);
     await expect(relief).toHaveAttribute('aria-pressed', 'true');
-    expect(await sight.innerText()).toBe(figures);
+    expect(await sight.innerText()).toBe(read);
   });
 
   await test.step('a place is taken hold of where it stands on the hill', async () => {
