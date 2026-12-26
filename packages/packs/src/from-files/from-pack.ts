@@ -47,7 +47,7 @@ export interface KeptAnswers {
 
 /** What a pack kept: its files, looked at again, and the answers of its planner. */
 export interface KeptInPack {
-  readonly files: readonly (Pick<KeptFile, 'source' | 'isSurface'> & {
+  readonly files: readonly (Pick<KeptFile, 'source' | 'isSurface' | 'originals'> & {
     readonly file: InspectedFile;
   })[];
   readonly answers: KeptAnswers;
@@ -153,7 +153,7 @@ export async function inspectKept(
     const inspected: InspectedFile = (await isTrusted(originals, folder))
       ? await inspectFile(file, runner, workDir, file.said)
       : { ...file, kind: 'unusable', reason: 'unreadable', mayBe: [] };
-    files.push({ file: inspected, source, isSurface });
+    files.push({ file: inspected, originals, source, isSurface });
   }
   const ground = files.filter(({ isSurface }) => !isSurface).map(({ file }) => file);
   return { files, answers: answersOf(manifest, ground) };

@@ -5,7 +5,7 @@ import {
   tileIdFromZxy,
 } from '@miltiadis/domain/pmtiles';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { PackLayer } from '@miltiadis/domain';
+import { DataError, InvariantError, type PackLayer } from '@miltiadis/domain';
 import { boxOf, boxShape } from '@miltiadis/domain/tiles';
 import type { TileJoinRequest } from '../../worker-client/index.ts';
 import { RangeCounter } from './app-range-source.ts';
@@ -250,13 +250,14 @@ test(
     const asked: TileJoinRequest[] = [];
     const told: string[] = [];
     let damaged = 0;
+    let fault: Error = new DataError('pack.tile-unknown');
     const joined = new ArrayBuffer(3);
     const protocol = createPackProtocol(
       (_, mountId) => told.push(mountId),
       (request) => {
         asked.push(request);
         const isDamaged = request.parts.some(({ bytes }) => bytes[0] === damaged);
-        return isDamaged ? Promise.reject(new Error('damaged')) : Promise.resolve(joined);
+        return isDamaged ? Promise.reject(fault) : Promise.resolve(joined);
       },
     );
     const load = async (at: string) =>
@@ -285,6 +286,11 @@ test(
     damaged = 2;
     expect(await load('1/0/0')).toBe(joined);
     expect(asked.pop()?.parts).toMatchObject([{ bytes: west }]);
+    expect(told).toEqual(['0b']);
+    // A worker that ended says nothing about either pack.
+    protocol.show([pack('0a', ['basemap'], [0, 0.5]), pack('0b', ['basemap'], [0, 2])]);
+    fault = new InvariantError('worker.fault');
+    await expect(load('1/0/0')).rejects.toBe(fault);
     expect(told).toEqual(['0b']);
     damaged = 0;
     asked.splice(1);

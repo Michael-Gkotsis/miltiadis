@@ -27,7 +27,6 @@ import {
   err,
   GeoStatus,
   gridMmFromGeodetic,
-  InvariantError,
   geodeticFromGridMm,
   ok,
   PACK_ATTRIBUTION_MAX,
@@ -224,17 +223,10 @@ async function fromKeptFiles(
     const seen = join(workDir, `kept-${String(i)}`);
     mkdirSync(seen, { recursive: true });
     const { files: found, answers } = await inspectKept(manifest, folder, runner, seen);
-    const hashes = manifest.originals.map(
-      ({ path, sha256 }) => [join(folder, path), sha256] as const,
-    );
-    for (const { file, source, isSurface } of found) {
+    for (const { file, originals, source, isSurface } of found) {
       if (file.kind === 'unusable') return null;
       // Packs cut from one area hold copies of the same files.
-      // One whose system was said is read from a copy; the pack has the hash of the file itself.
-      const kept = file.ownPath ?? file.path;
-      const own = hashes.filter(([path]) => path === kept || path.startsWith(`${kept}/`));
-      if (own.length === 0) throw new InvariantError('pack.kept-unknown');
-      const key = own.map(([, hash]) => hash).join();
+      const key = originals.map(({ sha256 }) => sha256).join();
       if (!files.has(key)) files.set(key, { file, source, isSurface });
     }
     verticalDatum ??= answers.verticalDatum;

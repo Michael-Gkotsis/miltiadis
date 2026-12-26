@@ -86,7 +86,10 @@ async function answer(request: TileJoinRequest): Promise<TileJoinReply> {
     return { ok: true, tile: await join(request) };
   } catch (error) {
     // A damaged tile is the fault of one pack, not of this worker, which goes on.
-    if (error instanceof DataError || error instanceof DOMException) return { ok: false };
+    // So is one that holds more than there is room for.
+    const isOfTile =
+      error instanceof DataError || error instanceof DOMException || error instanceof RangeError;
+    if (isOfTile) return { ok: false };
     throw error;
   }
 }

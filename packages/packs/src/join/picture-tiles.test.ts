@@ -27,7 +27,9 @@ test(
       length.writeUInt32LE(content.length + 8 + more);
       return `RIFF${length.toString('latin1')}WEBPVP8 ${content}`;
     };
+    const product = '<Table_of_Contents><frame_path>../../x</frame_path>';
     const hostile = [
+      webp(product),
       ...[webp(list), `\u0089PNG\r\n\u001a\n${'\0'.repeat(17)}\u0002${list}`],
       `\u00ff\u00d8\u00ff\u00c0\0\u0011\u0008\0\0\0\0\u0003${list}`,
       // Not the signature or the length of what it seems to be.

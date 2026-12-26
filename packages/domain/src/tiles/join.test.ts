@@ -176,6 +176,11 @@ test(
     long.part(3, layer.bytes);
     const named = { ...cutShort, bytes: long.bytes };
     expect(joinVectorTiles([named])).toHaveLength(0);
+    // Nor is a road of so many points one, which only a cut looks at whole.
+    const winding = Array.from({ length: 150_000 }, (_, i) => [i % 4096, i % 7] as const);
+    const road = tile([{ type: 2, path: winding, name: 'long' }]);
+    const cutRoad = { bytes: road, depth: 0, place: [0, 0], areas: [west] } as const;
+    expect(joinVectorTiles([cutRoad]).length).toBeGreaterThan(100_000);
   },
 );
 

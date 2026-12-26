@@ -75,7 +75,14 @@ function harness(
           return {
             kind: 'inspect-kept',
             kept: {
-              files: [{ file: heights('/pack/originals/0/north.tif'), source, isSurface: true }],
+              files: [
+                {
+                  file: heights('/pack/originals/0/north.tif'),
+                  source,
+                  originals: [],
+                  isSurface: true,
+                },
+              ],
               answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
             },
           };

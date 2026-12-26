@@ -358,8 +358,12 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     });
   });
 
-  const read = (call: () => ReturnType<NewPack['chooseFiles']>): Promise<void> =>
-    get().step === 'files' ? readInto(call, get, set, () => round) : Promise.resolve();
+  const read = async (call: () => ReturnType<NewPack['chooseFiles']>): Promise<void> => {
+    if (get().step !== 'files') return;
+    const before = get().files.length;
+    await readInto(call, get, set, () => round);
+    if (get().files.length !== before) change({});
+  };
 
   function forget(): void {
     round += 1;
@@ -419,7 +423,7 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     },
     answer: (id, change) => answerInto(api, 'pack', [id, change], get, set, () => round),
     remove(id) {
-      set({ files: get().files.filter((file) => file.id !== id) });
+      change({ files: get().files.filter((file) => file.id !== id) });
     },
     toArea() {
       const used = usedNow();

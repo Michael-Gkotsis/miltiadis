@@ -210,12 +210,15 @@ export function createPackProtocol(
     try {
       return await join({ kind, parts: parts.map(({ part }) => part) });
     } catch (error) {
+      // Anything else says nothing about the tiles: the worker ended, or is being closed.
+      if (!(error instanceof DataError)) throw error;
       const whole: HeldPart['part'][] = [];
       for (const { pack, part } of parts) {
         try {
           await join({ kind, parts: [part] });
           whole.push(part);
         } catch (fault) {
+          if (!(fault instanceof DataError)) throw fault;
           tell(pack, fault);
         }
       }

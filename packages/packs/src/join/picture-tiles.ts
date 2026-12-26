@@ -11,7 +11,8 @@
  * and the runner is called three times for each sheet of tiles instead of for each tile.
  *
  * SECURITY: the bytes of a tile come from another person's machine. One that is no picture by its signature and
- * length, or that holds words by which GDAL would open other files, is a `DataError` before GDAL sees it.
+ * length, or that is a list of other files, is a `DataError` before GDAL sees it. The GDAL that reads the others
+ * knows no format but pictures and the sheet that is written here.
  * Test: `picture-tiles.test.ts`.
  */
 import {
@@ -28,7 +29,7 @@ import { join } from 'node:path';
 import { DataError, ok, type Result, type UserError } from '@miltiadis/domain';
 import { layPixels, type Convex } from '@miltiadis/domain/tiles';
 import { saysOthers } from '../gdal/names-others.ts';
-import type { GdalRunner } from '../gdal/runner.ts';
+import { formatsBut, type GdalRunner } from '../gdal/runner.ts';
 import { tileFiles } from '../raster/imagery-pack.ts';
 import { mercatorBounds } from '../raster/mercator.ts';
 import { FORMATS, TILE_PX, type ImageryFormat } from '../raster/tile-archive.ts';
@@ -48,6 +49,8 @@ export interface PicturePart {
 /** The most tiles on one sheet: 64 MiB of pixels. No sheet is taller than the world at the first zoom. */
 export const SHEET_TILES = 256;
 
+/** The sheet, the pictures on it, and the pixels that come out. */
+const NEEDED_FORMATS = ['VRT', 'PNG', 'JPEG', 'WEBP', 'ENVI'];
 const PNG_SIGNATURE = '\u0089PNG\r\n\u001a\n';
 
 const noPicture = (): DataError =>
@@ -119,10 +122,16 @@ async function decoded(
     writeFileSync(join(folder, `tile-${String(i)}`), bytes);
   });
   writeFileSync(join(folder, 'sheet.vrt'), sheetXml(parts));
-  const run = await runner.run('gdal', [
-    ...['raster', 'convert', '--quiet', '--overwrite', '--of', 'ENVI', '--co', 'INTERLEAVE=BIP'],
-    ...[join(folder, 'sheet.vrt'), pixels],
-  ]);
+  const others = await formatsBut(NEEDED_FORMATS, runner);
+  if (!others.ok) return others;
+  const run = await runner.run(
+    'gdal',
+    [
+      ...['raster', 'convert', '--quiet', '--overwrite', '--of', 'ENVI', '--co', 'INTERLEAVE=BIP'],
+      ...[join(folder, 'sheet.vrt'), pixels],
+    ],
+    others.value,
+  );
   return run.ok ? ok(pixels) : run;
 }
 

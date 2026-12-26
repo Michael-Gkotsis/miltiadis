@@ -29,4 +29,4 @@ Option (b).
 - Bad, because whoever is given a pack can read the names of its parts.
 
 ### Confirmation
-`join-packs.parity.test.ts`: the grid file of a joined pack equals, byte for byte, that of a pack built over the same ground at once; packs of two zones are made again from their kept files, and without those their joined heights lie within the larger error that is stated.
+`join-packs.parity.test.ts`: every height of a joined pack, at every level, is that of a pack built over the same ground at once; packs of two zones are made again from their kept files, and without those their joined heights lie within the larger error that is stated.

@@ -11,9 +11,9 @@
  * before they were asked here.
  */
 
-/** Lists of rasters or layers, services, overlays. */
+/** Lists of rasters or layers, services, overlays, and products of several files. */
 const NAMES_OTHERS =
-  /<(?:VRTDataset|OGRVRTDataSource|GDALTileIndexDataset|GDAL_WMS|GroundOverlay|NetworkLink)\b|gdal_streamed_alg/i;
+  /<(?:VRTDataset|OGRVRTDataSource|GDALTileIndexDataset|GDAL_WMS|GroundOverlay|NetworkLink|GDAL_WMTS|Table_of_Contents|(?:PHR_)?DIMAP_Document)\b|gdal_streamed_alg/i;
 
 /** Whether `bytes`, the start of a file or all of it, name others that GDAL would open. */
 export const saysOthers = (bytes: Uint8Array): boolean =>

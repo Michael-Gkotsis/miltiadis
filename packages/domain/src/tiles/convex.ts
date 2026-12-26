@@ -40,8 +40,12 @@ export function boxShape({ west, north, east, south }: SquareBox): Convex {
 
 /** The box round a shape. */
 export function boxOf(shape: Convex): SquareBox {
-  const [xs, ys] = [shape.map(([x]) => x), shape.map(([, y]) => y)];
-  return { west: min(...xs), north: min(...ys), east: max(...xs), south: max(...ys) };
+  let [west, north, east, south] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of shape) {
+    [west, north] = [min(west, x), min(north, y)];
+    [east, south] = [max(east, x), max(south, y)];
+  }
+  return { west, north, east, south };
 }
 
 /** Whether two boxes share ground. */
@@ -145,7 +149,9 @@ export function outsideOf(
   quarterings: number = MOST_QUARTERINGS,
 ): readonly Convex[] {
   const near = shapes.filter((shape) => meets(boxOf(shape), box));
-  if (near.length <= MOST_AT_ONCE || quarterings === 0) return cut([boxShape(box)], near).outside;
+  const whole = [boxShape(box)];
+  if (near.length <= MOST_AT_ONCE || quarterings === 0) return cut(whole, near).outside;
+  if (near.some((shape) => cut(whole, [shape]).outside.length === 0)) return [];
   const { west, north, east, south } = box;
   const [x, y] = [(west + east) / 2, (north + south) / 2];
   return [

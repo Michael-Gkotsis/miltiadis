@@ -22,7 +22,8 @@
         "The trial is not in the application. Its patch, the raw figures, the scripts and the nine packs are kept in the project's folder, `neighbouring-packs/measurement/`.",
         "`node ci/check.mjs --group static`: ok, 22 of 31 steps. The unit and gate groups were not run: only documents changed.",
         "Open: the figures of the reference machine.",
-        "Written by claude-opus-5-6."
+        "Written by claude-opus-5-6.",
+        "Commit e4a8cabc."
       ]
     },
     {
@@ -35,7 +36,8 @@
       "status": "done",
       "evidence": [
         "Drawn on 25 December 2026, with the area screen of a split area (T15) beside them; they wait for the owner's answer.",
-        "Approved by the owner's card of 25 December 2026, 21:34 UTC: \"Build as drawn\". It also covers more than two open packs, new requests between the window and the core, and manifest version 4 for the overview."
+        "Approved by the owner's card of 25 December 2026, 21:34 UTC: \"Build as drawn\". It also covers more than two open packs, new requests between the window and the core, and manifest version 4 for the overview.",
+        "Commit e4a8cabc."
       ]
     },
     {
@@ -207,7 +209,7 @@
         "ADR-0091 to 0093, `docs/demos/M16-demo.md`, READMEs. Map sheets are shown for every pack on the map (merge of milestone/m2).",
         "Tests: 16 of 16 allowed; journeys: 2 of 2. `region` may take 60 s (owner's card, 26 December 2026, 01:08 UTC).",
         "Written by claude-opus-5-6.",
-        "Independent review of 25bba84f: 2 high, 8 medium and 4 low findings, all mended in 4e5b0318 with a test at each but the wording. On it all 19 journeys pass by mouse in 8.2 min, `region` (30.5 s) and `large-area` (13.4 s) also by touch.",
+        "Independent review of 25bba84f: 2 high, 8 medium and 4 low findings, mended in 4e5b0318. A second one found that some were mended in part, and the rest was mended after it. On it all 19 journeys pass by mouse in 8.2 min, `region` (30.5 s) and `large-area` (13.4 s) also by touch.",
         "Commit 86b3cc5f, 25bba84f and 4e5b0318. Checked whole on 4e5b0318: `check.mjs --group static` (22 of 31 steps ok), `--group unit` (5 of 31) and `--group gates` (4 of 31), which together are `pnpm check`."
       ]
     },
@@ -311,7 +313,7 @@
       "text": "Around a former border, sight lines, viewsheds, slopes and profiles in a pack joined from parts of one grid equal, byte for byte, those of a pack built over the same ground at once.",
       "passes": true,
       "evidence": [
-        "`join-packs.parity.test.ts` (4e5b0318): every tile of the heights of a joined pack, at every level, equals that of a pack built over the same ground at once. Sight lines, viewsheds, slopes and profiles read nothing else, and the same input gives the same result."
+        "`join-packs.parity.test.ts` (4e5b0318): every tile of the heights of a joined pack, at every level, equals that of a pack built over the same ground at once. Sight lines, viewsheds, slopes and profiles over the bare ground are worked out from them, and the same input gives the same result. Heights with trees and buildings are copied in the same way; no test joins a pack with them."
       ]
     },
     {
@@ -335,7 +337,7 @@
       "text": "No feature is drawn twice and no gap shows where two packs overlap or touch, flat and in 3D.",
       "passes": true,
       "evidence": [
-        "`join.test.ts`: ground shared out covers each pixel once, and two frames that share a part of a side leave no strip (4e5b0318). `region.test.ts`: which packs are drawn, also beside a leaning side. Seen flat and in 3D with 8 packs: `docs/performance/neighbouring-packs.md`. Where only one of two packs has a corner on the shared side, a strip narrower than a pixel at zoom 18 can remain."
+        "`join.test.ts`: ground shared out covers each pixel once, and two frames that share a part of a side leave no strip (4e5b0318). `region.test.ts`: which packs are drawn, also beside a leaning side. Seen flat and in 3D with 8 packs: `docs/performance/neighbouring-packs.md`. Where only one of two packs has a corner on the shared side, a strip of less than half a metre can remain."
       ]
     },
     {
@@ -367,7 +369,7 @@
       "text": "An area across a zone border is covered on both sides, the overlap is drawn once, and the application says that calculations use one zone at a time.",
       "passes": true,
       "evidence": [
-        "`split-area.test.ts` covers areas over two zones; `join.test.ts` shares overlapping ground out once; the journey `large-area` reads the sentence about zones on 4e5b0318."
+        "`split-area.test.ts` covers areas over two zones; `join.test.ts` shares overlapping ground out once; the journey `large-area` cuts over two zones and reads that a calculation works in one pack at a time, on 4e5b0318."
       ]
     },
     {

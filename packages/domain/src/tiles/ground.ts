@@ -12,7 +12,7 @@
  * side of 100 km. Two packs that touch would show a blank strip of that width between straight sides. So a
  * frame is cut into pieces at round coordinates of its zone: two packs that share a side have the same corners on
  * it, and nothing shows between them. Where only one has a corner, because the other goes on, the strip is less
- * than a pixel wide. Further out a pixel is more ground, so there are fewer corners: thousands of pieces would
+ * than a pixel wide, also once a road of zoom 15, the deepest there is, is enlarged to zoom 18. Further out a pixel is more ground, so there are fewer corners: thousands of pieces would
  * else be cut out of one coarse tile.
  *
  * INVARIANT: a place belongs to the first pack whose frame holds it. So nothing is drawn twice, and heights,
@@ -35,12 +35,12 @@ import { TILE_MARGIN } from './join-vector.ts';
 export type Ground = (z: number) => readonly Convex[];
 
 /**
- * UNITS: metres of the zone between two corners, at zoom 18 and beyond; twice as many for each two zooms further
+ * UNITS: metres of the zone between two corners, at zoom 16 and beyond; twice as many for each two zooms further
  * out, where a pixel is four times as wide. A side that runs east lies some 165 m off a straight line on
  * 100 km, one that runs north less than 20 m, and on a part of it by the square of that part less.
  */
 const CORNERS_EVERY = { east: 5000, north: 16_000 } as const;
-const FINEST_ZOOM = 18;
+const FINEST_ZOOM = 16;
 const PI = 3.141592653589793;
 
 type Framed = Pick<PackManifest, 'frame'>;
