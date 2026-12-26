@@ -32,6 +32,19 @@ function writeHills(path: string): string {
   return path;
 }
 
+/** A photo of 3 by 1.5 km from `westM` on, in cells of 3 m. It shows ground only in its eastern sixth. */
+function writePhoto(path: string, westM: number, northM: number): string {
+  const [across, down] = [1024, 512];
+  const band = Uint8Array.from({ length: across * down }, (_, i) => (i % across < 860 ? 0 : 200));
+  const place = ['UTM', 1, 1, westM, northM, 3, 3, 34, 'North', 'WGS-84'].join(', ');
+  const size = [`samples = ${String(across)}`, `lines = ${String(down)}`, 'bands = 3'];
+  const header = ['ENVI', ...size, 'data type = 1', 'interleave = bsq', 'byte order = 0'];
+  header.push(`map info = {${place}}`, 'data ignore value = 0', '');
+  writeFileSync(path.replace(/bin$/, 'hdr'), header.join('\n'));
+  writeFileSync(path, Buffer.concat([band, band, band]));
+  return path;
+}
+
 /** The box of a pack with this frame. */
 function boxOf(frame: Frame): Box {
   const extent = frameExtentE7(packFrameOf({ frame }));
@@ -115,6 +128,19 @@ test(
       { path: outlinePath, shownName: 'house' },
       { runner, workDir: scratch('look-house') },
     );
+    // The box of the photo covers the whole area and its ground only the eastern half. The other photo is of
+    // another place.
+    const northM = whole.originNorthingM + whole.heightM;
+    const photos = await Promise.all(
+      [whole.originEastingM, 700_000].map((westM, i) => {
+        const shownName = i === 0 ? 'photo' : 'photo of another place';
+        const at = writePhoto(join(folder, `photo-${String(i)}.bin`), westM, northM);
+        return inspectFile(
+          { path: at, shownName },
+          { runner, workDir: scratch(`look-${String(i)}`) },
+        );
+      }),
+    );
     const wishesFor = (name: string, frame: Frame): PackWishes => ({
       name,
       box: boxOf(frame),
@@ -123,7 +149,7 @@ test(
       verticalErrorMm: 1000,
       verticalErrorBasis: 'declared-by-user',
       builtOn: '2026-12-25',
-      files: [file, outline].map((each) => ({ file: each, source: sourceTextOf(each) })),
+      files: [file, outline, ...photos].map((each) => ({ file: each, source: sourceTextOf(each) })),
     });
     const cutM = whole.originEastingM + 1536;
     const left = { ...whole, widthM: 1536 };
@@ -155,6 +181,16 @@ test(
     // Only the pack with the house holds an estimate.
     expect(west.manifest.analysisGrid?.objects).toBeNull();
     expect(east.manifest.analysisGrid?.objects).toMatchObject({ withHeight: 1 });
+    // A photo that shows nothing of a pack is left out of it, and named in no other place either.
+    const photosOf = ({ layers, sources }: PackManifest) => [
+      layers.filter(({ key }) => key === 'imagery').length,
+      ...sources.filter(({ id }) => id === 'imagery').map(({ title }) => title),
+    ];
+    expect([one, west, east].map(({ manifest }) => photosOf(manifest))).toEqual([
+      [1, 'photo'],
+      [0],
+      [1, 'photo'],
+    ]);
     // Heights of trees that lie outside an area do not make its pack larger.
     if (file.kind !== 'heights') throw new Error('no heights');
     const trees = { ...file, box: [25, 38, 25.1, 38.1] as const };
