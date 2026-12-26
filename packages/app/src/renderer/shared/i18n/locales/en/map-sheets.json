@@ -157,7 +157,7 @@
     "asking": "Type it, or press it on the map",
     "unread": "Not a place in this grid",
     "example": "758000 4270000",
-    "exampleDegrees": "41.1500, 26.3000",
+    "exampleDegrees": "38.5400, 23.9600",
     "use": "Use point {id}",
     "valueOf": "Place of point {id}",
     "removePoint": "Remove point {id}",
