@@ -171,6 +171,8 @@ export type BuilderReply =
       readonly kind: 'inspect';
       /** Each file with the first text for its origin. */
       readonly files: readonly ReadFile[];
+      /** There were more files than one pack takes. */
+      readonly isCut: boolean;
     }
   | { readonly kind: 'inspect-kept'; readonly kept: KeptInPack }
   | {

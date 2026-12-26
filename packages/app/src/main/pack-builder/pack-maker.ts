@@ -35,6 +35,7 @@ import {
   MAX_FILES,
   type BuildFailureCode,
   type Compared,
+  type newPackAddDropped,
   type newPackAddKept,
   type newPackBuild,
   type newPackJoin,
@@ -105,7 +106,9 @@ export interface PackMakerDeps extends BuilderCallDeps {
 
 /** What the handlers and the end of the application call. */
 export interface PackMaker {
-  readonly add: (paths: readonly string[]) => Promise<Result<NewPackFile[], PackFault>>;
+  readonly add: (
+    paths: readonly string[],
+  ) => Promise<Result<ResponseOf<typeof newPackAddDropped>, PackFault>>;
   /** Reads the files that the pack in `packDir` kept; those that were there before are forgotten. */
   readonly addKept: (
     packDir: string,
@@ -684,7 +687,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
   /** Reads what the person chose and gives each file its number. */
   async function readChosen(
     chosenPaths: readonly string[],
-  ): Promise<Result<NewPackFile[], PackFault>> {
+  ): Promise<Result<ResponseOf<typeof newPackAddDropped>, PackFault>> {
     const { signal } = stop;
     cleaned ??= rm(filesFolder, { recursive: true, force: true });
     await cleaned;
@@ -708,7 +711,7 @@ export function createPackMaker(deps: PackMakerDeps): PackMaker {
       files.set(id, { file, source });
       added.push(describe(id, file, source));
     }
-    return ok(added);
+    return ok({ files: added, isCut: reply.value.isCut });
   }
 
   /** Reads the file with this number again, with what the person says of it. */

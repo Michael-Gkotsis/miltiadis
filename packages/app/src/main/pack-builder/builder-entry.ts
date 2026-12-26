@@ -131,7 +131,7 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
         const inspected = await inspectFile(file, own);
         files.push({ file: inspected, source: sourceTextOf(inspected) });
       }
-      return { kind: 'inspect', files };
+      return { kind: 'inspect', files, isCut: found.length > total };
     }
     case 'inspect-kept': {
       const manifest = readManifestOf(request.packDir);
@@ -145,7 +145,7 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
     }
     case 'inspect-again': {
       const file = await inspectFile(request.file, own, request.answer);
-      return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
+      return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }], isCut: false };
     }
     case 'preview': {
       const { files, trees, area, picture } = request;

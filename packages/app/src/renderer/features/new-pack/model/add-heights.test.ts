@@ -32,8 +32,8 @@ function aWorld(files: NewPackFile[]) {
   let end: (reply: Reply) => void = () => undefined;
   const stopped = err<IpcError>({ code: 'user.cancelled', message: 'stopped' });
   const newPack: NewPack = {
-    chooseFiles: () => Promise.resolve(ok({ files })),
-    addDropped: () => Promise.resolve(ok({ files })),
+    chooseFiles: () => Promise.resolve(ok({ files, isCut: false })),
+    addDropped: () => Promise.resolve(ok({ files, isCut: false })),
     addKept: () => Promise.reject(new Error('not asked')),
     answer: () => Promise.reject(new Error('not asked')),
     preview: () => Promise.resolve(ok({ size: null, cuts: null, freeBytes: 9, picture: null })),

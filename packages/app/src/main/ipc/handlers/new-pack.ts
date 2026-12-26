@@ -67,11 +67,11 @@ export function registerNewPackHandlers(register: RegisterChannel, deps: NewPack
   register(newPackChooseFiles, async ({ purpose }) => {
     const paths = await chooseFiles();
     const added = paths.length === 0 ? err('cancelled' as const) : await makers[purpose].add(paths);
-    return reply(newPackChooseFiles.name, added.ok ? ok({ files: added.value }) : added);
+    return reply(newPackChooseFiles.name, added);
   });
   register(newPackAddDropped, async ({ purpose, paths }) => {
     const added = await makers[purpose].add(paths);
-    return reply(newPackAddDropped.name, added.ok ? ok({ files: added.value }) : added);
+    return reply(newPackAddDropped.name, added);
   });
   register(newPackAddKept, async ({ mountId }) => {
     const folder = folderOf(mountId);

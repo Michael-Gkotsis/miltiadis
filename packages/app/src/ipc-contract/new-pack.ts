@@ -25,6 +25,8 @@ const Millimetres = z.number().check(z.int(), z.positive());
 
 /** The most files of one pack: sheets of 1 km for an area of 45 km by 45 km. */
 export const MAX_FILES = 2000;
+/** The most files and folders that can be dropped at once. */
+const MAX_DROPPED = 50_000;
 
 /** West, south, east and north, in WGS 84 degrees. */
 const Box = z.tuple([
@@ -186,7 +188,11 @@ const Purpose = z.enum(['pack', 'heights', 'join']);
 export type FilesPurpose = z.infer<typeof Purpose>;
 
 /** The files that were added now; one that was there before comes with the number it has. */
-const AddedFiles = z.strictObject({ files: z.array(NewPackFile).check(z.maxLength(MAX_FILES)) });
+const AddedFiles = z.strictObject({
+  files: z.array(NewPackFile).check(z.maxLength(MAX_FILES)),
+  /** There were more than `MAX_FILES`, and those beyond were not added. */
+  isCut: z.boolean(),
+});
 
 /** `newPack:chooseFiles`: main asks for files and reads what they hold. */
 export const newPackChooseFiles = defineChannel({
@@ -200,9 +206,10 @@ export const newPackAddDropped = defineChannel({
   name: CHANNEL_NAMES.newPackAddDropped,
   request: z.strictObject({
     purpose: Purpose,
+    /** More than a pack takes, so that the reply can say that some were left out. */
     paths: z
       .array(z.string().check(z.minLength(1), z.maxLength(32_767)))
-      .check(z.minLength(1), z.maxLength(MAX_FILES)),
+      .check(z.minLength(1), z.maxLength(MAX_DROPPED)),
   }),
   response: AddedFiles,
 });

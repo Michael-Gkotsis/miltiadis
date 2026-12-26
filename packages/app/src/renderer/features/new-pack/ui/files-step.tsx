@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { HeightsRole, NewPackFile } from '@/shared/api/index.ts';
+import { MAX_FILES, type HeightsRole, type NewPackFile } from '@/shared/api/index.ts';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import {
@@ -217,7 +217,7 @@ export function FilesStep({
 }) {
   const { t } = useTranslation('new-pack');
   const { t: guide } = useTranslation('guide');
-  const { files, reading, readFailure } = state;
+  const { files, reading, readFailure, isCut } = state;
   const of = (kind: NewPackFile['kind']): NewPackFile[] =>
     files.filter((file) => file.kind === kind && !isAsking(file));
   const failures: Readonly<Record<ReadFailure, string>> = {
@@ -261,6 +261,11 @@ export function FilesStep({
       {readFailure !== null && (
         <Callout tone="danger" role="alert">
           {failures[readFailure]}
+        </Callout>
+      )}
+      {isCut && files.length > 0 && (
+        <Callout tone="warning" role="alert">
+          {t('files.tooMany', { most: MAX_FILES })}
         </Callout>
       )}
       <Group title={t('files.asking')} isUsed files={askingOf(files)} {...row} />

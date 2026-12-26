@@ -210,7 +210,10 @@ async function judgeZip(
   return !isBomb && hasRoom(workDir, bytes) ? 'files' : 'refused';
 }
 
-/** The files that `paths` name. A zip that cannot be unpacked stays as it is, for `inspect` to refuse. */
+/**
+ * The files that `paths` name, up to one more than `MAX_FILES`: that one says that some are left out. A zip that
+ * cannot be unpacked stays as it is, for `inspect` to refuse.
+ */
 export async function listPlannerFiles(
   paths: readonly string[],
   runner: GdalRunner,
@@ -219,6 +222,7 @@ export async function listPlannerFiles(
   const files: PlannerFile[] = [];
   const all = nothingFound();
   for (const named of paths.map((path) => resolve(path))) {
+    if (files.length > MAX_FILES) break;
     // Any file of a grid of Esri stands for the whole grid.
     const chosen = /\.adf$/i.test(named) ? (mainFileOf(dirname(named)) ?? named) : named;
     if (!existsSync(chosen)) {
@@ -276,5 +280,5 @@ export async function listPlannerFiles(
       seen.add(path);
       return true;
     })
-    .slice(0, MAX_FILES);
+    .slice(0, MAX_FILES + 1);
 }

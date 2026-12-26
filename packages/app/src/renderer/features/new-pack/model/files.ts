@@ -88,6 +88,8 @@ export interface FilesState {
   } | null;
   /** The last files could not be read at all. */
   readonly readFailure: ReadFailure | null;
+  /** More files were added than one pack takes; those beyond are not in the list. */
+  readonly isCut: boolean;
 }
 
 /** Whether the window offers this reference. */
@@ -98,6 +100,7 @@ export const NO_FILES: FilesState = {
   answers: {},
   reading: null,
   readFailure: null,
+  isCut: false,
 };
 
 /** What the list of files calls. */
@@ -308,9 +311,12 @@ export async function readInto(
   if (mine !== round()) return;
   set({ reading: null });
   if (reply.ok) {
-    const { files } = get();
+    const { files, isCut } = get();
     const known = new Set(files.map(({ id }) => id));
-    set({ files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))] });
+    set({
+      files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))],
+      isCut: isCut || reply.value.isCut,
+    });
   } else if (reply.error.code !== 'user.cancelled') {
     set({ readFailure: readFailureOf(reply.error) });
   }

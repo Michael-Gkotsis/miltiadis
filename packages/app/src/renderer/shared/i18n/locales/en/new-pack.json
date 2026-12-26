@@ -16,6 +16,7 @@
     "choose": "Choose files…",
     "reading": "Reading the files…",
     "readingOf": "Reading file {done} of {total}…",
+    "tooMany": "A pack takes up to {most, number} files. The files beyond that were not added. Build another pack from them; the map shows both side by side.",
     "heights": "Heights",
     "features": "Roads, water, buildings, names",
     "picture": "Picture of the ground (optional)",

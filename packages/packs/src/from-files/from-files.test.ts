@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -32,7 +33,7 @@ import { crsName, ELLIPSOID } from './file-facts.ts';
 import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
 import { contoursFor, idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
-import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
+import { listPlannerFiles, MAX_FILES, type FileAnswer } from './planner-files.ts';
 import { isPlaceIn } from './position.ts';
 import { previewHeights } from './preview.ts';
 
@@ -116,7 +117,15 @@ test(
   async ({ skip }) => {
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
-    const { folder, gdal, inspect, inspectAs } = bench(binDir);
+    const { folder, runner, gdal, inspect, inspectAs } = bench(binDir);
+    // One file too many is listed, so that the window can say that some are left out.
+    const many = join(folder, 'many');
+    mkdirSync(many);
+    for (let at = 0; at < MAX_FILES + 3; at += 1)
+      writeFileSync(join(many, `${String(at)}.tif`), '');
+    const paths = readdirSync(many).map((name) => join(many, name));
+    for (const named of [[many], paths])
+      expect(await listPlannerFiles(named, runner, folder)).toHaveLength(MAX_FILES + 1);
     const chosen = join(folder, 'chosen');
     mkdirSync(chosen);
     const plain = writeHeights(folder, 'plain');

@@ -55,6 +55,7 @@ function harness(
           return {
             kind: 'inspect',
             files: request.paths.map((path) => ({ file: heights(path), source })),
+            isCut: false,
           };
         case 'preview': {
           const size = { utmZone: 34, widthM: 8704, heightM: 11_264 };
@@ -98,7 +99,7 @@ function harness(
           // The copy that says where the file lies.
           const own = { ownPath: request.file.path, said: request.answer };
           const file = { ...heights('/tmp/copy.vrt'), ...own };
-          return { kind: 'inspect', files: [{ file, source }] };
+          return { kind: 'inspect', files: [{ file, source }], isCut: false };
         }
         case 'build':
         case 'patch':
@@ -133,7 +134,7 @@ function harness(
     return maker.build({
       name: 'North',
       area,
-      files: files.value.map(({ id }) => ({ id, source, role: 'ground' as const })),
+      files: files.value.files.map(({ id }) => ({ id, source, role: 'ground' as const })),
       ...({ quality: 'exact', isKeepingFiles: true } as const),
       verticalDatum: 'EPSG:5716',
       verticalErrorMm: 2000,
