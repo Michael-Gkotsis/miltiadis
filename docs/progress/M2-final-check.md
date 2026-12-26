@@ -20,17 +20,17 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | | Feature | Look at | Speed | Works | Fits | Makes sense |
 |---|---|---|---|---|---|---|
 | A1 | Installing, first start, start again, quitting | The installed file on each system; time until the map can be used | | | | |
-| A2 | A second start, a crash, a restart after a fault | Work is there again; no second window | | | | |
+| A2 | A second start, a crash, a restart after a fault | Work is there again; no second window | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A3 | Welcome without a pack, recent packs | Says what to do first | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A4 | Left panel: strip, open, close, width, groups | Each group; a narrow and a wide window | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A5 | Project bar and its menus | Name, undo, redo, Display, panels | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A6 | Status bar | Position, scale, ground, slope, system, north | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A7 | Looks: Day, Dark, Night | Every panel, window, card and the map itself; contrast | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A8 | Every shortcut, changing one, borrowing a tool | The help says what the key does | ok, [measured](../performance/whole-app-M2.md) | | | |
-| A9 | Touch alone, and keyboard alone | Every feature can be reached | | | | |
+| A9 | Touch alone, and keyboard alone | Every feature can be reached | keys ok, [measured](../performance/whole-app-M2.md); touch at the close | | | |
 | A10 | Greek and English | No missing, clipped or mixed text; the same word for the same thing | | | | |
 | A11 | Diagnostics, performance panel, export of a fault | Says nothing about the planner's work | ok, [measured](../performance/whole-app-M2.md) | | | |
-| A12 | No network request | Every journey, start to end | | | | |
+| A12 | No network request | Every journey, start to end | no figure | | | |
 
 ## Packs
 
@@ -94,7 +94,7 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | E5 | What is seen from a line, and of a line | The slider and the whole | ok, [measured](../performance/whole-app-M2.md) | | | |
 | E6 | Results that are kept, named, moved and shown again | After a restart and on another pack | ok, [measured](../performance/whole-app-M2.md) | | | |
 | E7 | Buildings and trees in the results | With and without them | ok, [measured](../performance/whole-app-M2.md) | | | |
-| E8 | The TypeScript kernels in place of the WebAssembly ones | The same results | | | | |
+| E8 | The TypeScript kernels in place of the WebAssembly ones | The same results | ok, [measured](../performance/whole-app-M2.md) | | | |
 
 ## Work and exports
 
@@ -107,7 +107,7 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | F5 | Studio: steps, times, ways to appear, looks, views | Every kind of drawing and result | ok, [measured](../performance/whole-app-M2.md) | | | |
 | F6 | Studio: play, scrub, save a video | 2D, 3D, the profile beside the map, several packs | ok, [measured](../performance/whole-app-M2.md) | | | |
 | F7 | Guide: every chapter, link and search | What it says is what the application does | ok, [measured](../performance/whole-app-M2.md) | | | |
-| F8 | Every message and question | Plain words, and what to do next | | | | |
+| F8 | Every message and question | Plain words, and what to do next | no figure | | | |
 
 ## All together
 
@@ -118,8 +118,8 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | Z3 | Long use | Two hours of changing work: memory comes back, nothing slows down | | | | |
 | Z4 | Changes in the middle | Another pack, look, coordinate system, north or height reference while results, a graph, a build or the studio are open | ok, [measured](../performance/whole-app-M2.md) | | | |
 | Z5 | Two things at the same time | A pack is built or a video saved while the planner goes on working | ok, [measured](../performance/whole-app-M2.md) | | | |
-| Z6 | The heaviest input | 100 by 100 km, a dense city, a fine drone survey, a large photo | | | | |
-| Z7 | The same figure everywhere | A length, height, position or result reads the same on the map, card, list, graph, print, picture and video | | | | |
+| Z6 | The heaviest input | 100 by 100 km, a dense city, a fine drone survey, a large photo | ok, [measured](../performance/whole-app-M2.md) | | | |
+| Z7 | The same figure everywhere | A length, height, position or result reads the same on the map, card, list, graph, print, picture and video | no figure | | | |
 
 ## What cannot be tested here
 

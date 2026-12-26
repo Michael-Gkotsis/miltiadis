@@ -196,6 +196,16 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 - **No leak.** The heap of JavaScript stays at 68 to 70 MB, nodes and listeners do not grow. What grows is the store of finished viewsheds, which has a limit of its own (M2 plan, section 3), and tiles that are given back at rest.
 - **86 minutes of the same work with three packs, the studio, looks and panels**: 462 rounds, 8.0 s for the median of the first twenty and 8.4 s for the last. The heap stays between 54 and 145 MB. The memory of the window went from 1.0 GB to between 1.35 and 1.8 GB. The test gave up when two other programs used the whole machine. Afterwards a fault of the test itself showed: its second clicks fell on the open card, so its sight lines and profiles were begun and not finished. What it says of zoom, 3D, studio, looks and panels counts. The two hours are to be run again with the mended test, and what the window holds at rest is to be read then.
 
+## Starting, keys and the second kernels
+
+Commit 4373ce3a.
+
+- **A second start (A2)** while the application runs ends after 0.2 s and brings the open window to the front. After a crash the work is there again (projects journey).
+- **Keys alone (A9)**: 23 stops of the Tab key go once round the window, and each shows where it is. The palettes are one stop each and take the arrow keys, as the pattern for toolbars says.
+- **The TypeScript kernels (E8)** gave the same card, word for word, for a sight line, a profile and a viewshed at the same places. The viewshed of the small test range took 0.47 s instead of 0.14 s.
+- **The heaviest input (Z6)** is spread over this page: the area of 96 by 96 km, the dense city, laser points of a square kilometre and photos of 100 megapixels.
+- **The same figure (Z7)**: a line of 25.8 km and 136° read so on the map, in the list, in its details, on the profile card and in 3D. Prints, pictures and videos draw the same text; the accuracy check of the close reads them.
+
 ## Found and changed
 
 | What | Row | State |
@@ -222,4 +232,4 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 
 ## Still to measure
 
-Restart after a crash, touch alone and keys alone, every refused file, the TypeScript kernels, Greek. The situations Z1, Z6, Z7 and two hours of use. The reference machine for every row, when the owner is at it.
+With the close of M2: Greek (A10), touch alone (A9), one whole piece of work (Z1) and two hours of use (Z3), all on the last state. An installed file on real Windows (A1) and the reference machine for every row: when the owner is at it.
