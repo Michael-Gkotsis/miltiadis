@@ -34,6 +34,8 @@ const HEM_M = 1.5;
 const CELLS = 256;
 /** The most corners of the triangles of a tile, 48 MB: seven times those of a dense city. */
 const MOST_CORNERS = 3_000_000;
+/** The most looks at an edge while all roofs are cut into rows, some seconds; a dense city has some millions. */
+const MOST_LOOKS = 50_000_000;
 /** The numbers of a corner: place in the square of the tile, height in metres, light. */
 export const ROOF_FLOATS = 4;
 
@@ -192,8 +194,9 @@ class Corners {
   /** One corner. */
   add(x: number, y: number, z: number, light: number): void {
     if (this.#length + ROOF_FLOATS > this.#data.length) {
-      if (this.#length >= MOST_CORNERS * ROOF_FLOATS) throw new DataError('pack.tile-unknown');
-      const larger = new Float32Array(this.#data.length * 2);
+      const most = MOST_CORNERS * ROOF_FLOATS;
+      if (this.#length >= most) throw new DataError('pack.tile-unknown');
+      const larger = new Float32Array(Math.min(most, this.#data.length * 2));
       larger.set(this.#data);
       this.#data = larger;
     }
@@ -287,11 +290,12 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
     curtain(a, b, (height) => height - HEM_M, -lightOn(0, 0, 1));
   };
 
+  let looks = 0;
   for (const [area, { rings }] of parts.outlines.entries()) {
     const foot = (feet[area] ?? NaN) - FOOT_M;
     // Nothing stands on it, though a neighbour's roof reaches a little over its edge.
     if (Number.isNaN(foot)) continue;
-    addRoof(rings, roof, hem);
+    looks += addRoof(rings, MOST_LOOKS - looks, roof, hem);
     // The rings of a tile keep the building on their right, those of its courtyards too.
     for (const ring of rings) {
       for (const [i, a] of ring.entries()) {
@@ -318,12 +322,15 @@ export function roofMesh(parts: RoofParts): RoofMesh | null {
 /**
  * Cuts the area inside `rings` and inside the tile into triangles no larger than a cell. Between two heights at
  * which nothing begins or ends, an area is a row of pieces with straight sides, whatever its shape.
+ *
+ * Gives how many looks at an edge it took, and throws a `DataError` when that is more than `most`.
  */
 function addRoof(
   rings: TileArea['rings'],
+  most: number,
   roof: (a: SquarePoint, b: SquarePoint, c: SquarePoint) => void,
   hem: (a: SquarePoint, b: SquarePoint) => void,
-): void {
+): number {
   const edges = rings.flatMap((ring) =>
     ring.flatMap((a, i) => {
       const b = ring[(i + 1) % ring.length] ?? a;
@@ -343,6 +350,8 @@ function addRoof(
   const cuts = new Set([north, south, ...ys.filter((y) => y > north && y < south)]);
   for (let line = Math.ceil(north * CELLS); line < south * CELLS; line += 1) cuts.add(line / CELLS);
   const rows = [...cuts].filter((y) => y >= north).sort((a, b) => a - b);
+  const looks = rows.length * edges.length;
+  if (looks > most) throw new DataError('pack.tile-unknown');
   for (const [i, top] of rows.entries()) {
     const bottom = rows[i + 1];
     if (bottom === undefined) break;
@@ -380,6 +389,7 @@ function addRoof(
       }
     }
   }
+  return looks;
 }
 
 /** What of a convex shape lies east (`side` 1) or west (-1) of `x`. */

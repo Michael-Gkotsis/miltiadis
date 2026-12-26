@@ -74,16 +74,17 @@ export function roofTilesOn(
   return [...wanted.values()];
 }
 
+/** Whether the tile `inner` lies in the coarser one `outer`. */
+const isIn = ([z, x, y]: At, [oz, ox, oy]: At): boolean =>
+  oz < z && x >> (z - oz) === ox && y >> (z - oz) === oy;
+
+/** Whether one of `tiles` is coarser than the tile `at` and holds it. */
+export const isHeldBy = (at: At, tiles: Iterable<{ readonly at: At }>): boolean =>
+  [...tiles].some((tile) => isIn(at, tile.at));
+
 /** What of `there` shows the buildings of the tile `at` until it is made: the finest that holds it, else those in it. */
-export function standInsFor<T extends { readonly at: At }>(
-  [z, x, y]: At,
-  there: readonly T[],
-): T[] {
-  const holding = there.filter(
-    ({ at: [tz, tx, ty] }) => tz < z && x >> (z - tz) === tx && y >> (z - tz) === ty,
-  );
+export function standInsFor<T extends { readonly at: At }>(at: At, there: readonly T[]): T[] {
+  const holding = there.filter((tile) => isIn(at, tile.at));
   if (holding.length > 0) return holding.sort((a, b) => b.at[0] - a.at[0]).slice(0, 1);
-  return there.filter(
-    ({ at: [tz, tx, ty] }) => tz > z && tx >> (tz - z) === x && ty >> (tz - z) === y,
-  );
+  return there.filter((tile) => isIn(tile.at, at));
 }

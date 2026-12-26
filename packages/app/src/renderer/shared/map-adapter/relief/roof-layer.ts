@@ -26,7 +26,7 @@ import type { Archive } from '../frame-ground.ts';
 import { worldFromGeodetic } from '../points/mercator-grid.ts';
 import { tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
 import { inkOf, metresAt, programOf } from './gl.ts';
-import { groundOf, roofTilesOn, standInsFor, type At } from './roof-tiles.ts';
+import { groundOf, isHeldBy, roofTilesOn, standInsFor, type At } from './roof-tiles.ts';
 
 const LAYER_ID = 'roofs';
 /** The dots along the picture of a tile, which is some 512 CSS pixels wide on the screen. */
@@ -242,11 +242,11 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
       }
     } finally {
       underWay -= 1;
+      // There is room for another now.
+      if (tiles.get(keyOf(at)) !== tile) map.triggerRepaint();
     }
     if (tiles.get(keyOf(at)) !== tile) {
       for (const [, , picture] of made.photo?.pieces ?? []) picture.close();
-      // There is room for another now.
-      map.triggerRepaint();
       return;
     }
     tile.made = made;
@@ -286,7 +286,7 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
   };
 
   /**
-   * The tiles in view, the nearest first, and what is drawn of them now; asks for those that are not there.
+   * The tiles in view, the nearest first; asks for those that are not there.
    * `perMetre` turns heights as they are drawn into units of the map.
    */
   const inView = (matrixOfMap: ArrayLike<number>, up: number, perMetre: number) => {
@@ -307,21 +307,28 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
       tiles.set(key, tile);
       void make(tile);
     }
+    isWhole = [...wanted.keys()].every((key) => (tiles.get(key)?.made ?? null) !== null);
+    return wanted;
+  };
+
+  /** What is drawn now for the tiles `wanted`, or in the place of those that are not ready; frees what is spare. */
+  const drawnFor = (wanted: ReadonlyMap<string, At>): readonly RoofTile[] => {
     const there = [...tiles.values()].filter(({ held: isThere }) => isThere !== null);
     const drawn = new Set<RoofTile>();
     for (const [key, at] of wanted) {
       const tile = tiles.get(key);
       const isReady = tile !== undefined && (tile.held !== null || tile.made?.mesh === null);
-      for (const each of isReady ? [tile] : standInsFor(at, there)) {
-        each.last = drawing;
-        drawn.add(each);
-      }
+      for (const each of isReady ? [tile] : standInsFor(at, there)) drawn.add(each);
     }
-    const old = [...tiles].filter(([, { last }]) => last !== drawing);
+    const old: [key: string, tile: RoofTile][] = [];
+    for (const [key, tile] of tiles) {
+      if (drawn.has(tile)) tile.last = drawing;
+      if (tile.last !== drawing) old.push([key, tile]);
+    }
     old.sort(([, a], [, b]) => b.last - a.last);
     for (const [key] of old.slice(SPARE)) giveUp(key);
-    isWhole = [...wanted.keys()].every((key) => (tiles.get(key)?.made ?? null) !== null);
-    return { wanted: [...wanted.keys()].flatMap((key) => tiles.get(key) ?? []), drawn };
+    // What a coarser one shows for a neighbour is not drawn twice.
+    return [...drawn].filter(({ at }) => !isHeldBy(at, drawn));
   };
 
   const isDue = (): boolean => exaggeration() !== null && isWanted();
@@ -345,7 +352,7 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     const { y: middle } = worldFromGeodetic(map.getCenter().lat, 0);
     // As the ground of the map, whose heights all have the scale of the middle of the view.
     const perMetre = 1 / metresAt(middle);
-    const { wanted, drawn } = inView(m, up, perMetre);
+    const wanted = inView(m, up, perMetre);
     if (held === null) {
       const program = programOf(gl, VERTEX, FRAGMENT);
       const at = Object.fromEntries(
@@ -358,16 +365,19 @@ export function createRoofLayer(map: MapLibreMap, deps: RoofDeps): RoofLayer {
     }
     gl.activeTexture(gl.TEXTURE0);
     // One in each drawing, so that none takes long.
-    const next = wanted.find((tile) => tile.held === null && (tile.made?.mesh ?? null) !== null);
+    const isRead = (tile: RoofTile): boolean => (tile.made?.mesh ?? null) !== null;
+    const inPlace = [...wanted.keys()].flatMap((key) => tiles.get(key) ?? []);
+    const next = inPlace.find(isRead);
     if (next?.made?.mesh) {
       next.held = send(gl, next.made.mesh, next.made.photo);
       // The bytes are on the card now.
       next.made = { mesh: null, photo: null };
     }
-    if (wanted.some((tile) => tile.made?.mesh)) {
+    if (inPlace.some(isRead)) {
       isWhole = false;
       map.triggerRepaint();
     }
+    const drawn = drawnFor(wanted);
     const { at, none } = held;
     const { color, opacity, light } = look();
     gl.useProgram(held.program);

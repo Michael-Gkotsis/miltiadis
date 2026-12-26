@@ -76,7 +76,7 @@ export function readAreas(bytes: Uint8Array, name: string, attribute = ''): Tile
     if (own !== name) return true;
     for (const feature of features) {
       let type = 0;
-      let value: number | null = null;
+      let valued: Uint8Array = new Uint8Array(0);
       let packed: Uint8Array = new Uint8Array(0);
       eachField(feature, (inner, message) => {
         if (inner === FEATURE.type) type = message.varint();
@@ -86,13 +86,17 @@ export function readAreas(bytes: Uint8Array, name: string, attribute = ''): Tile
           while (tags.isMore) {
             const isIt = tags.varint() === key;
             const of = values[tags.varint()];
-            if (isIt && of !== undefined) value = numberOf(of);
+            if (isIt && of !== undefined) valued = of;
           }
         } else return false;
         return true;
       });
       if (type !== AREAS) continue;
-      found.push({ rings: readPaths(packed, (x, y) => [x / extent, y / extent]), value });
+      found.push({
+        rings: readPaths(packed, (x, y) => [x / extent, y / extent]),
+        // Read once, however often a damaged feature names it.
+        value: numberOf(valued),
+      });
     }
     return true;
   });

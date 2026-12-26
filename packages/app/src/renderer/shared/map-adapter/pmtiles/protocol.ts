@@ -376,11 +376,17 @@ export function createPackProtocol(
       read.length === 0 ? null : await orNone(tileOf(from, 'elevation', at, signal), signal);
     const outlines = bare === null ? [] : read;
     // When the worker cannot make it whole, it may be the fault of the woods or of the outlines.
-    const tries = [
-      { bare, outlines, objects },
-      { bare, outlines, objects: [] },
+    const whole = { bare, outlines, objects };
+    const parted = [
+      { ...whole, objects: [] },
       { bare: null, outlines: [], objects },
-    ].filter((parts) => parts.outlines.length + parts.objects.length > 0);
+    ];
+    const tries =
+      outlines.length > 0 && objects.length > 0
+        ? [whole, ...parted]
+        : outlines.length + objects.length > 0
+          ? [whole]
+          : [];
     try {
       for (const parts of tries) {
         signal?.throwIfAborted();

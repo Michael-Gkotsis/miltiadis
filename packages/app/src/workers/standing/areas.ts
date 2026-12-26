@@ -18,29 +18,37 @@ export interface AreaTile {
   readonly from: readonly [x: number, y: number];
 }
 
-/** The most corners of one area and of all, and the most sides of a tile that all lines go from north to south. */
-const MOST_CORNERS = 4_000;
-const MOST_CORNERS_OF_ALL = 300_000;
+/** More than any real tile has: bytes, corners of one building or wood, and corners of all. */
+const MOST_BYTES = 4 * 1024 * 1024;
+const MOST_CORNERS_OF_ONE = 4_000;
+const MOST_CORNERS = 300_000;
+/** The same for how many sides of a tile all lines go from north to south, which is the work of `fillAreas`. */
 const MOST_SIDES = 5_000;
 
-/** Throws when no real tile has such areas. */
-function check(areas: readonly TileArea[]): void {
-  let sides = 0;
-  let all = 0;
+/** The areas of one tile; one with more corners than any building stays in the ground as it was measured. */
+function read({ bytes }: AreaTile, name: string, attribute?: string): TileArea[] {
+  if (bytes.length > MOST_BYTES) throw new DataError('pack.tile-unknown');
+  const areas = readAreas(bytes, name, attribute).filter(
+    ({ rings }) => rings.reduce((sum, { length }) => sum + length, 0) <= MOST_CORNERS_OF_ONE,
+  );
+  let corners = 0;
+  for (const { rings } of areas) for (const { length } of rings) corners += length;
+  if (corners > MOST_CORNERS) throw new DataError('pack.tile-unknown');
+  return areas;
+}
+
+function sidesOf(areas: readonly TileArea[]): number {
   const inReach = (y: number): number => Math.min(1.1, Math.max(-0.1, y));
+  let sides = 0;
   for (const { rings } of areas) {
-    let corners = 0;
     for (const ring of rings) {
-      corners += ring.length;
       for (const [i, [, from]] of ring.entries()) {
         const [, to] = ring[(i + 1) % ring.length] ?? [0, from];
         sides += Math.abs(inReach(to) - inReach(from));
       }
     }
-    all += corners;
-    if (corners > MOST_CORNERS) throw new DataError('pack.tile-unknown');
   }
-  if (sides > MOST_SIDES || all > MOST_CORNERS_OF_ALL) throw new DataError('pack.tile-unknown');
+  return sides;
 }
 
 /**
@@ -49,15 +57,19 @@ function check(areas: readonly TileArea[]): void {
  * @throws DataError `pack.tile-unknown` when a tile cannot be read or has more in it than any real one.
  */
 export function areasIn(tiles: readonly AreaTile[], name: string, attribute?: string): TileArea[] {
-  const areas = tiles.flatMap(({ bytes, times, from: [left, top] }) =>
-    readAreas(bytes, name, attribute).map(({ rings, value }) => ({
+  const areas = tiles.flatMap((tile) => {
+    const {
+      times,
+      from: [left, top],
+    } = tile;
+    return read(tile, name, attribute).map(({ rings, value }) => ({
       value,
       rings: rings.map((ring) =>
         ring.map(([x, y]) => [x * times - left, y * times - top] as const),
       ),
-    })),
-  );
-  check(areas);
+    }));
+  });
+  if (sidesOf(areas) > MOST_SIDES) throw new DataError('pack.tile-unknown');
   return areas;
 }
 
