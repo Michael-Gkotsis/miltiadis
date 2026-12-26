@@ -196,4 +196,4 @@ It is as good as the packs it was joined from. On it, in the application itself:
 - **Estimated ground hides too much.** What is left of a roof or a hedge in it stands in the way, so a third of the lines "hidden" were open. "Seen" stays sure. The window says that such ground is an estimate.
 - **Slopes in cells of half a metre are those of kerbs and flower beds.** Two ways to fill a cell from the same points differ there; it is no error in the slope.
 
-Still to come in this round: packs drawn from zoom 5.
+**A pack with the far view.** The hills and plain from above were built again, drawn from zoom 5, and asked at other random places. The far view is a picture and changes no figure: heights at places 0.27, 0.56 and 1.75 m (typical, 95 %, worst of 990), along profiles 0.27, 0.60 and 2.32 m, slopes 83.0 % in the band and 99.7 % in it or the next, and all of 1,398 sight lines "seen" or "hidden" for certain were right. Of the cells of viewsheds, 94.4 % of 234 "seen" and 99.5 % of 2,628 "hidden" were right; the wrong ones miss by 0.28 m in the middle and 1 m at most.
