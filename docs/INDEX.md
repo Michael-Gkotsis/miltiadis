@@ -151,6 +151,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [If a file is refused](../packages/app/src/renderer/features/guide/chapters/en/refused.md): The list says why a file cannot be used.
 - [The map in 3D](../packages/app/src/renderer/features/guide/chapters/en/relief.md): The 3D map raises the hills by the heights in the pack.
 - [Everything on the screen](../packages/app/src/renderer/features/guide/chapters/en/screen.md): {{figure:screen}}
+- [Several packs on one map](../packages/app/src/renderer/features/guide/chapters/en/several-packs.md): Map packs that lie near each other are drawn together, as one map.
 - [Your own map sheets](../packages/app/src/renderer/features/guide/chapters/en/sheets.md): A map that you drew, scanned or photographed can lie over the map of the pack, on its right place.
 - [Videos and pictures](../packages/app/src/renderer/features/guide/chapters/en/studio.md): The studio makes a video of what you drew: a route fills along its way, rings grow, names appear in their turn.
 - [Terrain tools](../packages/app/src/renderer/features/guide/chapters/en/terrain.md): These tools calculate with the heights in the open pack.

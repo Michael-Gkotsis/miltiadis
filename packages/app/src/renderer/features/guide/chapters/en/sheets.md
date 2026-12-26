@@ -53,7 +53,7 @@ Your sheet is at the left, the map beside it.
 2. Make the sheet larger with the wheel or with two fingers, and press exactly on a crossing of its grid.
 3. Type its place: east, then north, in full metres, such as `758000 4270000`. For a grid in degrees, type latitude, then longitude, such as `38.5400, 23.9600`.
 4. Do the same for a second crossing, far from the first. The sheet now lies over the map.
-5. Press three or more further crossings, near the other corners and in the middle. The application mostly suggests which ones they are. Check that each is what is printed, and type it where nothing is suggested.
+5. Press three or more further crossings, near the other corners and in the middle. The application mostly suggests which ones they are. Check that each is what is printed, and type it where nothing is suggested. For a grid in degrees nothing is suggested: type each one.
 6. Move {{map-sheets:place.over}} to and fro, and see whether roads and rivers of the sheet lie on those of the map.
 7. Press {{map-sheets:place.build}}.
 
@@ -123,7 +123,7 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 
 - **Another project** on the same pack has the sheet in its list, not shown. Switch it on.
 - **Another computer:** the [project file](#projects/file) does not have the sheets in it. There the list says {{map-sheets:row.missing}}. Import the same file there and place it again. Its order and strength you set anew.
-- **With the whole pack:** if you copy the folder of the pack, the sheets come along, with their points. Not if the pack lies where nothing can be written: then its sheets are in the folder of the application.
+- **With the whole pack:** if you copy the folder of the pack and open that folder, the sheets come along, with their points. A zip of it leaves them out. Not if the pack lies where nothing can be written: then its sheets are in the folder of the application.
 - **With several packs on the map:** a sheet belongs to the pack in which you worked when you imported it. When you go on in a neighbouring pack, it stays on the map for as long as its own pack is drawn there. When that is not drawn, the list calls the sheet missing, but it is not lost. To move its points or its margin, work in its own pack.
 - **In a pack that you joined from others** there are no sheets yet. Import the file again there. The old packs keep theirs.
 - **Removing** a sheet removes it for every project on this pack, and cannot be undone. Your own file stays where it is.

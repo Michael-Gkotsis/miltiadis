@@ -86,7 +86,7 @@ All of M2, unless the row says otherwise.
 | `Ctrl+S`, `Ctrl+Shift+S` | Saves the project; saves a version |
 | `Ctrl+O`, `Ctrl+Shift+O` | Projects; opens a pack |
 | `Ctrl+N`, `Ctrl+Shift+N` | New project; new pack |
-| `Ctrl+E`, `Ctrl+Shift+E` | Export; saves a picture |
+| `Ctrl+E` | Export: a print, a picture, or drawings as a file |
 | `Ctrl+I`, `Ctrl+P` | Brings drawings in; prints |
 | `Ctrl+K`, `Ctrl+F` | Finds a command, a place or a position |
 | `Ctrl+Shift+F` | Finds a drawing |

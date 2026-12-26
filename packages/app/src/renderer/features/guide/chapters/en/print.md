@@ -7,7 +7,7 @@ A printed sheet is true to scale: you can measure on it with a ruler, and read p
 1. Press {{key:print}}. Or press {{exchange:export.button}} in the bar at the top, then {{print-map:menu.item}}
 2. Choose the paper, its direction and the scale.
 3. Drag the map under the sheet until the right ground is on it. The arrow keys move it too.
-4. Type a title, if you want one.
+4. The title is the name of the project. Change it, if you want another.
 5. Press {{print-map:window.savePdf}} for a file, or {{print-map:window.print}} for the printer.
 
 {{start:print}}
@@ -58,7 +58,7 @@ Printers often make a page a little smaller to fit it on the paper. Then every d
 
 | Switch | What it does |
 |---|---|
-| {{print-map:window.drawings}} | Off, the sheet shows only the map, its slopes and a viewshed |
+| {{print-map:window.drawings}} | Off, the sheet shows only the map, your map sheets, slopes and a viewshed |
 | {{print-map:window.lighterHills}} | {{print-map:window.lighterHillsFor}} |
 | {{print-map:window.signs}} | Shows what the signs of the map mean |
 

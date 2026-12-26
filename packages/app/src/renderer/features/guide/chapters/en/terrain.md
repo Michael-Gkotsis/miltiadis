@@ -15,9 +15,13 @@ These tools calculate with the heights in the open pack. They are off while no p
 
 If B is hidden, the line is dashed from the first thing in the way, and the card says how high B would have to be to be seen.
 
+The card also gives the bearing in degrees and mils, and how far the line points up or down.
+
 To see where the line meets the hill, [look at it in 3D](#relief/sight).
 
 > **Uncertain** means that the gap is smaller than half the error of the heights. Treat it as not known.
+
+{{terrain-tools:menu.sight}} and {{terrain-tools:menu.view}} in the menu of a place start there at once: right click it, or hold a finger on it.
 
 ## Read the heights along a line {#profile}
 
@@ -35,7 +39,8 @@ To see the heights along a way that you drew, right click it, or hold a finger o
 |---|---|
 | Read one part | Drag along the graph, or press {{terrain-tools:part.choose}}. You read its length, the difference of height and its slope |
 | See the true steepness | {{terrain-tools:scale.button}} draws heights as large as lengths |
-| See every number | {{terrain-tools:table.show}} |
+| See how steep each part is | {{terrain-tools:grades.button}} colours the graph by class of slope, and says how long each class is |
+| Read it as figures | {{terrain-tools:table.show}}: up to 21 places along the line. The CSV file has every height |
 | Use it elsewhere | {{terrain-tools:save.button}} gives the graph as a PNG picture, or every height as a CSV file for a spreadsheet |
 
 The strip under the graph says what kind of ground the line crosses.
@@ -48,7 +53,7 @@ The strip under the graph says what kind of ground the line crosses.
 
 {{start:view}}
 
-A coarse picture comes at once and the exact one replaces it.
+A coarse picture comes at once and the exact one replaces it. {{terrain-tools:view.stop}} ends a long one, and the map keeps what was worked out until then.
 
 | On the map | Meaning |
 |---|---|
@@ -58,13 +63,15 @@ A coarse picture comes at once and the exact one replaces it.
 | Broken stripes: {{terrain-tools:view.probablyHidden}} | Only a building or trees of estimated height hide it |
 | {{terrain-tools:view.unknown}} | The pack has no heights here |
 
-{{terrain-tools:view.showHidden}} hides the grey, so that the map stays readable.
+{{terrain-tools:view.showHidden}} hides the grey, so that the map stays readable. {{terrain-tools:strength.viewshed}} makes the colours fainter.
 
 > For a place that matters, check it with {{tool:sight}} too. It follows that one line exactly.
 
+If the range reaches over the edge of the pack, the card says how much is missing and [leads on](#several-packs/edge).
+
 ## What several places see together {#several}
 
-1. Get the viewshed of the first place, and press {{terrain-tools:view.several}} in its card. It is kept, and all viewsheds that you kept before are counted with it.
+1. Get the viewshed of the first place, and press {{terrain-tools:view.several}} in its card. It is kept, and all kept viewsheds that are not hidden are counted with it.
 2. Press {{terrain-tools:several.add}}, then the next place on the map, or one that you kept.
 3. Read the colours: they say whether nobody, one, two, or three and more of the places see a spot.
 4. Press the name of a place in the card to leave it out.
@@ -97,6 +104,8 @@ Steps and banks narrower than about two cells of the heights look gentler than t
 3. Press it, there or on the map, to open its card again.
 
 A kept result is saved with the project. You can name it, name its ends, hide it and delete it from its menu. Something that you did not keep goes when you close its card.
+
+Only a sight line, a profile made with {{tool:profile}} and the viewshed of one place can be kept. What several places see, and what is seen along or from a line, stays in the project only while its card is open. The profile of a drawn line you open again from the line.
 
 ## Move a place by keys {#by-keys}
 
