@@ -82,7 +82,7 @@ export function ThingsList({ studio, video }: ThingsListProps) {
             >
               <IconButton
                 label={t('list.add', { name: thing.name })}
-                words={t('list.add', { name: '' }).trim()}
+                words={t('list.addWord')}
                 icon={ADD}
                 onPress={() => {
                   studio.pick(videos.addThing(video.id, thing, atMs()));
@@ -105,7 +105,7 @@ export function ThingsList({ studio, video }: ThingsListProps) {
                 >
                   <IconButton
                     label={t('list.add', { name })}
-                    words={t('list.add', { name: '' }).trim()}
+                    words={t('list.addWord')}
                     icon={ADD}
                     onPress={() => {
                       studio.pick(videos.addLayer(video.id, layer, atMs()));

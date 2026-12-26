@@ -73,3 +73,16 @@ Measured on 26 December 2026 on the same machine with the packaged application, 
 | Time between frames on that path, median and 95 % | 125 and 160 ms | 123 and 176 ms |
 
 So the finished application behaves as the trial did: what is in view counts, not how many packs there are. Frame times on a graphics card, and those of the reference machine, are open.
+
+## Far out, with a base map from zoom 5 (26 December 2026)
+
+The same eight packs in the application, once as they were and once with a base map and heights from zoom 5; one run each, flat, on the build machine. Before, nothing but outlines was drawn beyond a scale of about 1:1,000,000.
+
+| Scale | Memory before | From zoom 5 | Until drawn, before | From zoom 5 |
+|---|---|---|---|---|
+| 1:795,000 | 1,533 MB | 1,594 MB | 2.9 s | 2.8 s |
+| 1:1,050,000 | 1,535 MB | 1,624 MB | 1.0 s | 3.2 s |
+| 1:1,830,000 | 1,458 MB | 1,613 MB | 0.6 s | 1.7 s |
+| 1:3,200,000 | 1,450 MB | 1,623 MB | 1.0 s | 1.4 s |
+
+Memory here is the working set of all processes together, so what they share counts more than once; it does not compare with the tables above. Far out it stays where it is at 1:795,000. The times are those of a map drawn in software.

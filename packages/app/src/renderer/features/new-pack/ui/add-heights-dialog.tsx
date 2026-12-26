@@ -45,7 +45,7 @@ function Facts({ rows }: { readonly rows: readonly (readonly [string, string])[]
 
 /** Step 2: what was found in the files, and what the planner says about them. */
 function DetailsStep({ model, state, pack }: StepProps & { readonly pack: OpenPack | null }) {
-  const { t } = useTranslation('add-heights');
+  const { t, i18n } = useTranslation('add-heights');
   const { cell, whole } = useWords();
   const { files, picture, name, acquiredOn, source } = state;
   const heights = heightsOf(files);
@@ -64,12 +64,15 @@ function DetailsStep({ model, state, pack }: StepProps & { readonly pack: OpenPa
             [t('found.cell'), t('metres', { value: cell(finest.cellMm) })],
             [
               t('found.range'),
-              t('found.rangeOf', {
+              t(heights.some(({ isSampled }) => isSampled) ? 'found.sampleOf' : 'found.rangeOf', {
                 min: whole(Math.min(...heights.map(({ minM }) => minM))),
                 max: whole(Math.max(...heights.map(({ maxM }) => maxM))),
               }),
             ],
-            [t('found.datum'), datum === null ? t('found.notStated') : datumName(datum)],
+            [
+              t('found.datum'),
+              datum === null ? t('found.notStated') : datumName(datum, i18n.language),
+            ],
           ]}
         />
         {isInPack(files, pack) ? (

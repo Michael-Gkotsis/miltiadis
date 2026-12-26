@@ -3,14 +3,13 @@ import {
   plannedGroundMm,
   PRINT_SCALES,
   PRINT_TURNS,
-  REFERENCE_SYSTEMS,
   type PrintSettings,
   type ReferenceSystemId,
   type SheetPlan,
 } from '@miltiadis/domain';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatMeasure } from '@/shared/lib/index.ts';
+import { formatMeasure, systemName } from '@/shared/lib/index.ts';
 import { Button, Callout, RadioGroup, Select, Switch, TextField } from '@/shared/ui/index.ts';
 import { isSeveral, sharedMetres } from '../lib/print-plan.ts';
 import { lengthText, scaleText } from '../lib/printed-map.ts';
@@ -204,7 +203,7 @@ export function PrintPanel({ session, settings, system, plan }: PrintPanelProps)
           }}
         />
         <p className={styles['note']}>
-          {t('window.follows', { system: REFERENCE_SYSTEMS[system].name })}
+          {t('window.follows', { system: systemName(system, i18n.language) })}
         </p>
       </Group>
     </div>

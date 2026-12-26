@@ -9,18 +9,13 @@
  * or reading what was typed (`../lib/go-to.ts`).
  * Runs in: Electron renderer.
  */
-import {
-  REFERENCE_SYSTEMS,
-  type Geodetic,
-  type PackManifest,
-  type ReferenceSystemId,
-} from '@miltiadis/domain';
+import { type Geodetic, type PackManifest, type ReferenceSystemId } from '@miltiadis/domain';
 import { useEffect, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components/Button';
 import { FoundPlaces, PLACE_ZOOM, usePlaceSearch } from '@/entities/ground/index.ts';
 import type { MapSettingsStore } from '@/shared/config/index.ts';
-import { positionText } from '@/shared/lib/index.ts';
+import { positionText, systemName } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, Popover, TextField, VisuallyHidden } from '@/shared/ui/index.ts';
 import { readGoTo, type GoToProblem } from '../lib/go-to.ts';
@@ -41,8 +36,8 @@ interface ReadoutProps {
 
 /** The words for each reason a text is no position; a key is written out where it is used. */
 function useProblems(system: ReferenceSystemId): Record<Problem, string> {
-  const { t } = useTranslation('status-bar');
-  const { name } = REFERENCE_SYSTEMS[system];
+  const { t, i18n } = useTranslation('status-bar');
+  const name = systemName(system, i18n.language);
   return {
     name: t('goTo.error.name'),
     syntax: system === 'ggrs87-tm87' ? t('goTo.error.syntaxTm87') : t('goTo.error.syntax'),
@@ -60,7 +55,7 @@ function useProblems(system: ReferenceSystemId): Record<Problem, string> {
 }
 
 function GoToForm({ map, pack, settings, onDone }: ReadoutProps & { readonly onDone: () => void }) {
-  const { t } = useTranslation('status-bar');
+  const { t, i18n } = useTranslation('status-bar');
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<Problem>();
   const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
@@ -111,7 +106,7 @@ function GoToForm({ map, pack, settings, onDone }: ReadoutProps & { readonly onD
         description={
           system === 'ggrs87-tm87'
             ? t('goTo.readsTm87')
-            : t('goTo.readsMgrs', { system: REFERENCE_SYSTEMS[system].name })
+            : t('goTo.readsMgrs', { system: systemName(system, i18n.language) })
         }
         value={text}
         onChange={(next) => {
@@ -141,7 +136,7 @@ function GoToForm({ map, pack, settings, onDone }: ReadoutProps & { readonly onD
  * name stands beside it, in `SystemChoice`; here it is only read.
  */
 export function PositionReadout({ map, pack, settings }: ReadoutProps) {
-  const { t } = useTranslation('status-bar');
+  const { t, i18n } = useTranslation('status-bar');
   const { system, digits } = useSyncExternalStore(
     settings.store.subscribe,
     settings.store.getState,
@@ -169,12 +164,12 @@ export function PositionReadout({ map, pack, settings }: ReadoutProps) {
       text.toggleAttribute('data-words', shown.text === null);
       if (shown.text !== null) text.textContent = shown.text;
       else if (shown.isOutsideArea) {
-        text.textContent = t('outsideArea', { system: REFERENCE_SYSTEMS[system].name });
+        text.textContent = t('outsideArea', { system: systemName(system, i18n.language) });
       } else text.textContent = t('noReference');
     };
     write();
     return map.pointer.onChange(write);
-  }, [map, system, digits, t]);
+  }, [map, system, digits, t, i18n.language]);
 
   return (
     <Popover
@@ -192,7 +187,7 @@ export function PositionReadout({ map, pack, settings }: ReadoutProps) {
             <span ref={textRef} className={styles['reference']} data-readout>
               —
             </span>
-            <VisuallyHidden> {REFERENCE_SYSTEMS[system].name}</VisuallyHidden>
+            <VisuallyHidden> {systemName(system, i18n.language)}</VisuallyHidden>
           </span>
         </AriaButton>
       }

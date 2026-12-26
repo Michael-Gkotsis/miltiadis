@@ -62,6 +62,31 @@ One terrain worker ran, as on every machine with 4 threads; the reference machin
 
 The card says how long a view took from the question to the picture. Without a graphics card that holds two frames of the map, so it said 0.75 s for 800 m. On a computer with one the difference is some 20 ms.
 
+## North, heights and the other settings in the middle of work
+
+Test area of 96 by 96 km, commit 5b93f945.
+
+| Row | What was done | Result |
+|---|---|---|
+| C6 | Grid, true and magnetic north, with drawings and a sight line | no block over 50 ms; the bearing on the card follows, 117° of the grid and 116° true |
+| C7 | Heights from a chosen place | 0.1 s, no block |
+| Z4 | WGS 84, ED50 and TM87 with drawings and a finished sight line | no block; the card stays right |
+| Z4 | 3D, back to 2D, into the studio and out, with the card open | 1.1 s, 0.6 s and 1.2 s |
+| Z4 | Another pack while results are open | 3.1 s, longest block 182 ms; the results of the other pack are gone |
+
+## Map sheets
+
+A photo of 100 megapixels with coordinates, 96 MB, on a pack of 11 by 11 km, commit 5b93f945.
+
+| Row | What was done | Result |
+|---|---|---|
+| C11 | From the file to the step that places it | 22 s |
+| C11 | Put on the map | 37 s, longest block 180 ms |
+| C12 | Pull the map with the sheet on it | no block when nothing is drawn; the software graphics of this machine alone take up to 171 ms a picture |
+| C12 | Off and on | 0.16 s and 0.14 s |
+| C12 | Strength in 20 steps | follows each step |
+| C12 | 3D and back | 1.2 s and 2.5 s; the sheet lies on the hills |
+
 ## Studio and print
 
 | Row | What was done | With 300 drawings |
@@ -135,8 +160,16 @@ Commit 05d5c57e, on the same four cores. *Built* runs from the button to the fin
 | B5, B7 | Contour lines every 2 m over the same 10 by 10 km, with a JPEG 2000 photo of 36 megapixels | 0.4 s | 65 s | 85 MB |
 | B7 | Laser points of 1 by 1 km, 95 MB as LAZ, cells of 0.47 m | 5.9 s | 2 min 48 s | 121 MB |
 | B5 | A photo of 100 megapixels with 16 bits | 0.3 s | | |
+| B6 | The same ground with 66,000 features, 23 MB of GeoJSON: houses with floors, and roads | 3.9 s | 41 s | 66 MB |
+| B8 | A CAD drawing; asks for its coordinate system, knows 7 of 11 layers by name | 0.3 s | 3.7 s | 0.5 MB |
+| B10 | Laser points of 1 by 1 km, exact, originals kept | 5.9 s | 2 min 3 s, "about 2 minutes" said before | 121 MB |
+| B10 | The smaller copy, made from the originals in that pack | at once | 35 s | 6 MB |
 
 - **The window while laser points are built**, with drawing: moving, zooming and viewsheds took as long as on a quiet machine. The builder and its programs now stand back behind the map (nice 10): the longest block went from 189 to 158 ms, and the pack was ready just as soon.
+- **Better heights for a part (B11)**, 6 million cells of 1 m: added in 2.4 s with blocks up to 112 ms, shown on the map in blocks up to 156 ms, taken away in 0.2 s. The seam is given: 0.00 m on average, 0.51 m at most.
+- **Stop (B13)** ends a build in 0.1 s, and nothing of it is left in the library.
+- **Delete (B2)**: the question names the size and, for the open pack, that it is closed first. 0.14 s for a closed pack, 0.25 s for the open one; the files go to the recycle bin.
+- **What a pack says of itself (B3)**: size, cells and a way to its sources in the panel; zone, height reference, licence and size on disk in the list.
 - What a build says at its end was right: heights to the centimetre, or how far they are off, and how much of the tallest buildings the pack cannot hold.
 
 ## Everything on at once
@@ -161,7 +194,7 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 
 - **No round took longer than the first**: 7.8 s each, from the first to the 39th.
 - **No leak.** The heap of JavaScript stays at 68 to 70 MB, nodes and listeners do not grow. What grows is the store of finished viewsheds, which has a limit of its own (M2 plan, section 3), and tiles that are given back at rest.
-- **86 minutes of the same work with three packs, the studio, looks and panels**: 462 rounds, 8.0 s for the median of the first twenty and 8.4 s for the last. The heap stays between 54 and 145 MB. The memory of the window went from 1.0 GB to between 1.35 and 1.8 GB. The test then gave up because two other programs used the whole machine. Two hours without a break are still to be run, and what the window holds at rest is to be read then.
+- **86 minutes of the same work with three packs, the studio, looks and panels**: 462 rounds, 8.0 s for the median of the first twenty and 8.4 s for the last. The heap stays between 54 and 145 MB. The memory of the window went from 1.0 GB to between 1.35 and 1.8 GB. The test gave up when two other programs used the whole machine. Afterwards a fault of the test itself showed: its second clicks fell on the open card, so its sight lines and profiles were begun and not finished. What it says of zoom, 3D, studio, looks and panels counts. The two hours are to be run again with the mended test, and what the window holds at rest is to be read then.
 
 ## Found and changed
 
@@ -172,16 +205,21 @@ Row Z2, dense city, commit 170e3b4e: 3D, every layer, slope colours in exact cel
 | A view that the edge of a pack cuts off offered only to join, also where the pack beside it holds the whole view | B14 | Mended, a8b0fd8e |
 | The heading of the viewshed card broke into two lines beside a scroll bar | E3 | Mended, a8b0fd8e |
 | A disk that fills up while GDAL writes ends the build with "the map program failed" instead of "the disk is full" | B13 | Mended, 0445390b |
-| Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Open: with the next part of the pack builder |
-| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Open: with the next part of the pack builder, before the packs are built again |
+| Beyond the outer edge of the heights the shaded picture goes on as stripes, up to 100 cells (2.3 km at 23 m), which look like ridges; calculations rightly have no heights there | B15, C9 | Mended: such ground stays empty after 4 cells || Mended for packs that are built from now on |
+| Zoomed out below zoom 8 the sea has the colour of land: the base map of a pack begins there. It matters with several packs, for which one zooms out further | B14, C2 | Mended: base map and heights begin at zoom 5, in packs that are built again || Mended for packs that are built from now on |
 | The preview of a print over several packs showed fewer packs than the sheet, which was right | F3, B14 | Mended |
 | The last letter of the source of the map was cut off in the bottom bar when there was little room | A6 | Mended |
 | The switch for estimated heights said the same on the profile card, where it does something else | E2, E7 | Mended |
 | A sight line named heights of several kilometres where a slope close by hides the target | E1 | Mended: it says that the ground close by hides it |
 | The map moved aside by half the width of the open panel with each visit to the studio | F5, A4 | Mended; the studio journey holds it |
 | A photo on the list that lies beside the chosen area ended the build with an error, after all other steps. In a large area this ended every pack that only the box of a photo touches | B5, B12, B15 | Mended: such files are left out from the start |
+| A sight line that is longer than 30 km, or whose ends lie in one cell, said only that it could not be worked out | E1 | Mended: the card says which of the two it is |
+| The window for new packs gave the range of heights of a small sample: 1 to 75 m for a file that reaches 234 m. The pack was right | B5 | Mended: a file is read whole, and a very large one says that it is a sample |
+| The list of packs showed the code EPSG:5703 as the height reference of an American pack | B3 | Mended: NAVD88 |
+| Esc and the arrow keys no longer reached a window after its focused button was replaced, such as at the end of a probe | A9, A11 | Mended for every window; the diagnostics journey holds it |
+| An exact pack with a surface made its two height pictures one after the other, on one core: 71 s of 2 minutes | B7, B10 | Mended: side by side, 41 s; the pack is ready after 91 s instead of 123 s |
 | A build took the same share of the processor as the map | Z5 | Changed: it stands back |
 
 ## Still to measure
 
-Packs: building from features and CAD drawings, better heights for a part. Showing map sheets. Every kind of line. Greek. The situations Z1, Z4, Z6 and Z7. The reference machine for every row, when the owner is at it.
+Restart after a crash, touch alone and keys alone, every refused file, the TypeScript kernels, Greek. The situations Z1, Z6, Z7 and two hours of use. The reference machine for every row, when the owner is at it.

@@ -323,7 +323,8 @@
         "New law in `viewshed-r2.parity.test.ts`: raising cells reveals no other cell.",
         "The gates found one stale known answer of 0ffc563: the checksum of the benchmark `terrain.viewshed.r2-2km`. Before it was changed, the kernels of before and after 0ffc563 ran on the same hills: the old one gave the old checksum, and the 4,674,572 of 16,008,001 cells that differ all have a height cut at the limit, differ only in `crit`, and never have a smaller one.",
         "Static, unit and gates groups ok (25 Dec 2026). Nightly runs do not exist without hosted CI: see `docs/progress/M2-reconcile.md` for X03. Written by claude-opus-5-6.",
-        "Commit 7527196."
+        "Commit 7527196.",
+        "26 Dec 2026, `pnpm tools kernel:fuzz --minutes 5`, seed 2912100852: 6,631 terrains, both kernel sets gave the same bytes. Written by claude-opus-5-6."
       ]
     },
     {
@@ -1387,7 +1388,9 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "25 Dec 2026: the owner approved the terms (13:14 UTC); they are in docs/glossary/el-terms.csv with the status owner. The Greek texts themselves follow the last English text of M2."
+        "25 Dec 2026: the owner approved the terms (13:14 UTC); they are in docs/glossary/el-terms.csv with the status owner. The Greek texts themselves follow the last English text of M2.",
+        "26 Dec 2026: Greek for every namespace but the guide, whose Greek comes with its chapters (docs/decisions/0085-greek-is-whole-or-does-not-build.md). The language is chosen in the Display menu. New words are in docs/glossary/el-terms.csv as provisional. A missing key does not compile; i18n.test.ts holds the keys both ways and the arguments of each message. No new test: three test files changed and the test-only Greek file is gone.",
+        "26 Dec 2026: the walker for cut-off texts (packages/app/e2e/fixtures/clipped.ts) runs in expectAccessible, so on the screens where 19 of the 20 journeys call it, in both languages but for five calls that say why, at 1280 by 800. It found, and these are mended: the choice at the top of a full card had no height, the marking of a map sheet had no room in the status bar, words of the printed sheet ran into each other in Greek, and the bar of the studio left the window by touch. A list whose key was a translated text forgot what it was doing when the language changed."
       ]
     },
     {
@@ -1516,9 +1519,13 @@
         "M02-T180"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
-        "2026-12-25: manifest version 3 written and read; versions 1 and 2 still open (frozen files). Kept originals, measured difference, cells of 125 mm, zoom 24, notices of 2,000 characters. `pack verify` and the zip door of the application check the kept files. `pnpm check --group static` ok; tests of domain, packs, app main and tools pass. 1 m laser heights turned onto 1 m cells: 0.059 m (RMS) off, onto 0.5 m cells 0.017 m, read as the application reads them."
+        "2026-12-25: manifest version 3 written and read; versions 1 and 2 still open (frozen files). Kept originals, measured difference, cells of 125 mm, zoom 24, notices of 2,000 characters. `pack verify` and the zip door of the application check the kept files. `pnpm check --group static` ok; tests of domain, packs, app main and tools pass. 1 m laser heights turned onto 1 m cells: 0.059 m (RMS) off, onto 0.5 m cells 0.017 m, read as the application reads them.",
+        "26 Dec 2026: in milestone/m2 with PR 34 and PR 40 after independent reviews; `pnpm check --group unit` and `--group static` run on top of 5bfa051f, all ok but the example pack that is to be renewed",
+        "26 Dec 2026, e1babe98 with all of it in: `pnpm check --group static` 22 of 22 and `--group unit` 5 of 5 steps ok, 496 tests; `--group gates` ok but the tile count of the renewed fixture pack, set afterwards; e4bc2a64: unit 5 of 5 steps, 496 tests, and gates 4 of 4 ok",
+        "T180 stays open for figures of the reference machine and the length of a slope; the rule for the cell, which this task needed from it, is measured and written (ADR-0088)",
+        "The fixture pack was renewed on 26 Dec 2026 with a base map and heights from zoom 5 (six tiles more; the grid is the same byte for byte), after the owner's card of 07:57 UTC: \"Add the far view\""
       ]
     },
     {
@@ -1529,9 +1536,12 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
-        "Exact positions, a cubic curve where heights are turned, equal heights on the grid, the finest file on top: `from-files.test.ts`, test \"an exact pack holds every pixel…\"; the rule for coarse heights around a fine survey: `raster.test.ts`. 30 m heights of one area against the file: 0.013 m (RMS) exact, 0.50 m smaller (25 Dec 2026). The difference measured in every build waits for T181. Written by claude-opus-5-6."
+        "Exact positions, a cubic curve where heights are turned, equal heights on the grid, the finest file on top: `from-files.test.ts`, test \"an exact pack holds every pixel…\"; the rule for coarse heights around a fine survey: `raster.test.ts`. 30 m heights of one area against the file: 0.013 m (RMS) exact, 0.50 m smaller (25 Dec 2026). The difference measured in every build waits for T181. Written by claude-opus-5-6.",
+        "26 Dec 2026: the difference is measured in every build and is in the manifest (`sources[].difference`); in milestone/m2 with PR 34 and PR 40 after independent reviews",
+        "26 Dec 2026, e1babe98 with all of it in: `pnpm check --group static` 22 of 22 and `--group unit` 5 of 5 steps ok, 496 tests; `--group gates` ok but the tile count of the renewed fixture pack, set afterwards; e4bc2a64: unit 5 of 5 steps, 496 tests, and gates 4 of 4 ok",
+        "T180 stays open for figures of the reference machine and the length of a slope; the rule for the cell, which this task needed from it, is measured and written (ADR-0088)"
       ]
     },
     {
@@ -1541,9 +1551,11 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
-        "Every pixel of the source, several pictures with the finest on top, bands by their names, 16 bits without gaps and clouds: `colours.test.ts`, `raster.test.ts`, `from-files.test.ts`. 20 kinds of deep pictures (gaps by value, mask or transparency, infrared, floats, turned) built and read back, 25 Dec 2026. Photo on the map: `layer-store.test.ts`, `build-style.test.ts`, looked at in 2D and 3D. Pictures finer than 28 mm wait for T181. Written by claude-opus-5-6."
+        "Every pixel of the source, several pictures with the finest on top, bands by their names, 16 bits without gaps and clouds: `colours.test.ts`, `raster.test.ts`, `from-files.test.ts`. 20 kinds of deep pictures (gaps by value, mask or transparency, infrared, floats, turned) built and read back, 25 Dec 2026. Photo on the map: `layer-store.test.ts`, `build-style.test.ts`, looked at in 2D and 3D. Pictures finer than 28 mm wait for T181. Written by claude-opus-5-6.",
+        "26 Dec 2026: pictures finer than 28 mm go to zoom 24 since T181; in milestone/m2 with PR 34 and PR 40 after independent reviews",
+        "26 Dec 2026, e1babe98 with all of it in: `pnpm check --group static` 22 of 22 and `--group unit` 5 of 5 steps ok, 496 tests; `--group gates` ok but the tile count of the renewed fixture pack, set afterwards; e4bc2a64: unit 5 of 5 steps, 496 tests, and gates 4 of 4 ok"
       ]
     },
     {
@@ -1555,7 +1567,8 @@
       "kind": "task",
       "status": "doing",
       "evidence": [
-        "26 Dec 2026: up to 2,000 files in one pack, not the planned 10,000 (M18-T09): 1,024 sheets of heights in 211 s, 1,980 files listed by the window in 58 s. Closer contours are open: they need a picture for the owner first."
+        "26 Dec 2026: up to 2,000 files in one pack, not the planned 10,000 (M18-T09): 1,024 sheets of heights in 211 s, 1,980 files listed by the window in 58 s. Closer contours are open: they need a picture for the owner first.",
+        "26 Dec 2026: the owner chose contours of every metre from pictures of the drone survey (card, 08:42 UTC), only for heights finer than 1 m; coarser ones keep 5, 10 or 20 m, and a pack built from files with any coarser ground keeps 5 m; a joined pack mostly keeps the lines of each pack in it. Survey (0.25 km2) built in 39 s: contours 184 KB against 7 KB, about 0.75 MB for each square kilometre, counted by the estimate. Open: the plan says 10,000 files and 2,000 are built, which the owner decides. e4bc2a64: `pnpm check --group unit` 5 of 5 steps, 496 tests, and `--group gates` 4 of 4 ok"
       ]
     },
     {
@@ -1565,10 +1578,12 @@
         "M02-T181"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "25 Dec 2026: d60f2c1d: position.ts, answers in the window, exact or smaller, original files; packs and app tests pass; the window was driven with files that need an answer, built exact (every pixel the same) and smaller; a real drone survey went through it at the first try (2 min 18 s, 450 MB with the files)",
-        "25 Dec 2026: 47413fa2, after the independent review: every layer in another system is placed (only the first was), a system that cannot be right for the numbers is asked for again, layers left out are named, files with a dot in their name keep their ending"
+        "25 Dec 2026: 47413fa2, after the independent review: every layer in another system is placed (only the first was), a system that cannot be right for the numbers is asked for again, layers left out are named, files with a dot in their name keep their ending",
+        "26 Dec 2026: in milestone/m2 with PR 40, reviewed again with the file types of M18 (PR 51, PR 58); journeys `new-pack` and `own-packs`",
+        "26 Dec 2026, e1babe98 with all of it in: `pnpm check --group static` 22 of 22 and `--group unit` 5 of 5 steps ok, 496 tests; `--group gates` ok but the tile count of the renewed fixture pack, set afterwards; e4bc2a64: unit 5 of 5 steps, 496 tests, and gates 4 of 4 ok"
       ]
     },
     {
@@ -1593,10 +1608,12 @@
         "M02-T185"
       ],
       "kind": "task",
-      "status": "doing",
+      "status": "done",
       "evidence": [
         "25 Dec 2026: 960d36cb: `said` in the manifest, from-pack.ts, `newPack:addKept`, button beside the open pack; driven in the application from a built exact pack to an open smaller one",
-        "25 Dec 2026: 47413fa2, after the independent review: kept files are read only when they lie in the pack, match the manifest and name no other file; the copy keeps the frame and the stated error; an unfinished new pack is asked about. On 8e78422d static 22 of 22, unit 5 of 5, gates 4 of 4 steps and all 14 mouse journeys"
+        "25 Dec 2026: 47413fa2, after the independent review: kept files are read only when they lie in the pack, match the manifest and name no other file; the copy keeps the frame and the stated error; an unfinished new pack is asked about. On 8e78422d static 22 of 22, unit 5 of 5, gates 4 of 4 steps and all 14 mouse journeys",
+        "26 Dec 2026: in milestone/m2 with PR 40 after an independent review",
+        "26 Dec 2026, e1babe98 with all of it in: `pnpm check --group static` 22 of 22 and `--group unit` 5 of 5 steps ok, 496 tests; `--group gates` ok but the tile count of the renewed fixture pack, set afterwards; e4bc2a64: unit 5 of 5 steps, 496 tests, and gates 4 of 4 ok"
       ]
     },
     {

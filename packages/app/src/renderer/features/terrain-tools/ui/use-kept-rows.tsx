@@ -69,7 +69,15 @@ function useDetail(): (kept: Kept) => string {
       if (line !== null) parts.push(metres(line.section.lengthMm / 1000));
     }
     if (problem !== null) {
-      parts.push(problem === 'outside' ? t('kept.outside') : t('kept.failed'));
+      parts.push(
+        problem === 'outside'
+          ? t('kept.outside')
+          : problem === 'far'
+            ? t('kept.far')
+            : problem === 'near'
+              ? t('kept.near')
+              : t('kept.failed'),
+      );
     }
     if (isOffMap(kept)) parts.push(t('kept.notShown'));
     return parts.join(' · ');

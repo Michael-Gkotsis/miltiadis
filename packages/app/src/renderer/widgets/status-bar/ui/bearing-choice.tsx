@@ -1,4 +1,5 @@
 import { REFERENCE_SYSTEMS } from '@miltiadis/domain';
+import { systemName } from '@/shared/lib/index.ts';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button as AriaButton } from 'react-aria-components/Button';
@@ -11,13 +12,13 @@ import styles from './status-bar.module.css';
  * reference system, so it is named where that is not WGS 84.
  */
 export function BearingChoice({ settings }: { readonly settings: MapSettingsStore }) {
-  const { t } = useTranslation('status-bar');
+  const { t, i18n } = useTranslation('status-bar');
   const { bearing, system } = useSyncExternalStore(
     settings.store.subscribe,
     settings.store.getState,
   );
-  const { datum, name } = REFERENCE_SYSTEMS[system];
-  const isWgs84 = datum === 'wgs84';
+  const name = systemName(system, i18n.language);
+  const isWgs84 = REFERENCE_SYSTEMS[system].datum === 'wgs84';
   // A key is written out where it is used.
   const words = {
     grid: isWgs84 ? t('reference.grid') : t('reference.namedGrid', { system: name }),

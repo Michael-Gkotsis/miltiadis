@@ -1,4 +1,5 @@
-import { REFERENCE_SYSTEMS, sheetFormat, type PrintSettings } from '@miltiadis/domain';
+import { sheetFormat, type PrintSettings } from '@miltiadis/domain';
+import { systemName } from '@/shared/lib/index.ts';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Dialog } from 'react-aria-components/Dialog';
 import { Heading } from 'react-aria-components/Heading';
@@ -157,7 +158,7 @@ function Content({ session, settings, map, mapSettings }: ContentProps) {
         {plan === null ? (
           <div className={styles['failure']}>
             <Callout tone="warning" role="status">
-              {t('window.outOfGrid', { system: REFERENCE_SYSTEMS[system].name })}
+              {t('window.outOfGrid', { system: systemName(system, i18n.language) })}
             </Callout>
           </div>
         ) : (

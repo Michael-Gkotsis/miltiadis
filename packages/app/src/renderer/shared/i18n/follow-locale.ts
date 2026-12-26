@@ -14,10 +14,15 @@ async function addGreek(i18n: I18n): Promise<void> {
  * after each change. A setting that cannot be read leaves both as they are. Returns the stop.
  */
 export function followLocale(i18n: I18n, settings: Settings, root: { lang: string }): () => void {
+  let latest = 0;
   const apply = async (): Promise<void> => {
+    latest += 1;
+    const own = latest;
     const locale = await settings.get('ui.locale');
     if (!locale.ok) return;
     if (locale.value === 'el') await addGreek(i18n);
+    // Chosen anew while the messages were on their way.
+    if (own !== latest) return;
     await i18n.changeLanguage(locale.value);
     root.lang = locale.value;
   };

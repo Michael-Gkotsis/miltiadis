@@ -352,9 +352,9 @@ The same inputs hash with a different content hash on another system is reported
 
 | Key | Writer | Zooms (20 km pack at 1 m, latitude 39) | Tile | Notes |
 |---|---|---|---|---|
-| `basemap` | GDAL `ogr2ogr -f PMTiles` | 8 to 15 | 4,096-unit vector tiles | Layers below. MapLibre overzooms past 15 |
+| `basemap` | GDAL `ogr2ogr -f PMTiles` | 8 to 15 (5 to 15 since M2) | 4,096-unit vector tiles | Layers below. MapLibre overzooms past 15 |
 | `contours` | `gdal_contour`, then GDAL PMTiles | 11 to 15 | Vector | Layers `contour_100` (from zoom 11), `contour_25` (13), `contour_5` (14); attribute `elev_m` (integer). Interval and index come from the build configuration; 5 m and 25 m are the mock-up's defaults |
-| `elevation` | Our tiler | 8 to `zMax` | 512 px PNG, RGB | `zMax` is the largest zoom whose pixel is not finer than the source cell: 15 for 1 m data (1.86 m per pixel), 11 for 30 m data (29.7 m per pixel) [A: 156,543.03 x cos 39 / 2^z / 2] |
+| `elevation` | Our tiler | 8 to `zMax` (from 5 since M2) | 512 px PNG, RGB | `zMax` is the largest zoom whose pixel is not finer than the source cell: 15 for 1 m data (1.86 m per pixel), 11 for 30 m data (29.7 m per pixel) [A: 156,543.03 x cos 39 / 2^z / 2] |
 | `imagery` | `gdal raster tile`, packed by our writer | 8 to `zMax` | 256 px | Optional. Lossy formats allowed; it is a picture, not data |
 
 Vector layers of `basemap`. The mapping from source tags to `class` is SQL in the build configuration; the app's style reads `class` only.
@@ -677,7 +677,7 @@ Vertices are projected with a transverse Mercator centred on their mean longitud
 | `frame` | `domain` | Zone of the extent centre unless forced; project corners and edge midpoints; snap outward to 512 m; compute fit and scale | `frame`, `grid`, `extentE7` |
 | `dem-utm` | GDAL | `gdalwarp -t_srs EPSG:326zz -tr <cell> <cell> -tap -te … -r bilinear -ot Float32` | `work/dem_utm.tif`; M2's grid-store step starts here |
 | `contours` | GDAL | Resample to `fromCellM` by average; `gdal_contour -a elev_m -i <interval>`; three `ogr2ogr -sql … ORDER BY elev_m, fid` selections; `ogr2ogr -f PMTiles` | `contours.pmtiles` |
-| `basemap` | GDAL | One `ogr2ogr -spat … -sql … ORDER BY` per layer into a GeoPackage; `ogr2ogr -f PMTiles -dsco MINZOOM=8 -dsco MAXZOOM=15 -dsco CONF=…` | `basemap.pmtiles` |
+| `basemap` | GDAL | One `ogr2ogr -spat … -sql … ORDER BY` per layer into a GeoPackage; `ogr2ogr -f PMTiles -dsco MINZOOM=8 (5 since M2) -dsco MAXZOOM=15 -dsco CONF=…` | `basemap.pmtiles` |
 | `elevation` | GDAL, then ours | Per zoom: `gdalwarp -t_srs EPSG:3857 -te <tile-aligned> -ts <multiples of 512> -ot Float32`, bilinear at `zMax`, average below; then section 3.5 and the PNG encoder, one 512 by 512 block in memory at a time | `elevation.pmtiles` |
 | `imagery` | GDAL, then ours | `gdal raster tile` to an XYZ folder; packed in tile-id order | `imagery.pmtiles` |
 | `magnetic` | `domain` | Section 4.7 at the frame centre on `builtOn` | `magnetic` |

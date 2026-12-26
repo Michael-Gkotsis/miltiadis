@@ -91,7 +91,7 @@ test(
       rmSync(folder, { recursive: true, force: true });
     });
     const recorded = new RecordedRunner(() => '');
-    const spec = { name: 'basemap', zooms: { min: 8, max: 15 }, layers: { road: 8, water: 8 } };
+    const spec = { name: 'basemap', zooms: { min: 5, max: 15 }, layers: { road: 5, water: 5 } };
     const path = join(folder, 'basemap.pmtiles');
     await writeArchive(forLargeAreas(recorded), 'layers.gpkg', { ...spec, path });
 
@@ -99,9 +99,9 @@ test(
     const conf = last.find((arg) => arg.startsWith('CONF=')) ?? '';
     const layers = JSON.parse(conf.slice(5)) as Record<string, unknown>;
     expect(layers).toMatchObject({
-      road_a: { target_name: 'road', minzoom: 8, maxzoom: 15 },
+      road_a: { target_name: 'road', minzoom: 5, maxzoom: 15 },
       road_d: { target_name: 'road', minzoom: 12, maxzoom: 15 },
-      water: { minzoom: 8, maxzoom: 15 },
+      water: { minzoom: 5, maxzoom: 15 },
     });
     expect(layers).not.toHaveProperty('road');
     // Only the named layers are written, so the uncut ones stay behind; each part was cut before.

@@ -60,7 +60,7 @@ export function PackSection({ pack, onOpen, onNewPack, actions }: PackSectionPro
                 </p>
               )}
               <p className={styles['detail']}>
-                {t('switcher.datum', { datum: datumName(manifest.verticalDatum) })}
+                {t('switcher.datum', { datum: datumName(manifest.verticalDatum, i18n.language) })}
               </p>
               {manifest.area !== null && (
                 <p className={styles['detail']}>

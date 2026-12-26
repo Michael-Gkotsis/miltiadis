@@ -9,9 +9,9 @@ builder. The fields of `manifest.json` are in [the manifest page](terrain-pack-m
 | File | Holds |
 |---|---|
 | `manifest.json` | Kind `terrain-pack`, schema 4 (older packs have 1 to 3). Written last: a folder without it is an unfinished build |
-| `basemap.pmtiles` | Vector tiles (MVT, gzip), zooms 8 to 15, written by GDAL |
+| `basemap.pmtiles` | Vector tiles (MVT, gzip), zooms 5 to 15 (8 to 15 in packs built before 26 December 2026, and in those joined from them), written by GDAL |
 | `contours.pmtiles` | Vector tiles, zooms 11 to 15, written by GDAL; absent when the ground gives no contour |
-| `elevation.pmtiles` | Display elevation: 512-pixel PNG tiles, Terrarium, zooms 8 to the source's own |
+| `elevation.pmtiles` | Display elevation: 512-pixel PNG tiles, Terrarium, zooms 5 (8 in older packs) to the source's own, 8 at least |
 | `surface.pmtiles` | Optional, from version 3: the same with trees and buildings, to which the map in 3D raises the ground |
 | `objects.pmtiles` | Optional, from version 4: buildings and woods of estimated height as blocks for the map in 3D |
 | `imagery.pmtiles` | Optional: 256-pixel PNG, WebP or JPEG tiles |
@@ -36,8 +36,9 @@ t = q * (256 / demStepInv) + 8388608
 R = t >> 16;  G = (t >> 8) & 255;  B = t & 255      // h = R * 256 + G + B / 256 - 32768
 ```
 
-Cells with no data are filled from within 100 cells of their edge; what is left, and the ground outside
-the frame, is drawn at 0 m. `noDataFilled` is true when the frame had such a cell. **No number is read from
+Holes in the heights are filled from within 100 cells of their edge. Ground that opens to the edge of the pack, or
+that is too wide to be filled whole, is filled for 4 cells only; what is left, and the ground outside
+the frame, is drawn at the lowest height of the pack, or at 0 m around a pack without such cells. `noDataFilled` is true when the frame had such a cell. **No number is read from
 this archive.**
 
 ## Hashes

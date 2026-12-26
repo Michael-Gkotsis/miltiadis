@@ -155,7 +155,7 @@ test(
 
     const basemapArchive = await describe(map);
     expect(basemapArchive.layers).toEqual(['boundary', 'road', 'water']);
-    expect([basemapArchive.header.minZoom, basemapArchive.header.maxZoom]).toEqual([8, 15]);
+    expect([basemapArchive.header.minZoom, basemapArchive.header.maxZoom]).toEqual([5, 15]);
     // The road and the lake go on far beyond the pack; the archive does not.
     expect(basemapArchive.header.minLon).toBeGreaterThan(23.99);
     expect(basemapArchive.header.maxLon).toBeLessThan(24.02);
@@ -216,7 +216,7 @@ test(
       tileSizePx: 256,
       sourceCellMm: 8000,
       // 8 m pixels of the source: at zoom 14 a pixel would be 7.5 m, finer than it.
-      minZoom: 8,
+      minZoom: 5,
       maxZoom: 13,
     });
     // The working raster, which M2 reads numbers from, keeps its hole.

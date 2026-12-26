@@ -24,6 +24,11 @@ export function positionText(
     : { text: null, isOutsideArea: text.error.code === 'geo.out-of-area' };
 }
 
+/** The name of a reference system as a text of the language says it; the clipboard keeps the short Latin one. */
+export function systemName(system: ReferenceSystemId, locale: string): string {
+  return locale === 'el' && system === 'ggrs87-tm87' ? 'ΕΓΣΑ87' : REFERENCE_SYSTEMS[system].name;
+}
+
 /**
  * A position as "Copy" puts it on the clipboard. Away from the screen nothing stands beside it, so the
  * reference carries the name of its system, in a form that go-to reads back, or refuses while another system is chosen.

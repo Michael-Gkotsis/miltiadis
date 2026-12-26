@@ -16,8 +16,10 @@ import type { SeenGround } from '@/shared/map-adapter/index.ts';
 
 /** The most packs beside the open one. The core holds 16 mounts (`main/packs/mounts.ts`). */
 export const MOST_BESIDE = 12;
-/** The coarsest zoom of the archives: further out there is nothing to draw but outlines. */
-const DRAWN_FROM_ZOOM = 8;
+/** The first zoom of the archives of a pack (8 in older ones): further out there is nothing to draw but outlines. */
+const DRAWN_FROM_ZOOM = 5;
+/** Further out a view takes in a whole region, and may show fewer packs than it has. */
+const COMPLETE_FROM_ZOOM = 8;
 /** A pack is opened within half a screen of the view and closed beyond a whole one, so that no small movement does both. */
 const NEAR = { opened: 1, closed: 0.5 } as const;
 const KEPT_ZOOMS = 0.5;
@@ -131,12 +133,16 @@ export function nearPacks(
 const isShown = ({ extent }: RegionPack, view: SeenGround): boolean =>
   awayFrom(extent, [view]) <= 0.5;
 
+/** Whether a picture of `view` has to show every pack that it would show alone. */
+export const isCloseUp = ({ zoom }: SeenGround): boolean => zoom >= COMPLETE_FROM_ZOOM;
+
 /** UNITS: views. Closer than this, two views need the same packs: one is opened from further away. */
 const SAME_VIEW = 0.25;
 
 /**
  * `views` of a video without those that lie on the one before, so that an hour of them is asked for quickly. One
- * that shows a pack of `rows` which the one before does not show is kept, however close it lies.
+ * that shows a pack of `rows` which the one before does not show is kept, however close it lies, and so is the first close one
+ * after a wide one: the close ones have their packs first.
  */
 export function thinned(
   views: readonly SeenGround[],
@@ -153,6 +159,7 @@ export function thinned(
       Math.abs(view.west - last.west) + Math.abs(view.east - last.east) < SAME_VIEW * width &&
       Math.abs(view.south - last.south) + Math.abs(view.north - last.north) < SAME_VIEW * height &&
       Math.abs(view.zoom - last.zoom) < SAME_VIEW &&
+      isCloseUp(view) === isCloseUp(last) &&
       shown.every((row) => lastShown.has(row));
     if (isSame) continue;
     kept.push(view);
@@ -162,15 +169,17 @@ export function thinned(
 }
 
 /**
- * Whether one of `views` alone would show a pack that is not among those drawn: together they need more than
- * the cap. A pack that no view could have, such as one whose files do not answer, is not lacking.
+ * Whether one of the close `views` alone would show a pack that is not among those drawn: together they need more
+ * than the cap. A pack that no view could have, such as one whose files do not answer, is not lacking.
  */
 export const isLacking = ({ views, drawn, ...request }: NearRequest): boolean =>
-  views.some((view) =>
-    nearPacks({ ...request, views: [view], drawn: new Set() }).some(
-      (row) => !drawn.has(row.item) && isShown(row, view),
-    ),
-  );
+  views
+    .filter(isCloseUp)
+    .some((view) =>
+      nearPacks({ ...request, views: [view], drawn: new Set() }).some(
+        (row) => !drawn.has(row.item) && isShown(row, view),
+      ),
+    );
 
 /** The packs with ground on the screen of a view that the cap leaves no room for, when nothing else is drawn. */
 export function leftOutOf(request: Omit<NearRequest, 'drawn'>): readonly RegionPack[] {

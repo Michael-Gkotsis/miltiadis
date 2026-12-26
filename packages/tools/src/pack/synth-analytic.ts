@@ -124,7 +124,7 @@ export function analyticInputs(outDir: string): string {
       ...source('Two roads'),
       path: 'osm.geojson',
       layers: {
-        road: { sql: 'SELECT geometry, highway AS class FROM osm ORDER BY rowid', minZoom: 8 },
+        road: { sql: 'SELECT geometry, highway AS class FROM osm ORDER BY rowid', minZoom: 5 },
       },
     },
     imagery: null,
