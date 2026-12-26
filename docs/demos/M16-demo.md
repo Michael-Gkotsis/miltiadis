@@ -27,11 +27,12 @@ in the project gives you both.
 
 1. Press `S` and press a place close to the edge between the packs.
 2. The card says **Cut off at the edge of** the pack, and how much is missing. Nothing beyond the edge is guessed.
-3. Press **Work in** the other pack, or go on with step 4.
+3. Where the other pack holds the whole view, the card offers **Work in** it: press it, and the view is whole. Where
+   neither holds all of it, the card offers to join the two.
 
 ## Step 4: join the two
 
-1. On the same card press **Join with** the other pack, or **Join packs…** in the panel.
+1. Press **Join packs…** in the panel, or **Join with** the other pack on a card that offers it.
 2. Pull the corners over the ground that you need. The window says how the heights get into the new pack, which error it
    will state and how much ground has no heights.
 3. Press **Join**, then **Open pack**. Ask for the same view again: it goes on over the former edge.

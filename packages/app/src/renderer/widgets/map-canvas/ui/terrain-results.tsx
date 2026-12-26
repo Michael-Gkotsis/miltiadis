@@ -53,12 +53,11 @@ function Region({ map, packs, terrain, api }: MapPartProps & { readonly map: Map
 function useWayOn({ map, packs, terrain, api }: MapPartProps): WayOn {
   const [region] = useState(() => regionOf({ api, packs }));
   return useCallback(
-    (places, isCutOff = false) => (
+    (places) => (
       <WorkIn
         region={region}
         packs={packs}
         places={places}
-        isCutOff={isCutOff}
         onWork={(item) => {
           const open = () => openPackOf(api, packs).open(item);
           if (map !== null) void terrainToolsOf(map, terrain, api.settings).carryOver(open);

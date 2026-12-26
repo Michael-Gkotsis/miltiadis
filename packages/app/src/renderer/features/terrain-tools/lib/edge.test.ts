@@ -1,7 +1,7 @@
 import { packFrameOf, type Geodetic } from '@miltiadis/domain';
 import { expect, test } from 'vitest';
 import { gridPointOf, placeOf } from '@/shared/lib/index.ts';
-import { arcsBeyond, cutsOf } from './edge.ts';
+import { arcsBeyond, cutsOf, groundOfViews } from './edge.ts';
 
 const frame = packFrameOf({
   frame: {
@@ -38,5 +38,16 @@ test(
     // The south alone is cut, so the rest of the circle is one piece, all of it off the pack.
     expect.soft(arcs).toHaveLength(1);
     expect(arcs.flat().every((place) => gridPointOf(frame, place) === null)).toBe(true);
+
+    // Another pack is offered when it holds the whole view, not only the part that is missing here.
+    const [middle, south] = [at(5000, 3000), at(5000, 1500)];
+    expect.soft(groundOfViews(frame, [middle], 2900)).toEqual([]);
+    const ground = groundOfViews(frame, [middle, south], 2900);
+    expect.soft(ground[0]).toEqual(south);
+    const isHere = (place: Geodetic) => gridPointOf(frame, place) !== null;
+    expect(new Set(ground.map(isHere))).toEqual(new Set([true, false]));
+    expect(ground).toEqual(
+      expect.arrayContaining([middle, ...arcsBeyond(frame, south, 2900).flat()]),
+    );
   },
 );
