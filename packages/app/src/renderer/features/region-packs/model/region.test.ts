@@ -243,6 +243,20 @@ test(
     expect(row.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
     letGo();
     await row.drawn();
+    // What the window shows elsewhere takes no place from it, and a zoom in opens what it comes to.
+    row.see({ west: 32.45, east: 39.55 });
+    const letGoAgain = await row.region.cover(flight(MOST_BESIDE));
+    letGoAgain();
+    row.see({ west: 20.45, east: 20.55 });
+    await row.drawn();
+    const near = { west: 25.3, east: 25.7, south: 40.3, north: 40.7 };
+    const letGoOfOne = await row.region.cover([
+      { ...near, zoom: 7.9 },
+      { ...near, zoom: 8.1 },
+    ]);
+    expect(row.packs.store.getState().beside.map(({ item }) => item)).toContain(6);
+    letGoOfOne();
+    await row.drawn();
     await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);
     await row.drawn();
   },

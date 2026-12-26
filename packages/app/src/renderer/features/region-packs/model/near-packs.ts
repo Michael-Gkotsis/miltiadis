@@ -129,10 +129,15 @@ export function nearPacks({
   return chosen.filter((row) => nearest.includes(row));
 }
 
+const isDrawnFrom = ({ zoom }: SeenGround): boolean => zoom >= DRAWN_FROM_ZOOM;
+
 /** UNITS: views. Closer than this, two views need the same packs: one is opened from further away. */
 const SAME_VIEW = 0.25;
 
-/** `views` of a video without those that lie on the one before, so that an hour of them is asked for quickly. */
+/**
+ * `views` of a video without those that lie on the one before, so that an hour of them is asked for quickly. One
+ * from which packs are drawn is not dropped for one from which none is.
+ */
 export function thinned(views: readonly SeenGround[]): readonly SeenGround[] {
   const kept: SeenGround[] = [];
   for (const view of views) {
@@ -142,7 +147,8 @@ export function thinned(views: readonly SeenGround[]): readonly SeenGround[] {
       last !== undefined &&
       Math.abs(view.west - last.west) + Math.abs(view.east - last.east) < SAME_VIEW * width &&
       Math.abs(view.south - last.south) + Math.abs(view.north - last.north) < SAME_VIEW * height &&
-      Math.abs(view.zoom - last.zoom) < SAME_VIEW;
+      Math.abs(view.zoom - last.zoom) < SAME_VIEW &&
+      isDrawnFrom(view) === isDrawnFrom(last);
     if (!isSame) kept.push(view);
   }
   return kept;
@@ -158,6 +164,18 @@ export const isLacking = ({ views, drawn, ...request }: NearRequest): boolean =>
       ({ item, extent }) => !drawn.has(item) && awayFrom(extent, [view]) <= 0.5,
     ),
   );
+
+/**
+ * `first` with as many of `others` as the cap leaves room for, in the order in which they count: what is being
+ * saved goes before what the window shows.
+ */
+export function withRoomFor(
+  first: readonly RegionPack[],
+  others: readonly RegionPack[],
+): readonly RegionPack[] {
+  const more = others.filter(({ item }) => !first.some((row) => row.item === item));
+  return [...first, ...more.slice(0, MOST_BESIDE - first.length)].sort(byWorth);
+}
 
 /** The overview to draw under the packs: the latest that has ground in one of the views; null without one. */
 export function overviewFor(

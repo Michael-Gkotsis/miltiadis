@@ -57,9 +57,15 @@ const KEYS = ['basemap', 'contours', 'elevation', 'imagery', 'objects', 'raised'
  * Whether the blocks of a pack may be drawn. A measured surface raises the map itself, and blocks on it would show
  * each house twice. Joining keeps the two apart, so a joined pack may have both.
  */
-const hasFreeBlocks = ({ manifest }: GroundOnMap): boolean =>
+const hasFreeBlocks = ({ manifest }: Pick<GroundOnMap, 'manifest'>): boolean =>
   !manifest.layers.some(isSurface) ||
   (manifest.kind === 'terrain-pack' && manifest.joinedFrom.length > 0);
+
+/** Whether any of `on` gives the map in 3D estimated buildings or trees. */
+export const haveBlocks = (on: readonly Pick<GroundOnMap, 'manifest'>[]): boolean =>
+  on.some(
+    (each) => hasFreeBlocks(each) && each.manifest.layers.some(({ key }) => key === 'objects'),
+  );
 
 /** The layers that at least one of `on` has; `raised` only where it is not the bare ground of every pack. */
 export function archivesOf(on: readonly GroundOnMap[]): ReadonlyMap<TileLayer, Archive> {

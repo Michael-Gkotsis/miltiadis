@@ -25,6 +25,7 @@ import {
   nearPacks,
   overviewFor,
   thinned,
+  withRoomFor,
   type NearRequest,
   type RegionPack,
 } from './near-packs.ts';
@@ -128,8 +129,10 @@ function createRegion({ api, packs }: RegionDeps): Region {
     };
   };
   const wanted = (): readonly RegionPack[] => {
-    const request = map && requestFor(viewsOf(map));
-    return request === null ? [] : nearPacks(request);
+    const request = map && requestFor([map.camera.view()]);
+    if (request === null) return [];
+    const saved = covered.size === 0 ? [] : nearPacks({ ...request, views: [...covered].flat() });
+    return withRoomFor(saved, nearPacks(request));
   };
   /** Draws `open` beside the open pack, those that are wanted, in their order. */
   const draw = (open: readonly BesidePack[], rows: readonly RegionPack[]): void => {
@@ -283,7 +286,7 @@ function createRegion({ api, packs }: RegionDeps): Region {
       try {
         update();
         await settled;
-        const request = requestFor(views);
+        const request = requestFor(all);
         if (request !== null && isLacking(request)) throw new TooManyPacksError();
       } catch (error) {
         letGo();

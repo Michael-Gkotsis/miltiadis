@@ -20,12 +20,7 @@ import {
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
-import {
-  areEstimatesOnMap,
-  creditsOf,
-  estimateNotices,
-  type PackStore,
-} from '@/entities/terrain-pack/index.ts';
+import { creditsOf, estimateNotices, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
@@ -95,7 +90,7 @@ import {
   type Api,
 } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
-import { metresPerPixelAt, type OverlayData } from '@/shared/map-adapter/index.ts';
+import { haveBlocks, metresPerPixelAt, type OverlayData } from '@/shared/map-adapter/index.ts';
 import {
   readInWorker,
   terrainOpened,
@@ -378,7 +373,8 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     layers: () => {
       const { system, hasObjects } = mapSettings.store.getState();
       const onMap = packs.store.getState();
-      const hasBlocks = hasObjects && areEstimatesOnMap(onMap);
+      const { pack: open, beside } = onMap;
+      const hasBlocks = hasObjects && haveBlocks(open === null ? [] : [open, ...beside]);
       return videoLayers(
         { manifest: onMap.pack?.manifest, system, hasBlocks, hasSheets: sheets.isAnyShown() },
         i18n,

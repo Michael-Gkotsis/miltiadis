@@ -7,7 +7,7 @@ import { startService, type ServiceEnd } from '../../../workers/terrain/service-
 import type { TerrainMessage, TerrainReply } from '../../../workers/terrain-messages.ts';
 import gridUrl from '../../../../e2e/fixtures/packs/fixture-tiny.tpack/grid/elevation.tgs?url&inline';
 import manifestText from '../../../../e2e/fixtures/packs/fixture-tiny.tpack/manifest.json?raw';
-import { createTerrainClient, type TerrainLayer } from './terrain-client.ts';
+import { createTerrainClient, terrainOpened, type TerrainLayer } from './terrain-client.ts';
 import { compileKernels, startTerrainHost } from './terrain-host.ts';
 
 let grid: Promise<Uint8Array<ArrayBuffer>> | undefined;
@@ -157,6 +157,8 @@ test(
     expect(client.store.getState()).toEqual({ status: 'failed', code: 'terrain.read' });
     const again = client.openPack({ mountId: 'mounted', manifest, patches: [] });
     expect((await client.heightsAt([at])).ok).toBe(false);
+    await terrainOpened(client);
+    expect(client.store.getState().status).toBe('ready');
     await again;
     expect(await client.heightsAt([at])).toEqual(heights);
     expect(notes).toEqual([]);
