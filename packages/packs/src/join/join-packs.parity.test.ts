@@ -4,7 +4,7 @@
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import {
   geodeticFromGridMm,
   packFrameOf,
@@ -24,6 +24,7 @@ import { tileRange } from '../raster/mercator.ts';
 import { verifyPack } from '../verify.ts';
 import { joinPacks, type JoinedPack } from './join-packs.ts';
 import { estimateJoin } from './look.ts';
+import { boxesOf, SquareMask } from './value-boxes.ts';
 
 /** A raster of 2 m cells in UTM zone 34, as ENVI: `cols` by `rows` from the north-west corner. */
 function writeUtm(
@@ -251,6 +252,14 @@ test(
     ]);
     expect(manifest.analysisGrid?.objects).toMatchObject({ withHeight: 1 });
 
+    // Surveys of two corners do not take in what lies between them.
+    const corner = new SquareMask(100, 100);
+    for (const at of [3, 4, 97]) corner.add(at, at);
+    expect(boxesOf(corner)).toEqual([
+      [0, 0, 8, 8],
+      [96, 96, 100, 100],
+    ]);
+
     // The first pack counts where both have ground.
     const [own, edgeM] = [
       manifest.frame,
@@ -284,23 +293,58 @@ test(
       const file = await inspected(raw);
       const wood = { file, source: sourceTextOf(file), role: 'canopy' as const };
       const small = [23.966, 38.0, 23.969, 38.002] as const;
-      const made = await joinPacks(
-        {
-          name: 'Woods',
-          box: small,
-          builtOn: '2026-12-25',
-          packs: [await pack('woods', small, () => 0, [wood])],
-        },
-        { runner, workDir: scratch('join-woods'), outDir: join(folder, 'joined-woods.tpack') },
-      );
-      if (!made.ok) throw made.error;
-      return made.value.manifest.sources.filter(({ isEstimate }) => isEstimate).map(({ id }) => id);
+      const woods = await pack('woods', small, () => -STEP_CM, [wood]);
+      const joinedAs = async (name: string, packs: readonly JoinedPack[]) => {
+        const outDir = join(folder, `${name}.tpack`);
+        const made = await joinPacks(
+          { name, box: small, builtOn: '2026-12-25', packs },
+          { runner, workDir: scratch(`join-${name}`), outDir },
+        );
+        if (!made.ok) throw made.error;
+        return { outDir, sources: made.value.manifest.sources };
+      };
+      const [alone, withLeft] = await Promise.all([
+        joinedAs('woods-alone', [woods]),
+        joinedAs('woods-first', [woods, left]),
+      ]);
+      const lines = await dumpGrid(join(withLeft.outDir, 'grid', 'surface.tgs'), '1/0/0');
+      const quarters = lines.flatMap((line) => line.split(' ').filter((cell) => cell !== '-'));
+      return {
+        estimated: alone.sources.filter(({ isEstimate }) => isEstimate).map(({ id }) => id),
+        onLowerGround: new Set(quarters),
+      };
     };
-    const [whole, estimated] = await Promise.all([
+    /** Whether a pack of laser points calls its ground an estimate, by whether nobody sorted the points. */
+    const pointGround = async (isEstimate: boolean) => {
+      const name = `points-${String(isEstimate)}`;
+      const path = resolve(import.meta.dirname, '../../fixtures/slope.laz');
+      const file = await inspectFile(
+        { path, shownName: 'slope.laz' },
+        { runner, workDir: scratch(`inspect-${name}`) },
+      );
+      if (file.kind !== 'heights' || file.points === undefined) throw new Error('no points');
+      const read = { ...file, points: { ...file.points, isEstimate } };
+      const built = await makePack(
+        {
+          ...{ name, box: file.box, quality: 'exact', builtOn: '2026-12-25' },
+          ...{ verticalDatum: DATUM, verticalErrorMm: 300 },
+          verticalErrorBasis: 'declared-by-user',
+          files: [{ file: read, source: sourceTextOf(read) }],
+        },
+        { runner, workDir: scratch(name), outDir: join(folder, `${name}.tpack`) },
+      );
+      if (!built.ok) throw built.error;
+      return built.value.manifest.sources.find(({ id }) => id === 'elevation-1')?.isEstimate;
+    };
+    expect(await Promise.all([true, false].map(pointGround))).toEqual([true, false]);
+    const [whole, { estimated, onLowerGround }] = await Promise.all([
       pack('whole', JOINED, (east) => (east < edgeM ? 0 : STEP_CM)),
       woodsOnly(),
     ]);
     expect(estimated).toEqual(['canopy']);
+    // The survey of the western pack has gaps, and its ground lies 50 m above that of the woods, which counts here.
+    // That is no obstacle: what stands there is as high as in its own pack.
+    expect(onLowerGround).toEqual(new Set(['0', '20', '32']));
     const gridOf = async (of: string): Promise<readonly string[]> => {
       const file = join(of, 'grid', 'elevation.tgs');
       const [, ...tiles] = await dumpGrid(file);
@@ -520,10 +564,21 @@ test(
       ...each,
       manifest: { ...each.manifest, originals: [] },
     }));
-    const [again, converted] = await Promise.all([
+    // The same file as something else in another pack: then the files do not say which of the two counts.
+    const [first] = packs;
+    if (first === undefined) throw new Error('two packs were made');
+    const houses = first.manifest.originals.find(({ name }) => name === 'zone-34-houses.geojson');
+    const sources = first.manifest.sources.map((source, i) => ({
+      ...source,
+      id: i === houses?.sourceIx ? 'canopy' : source.id,
+    }));
+    const other = { ...first, manifest: { ...first.manifest, sources } };
+    const [again, converted, differing] = await Promise.all([
       joined('again', packs),
       joined('converted', without),
+      joined('differing', [first, other]),
     ]);
+    expect(differing.manifest.originals).toEqual([]);
     expect(again.manifest.originals.map(({ name }) => name).sort()).toEqual([
       'zone-34-houses.geojson',
       'zone-34.asc',

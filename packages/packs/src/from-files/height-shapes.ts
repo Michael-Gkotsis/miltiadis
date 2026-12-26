@@ -29,7 +29,7 @@ import {
   type VertexFacts,
 } from '../from-shapes/vertices.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
-import { boundsIn, utmEpsg } from '../steps/frame.ts';
+import { boundsIn, frame, utmEpsg } from '../steps/frame.ts';
 import { plain, type LayerFacts } from './feature-rules.ts';
 import type { BuildContext } from '../pipeline.ts';
 import { METRES_PER_FOOT, unitsOf } from './file-facts.ts';
@@ -191,7 +191,8 @@ export interface ShapeDetail extends TriangleOptions {
 
 /**
  * `files` as rasters in `area`, in their order. Contour lines and spot heights of all files with the same
- * vertical reference become one raster, which stands where the first of them stood.
+ * vertical reference become one raster, which stands where the first of them stood. Those beside the area are left
+ * out.
  */
 export async function readableHeights(
   files: readonly HeightsFile[],
@@ -202,10 +203,14 @@ export async function readableHeights(
   const { runner, workDir } = context;
   const readable: ReadableHeights[] = [];
   const isDone = new Set<HeightsFile>();
-  for (const file of files) {
+  // Points and lines beside the area give no cell in it. A raster there does no harm.
+  const here = files.filter(
+    (file) => (file.points ?? file.shapes) === undefined || meets(file.box, area),
+  );
+  for (const file of here) {
     if (isDone.has(file)) continue;
     if (file.points !== undefined) {
-      const same = files.filter(
+      const same = here.filter(
         ({ points, crs, verticalDatum }) =>
           points && crs === file.crs && verticalDatum === file.verticalDatum,
       );
@@ -218,7 +223,7 @@ export async function readableHeights(
     const together =
       file.shapes === undefined
         ? [file]
-        : files.filter((one) => one.shapes && one.verticalDatum === file.verticalDatum);
+        : here.filter((one) => one.shapes && one.verticalDatum === file.verticalDatum);
     for (const one of together) isDone.add(one);
     if (file.shapes === undefined) {
       readable.push({ files: together, raster: file });
@@ -247,6 +252,26 @@ async function pointHeights(
   return ok({ raster: rasters.value.ground, surface: rasters.value.surface });
 }
 
+/** Whether two boxes share ground. */
+const meets = (own: Box, other: Box): boolean =>
+  own[0] < other[2] && own[2] > other[0] && own[1] < other[3] && own[3] > other[1];
+
+/**
+ * The part of `area` that `files` are placed in. That of a pack is all of it, so that their cells lie in its zone. A
+ * larger area may reach too far for one zone, and only the part that holds the files counts.
+ */
+function placedIn(area: Box, files: readonly HeightsFile[]): Box {
+  const [minLon, minLat, maxLon, maxLat] = area;
+  if (frame({ extent: { minLon, minLat, maxLon, maxLat }, utmZone: 'auto' }).ok) return area;
+  const boxes = files.map(({ box }) => box);
+  return [
+    Math.max(minLon, Math.min(...boxes.map((own) => own[0]))),
+    Math.max(minLat, Math.min(...boxes.map((own) => own[1]))),
+    Math.min(maxLon, Math.max(...boxes.map((own) => own[2]))),
+    Math.min(maxLat, Math.max(...boxes.map((own) => own[3]))),
+  ];
+}
+
 /** One raster of the shapes of `files`, as far as they reach into `area`. */
 async function rasterOf(
   files: readonly HeightsFile[],
@@ -255,7 +280,7 @@ async function rasterOf(
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<HeightsFile, UserError | DataError>> {
-  const place = placeOf(area);
+  const place = placeOf(placedIn(area, files));
   if (!place.ok) return place;
   const { crs } = place.value;
   const sources: Vertices[] = [];

@@ -114,9 +114,10 @@ export interface JoinedEstimates {
   /** Rasters of what a survey measured, trees and buildings included, the lowest first. They are in `dsm` too. */
   readonly surveys: readonly string[];
   /**
-   * The same of packs whose survey left gaps that estimates fill, also in `dsm`. Such a pack does not say which cell
-   * is which, so all of it counts after the surveys, and where several have a cell the highest counts: that nothing
-   * stands there in one of them does not hide what another one measured.
+   * Rasters of packs whose survey left gaps that estimates fill, in metres above their own ground; their heights
+   * above the sea are in `dsm`. Such a pack does not say which cell is which, so all of it counts after the surveys,
+   * and where several have a cell the highest counts: that nothing stands there in one of them does not hide what
+   * another one measured. Above their own ground, since in the gaps the ground of two packs may lie metres apart.
    */
   readonly mixed: readonly string[];
   /** Rasters of estimated buildings and woods in metres above ground, the lowest first. */
@@ -424,7 +425,7 @@ export async function grid(
           // What was measured comes before every estimate.
           if (!isNoData(top)) return top - height;
           const highest = Math.max(...partly.map((tile) => heightOr(tile[i], -Infinity)));
-          const estimate = highest > -Infinity ? highest - height : (guessed?.[i] ?? NaN);
+          const estimate = highest > -Infinity ? highest : (guessed?.[i] ?? NaN);
           if (!isEstimated && estimate > 0) {
             const [col, row] = [i % GRID_TILE_CELLS, Math.floor(i / GRID_TILE_CELLS)];
             const [x, y] = [at[0] + col + 0.5, at[1] + row + 0.5].map((cell) => cell * place.cellM);
