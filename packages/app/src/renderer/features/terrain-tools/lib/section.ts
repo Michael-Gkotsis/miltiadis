@@ -7,6 +7,12 @@
  * Runs in: Electron renderer.
  */
 
+/**
+ * UNITS: millimetres above the target. The height at which it would be seen is not told beyond this: a bump right
+ * before the eye asks for kilometres, which helps nobody.
+ */
+export const HIGHEST_TOLD_MM = 1_000_000;
+
 /** What stands on the ground at a station, with an estimated height; `either` where the cells are too coarse to tell. */
 export interface StandingObject {
   readonly kind: 'building' | 'trees' | 'either';
