@@ -483,14 +483,26 @@ test(
     };
     writeFileSync(path('bomb.pmtiles'), archiveOf(one));
     writeFileSync(path('claims.pmtiles'), archiveOf(Uint8Array.of(0xff, 0xff, 0xff, 0xff, 0x07)));
-    for (const name of [
-      ...['set', 'cut', 'twice', 'hole'],
-      ...['set.pmtiles', 'bomb.pmtiles', 'claims.pmtiles'],
-    ]) {
+    for (const [name, wrong] of [
+      ['set', 'file'],
+      ['cut', 'pieces'],
+      ['twice', 'pieces'],
+      ['hole', 'pieces'],
+      ['set.pmtiles', 'file'],
+      ['bomb.pmtiles', 'file'],
+      ['claims.pmtiles', 'file'],
+    ] as const) {
       const isArchive = name.endsWith('.pmtiles');
       const made = await gatherSheet(path(name), isArchive, NEAR, runner, folder, GOES_ON);
-      expect(made.ok ? 'made' : made.error.code, name).toBe('sheet.unusable');
+      expect(made.ok ? 'made' : made.error, name).toMatchObject({
+        code: 'sheet.unusable',
+        field: wrong,
+      });
     }
+    // Stopped while the tiles are copied.
+    const stopped = AbortSignal.abort();
+    const half = await gatherSheet(path('set'), false, NEAR, runner, folder, stopped);
+    expect(half.ok ? 'made' : half.error.code).toBe('pack.cancelled');
     // Neither as a part of a page that the window for PDF files is said to have drawn.
     const part = { path: path('vrt.png'), driver: 'PNG', x: 0, y: 0, width: WIDTH, height: HEIGHT };
     const page = { size: [WIDTH, HEIGHT], parts: [part], hasAlpha: false, own: null } as const;

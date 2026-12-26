@@ -116,7 +116,7 @@
     "locked": "The PDF has a password. Save it without one and try again.",
     "tooLarge": "The sheet is too large. Choose less sharpness, or a smaller part of it.",
     "noPlace": "The points give no place for the sheet.",
-    "pieces": "These pieces do not make one whole sheet. One is missing, is there twice, or has another size, colours or format than the others.",
+    "pieces": "These pieces do not make one whole sheet. One is missing, is there twice, or has another size than the others, or they have 16-bit colours, which cannot be taken here.",
     "gone": "The file is no longer there. Choose it again.",
     "tooMany": "This pack has as many sheets as it can take. Remove one first.",
     "noSpace": "The disk is full.",

@@ -124,7 +124,7 @@ Not told apart: another page or file of exactly the same shape. The guide asks f
 
 ## Sets of files, and what the independent review of them changed (26 December 2026)
 
-- **Rows from the south.** Programs that write TMS folders mostly do not say so; `gdal raster tile` does not. Read the wrong way, such a set lies on the other side of the equator without a word. `sheets:prepare` therefore names the open pack, and a set that lies on its parallels only when it is read from the south is read so.
+- **Rows from the south.** Programs that write TMS folders mostly do not say so; `gdal raster tile` does not. Read the wrong way, such a set lies on the other side of the equator without a word. `sheets:prepare` therefore names the open pack, and a set that lies on its parallels only when it is read from the south is read so. On a pack across the equator both may fit; then the rows are read from the north, and the guide says to export XYZ there.
 - **Limits.** 250,000 tiles, 8 MiB for a tile, 8 GiB for a set, 1,000 pieces, 400 million pixels for the pieces together. Directories and tiles of a PMTiles archive are unpacked up to 8 MiB, and the number of entries that a directory claims is held against its size.
 - **Pieces** that are missing, are there twice, leave a hole, or have other colours are refused with a message of their own.
 - **Zooms.** Tiles deeper than zoom 22 are passed over, as GDAL does not read them. Where a zoom in the middle is missing, those above it are left out. The ground that only a lower zoom covers is not shown; the guide says so.
