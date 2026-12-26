@@ -251,8 +251,8 @@ test(
     await row.drawn();
     const near = { west: 25.3, east: 25.7, south: 40.3, north: 40.7 };
     const letGoOfOne = await row.region.cover([
-      { ...near, zoom: 7.9 },
-      { ...near, zoom: 8.1 },
+      { ...near, zoom: 4.9 },
+      { ...near, zoom: 5.1 },
     ]);
     expect(row.packs.store.getState().beside.map(({ item }) => item)).toContain(6);
     letGoOfOne();
@@ -263,7 +263,7 @@ test(
       expect(row.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
     });
     const letGoOfFew = await row.region.cover([
-      { ...far, zoom: 7.6 },
+      { ...far, zoom: 4.6 },
       { west: 32.9, east: 34.1, south: 40.3, north: 40.7, zoom: 9 },
     ]);
     const few = row.packs.store.getState().beside.map(({ item }) => item);
