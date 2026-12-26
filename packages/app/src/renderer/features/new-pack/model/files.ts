@@ -318,7 +318,8 @@ export async function readInto(
     const known = new Set(files.map(({ id }) => id));
     set({
       files: [...files, ...reply.value.files.filter(({ id }) => !known.has(id))],
-      isCut: isCut || reply.value.isCut,
+      // Files that were left out stay so while others of that time are there.
+      isCut: (files.length > 0 && isCut) || reply.value.isCut,
     });
   } else if (reply.error.code !== 'user.cancelled') {
     set({ readFailure: readFailureOf(reply.error) });

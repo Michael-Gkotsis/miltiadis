@@ -57,6 +57,10 @@ import type {
   PlacedPack,
   ReadFile,
 } from './builder-messages.ts';
+import { keyOf } from './file-key.ts';
+
+/** The files among which those of an area that was begun are looked for. */
+const MOST_LOOKED_AT = 50_000;
 
 const send = (message: BuilderMessage): void => {
   process.parentPort.postMessage(message);
@@ -124,9 +128,13 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
   mkdirSync(workDir, { recursive: true });
   switch (request.kind) {
     case 'inspect': {
-      const found = await listPlannerFiles(request.paths, runner, workDir);
+      const { only, paths, known, mostFiles } = request;
+      const keys = only && new Set(only);
+      const most = keys ? MOST_LOOKED_AT : undefined;
+      const found = await listPlannerFiles(paths, runner, workDir, most);
+      const wanted = found.files.filter((file) => keys?.has(keyOf(file, workDir)) ?? true);
+      const added = newFiles({ ...found, files: wanted }, new Set(known), mostFiles);
       const files: ReadFile[] = [];
-      const added = newFiles(found, new Set(request.known), request.mostFiles);
       const total = added.files.length;
       for (const file of added.files) {
         send({ kind: 'progress', progress: { kind: 'reading', done: files.length, total } });

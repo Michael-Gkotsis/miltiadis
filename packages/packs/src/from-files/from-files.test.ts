@@ -89,7 +89,7 @@ function bench(binDir: string): Bench {
       if (!run.ok) throw run.error;
     },
     async inspect(...paths) {
-      const files = await listPlannerFiles(paths, runner, work);
+      const { files } = await listPlannerFiles(paths, runner, work);
       const found: Record<string, InspectedFile> = {};
       for (const file of files)
         found[file.shownName] = await inspectFile(file, { runner, workDir: work });
@@ -118,21 +118,27 @@ test(
     const binDir = gdalBin();
     if (binDir === undefined) return skip('no GDAL: run `bash ci/gdal.sh install`');
     const { folder, runner, gdal, inspect, inspectAs } = bench(binDir);
-    // One file too many is listed, so that the window can say that some are left out.
+    // Files beyond the most of one choice are left out, and it is said.
     const many = join(folder, 'many');
     mkdirSync(many);
     for (let at = 0; at < MAX_FILES + 3; at += 1)
       writeFileSync(join(many, `${String(at)}.tif`), '');
     const paths = readdirSync(many).map((name) => join(many, name));
-    for (const named of [[many], paths])
-      expect(await listPlannerFiles(named, runner, folder)).toHaveLength(MAX_FILES + 1);
+    // The folder and each of its files are the same files; those that are set aside take no place.
+    const photos = Array.from({ length: 5 }, (_, at) => join(many, `${String(at)}.jpg`));
+    for (const path of photos) writeFileSync(path, '');
+    const listed = (named: string[], most: number) => listPlannerFiles(named, runner, folder, most);
+    for (const named of [[many], [...photos, ...paths]])
+      expect((await listed(named, MAX_FILES)).isCut).toBe(true);
+    const whole = await listed([many, ...paths], MAX_FILES + 3);
+    expect([whole.isCut, whole.files.length]).toEqual([false, MAX_FILES + 4]);
     // Files that are there already take no second place, and what is set aside only one that is left.
     const aside = { path: 'c', shownName: 'c', spare: { sort: 'no-position', others: 4 } } as const;
-    const [a, b] = ['a', 'b'].map((path) => ({ path, shownName: path }));
-    if (a === undefined || b === undefined) throw new Error('two files');
-    expect(newFiles([a, aside, b], new Set(['a']), 1)).toEqual({ files: [b], isCut: false });
-    expect(newFiles([a, aside, b], new Set(), 1)).toEqual({ files: [a], isCut: true });
-    expect(newFiles([a, aside], new Set(), 5)).toEqual({ files: [a, aside], isCut: false });
+    const [a, b] = [{ path: 'a', shownName: 'a' } as const, { path: 'b', shownName: 'b' } as const];
+    const three = { files: [a, aside, b], isCut: false };
+    expect(newFiles(three, new Set(['a']), 1)).toEqual({ files: [b], isCut: false });
+    expect(newFiles(three, new Set(), 1)).toEqual({ files: [a], isCut: true });
+    expect(newFiles(three, new Set(['b']), 5)).toEqual({ files: [a, aside], isCut: false });
     const chosen = join(folder, 'chosen');
     mkdirSync(chosen);
     const plain = writeHeights(folder, 'plain');

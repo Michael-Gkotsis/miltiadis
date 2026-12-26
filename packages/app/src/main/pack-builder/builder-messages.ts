@@ -74,6 +74,11 @@ export type BuilderTask = Common &
         /** The paths of files that were read before; they are not read again. */
         readonly known: readonly string[];
         readonly mostFiles: number;
+        /**
+         * What the files of an area that was begun are known by (`keyOf` in `file-key.ts`); others are not
+         * read, and take no place. Null for a new choice.
+         */
+        readonly only: readonly string[] | null;
       }
     /** The files that the pack in `packDir` kept. */
     | { readonly kind: 'inspect-kept'; readonly packDir: string }

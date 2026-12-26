@@ -81,11 +81,18 @@ function isPackOf(names: readonly string[]): boolean {
 
 /** The files of a choice: those to look into, and those of each sort that hold nothing for a map. */
 interface Found {
-  readonly files: string[];
+  readonly files: Set<string>;
   readonly spare: Map<SpareSort, string[]>;
+  /** With more files than this, looking stops. */
+  readonly most: number;
+  /** Looking stopped, so there may be files that are not named. */
+  isCut: boolean;
 }
 
-const nothingFound = (): Found => ({ files: [], spare: new Map() });
+const nothingFound = (most: number): Found => ({
+  ...{ files: new Set<string>(), spare: new Map<SpareSort, string[]>() },
+  ...{ most, isCut: false },
+});
 
 function setAside(path: string, sort: SpareSort, { spare }: Found): void {
   const same = spare.get(sort);
@@ -107,11 +114,14 @@ const spareOf = ({ spare }: Found, nameOf: (path: string) => string): PlannerFil
 
 /** The files below `path`, companions left out. */
 function below(path: string, depth: number, found: Found): void {
-  if (found.files.length > MAX_FILES) return;
+  if (found.files.size > found.most) {
+    found.isCut = true;
+    return;
+  }
   const isFolder = statSync(path).isDirectory();
   const main = isFolder ? mainFileOf(path) : path;
   if (main !== null) {
-    found.files.push(main);
+    found.files.add(main);
     return;
   }
   if (depth === 0) return;
@@ -210,31 +220,37 @@ async function judgeZip(
   return !isBomb && hasRoom(workDir, bytes) ? 'files' : 'refused';
 }
 
-/** The files of `found` that are not `known` yet, as far as there is room; `isCut` when that leaves some out. */
+/** Files of a choice; `isCut` when there are others that are left out. */
+export interface ListedFiles {
+  readonly files: readonly PlannerFile[];
+  readonly isCut: boolean;
+}
+
+/** The files of `found` that are not `known` yet, as far as there is room. */
 export function newFiles(
-  found: readonly PlannerFile[],
+  found: ListedFiles,
   known: ReadonlySet<string>,
   room: number,
-): { readonly files: PlannerFile[]; readonly isCut: boolean } {
-  const added = found.filter(({ path }) => !known.has(path));
+): ListedFiles {
+  const added = found.files.filter(({ path }) => !known.has(path));
   const forMap = added.filter(({ spare }) => spare === undefined);
   // Those set aside only take places that are left.
   const files = [...forMap, ...added.filter(({ spare }) => spare !== undefined)].slice(0, room);
-  return { files, isCut: forMap.length > room };
+  return { files, isCut: found.isCut || forMap.length > room };
 }
 
 /**
- * The files that `paths` name, and one of each sort that was set aside. Of more than `MAX_FILES` there is at least
- * one too many, which says that some are left out. A zip that cannot be unpacked stays as it is, for `inspect` to
- * refuse.
+ * The files that `paths` name, and one of each sort that was set aside. Looking stops soon after `most` files. A zip
+ * that cannot be unpacked stays as it is, for `inspect` to refuse.
  */
 export async function listPlannerFiles(
   paths: readonly string[],
   runner: GdalRunner,
   workDir: string,
-): Promise<PlannerFile[]> {
+  most = MAX_FILES,
+): Promise<ListedFiles> {
   const files: PlannerFile[] = [];
-  const all = nothingFound();
+  const all = nothingFound(most);
   // Each folder is read once, however many of its files are named.
   const judges = new Map<string, ReturnType<typeof spareIn>>();
   const judgeOf = (folder: string): ReturnType<typeof spareIn> => {
@@ -242,8 +258,13 @@ export async function listPlannerFiles(
     judges.set(folder, judge);
     return judge;
   };
+  let forMap = 0;
   for (const named of paths.map((path) => resolve(path))) {
-    if (files.length > MAX_FILES) break;
+    // Files set aside do not count: they take no place from the others.
+    if (forMap > most) {
+      all.isCut = true;
+      break;
+    }
     // Any file of a grid of Esri stands for the whole grid.
     const chosen = /\.adf$/i.test(named) ? (mainFileOf(dirname(named)) ?? named) : named;
     if (!existsSync(chosen)) {
@@ -263,9 +284,11 @@ export async function listPlannerFiles(
         continue;
       }
     }
-    const from = all.files.length;
+    const from = all.files.size;
     below(chosen, MAX_DEPTH, all);
-    for (const path of all.files.slice(from)) {
+    if (all.files.size === from) continue;
+    for (const path of [...all.files].slice(from)) {
+      forMap += 1;
       if (!/\.(?:zip|kmz)$/i.test(path) || /\.gdb\.zip$/i.test(path)) {
         files.push({ path, shownName: shownNameOf(path) });
         continue;
@@ -282,12 +305,14 @@ export async function listPlannerFiles(
       const isCopied =
         holds === 'files' &&
         (await runner.run('gdal', ['vsi', 'copy', '-q', '-r', zip, folder])).ok;
-      const inside = nothingFound();
+      const inside = nothingFound(most);
       if (isCopied) below(folder, MAX_DEPTH, inside);
       const nameOf = (file: string): string => `${basename(path)} › ${shownNameOf(file)}`;
       files.push(...spareOf(inside, nameOf));
-      if (inside.files.length === 0 && inside.spare.size === 0)
+      if (inside.files.size === 0 && inside.spare.size === 0)
         files.push({ path, shownName: basename(path) });
+      forMap += Math.max(0, inside.files.size - 1);
+      all.isCut ||= inside.isCut;
       for (const file of inside.files) {
         files.push({ path: file, shownName: nameOf(file) });
       }
@@ -295,9 +320,10 @@ export async function listPlannerFiles(
   }
   files.push(...spareOf(all, shownNameOf));
   const seen = new Set<string>();
-  return files.filter(({ path }) => {
+  const once = files.filter(({ path }) => {
     if (seen.has(path)) return false;
     seen.add(path);
     return true;
   });
+  return { files: once, isCut: all.isCut };
 }
