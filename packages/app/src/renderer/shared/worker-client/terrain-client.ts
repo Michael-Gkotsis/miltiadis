@@ -169,6 +169,20 @@ const frameOf = (grid: NonNullable<PackManifest['analysisGrid']>['frame']): Pack
     },
   });
 
+/** Resolves once no pack is being opened; at once when none is. */
+export const terrainOpened = ({ store }: Pick<TerrainClient, 'store'>): Promise<void> =>
+  new Promise((resolve) => {
+    if (store.getState().status !== 'opening') {
+      resolve();
+      return;
+    }
+    const stop = store.subscribe(({ status }) => {
+      if (status === 'opening') return;
+      stop();
+      resolve();
+    });
+  });
+
 /** Makes the one client of the application; no worker runs before a pack with heights is opened. */
 export function createTerrainClient({
   start = startWorkers,

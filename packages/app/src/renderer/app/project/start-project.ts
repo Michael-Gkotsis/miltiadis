@@ -91,7 +91,12 @@ import {
 } from '@/shared/api/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
 import { metresPerPixelAt, type OverlayData } from '@/shared/map-adapter/index.ts';
-import { readInWorker, writeInWorker, type TerrainClient } from '@/shared/worker-client/index.ts';
+import {
+  readInWorker,
+  terrainOpened,
+  writeInWorker,
+  type TerrainClient,
+} from '@/shared/worker-client/index.ts';
 import { gridForPicture } from '@/widgets/map-canvas/index.ts';
 import type { MapHost } from '../map-host/host-store.ts';
 import { followProject, type PackOfProject } from './pack-of-project.ts';
@@ -281,13 +286,17 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
     const drawn = session && drawingsAt(session, mapSettings, i18n, null, metresPerPx);
     return new Map([...gridFor(pose, size), ...(drawn ?? []), ...NO_OUTLINES]);
   };
-  const holdFor: Parameters<typeof createPictures>[0]['hold'] = (views) => {
+  const holdFor: Parameters<typeof createPictures>[0]['hold'] = (viewsOf) => {
     const map = mapNow();
+    let found: ReturnType<typeof viewsOf> | null = null;
+    const views = () => (found ??= viewsOf());
     const slopes = map && slopeLayerOf(map, terrain).hold(views);
     let isHeld = true;
     let letGoOfPacks: (() => void) | null = null;
     return {
       async ready() {
+        // While the heights open, the tools have nothing to work out and would be ready at once.
+        await terrainOpened(terrain);
         await tools?.settled();
         await inVideo?.turned.settled();
         await slopes?.ready();

@@ -18,8 +18,16 @@ import type { Geodetic, ItemId } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { BesidePack, PackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
-import type { MapAdapter, SeenGround } from '@/shared/map-adapter/index.ts';
-import { isDrawable, nearPacks, overviewFor, type RegionPack } from './near-packs.ts';
+import { TooManyPacksError, type MapAdapter, type SeenGround } from '@/shared/map-adapter/index.ts';
+import {
+  isDrawable,
+  isLacking,
+  nearPacks,
+  overviewFor,
+  thinned,
+  type NearRequest,
+  type RegionPack,
+} from './near-packs.ts';
 
 const EVERYWHERE = {
   minLonE7: -1_800_000_000,
@@ -58,6 +66,8 @@ export interface Region {
   /**
    * Draws the packs of `views` too, for pictures of other ground than the window shows. Resolves once they are on
    * the map, with the function that lets go of them.
+   *
+   * @throws `TooManyPacksError` when together they show more packs than are drawn at once.
    */
   readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
   readonly setHidden: (pack: RegionPack, isHidden: boolean) => void;
@@ -104,17 +114,22 @@ function createRegion({ api, packs }: RegionDeps): Region {
     const shown = overviews.filter(({ uid, item }) => !hidden.has(uid) && !without.has(item));
     return overviewFor(shown, viewsOf(map));
   };
-  const wanted = (): readonly RegionPack[] => {
+  /** What the choice for `views` depends on; null without an open pack. */
+  const requestFor = (views: readonly SeenGround[]): NearRequest | null => {
     const { pack, beside } = packs.store.getState();
-    if (pack === null || map === null) return [];
+    if (pack === null) return null;
     const { rows, hidden } = store.getState();
-    return nearPacks({
+    return {
       rows: rows.filter(({ uid }) => !hidden.has(uid)),
-      views: viewsOf(map),
+      views,
       without,
       working: pack.manifest,
       drawn: new Set(beside.map(({ item }) => item)),
-    });
+    };
+  };
+  const wanted = (): readonly RegionPack[] => {
+    const request = map && requestFor(viewsOf(map));
+    return request === null ? [] : nearPacks(request);
   };
   /** Draws `open` beside the open pack, those that are wanted, in their order. */
   const draw = (open: readonly BesidePack[], rows: readonly RegionPack[]): void => {
@@ -258,14 +273,23 @@ function createRegion({ api, packs }: RegionDeps): Region {
       map.onMoveEnd(update);
       void start();
     },
-    async cover(views) {
-      covered.add(views);
-      update();
-      await settled;
-      return () => {
+    async cover(all) {
+      const views = thinned(all);
+      const letGo = (): void => {
         covered.delete(views);
         update();
       };
+      covered.add(views);
+      try {
+        update();
+        await settled;
+        const request = requestFor(views);
+        if (request !== null && isLacking(request)) throw new TooManyPacksError();
+      } catch (error) {
+        letGo();
+        throw error;
+      }
+      return letGo;
     },
     setHidden({ uid }, isHidden) {
       const hidden = new Set(store.getState().hidden);

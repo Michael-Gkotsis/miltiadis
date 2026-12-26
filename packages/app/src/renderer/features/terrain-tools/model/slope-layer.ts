@@ -72,19 +72,20 @@ function levelsIn(patches: readonly TerrainPatch[], cellMm: number, box: GridBox
 
 interface Ground {
   readonly box: GridBox;
-  /** `box` with a margin, where the views are held and tilted. */
-  readonly wide: GridBox;
+  /** `box` with less and less of a margin, where the views are held and tilted; else none. */
+  readonly wider: readonly GridBox[];
   readonly metresPerPixel: number;
 }
 
 /**
  * A held view takes the ground as flat; from a height, low ground at its edge is seen from further out. This
- * share of what tilted views see is added on every side, as far as the grid goes.
+ * share of what tilted views see is added on every side, as far as the grid goes: the largest that costs no
+ * coarser cells.
  */
-const HELD_MARGIN = 0.15;
+const HELD_MARGINS = [0.15, 0.1, 0.05] as const;
 
-function widened(frame: PackFrame, { west, south, east, north }: GridBox): GridBox {
-  const by = HELD_MARGIN * Math.max(east - west, north - south);
+function widened(frame: PackFrame, { west, south, east, north }: GridBox, share: number): GridBox {
+  const by = share * Math.max(east - west, north - south);
   return {
     west: Math.max(0, west - by),
     south: Math.max(0, south - by),
@@ -108,14 +109,15 @@ function groundOf(frame: PackFrame, views: readonly ViewState[]): Ground | null 
     north: Math.max(...boxes.map(({ north }) => north)),
   };
   const metresPerPixel = Math.min(...seen.map((each) => each.metresPerPixel));
-  return { box, wide: box, metresPerPixel };
+  return { box, wider: [], metresPerPixel };
 }
 
 /** `groundOf` for views that are held, with the margin. */
 function heldGroundOf(frame: PackFrame, views: readonly ViewState[]): Ground | null {
   const ground = groundOf(frame, views);
   const isTilted = views.some(({ pitchDeg }) => pitchDeg > 0);
-  return ground && isTilted ? { ...ground, wide: widened(frame, ground.box) } : ground;
+  if (ground === null || !isTilted) return ground;
+  return { ...ground, wider: HELD_MARGINS.map((share) => widened(frame, ground.box, share)) };
 }
 
 function create(map: Shows, terrain: Wants): SlopeLayer {
@@ -154,7 +156,7 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
     const { frame, manifest, patches } = state;
     const ground = held === null ? groundOf(frame, [map.camera.view()]) : held(frame);
     if (ground === null) return;
-    const { box, wide, metresPerPixel } = ground;
+    const { box, wider, metresPerPixel } = ground;
     const { cellMm: finest = 1000, levelCount = 1 } = manifest.analysisGrid?.frame ?? {};
     const grid = {
       cellMm: finest,
@@ -162,9 +164,11 @@ function create(map: Shows, terrain: Wants): SlopeLayer {
       nativeLevel: Math.min(layer.nativeLevel, ...levelsIn(patches, finest, box)),
     };
     const plain = slopeViewOf(box, metresPerPixel, grid);
-    const all = wide === box ? plain : slopeViewOf(wide, metresPerPixel, grid);
     // The margin must not cost finer cells: a picture would then show other classes than the window.
-    const { cellMm, tiles } = all.cellMm === plain.cellMm ? all : plain;
+    const { cellMm, tiles } =
+      wider
+        .map((each) => slopeViewOf(each, metresPerPixel, grid))
+        .find((each) => each.cellMm === plain.cellMm) ?? plain;
     const idOf = ({ level, col, row }: (typeof tiles)[number]): string =>
       [SLOPES, manifest.contentHash, level, col, row].join('/');
     const missing = tiles.filter((tile) => !drawn.has(idOf(tile)));

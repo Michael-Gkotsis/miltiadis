@@ -21,7 +21,7 @@ export type {
   TerrainLayer,
   TerrainState,
 } from './terrain-client.ts';
-export { createTerrainClient } from './terrain-client.ts';
+export { createTerrainClient, terrainOpened } from './terrain-client.ts';
 export type { ExchangeFormat } from '../../../workers/exchange-messages.ts';
 export { readInWorker, writeInWorker } from './exchange-client.ts';
 export type { JoinedTile, TileJoinRequest } from '../../../workers/tile-join-messages.ts';

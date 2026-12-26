@@ -8,7 +8,7 @@ leaves (M16 plan T03).
 `regionOf({ api, packs })` gives the one `Region` of a pack store: `store`, the packs of the library that can
 be drawn, those that a person hid (setting `map.packs.hidden`) and the one whose card shows; `follow(map)`,
 which draws those near the view; `setHidden` and `choose`; `cover(views)`, which
-also draws the packs of ground that a picture, a print or a video shows; and `failed(mountId)`, which takes one off whose
+also draws the packs of ground that a picture, a print or a video shows, and throws `TooManyPacksError` where that needs more than are drawn at once; and `failed(mountId)`, which takes one off whose
 files stopped answering, until the library changes. `join(wish)` asks for packs to be joined; the panel Pack listens
 with `onJoin` and opens the dialog of `features/new-pack`.
 

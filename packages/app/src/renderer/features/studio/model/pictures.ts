@@ -81,18 +81,16 @@ export function createPictures(deps: PicturesDeps): Pictures {
       const mine = new AbortController();
       work = mine;
       store.setState({ isBusy: true, hasFailed: false });
-      const wish = {
-        ...asked,
-        marks: { ...marks, credits: creditsNow(), marking: markingNow() },
-      };
-      const seen = seenNow(map, wish);
+      const seen = seenNow(map, asked);
       // A picture of another shape shows ground beside that of the window.
       const held = hold(() => [viewFrom(seen.pose, seen.size)]);
       const outcome = await held
         .ready()
         .then(() => {
           mine.signal.throwIfAborted();
-          return takePicture(map, overlaysFor, wish, mine.signal, seen);
+          // Only now: packs beside the open one may have come, with sources of their own.
+          const present = { ...marks, credits: creditsNow(), marking: markingNow() };
+          return takePicture(map, overlaysFor, { ...asked, marks: present }, mine.signal, seen);
         })
         .then(async (bytes) => {
           if (mine.signal.aborted) return 'stopped';

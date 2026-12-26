@@ -2,7 +2,7 @@
  * The packs on the map as its tiles are read (M16 plan T03).
  *
  * @remarks
- * Owns: a pack with its frame as ground, made once for each opening, and the archives of several packs seen as one.
+ * Owns: `TooManyPacksError`; a pack with its frame as ground, made once for each opening, and the archives of several packs seen as one.
  * Does not own: the frame as ground (`@miltiadis/domain/tiles`) or the cover outside
  * (`style/fragments/frame.ts`).
  * Runs in: Electron renderer. Pure.
@@ -12,6 +12,11 @@ import { boxGround, frameGround } from '@miltiadis/domain/tiles';
 import { layerOf, type TileLayer } from './pmtiles/pack-ground.ts';
 import type { TilePack } from './pmtiles/protocol.ts';
 import type { BaseOverview, BasePack } from './style/build-style.ts';
+
+/** One map cannot have all the packs that pictures of some ground need. */
+export class TooManyPacksError extends Error {
+  override readonly name = 'TooManyPacksError';
+}
 
 /** What gives the map its ground: the packs and, after them all, an overview. */
 export type GroundOnMap = BasePack | BaseOverview;

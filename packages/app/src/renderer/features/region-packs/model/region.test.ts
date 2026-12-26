@@ -3,7 +3,7 @@ import { aPackManifest } from '@miltiadis/domain/testing';
 import { expect, test, vi } from 'vitest';
 import { createPackStore } from '@/entities/terrain-pack/index.ts';
 import type { Api } from '@/shared/api/index.ts';
-import type { ViewState } from '@/shared/map-adapter/index.ts';
+import { TooManyPacksError, type ViewState } from '@/shared/map-adapter/index.ts';
 import { isDrawable, MOST_BESIDE, nearPacks } from './near-packs.ts';
 import { regionOf, type Region } from './region.ts';
 
@@ -228,5 +228,22 @@ test(
     await vi.waitFor(() => {
       expect(at.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
     });
+
+    // A video over a row of packs, each of them seen alone: as many as can be drawn are there, one more is said.
+    const row = aRegion(Array.from({ length: 20 }, (_, i) => aRow(i + 1, square(20 + i))));
+    row.see({ west: 20.45, east: 20.55, south: 40.45, north: 40.55 });
+    row.work(1);
+    await row.drawn();
+    const flight = (count: number) =>
+      Array.from({ length: count * 100 }, (_, i) => {
+        const west = 20.45 + i / 100;
+        return { west, east: west + 0.1, south: 40.45, north: 40.55, zoom: 11 };
+      });
+    const letGo = await row.region.cover(flight(MOST_BESIDE));
+    expect(row.packs.store.getState().beside).toHaveLength(MOST_BESIDE);
+    letGo();
+    await row.drawn();
+    await expect(row.region.cover(flight(MOST_BESIDE + 2))).rejects.toThrow(TooManyPacksError);
+    await row.drawn();
   },
 );

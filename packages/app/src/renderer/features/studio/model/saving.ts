@@ -11,7 +11,7 @@ import type { SavedMapView, SavedVideo } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { heldPoseOf } from '@/entities/map-project/index.ts';
 import type { FileExport } from '@/shared/api/index.ts';
-import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { TooManyPacksError, viewFrom, type MapAdapter } from '@/shared/map-adapter/index.ts';
 import { writableFormats, type VideoFormat } from '@/shared/video/index.ts';
 import { dotsOf, FRAMES_PER_S, STAGE, type VideoHeight } from '../lib/video-size.ts';
 import { film } from './film.ts';
@@ -26,7 +26,8 @@ export type SavingWhat = 'film' | 'moment' | 'steps';
 export interface SavingState {
   readonly isOpen: boolean;
   readonly what: SavingWhat;
-  readonly phase: 'choosing' | 'working' | 'saved' | 'failed';
+  /** `too-many-packs`: it shows more of them than one map can draw. */
+  readonly phase: 'choosing' | 'working' | 'saved' | 'failed' | 'too-many-packs';
   /** UNITS: 0 to 1. */
   readonly share: number;
   /** UNITS: ms. How long a video still takes; null while that is not known. */
@@ -132,7 +133,12 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
   };
   /** With all that the video shows on the map until the file is there: the hidden map takes it from there. */
   const runHeld: typeof run = async (map, video, wish, signal) => {
-    const held = scene.hold(() => viewsOf(video, scene.placeOn));
+    const seen = store.getState().what === 'moment' ? studio.moment()?.view : undefined;
+    const held = scene.hold(() =>
+      seen === undefined
+        ? viewsOf(video, scene.placeOn)
+        : [viewFrom(heldPoseOf(seen), STAGE[video.shape])],
+    );
     try {
       await held.ready();
       signal.throwIfAborted();
@@ -173,7 +179,7 @@ export function createSaving({ studio, mapNow, scene, saves }: SavingDeps): Savi
       store.setState({ phase: 'working', share: 0, leftMs: null });
       const outcome = await runHeld(map, video, wish, mine.signal).then(
         (isSaved) => (isSaved ? 'saved' : 'choosing'),
-        () => 'failed' as const,
+        (error: unknown) => (error instanceof TooManyPacksError ? 'too-many-packs' : 'failed'),
       );
       // Stopped or closed meanwhile.
       if (work !== mine) return;

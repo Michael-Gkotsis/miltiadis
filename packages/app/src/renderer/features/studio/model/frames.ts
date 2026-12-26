@@ -59,7 +59,7 @@ export interface Scene {
   readonly onChart: (heard: () => void) => () => void;
   /**
    * Holds what depends on the view, such as slopes and the packs beside the open one, for all `views` at once.
-   * `ready` resolves once that and all else that the video shows is there; until `release` it stays. `views` is asked only if needed.
+   * `ready` resolves once that and all else that the video shows is there; until `release` it stays. `views` is asked once at most, and only if needed.
    */
   readonly hold: (views: () => readonly ViewState[]) => Held;
   /** Works out what is there at `moment` alone, such as a line on its way to another target. */
