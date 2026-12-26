@@ -136,7 +136,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md)
 - [Measure on the map](../packages/app/src/renderer/features/guide/chapters/en/draw.md): These tools say how far, how large and in which direction.
 - [Lines, areas and markers](../packages/app/src/renderer/features/guide/chapters/en/drawings.md): The measuring tools say how far and how large.
-- [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): Miltiadis does not read the photographs themselves.
+- [Make a pack from a drone survey](../packages/app/src/renderer/features/guide/chapters/en/drone.md): The photographs themselves cannot go into the application.
 - [The first ten minutes](../packages/app/src/renderer/features/guide/chapters/en/first-steps.md): Open a map, measure a way, and ask the ground a question.
 - [Heights](../packages/app/src/renderer/features/guide/chapters/en/heights.md): Every answer of the terrain tools rests on the heights.
 - [Every key](../packages/app/src/renderer/features/guide/chapters/en/keys.md): The letters work whenever you are not typing in a field.

@@ -21,7 +21,7 @@ If you have only one, it is read as the ground:
 | You have only | Then |
 |---|---|
 | The surface model | Sight lines count roofs and trees, but an observer in a wood stands on the tree tops, and slopes show every house |
-| The ground model | Slopes and ways are right, but sight lines go through houses and trees |
+| The ground model | Slopes and ways are right, but sight lines go through houses and trees. With outlines of buildings or tree heights they are [estimated](#pack-files/objects) |
 
 
 ## How fine they should be {#cells}
@@ -64,7 +64,7 @@ The error decides when an answer is called uncertain: a gap under half of it. Us
 | Up to 10 m | 2 m |
 | Larger | 4 m |
 
-Copernicus and SRTM files are recognised and get their published error.
+Copernicus and SRTM files are recognised and get their published error. For laser points, contour lines and spot heights the application finds the number by comparing inside the file.
 
 A number that is too small makes the application sound surer than it is.
 

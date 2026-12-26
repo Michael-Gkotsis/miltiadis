@@ -25,6 +25,8 @@ If the window goes on asking, the system does not fit the numbers: large numbers
 
 ## It has no place on the earth {#no-place}
 
+**Photographs from a drone** are refused for this reason too, although each holds the position of the drone. [Make heights and a picture of them](#drone) first.
+
 A plain photograph or a scan has no coordinates at all. Look for its world file, such as `.jgw` or `.tfw`, and drop both together. If there is none, place the picture in a map program, such as QGIS, and save it as GeoTIFF.
 
 ## Nothing says which are roads, water or buildings {#unknown-features}
