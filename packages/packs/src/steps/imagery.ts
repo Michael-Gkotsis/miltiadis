@@ -23,6 +23,7 @@ import {
   maxZoomFor,
   mercatorBounds,
   RASTER_MAX_ZOOM,
+  LEAST_LAST_ZOOM,
   RASTER_MIN_ZOOM,
   tileRange,
 } from '../raster/mercator.ts';
@@ -69,7 +70,7 @@ export async function imagery(
   const latitudes = [extentE7.minLatE7 / 1e7, extentE7.maxLatE7 / 1e7] as const;
   const zMax = isExact
     ? everyPixelZoom(pictures, latitudes, TILE_PX, {
-        min: RASTER_MIN_ZOOM,
+        min: LEAST_LAST_ZOOM,
         max: RASTER_MAX_ZOOM,
       })
     : maxZoomFor(finestM, centreLat, TILE_PX);

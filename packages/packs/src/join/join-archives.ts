@@ -97,6 +97,13 @@ const placeOf = ({ extentE7 }: PackFraming) => ({
   },
 });
 
+/**
+ * The first zoom that every one of `archives` has, `least` at least. Packs of before begin at zoom 8: farther
+ * out, the sea of the others alone would make theirs look like land.
+ */
+const firstZoom = (archives: readonly (OpenArchive | null)[], least: number): number =>
+  Math.max(least, ...archives.map((archive) => archive?.layer.minZoom ?? least));
+
 /** The outline of a pack is not that of the joined one. */
 const NO_OUTLINE: ReadonlySet<string> = new Set([BOUNDARY_LAYER]);
 
@@ -147,7 +154,7 @@ export async function joinFeatures(
     const writer = new PmtilesWriter(path, options);
     let isAny = false;
     try {
-      for (let { min: z } = zooms; z <= zooms.max; z += 1) {
+      for (let z = firstZoom(archives, zooms.min); z <= zooms.max; z += 1) {
         for (const { id, at, shares } of tilesOf(frames, framing.extentE7, z)) {
           const parts: VectorPart[] = [];
           for (const { index, areas } of shares) {
@@ -247,7 +254,7 @@ export async function joinPictures(
         return ok(null);
       };
       const deepest = Math.max(...layers.map(({ maxZoom }) => maxZoom));
-      for (let z = Math.min(...layers.map(({ minZoom }) => minZoom)); z <= deepest; z += 1) {
+      for (let z = firstZoom(archives, RASTER_MIN_ZOOM); z <= deepest; z += 1) {
         for (const { id, at, shares } of tilesOf(frames, framing.extentE7, z)) {
           const isCoarser = (index: number): boolean =>
             (archives[index]?.layer.maxZoom ?? Infinity) < z;

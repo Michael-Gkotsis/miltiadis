@@ -14,8 +14,11 @@ import type { PackManifest } from '@miltiadis/domain';
 /** Half the width of the Web Mercator square, in metres. */
 const HALF = Math.PI * 6_378_137;
 
-/** The first zoom of every raster archive (M1 plan 3.4). */
-export const RASTER_MIN_ZOOM = 8;
+/** The first zoom of the rasters of a pack: a pack of 100 km is 30 pixels wide there. */
+export const RASTER_MIN_ZOOM = 5;
+
+/** However coarse its source, a raster goes on to this zoom at least. */
+export const LEAST_LAST_ZOOM = 8;
 
 /** The last zoom of any raster archive, which the manifest allows: pixels of 29 mm at latitude 40. */
 export const RASTER_MAX_ZOOM = 24;
@@ -41,11 +44,11 @@ export function pixelMetres(zoom: number, latDeg: number, tileSizePx: 256 | 512)
 }
 
 /**
- * The largest zoom whose pixel is not finer than the source cell, from `RASTER_MIN_ZOOM` on (M1 plan
+ * The largest zoom whose pixel is not finer than the source cell, from `LEAST_LAST_ZOOM` on (M1 plan
  * 3.4): 15 for 1 m data and 512-pixel tiles at latitude 39, 11 for 30 m data.
  */
 export function maxZoomFor(cellM: number, latDeg: number, tileSizePx: 256 | 512): number {
-  let zoom = RASTER_MIN_ZOOM;
+  let zoom = LEAST_LAST_ZOOM;
   while (
     zoom < RASTER_MAX_ZOOM &&
     pixelMetres(zoom + 1, latDeg, tileSizePx) >= CELL_TOLERANCE * cellM

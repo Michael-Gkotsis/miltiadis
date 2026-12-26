@@ -57,7 +57,7 @@ The data keeps the largest cell of that ladder that is at most 1.1 times its own
 ### A vector layer
 
 `vector.layers` maps a layer name (`^[a-z][a-z0-9_]{0,31}$`) to `sql` (an SQLite `SELECT` over the input,
-with `ORDER BY`) and `minZoom` (8 to 15). The SQL returns the geometry and the attributes.
+with `ORDER BY`) and `minZoom` (5 to 15). The SQL returns the geometry and the attributes.
 
 The application draws these layers and reads these attributes; other layers are stored and not drawn.
 

@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
-import { expect, test } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, onTestFinished, test } from 'vitest';
 import { zlibDeflate } from './pmtiles/zlib-deflate.ts';
 import { LayerHash } from './content-hash.ts';
 import { everyPixelZoom, exactCellMm } from './quality.ts';
 import { maxZoomFor } from './raster/mercator.ts';
+import { emptyOpenGround } from './raster/open-ground.ts';
 import { heightResampling } from './steps/grid.ts';
 import { decodePng, encodePng } from './raster/png.ts';
 import { encodeTerrarium } from './raster/terrarium.ts';
@@ -70,5 +74,50 @@ test(
     const hash = new LayerHash('elevation');
     hash.add(258, Uint8Array.of(7, 8));
     expect(hash.digest()).toBe(createHash('sha256').update(stream).digest('hex'));
+  },
+);
+
+test(
+  'a gap that heights surround stays filled, and ground beyond the last heights is emptied',
+  { tags: ['format'] },
+  () => {
+    const folder = mkdtempSync(join(tmpdir(), 'open-ground-'));
+    onTestFinished(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+    // `#` a height, `o` filled from near and from far, `+` from far only, `.` never.
+    const before = [
+      '##########',
+      '#+#+++####', // holes, whose corners touch a bay
+      '#+#o#+####',
+      '######+++#',
+      '##+++###+#',
+      '#+#.#+##+#', // too wide in its middle
+      '##+++##o++',
+      '##########',
+    ];
+    const after = [
+      '##########',
+      '#+#+++####',
+      '#+#o#+####',
+      '######...#',
+      '##...###.#',
+      '#+#.#+##.#',
+      '##...##o..',
+      '##########',
+    ];
+    const [cols, rows] = [10, before.length];
+    const write = (name: string, empty: string): string => {
+      const path = join(folder, name);
+      const cells = Array.from(before.join(''), (cell) => (empty.includes(cell) ? -9999 : 7));
+      writeFileSync(path, new Uint8Array(Float32Array.from(cells).buffer));
+      return path;
+    };
+    const far = write('far.bin', '.');
+    emptyOpenGround({ near: write('near.bin', '+.'), far, cols, rows, noData: -9999 });
+    const cells = new Float32Array(new Uint8Array(readFileSync(far)).buffer);
+    expect([...cells].map((cell) => cell === -9999)).toEqual(
+      Array.from(after.join(''), (cell) => cell === '.'),
+    );
   },
 );

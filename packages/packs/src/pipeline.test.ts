@@ -46,6 +46,7 @@ const RECORDED = {
   vector: { layers: [{ name: 'osm', geometryFields: [{ coordinateSystem: { wkt: WGS84 } }] }] },
   counts: { layers: [{ featureCount: 4 }, { featureCount: 11 }, { featureCount: 60 }] },
   stats: {
+    size: [1, 1],
     bands: [{ metadata: { '': { STATISTICS_VALID_PERCENT: '100', STATISTICS_MINIMUM: '0' } } }],
   },
 };
@@ -136,6 +137,9 @@ test(
     // The box of the pack is under one tile wide up to zoom 13 and two tiles at zoom 14.
     const zooms = first.calls.filter((call) => call.includes(' -of ENVI '));
     expect(zooms.map((call) => /z(\d+)\.bin$/.exec(call)?.[1])).toEqual([
+      '5',
+      '6',
+      '7',
       '8',
       '9',
       '10',
@@ -176,8 +180,8 @@ test(
       'ogr2ogr -f GPKG -update -append ./w/basemap.gpkg ./w/boundary.geojson -nln boundary' +
         ' -s_srs EPSG:32634 -segmentize 512 -t_srs EPSG:4326',
       'ogr2ogr -f PMTiles ./o/basemap.pmtiles ./w/basemap.gpkg -dsco NAME=basemap' +
-        ' -dsco MINZOOM=8 -dsco MAXZOOM=15 -dsco CONF={' +
-        `${layer('road', 9)},${layer('water', 8)},${layer('boundary', 8)}}` +
+        ' -dsco MINZOOM=5 -dsco MAXZOOM=15 -dsco CONF={' +
+        `${layer('road', 9)},${layer('water', 8)},${layer('boundary', 5)}}` +
         ` -dsco ${most}`,
       'gdalinfo -json -stats ./w/dem_utm.tif',
       ...zooms,
