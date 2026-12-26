@@ -18,7 +18,7 @@ A height file is mostly a grid in which each cell holds a height. Laser points a
 | ESRI or ENVI binary grid, with all its parts | `.bil`, `.bin` |
 | Surfer, SAGA, ERS | `.grd`, `.sdat`, `.ers` |
 | NITF, VTP terrain | `.ntf`, `.bt` |
-| [Laser points](#pack-files/points) | `.laz`, `.las` |
+| [Laser and drone points](#pack-files/points) | `.laz`, `.las`, `.ply`, `.e57`, `.pcd`, and as text `.xyz`, `.txt`, `.csv` |
 | [Contour lines and spot heights](#pack-files/lines) | `.shp`, `.gpkg`, `.geojson`, `.csv`, `.dxf` |
 
 At least one height file is needed. Give several when they lie side by side, or when a small one is finer: the finest one counts where they overlap. Heights of the ground and heights with roofs and trees [go together](#heights/which).
@@ -122,8 +122,8 @@ A plain photograph has no place on the earth and cannot be used. A world file sa
 |---|---|
 | ECW, MrSID | Save it as GeoTIFF in a map program |
 | Photographs from a drone | [Calculate heights and a picture](#drone) first |
-| Points of the bare ground as `.xyz` that do not stand in even rows | Save them as `.csv` with the columns `x`, `y` and `z` |
-| All points of a drone survey as `.xyz` or `.ply` | Export them as `.laz`. In a `.csv` every tree top would count as ground |
+| Points as text that are refused | Name the columns `x`, `y` and `z` in the first line, with heights in metres, or export the points as `.laz` |
+| Maps of warmth or of plant health, such as NDVI | They hold no heights, and the map has no use for them |
 | CAD drawing as `.dwg`, or a `.dgn` that is refused | Save it as `.dxf` or GeoPackage |
 | Excel | Save it as `.csv` |
 | PDF | Ask for the data behind it |
@@ -133,7 +133,7 @@ QGIS is a free map program that can do most of this. It works without the intern
 
 ## Many files, folders and zips {#many}
 
-- A pack takes up to 200 files. Any beyond that are left out.
+- A pack takes up to 2,000 files. Any beyond that are left out.
 - A folder is read down to four folders deep.
 - A zip is unpacked for you. Its files count like any others.
 - Drop the parts of one file together: without its `.prj`, a file may not say its coordinate system, and the window has to ask you.
@@ -142,6 +142,7 @@ QGIS is a free map program that can do most of this. It works without the intern
 - GeoTIFF may be compressed with Deflate, LZW, PackBits, JPEG, WebP, LERC or Zstandard. LZMA and JPEG XL are not read.
 - A file with one band that is not 8 bits deep is taken for heights. Several bands, 8 bits, or a palette make it a picture, and so does JPEG 2000.
 - Laser points: LAS 1.0 to 1.4, plain or as LAZ. Points marked as noise, withheld or wires count for nothing. Water counts as ground.
+- Points as text: east, north and height in the first three columns, or columns that the first line names in English or Greek. When it is not certain which column is the height, the file is refused: two kinds of height, heights in feet, a name that is not known.
 - DXF: every version that is text. Greek letters are read by the version and the code page of the drawing. Only the model space counts, and printed sheets are left out. A height of exactly 0 among lines that all lie above 20 m counts as not entered. A drawing that was cut off is refused. What the application cannot read in it, such as some curves, is left out.
 - Every coordinate system that states its EPSG code or its full definition is converted.
 - Heights in international or US survey feet, and scaled heights, are converted to metres when the file says so. Laser points, contour lines, spot heights and drawings without a unit for their heights have that of their coordinate system, unless a column names one, such as `elev_ft` or `z_m`. Look at the lowest and highest height in the list.
