@@ -267,8 +267,16 @@ export function createAirLayer(
     if (!isStyleLoaded()) return;
     const isThere = map.getLayer(LAYER_ID) !== undefined;
     const isDue = lines.length > 0 && exaggeration() !== null;
-    if (isDue && !isThere) map.addLayer(layer, before());
     if (!isDue && isThere) map.removeLayer(LAYER_ID);
+    if (!isDue) return;
+    const next = before();
+    if (!isThere) map.addLayer(layer, next);
+    else {
+      // The layers of an overlay that came since then lie over it, and would be painted onto the ground in a run
+      // of their own.
+      const order = map.getLayersOrder();
+      if (order[order.indexOf(LAYER_ID) + 1] !== next) map.moveLayer(LAYER_ID, next);
+    }
   };
   return {
     restore,

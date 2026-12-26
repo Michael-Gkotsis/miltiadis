@@ -1,17 +1,44 @@
 /**
  * The drawing journey (ADR-0074): a planner opens the drawing tools, draws one of each kind by pointer,
- * types a size, gives a line another look and a marker another form, and reads what each drawing says.
+ * types a size, gives a line another look and a marker another form, reads what each drawing says, and saves
+ * the map as a picture whose drawings can still be changed.
  *
  * @remarks
  * Alpha and bravo of the fixture are 1,000 m apart from west to east, so that what is drawn between them
  * has sizes that are known before.
  */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { drawn, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
 
 /** Longer than the press that opens the menu of a place. */
 const LONG_PRESS_HELD_MS = 600;
+
+/** The share of the dots of the picture at `address` that are solid, and that ground can be seen through. */
+function dotsOf(page: Page, address: string): Promise<{ solid: number; tinted: number }> {
+  return page.evaluate(
+    async (base64) => {
+      const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
+      const picture = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const context = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+      if (context === null) throw new Error('no canvas');
+      context.drawImage(picture, 0, 0);
+      const { data } = context.getImageData(0, 0, picture.width, picture.height);
+      let [solid, tinted] = [0, 0];
+      for (let i = 3; i < data.length; i += 4) {
+        const alpha = data[i] ?? 0;
+        if (alpha > 230) solid += 1;
+        else if (alpha > 25) tinted += 1;
+      }
+      const all = data.length / 4;
+      return { solid: solid / all, tinted: tinted / all };
+    },
+    address.replace(/^data:image\/png;base64,/, ''),
+  );
+}
 
 test('drawings: every kind of line, area and marker, with its look and its size @journey @touch', async ({
   launch,
@@ -310,6 +337,35 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await page.keyboard.press('Shift+Y');
     await expect.poll(async () => (await spot(ground)).equals(before[0])).toBe(true);
     await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(true);
+  });
+
+  await test.step('in an SVG picture the names lie over the lines, and no slopes on the names', async () => {
+    const target = join(shell.userData, '..', 'drawings.svg');
+    await shell.app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
+    }, target);
+    await showPanel(shell, 'Layers');
+    await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
+    await expect(page.getByRole('list', { name: 'Classes of slope' })).toBeVisible();
+    const bar = page.getByRole('region', { name: 'Project bar' });
+    await press(bar.getByRole('button', { name: 'Export' }));
+    await press(page.getByRole('menuitem', { name: /PNG or SVG/ }));
+    const window = page.getByRole('dialog', { name: 'Save a picture of the map' });
+    await press(window.getByText('1920 × 1080'));
+    await press(window.getByText('SVG', { exact: true }));
+    await press(window.getByRole('button', { name: 'Save picture' }));
+    await expect.poll(() => existsSync(target), { timeout: 20_000 }).toBe(true);
+    const picture = readFileSync(target, 'utf8');
+    const places = ['ground', 'map-measure-casing', 'map-names', 'map-measure-label'].map((id) =>
+      picture.indexOf(`id="${id}"`),
+    );
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    const names = /id="map-names" href="([^"]+)"/.exec(picture)?.[1] ?? '';
+    const { solid, tinted } = await dotsOf(page, names);
+    expect(solid).toBeGreaterThan(0);
+    // The edges of the letters; the colours of the slopes would be on a tenth of the dots.
+    expect(tinted).toBeLessThan(0.02);
   });
 
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });

@@ -23,7 +23,10 @@ export const MAX_PRINT_PAGES = MOST_SHEETS * MOST_SHEETS + 1;
 export const MAX_PAGE_PICTURES = 1024;
 /** UNITS: UTF-16 code units. */
 export const MAX_PAGE_LENGTH = 16 * 1024 * 1024;
-/** UNITS: bytes, all pictures of a page together. An A3 sheet with 300 dots per inch has about five million. */
+/**
+ * UNITS: bytes, all pictures of a page together. An A3 sheet with 300 dots per inch has about five million, and
+ * in a dense town about three more for its names.
+ */
 const MAX_PAGE_PICTURE_BYTES = 32 * 1024 * 1024;
 
 /** The address by which page `page` refers to its picture `index`; both count from 1. */
