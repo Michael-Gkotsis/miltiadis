@@ -6,25 +6,31 @@ The pack and its inputs are not committed. The repository holds this card, the b
 
 ## The pack
 
-This is the pack of 23 December 2026. Since then the configuration begins the base map and the heights at zoom 5, so a new build has other hashes, tiles and sizes.
+This is the pack as built on 26 December 2026; the configuration keeps 23 December as its date. It holds no buildings that hide, no woods and no satellite land cover. The same area with all of them is `sample-public-02`, a row of [`areas.json`](areas.json): `bash packs/make.sh sample-public-02` ([below](#the-same-area-with-buildings-and-woods)).
 
 | | |
 |---|---|
 | Extent | 38.485 to 38.575 north, 23.943 to 24.057 east (WGS 84) |
 | Frame | UTM zone 34N, 756224 E 4263424 N, 10752 by 10752 m |
 | Vertical datum | EGM2008 (EPSG:3855) |
-| Built | 23 December 2026, pack builder 2, GDAL 3.13.4, PROJ 9.9.1 (`ci/gdal.lock`) |
-| Content hash | `ae54f156442fcd90fb1fc86a465a596692e58b98afcf9709e3c08289b0d601e3` |
-| Inputs hash | `e34619e6d972e3762b01993db71c1920b7a59988787677901460cd599d96d914` |
+| Built | 26 December 2026, pack builder 2, GDAL 3.13.4, PROJ 9.9.1 (`ci/gdal.lock`) |
+| Content hash | `4667614e402770989c3d63da587c9fd30c782a03489e837b270352d52298bad3` |
+| Inputs hash | `429af2dafff299adee1e3e5e2ed30ec9e4cae8ebdbed3930a771c26aac127ceb` |
 
 | Layer | Zooms | Tiles | Bytes | Holds |
 |---|---|---|---|---|
-| basemap | 8 to 15 | 243 | 922776 | 2449 road parts, 249 buildings, 38 land cover areas, 108 streams and 2 river lines, 7 ponds and lakes, 17 settlements, 22 peaks |
+| basemap | 5 to 15 | 246 | 970749 | 2449 road parts, 249 buildings, 38 land cover areas, 108 streams and 2 river lines, 7 ponds and lakes, 17 settlements, 22 peaks |
 | contours | 11 to 15 | 216 | 449618 | 20 m contours, 40 to 1120 m; index every 100 m |
-| elevation | 8 to 11 | 6 | 341906 | display elevation, 35 to 1121 m in the frame |
+| elevation | 5 to 11 | 9 | 348856 | display elevation, 35 to 1121 m in the frame |
 | grid | native level 4 (16 m) of 6 | 6 | 698971 | heights for analysis, 35.25 to 1121.40 m, stated error 1.16 m (root mean square, from LE90 1.9 m) |
 
 The area has no coast. Its settlements are villages and hamlets, among them Manikia, Makrychori, Tharounia, Panagia, Trachili and Vrysi.
+
+## The same area with buildings and woods
+
+`sample-public-02` is what a planner should open first: the same frame, heights and map features, with 3,245 buildings of OpenStreetMap and Microsoft and the trees of the canopy height map as blocks of estimated height, and the land cover of ESA WorldCover 2021. Its heights lie in cells of 4 m. Compared with the source at 154,649 places they differ by 0.03 m (root mean square), at most 1.17 m; those of the pack above, in cells of 16 m, by 0.7 m and at most 13.1 m.
+
+Built on 26 December 2026 from Overture Maps release 2026-12-16.0: 12.3 MB, content hash `605cdf19d3da49ac45b9a2263f742173f3741f9c820e0988bbdb929b4055d50e`. The limits below hold for it too, but for the buildings, and the heights of its buildings and trees are estimates. The limits of the benchmarks were set with the plain pack, so that one stays as it is.
 
 ## Limits
 
