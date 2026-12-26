@@ -20,6 +20,12 @@ export function PackSection({ pack, onOpen, onNewPack, actions }: PackSectionPro
   const idle = pack.status === 'opening' ? t('switcher.opening') : t('switcher.none');
   const manifest = pack.pack?.manifest;
   const km = (metres: number): string => formatMeasure(i18n.language, metres / 1000, 1);
+  const objects = manifest?.analysisGrid?.objects ?? null;
+  /** Parts of a joined pack may differ. */
+  const heightText = (mm: number | null): string =>
+    mm === null
+      ? t('switcher.differs')
+      : t('switcher.metres', { metres: formatMeasure(i18n.language, mm / 1000, 1) });
   const cellMm = manifest?.layers.find(({ key }) => key === 'elevation')?.sourceCellMm ?? null;
   return (
     <section className={styles['current']} aria-labelledby={headingId}>
@@ -38,6 +44,21 @@ export function PackSection({ pack, onOpen, onNewPack, actions }: PackSectionPro
           >
             <div className={styles['sources']}>
               <p className={styles['detail']}>{manifest.attribution}</p>
+              {objects !== null && (
+                <p className={styles['detail']}>
+                  {t('switcher.estimates', {
+                    withHeight: objects.withHeight,
+                    withFloors: objects.withFloors,
+                    withTypical: objects.withTypical,
+                    floor: heightText(objects.floorMm),
+                    typical: heightText(objects.typicalMm),
+                  })}
+                  {/* Made again from the files, every building was counted once. */}
+                  {manifest.joinedFrom.length > 0 &&
+                    manifest.originals.length === 0 &&
+                    ` ${t('switcher.estimatesJoined')}`}
+                </p>
+              )}
               <p className={styles['detail']}>
                 {t('switcher.datum', { datum: datumName(manifest.verticalDatum) })}
               </p>

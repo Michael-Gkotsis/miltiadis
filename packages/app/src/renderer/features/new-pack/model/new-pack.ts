@@ -20,6 +20,7 @@ import type {
   BuildFailureCode,
   BuildStep,
   Compared,
+  HeightsRole,
   JoinPacks,
   LibraryRoot,
   NewPack,
@@ -31,25 +32,32 @@ import { newestOnly } from '@/shared/lib/index.ts';
 import { around, keptView, overlaps, type Box } from './area.ts';
 import { createBegunAreas, type BegunArea, type BegunAreas } from './begun-areas.ts';
 import {
+  buildingHeightsOf,
+  estimatesOf,
+  USUAL_HEIGHTS,
+  type TypedHeights,
+} from './building-heights.ts';
+import {
   answerInto,
   askingOf,
   boxOf,
   errorMm,
   finestOf,
   heightsOf,
+  landOf,
   likelyDatum,
   likelyErrorMm,
   nameFrom,
   NO_FILES,
   PICTURE_WIDTH,
   readInto,
-  surfacesOf,
+  rolesOf,
   usableOf,
   type Datum,
   type FilesModel,
   type FilesState,
-  type HeightsRole,
   type Picture,
+  type SaidRoles,
   type Source,
 } from './files.ts';
 import {
@@ -148,11 +156,11 @@ function answerOf(reply: Awaited<ReturnType<NewPack['build']>>): Build | null {
   return value.outcome === 'area' ? { kind: 'area', area: value } : packAnswerOf(ok(value));
 }
 
-export interface NewPackState extends FilesState {
+export interface NewPackState extends FilesState, TypedHeights {
   readonly isOpen: boolean;
   readonly step: 'files' | 'area' | 'build';
   /** What the planner said that a file with heights shows, by its number. */
-  readonly roles: Readonly<Partial<Record<number, HeightsRole>>>;
+  readonly roles: SaidRoles;
   readonly name: string;
   readonly quality: PackQuality;
   /** Whether the pack keeps the files themselves. */
@@ -198,6 +206,7 @@ export interface NewPackModel extends FilesModel, SmallerCopy, Omit<BegunAreas, 
   readonly setName: (name: string) => void;
   readonly setDatum: (datum: Datum) => void;
   readonly setVerticalError: (text: string) => void;
+  readonly setBuildingHeight: (which: keyof TypedHeights, text: string) => void;
   readonly setSource: (id: number, source: Source) => void;
   /** Moves the frame; with `isDone` main is asked what a pack of it would be. */
   readonly setArea: (area: Box, isDone: boolean) => void;
@@ -218,10 +227,10 @@ export interface NewPackDeps {
   readonly now: () => number;
 }
 
-/** The files without those that only show what stands on the ground. */
+/** The files without those that show what stands on the ground. */
 export function groundOf({ files, roles }: Pick<NewPackState, 'files' | 'roles'>): NewPackFile[] {
-  const surfaces = surfacesOf(files, roles);
-  return files.filter(({ id }) => !surfaces.has(id));
+  const shown = rolesOf(files, roles);
+  return files.filter(({ id }) => (shown.get(id) ?? 'ground') === 'ground');
 }
 
 /** The ways to cut the area at the chosen quality; none for an area that is one pack. */
@@ -254,8 +263,8 @@ export function costOf(state: NewPackState): Cost | null {
 }
 
 /** Whether there are heights, and no file that waits for an answer. */
-export const canGoOn = ({ files, reading }: NewPackState): boolean =>
-  reading === null && heightsOf(files).length > 0 && askingOf(files).length === 0;
+export const canGoOn = ({ files, roles, reading }: NewPackState): boolean =>
+  reading === null && heightsOf(landOf(files, roles)).length > 0 && askingOf(files).length === 0;
 
 /** What the area step starts with, for the ground files that were not there yet when it was last shown. */
 function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
@@ -277,6 +286,9 @@ function prefilled(files: readonly NewPackFile[]): Partial<NewPackState> {
   };
 }
 
+/** The usual heights as a build takes them. */
+const usual = { typicalMm: 8000, floorMm: 3000 } as const;
+
 const START: NewPackState = {
   isOpen: false,
   step: 'files',
@@ -287,6 +299,7 @@ const START: NewPackState = {
   isKeepingFiles: true,
   datum: 'EPSG:5714',
   verticalError: '',
+  ...USUAL_HEIGHTS,
   view: null,
   area: null,
   picture: null,
@@ -301,7 +314,9 @@ const START: NewPackState = {
 
 /** Whether everything that a build needs is there. */
 export function canBuild(state: NewPackState): boolean {
-  const { name, area, estimate } = state;
+  const { name, area, estimate, files, roles } = state;
+  const isEstimating = estimatesOf(files, roles, area) !== null;
+  if (isEstimating && buildingHeightsOf(state) === null) return false;
   if (name.trim() === '' || area === null || errorMm(state.verticalError) === null) return false;
   return estimate !== null && (estimate.size !== null || cutOf(state) !== null);
 }
@@ -311,8 +326,8 @@ export const isUnfinished = ({ failed }: AreaAnswer): boolean =>
   failed.some(({ code }) => code !== 'no-heights');
 
 /** Whether the area holds heights of any file. */
-export const hasHeights = ({ files, area }: NewPackState): boolean =>
-  area !== null && heightsOf(files).some(({ box }) => overlaps(box, area));
+export const hasHeights = ({ files, roles, area }: NewPackState): boolean =>
+  area !== null && heightsOf(landOf(files, roles)).some(({ box }) => overlaps(box, area));
 
 /** Makes the one model of the application. */
 export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
@@ -339,13 +354,15 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
   let round = 0;
 
   const look = newestOnly(async (wantsPicture: boolean) => {
-    const { files, area, view, root, picture } = get();
+    const { files, roles, area, view, root, picture } = get();
     if (area === null || view === null) return;
     const mine = round;
     const box: [number, number, number, number] = [...view];
+    const land = usableOf(landOf(files, roles)).map(({ id }) => id);
     const reply = await api.newPack.preview({
       purpose: 'pack',
-      files: usableOf(files).map(({ id }) => id),
+      files: land,
+      trees: usableOf(files).flatMap(({ id }) => (land.includes(id) ? [] : [id])),
       area: [...area],
       rootId: root?.id ?? null,
       picture: wantsPicture || picture === null ? { box, width: PICTURE_WIDTH } : null,
@@ -462,6 +479,9 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     setVerticalError(verticalError) {
       change({ verticalError });
     },
+    setBuildingHeight(which, text) {
+      set({ [which]: text });
+    },
     setSource(id, source) {
       const files = get().files.map((file) =>
         file.id === id && file.kind !== 'unusable' ? { ...file, source } : file,
@@ -471,7 +491,7 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
     setArea(area, isDone) {
       change({ area });
       if (!isDone) return;
-      const everything = around(heightsOf(get().files).map(boxOf));
+      const everything = around(heightsOf(landOf(get().files, get().roles)).map(boxOf));
       const view = everything === null ? get().view : keptView(get().view, area, everything);
       const isMoved = view !== get().view;
       if (isMoved) set({ view, picture: null });
@@ -490,7 +510,7 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
       if (area === null || verticalErrorMm === null || !canBuild(state)) return;
       if (state.build?.kind === 'running') return;
       const mine = round;
-      const surfaces = surfacesOf(files, roles);
+      const shown = rolesOf(files, roles);
       set({ step: 'build', build: begun(now()) });
       const reply = await api.newPack.build({
         name: name.trim(),
@@ -498,10 +518,12 @@ export function createNewPack({ api, now }: NewPackDeps): NewPackModel {
         files: usableOf(files).map(({ id, source }) => ({
           id,
           source,
-          isSurface: surfaces.has(id),
+          role: shown.get(id) ?? 'ground',
         })),
         verticalDatum: datum,
         verticalErrorMm,
+        // Asked only where a pack estimates something.
+        buildingHeights: buildingHeightsOf(state) ?? usual,
         isPublishedError: heightsOf(groundOf(state))[0]?.verticalErrorMm === verticalErrorMm,
         quality,
         isKeepingFiles,

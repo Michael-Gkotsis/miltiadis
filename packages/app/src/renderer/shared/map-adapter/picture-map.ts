@@ -30,6 +30,7 @@ import { shapeNodes } from './shapes/shape-nodes.ts';
 import type { PaperLook } from './style/for-paper.ts';
 import { createGroupShares, type GroupShares } from './style/group-shares.ts';
 import { groupOf, type MapGroupId } from './style/group.ts';
+import { raiseBlocks } from './style/fragments/blocks.ts';
 import { CONTOUR_TILE_LAYERS } from './style/fragments/relief.ts';
 import {
   givePictures,
@@ -348,6 +349,7 @@ export function createPictureMap(
     if (terrain === undefined || times === raisedBy) return;
     raisedBy = times;
     map.setTerrain(times === null ? null : { ...terrain, exaggeration: times });
+    raiseBlocks(map, times);
     own?.restore();
   };
 

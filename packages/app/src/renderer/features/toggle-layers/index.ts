@@ -14,4 +14,5 @@ export { followLayersOfVideo, layersAt, VIDEO_LAYERS } from './model/layers-in-v
 export { LayerSwitch } from './ui/layer-switch.tsx';
 export { useLayerCommands } from './ui/use-layer-commands.ts';
 export { followStrengths } from './model/follow-strengths.ts';
+export { ObjectsSwitch, useObjectsIn3d } from './ui/objects-switch.tsx';
 export { ImageryStrength } from './ui/imagery-strength.tsx';

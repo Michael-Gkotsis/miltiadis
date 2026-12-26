@@ -3,7 +3,7 @@ import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Callout, Checkbox, RadioGroup, Select, TextField } from '@/shared/ui/index.ts';
 import type { AreaCut, PackQuality } from '@/shared/api/index.ts';
 import { around, sizeOf, type Box } from '../model/area.ts';
-import { finestOf, heightsOf, unstatedOf, usableOf } from '../model/files.ts';
+import { finestOf, heightsOf, landOf, unstatedOf, usableOf } from '../model/files.ts';
 import {
   costOf,
   cutOf,
@@ -14,6 +14,7 @@ import {
   type NewPackState,
 } from '../model/new-pack.ts';
 import { AreaPicture, reachOf } from './area-picture.tsx';
+import { BuildingHeights } from './building-heights.tsx';
 import { DatumField, ErrorField, SourceFields } from './heights-fields.tsx';
 import styles from './new-pack.module.css';
 import { useWords } from './words.ts';
@@ -34,7 +35,7 @@ function Facts({ state, area }: { readonly state: NewPackState; readonly area: B
   const cut = cutOf(state);
   const zones = cut === null ? [size?.utmZone] : cut.frames.map(({ utmZone }) => utmZone);
   const known = [...new Set(zones)].filter((zone) => zone !== undefined);
-  const [finest] = heightsOf(state.files);
+  const [finest] = heightsOf(landOf(state.files, state.roles));
   const rows: readonly (readonly [string, string | null])[] = [
     [
       t('area.fact.area'),
@@ -168,11 +169,12 @@ export function AreaStep({
   const { t } = useTranslation('new-pack');
   const { cell } = useWords();
   const { files, view, area, picture, estimate } = state;
-  const [finest] = heightsOf(files);
+  const land = landOf(files, state.roles);
+  const [finest] = heightsOf(land);
   if (view === null || area === null || finest === undefined) return null;
-  const everything = around(heightsOf(files).map(({ box }) => box));
-  const whole = around(finestOf(files).map(({ box }) => box));
-  const isMixed = finestOf(files).length < heightsOf(files).length;
+  const everything = around(heightsOf(land).map(({ box }) => box));
+  const whole = around(finestOf(land).map(({ box }) => box));
+  const isMixed = finestOf(land).length < heightsOf(land).length;
   const unstated = unstatedOf(files).length;
   const finestCell = cell(finest.cellMm);
   const cut = cutOf(state);
@@ -226,12 +228,13 @@ export function AreaStep({
           {...(state.name.trim() === '' ? { error: t('area.nameMissing') } : {})}
         />
         <PacksField model={model} state={state} />
-        <DatumField files={files} datum={state.datum} onChange={model.setDatum} />
+        <DatumField files={land} datum={state.datum} onChange={model.setDatum} />
         <ErrorField
           files={groundOf(state)}
           verticalError={state.verticalError}
           onChange={model.setVerticalError}
         />
+        <BuildingHeights model={model} state={state} />
         <QualityFields model={model} state={state} />
         <div className={styles['sources']}>
           <Button onPress={onSources}>

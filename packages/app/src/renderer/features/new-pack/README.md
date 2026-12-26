@@ -9,7 +9,8 @@ open one (4.16, T22). And packs of the library joined into one (M16 plan T11).
 filled in beforehand (name, the finest heights as the area, where the heights are measured from, their
 error), the build and how it ended. A build belongs to the model: the dialog may be closed over it.
 It also holds what the person said of a file that does not say it (its coordinate system, what its shapes are, which
-heights are the ground and which the surface), exact or smaller, and whether the pack keeps the files.
+heights are the ground, which the surface and which only trees), exact or smaller, whether the pack keeps the
+files, and the heights that buildings get which have none of their own (`model/building-heights.ts`, ADR-0094).
 
 An area larger than one pack is cut into several (M16 plan T15). Main says how it can be cut; `cutOf` is the way that is
 chosen, and the picture shows its packs. `model/begun-areas.ts` lists the areas whose packs are not all built and goes

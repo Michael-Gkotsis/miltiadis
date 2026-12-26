@@ -10,7 +10,7 @@
  * Runs in: Electron renderer.
  */
 import { addProtocol, removeProtocol, type GetResourceResponse } from 'maplibre-gl';
-import type { Archive } from '../frame-ground.ts';
+import { raisedOf, type Archive, type archivesOf } from '../frame-ground.ts';
 import { tileAt, tileUrlOf, type PackProtocol } from '../pmtiles/protocol.ts';
 import type { StyleGround } from '../style/build-style.ts';
 import {
@@ -30,20 +30,30 @@ export interface Relief {
   set(times: number | null): void;
   /** How many times its height the ground is raised; null while it is flat. */
   get(): number | null;
+  /** Shows buildings and trees on raised ground, or the bare ground; they are shown until this is called. */
+  setObjects(isShown: boolean): void;
+  /** Whether the pack on the map has buildings or trees that raised ground can show. */
+  hasObjects(): boolean;
+  /** Whether raised ground shows them now. */
+  areObjectsShown(): boolean;
   /** Whether the pack on the map has heights to raise the ground to. */
   canRaise(): boolean;
   /**
    * Heights that lie over those of the pack on the map; `null` for none, as after another pack is opened.
    */
   setHeights(better: GroundHeights | null): void;
-  /** Calls `listener` when an answer of `get` or `canRaise` may have changed; returns the stop. */
+  /** Calls `listener` when an answer of this part may have changed; returns the stop. */
   onChange(listener: () => void): () => void;
 }
 
 /** What the adapter keeps to itself. */
 export interface ReliefControl extends Relief {
   /** What the style is built with. */
-  style(): { readonly relief: number | null; readonly ground: StyleGround | null };
+  style(): {
+    readonly relief: number | null;
+    readonly ground: StyleGround | null;
+    readonly hasObjects: boolean;
+  };
   /** Another pack is about to be drawn: the better heights of the earlier one are of no use. */
   forgetHeights(): void;
   /** Other packs lie beside the shown one, so the tiles under the better heights changed. */
@@ -54,23 +64,25 @@ export interface ReliefControl extends Relief {
 }
 
 /**
- * Makes the part; `archive` has the heights of the packs on the map, `redraw` puts the style of now on it, and
+ * Makes the part; `archives` has the layers of the packs on the map, `redraw` puts the style of now on it, and
  * `rescale` only raises the raised ground of the map anew.
  */
 export function createRelief(
   protocol: Pick<PackProtocol, 'load'>,
-  archive: () => Archive | undefined,
+  archives: () => ReturnType<typeof archivesOf>,
   redraw: () => void,
   rescale: (times: number) => void,
 ): ReliefControl {
   const listeners = new Set<() => void>();
   let wanted: number | null = null;
+  let isWanted = true;
   let ground: StyleGround | null = null;
   let tiles: ReturnType<typeof createGroundTiles> | null = null;
   let heights: GroundHeights | null = null;
   /** Names the source of each set of better heights, so that no tile of an earlier one is taken for it. */
   let count = 0;
 
+  const archive = () => raisedOf(archives(), isWanted);
   const get = (): number | null => (archive() === undefined ? null : wanted);
   const forgetHeights = (): void => {
     ground = null;
@@ -95,6 +107,17 @@ export function createRelief(
       maxZoom: deepestZoom(maxZoom, better),
     };
   };
+  /** Lays `better` over the archive that the ground is raised from, as a new source. */
+  const layOver = (better: GroundHeights): void => {
+    const layer = archive();
+    if (layer === undefined) {
+      forgetHeights();
+      return;
+    }
+    count += 1;
+    lay(better, layer, String(count));
+  };
+  const hasObjects = (): boolean => archives().has('raised') || archives().has('objects');
   const tell = (): void => {
     for (const listener of listeners) listener();
   };
@@ -115,7 +138,9 @@ export function createRelief(
       if (heights !== null && layer !== undefined) lay(heights, layer, String(count));
     },
     canRaise: () => archive() !== undefined,
-    style: () => ({ relief: get(), ground }),
+    hasObjects,
+    areObjectsShown: () => get() !== null && isWanted && hasObjects(),
+    style: () => ({ relief: get(), ground, hasObjects: isWanted }),
     set(times) {
       if (times === wanted) return;
       const before = get();
@@ -124,15 +149,18 @@ export function createRelief(
       else redraw();
       tell();
     },
+    setObjects(isShown) {
+      if (isShown === isWanted) return;
+      isWanted = isShown;
+      // Better heights lie over one archive, and a measured surface is another than the ground.
+      if (heights !== null) layOver(heights);
+      if (get() !== null && hasObjects()) redraw();
+      tell();
+    },
     setHeights(better) {
-      const layer = archive();
-      if (better === null || layer === undefined) {
-        if (ground === null) return;
-        forgetHeights();
-      } else {
-        count += 1;
-        lay(better, layer, String(count));
-      }
+      if (better !== null) layOver(better);
+      else if (ground === null) return;
+      else forgetHeights();
       if (get() !== null) redraw();
     },
     onChange(listener) {

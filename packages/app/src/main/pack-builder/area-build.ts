@@ -93,16 +93,20 @@ export async function areaIdOf(
   keyOf: (file: PackFile['file']) => string,
 ): Promise<string> {
   const files = await Promise.all(
-    wishes.files.map(async ({ file, source, isSurface = false }) => [
+    wishes.files.map(async ({ file, source, role = 'ground' }) => [
       keyOf(file),
       await sizeOf(file.ownPath ?? file.path),
       file.said ?? null,
       source,
-      isSurface,
+      role,
     ]),
   );
   const { name, box, verticalDatum, verticalErrorMm, quality, isKeepingFiles } = wishes;
-  const asked = [name, box, verticalDatum, verticalErrorMm, quality, isKeepingFiles, sideM, files];
+  const { typicalMm, floorMm } = wishes.buildingHeights ?? {};
+  const asked = [
+    ...[name, box, verticalDatum, verticalErrorMm, quality, isKeepingFiles, sideM],
+    ...[typicalMm, floorMm, files],
+  ];
   return `area-${createHash('sha256').update(JSON.stringify(asked)).digest('hex').slice(0, 16)}`;
 }
 

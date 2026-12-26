@@ -48,6 +48,8 @@ export interface Area {
   readonly quality?: 'exact' | 'smaller';
   /** An aerial or satellite picture, all files with the same bands. */
   readonly photo?: OwnFiles;
+  /** False leaves out the estimated heights of buildings and trees, for a smaller and quicker pack. */
+  readonly objects?: boolean;
   /** Heights in place of the Copernicus tiles. */
   readonly heights?: OwnFiles & {
     readonly verticalDatum: string;
@@ -59,6 +61,7 @@ export interface Inputs {
   readonly release: string;
   readonly dem: readonly string[];
   readonly cover: readonly string[];
+  readonly canopy: readonly string[];
 }
 
 /** The configuration of the public sample pack. */
@@ -91,6 +94,18 @@ const COVER_CLASSES = [
   { code: 100, key: 'moss', label: 'Moss and lichen' },
 ];
 
+/** The heights of trees, which a model of Meta and the World Resources Institute read from pictures. */
+const CANOPY = {
+  title: 'Canopy Height Maps version 2 (2026) by Meta and the World Resources Institute',
+  licence: 'CC-BY-4.0',
+  attribution:
+    'High Resolution Canopy Height Maps version 2 by WRI and Meta, 2026. Source imagery © Vantor',
+};
+
+/** Buildings and trees as blocks of estimated height, on the outlines of the map. */
+const OUTLINES_SQL =
+  "SELECT geometry, height, floors FROM osm WHERE kind = 'building' AND shape = 'area' ORDER BY rowid";
+
 /** A feature with a value of the right type in every property that `packs/fetch_areas.py` writes. */
 export const COLUMNS = {
   type: 'Feature',
@@ -109,6 +124,8 @@ export const COLUMNS = {
     intermittent: 0,
     ele: 0,
     id: '',
+    height: 0.5,
+    floors: 0,
   },
   geometry: { type: 'Point', coordinates: [0, 0] },
 };
@@ -127,12 +144,31 @@ function areaOf(file: string, id: string): Area {
 /** The land cover tiles of an area as one raster. */
 const coverFileOf = (data: string, id: string): string => join(data, id, 'cover.vrt');
 
+/** The part of a grid that lets buildings and trees stand as blocks. */
+function objectsOf(data: string, { canopy }: Inputs, features: string, attribution: string) {
+  const tiles = canopy.map((tile) => join(data, 'canopy', `${tile}.tif`));
+  return {
+    ...(tiles.length === 0
+      ? {}
+      : { canopy: { ...CANOPY, path: tiles.at(-1), under: tiles.slice(0, -1) } }),
+    objects: {
+      buildings: {
+        title: 'Building outlines of OpenStreetMap and Microsoft, with estimated heights',
+        licence: 'ODbL-1.0',
+        attribution,
+        path: features,
+        sql: OUTLINES_SQL,
+      },
+    },
+  };
+}
+
 /** The text of the build configuration of an area. */
 function configOf(id: string, area: Area, data: string, inputs: Inputs): string {
   const sample = readJson(SAMPLE) as {
     description: string;
     elevation: object[];
-    vector: { title: string };
+    vector: { title: string; licence: string; attribution: string };
   };
   const [minLon, minLat, maxLon, maxLat] = area.box;
   // The sample's texts name the accuracy of its own two tiles and the dates of its own release.
@@ -147,6 +183,17 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
     );
     title = `OpenStreetMap data from Overture Maps release ${inputs.release}`;
   }
+  // The sample takes its buildings from OpenStreetMap alone.
+  sources = sources.replace(
+    /Buildings are those of OpenStreetMap only.*?missing\./,
+    'Buildings: outlines of OpenStreetMap and those that Microsoft found in pictures.',
+  );
+  title += ', with building outlines of Microsoft';
+  const attribution = sample.vector.attribution.replace(
+    'OpenStreetMap contributors,',
+    'OpenStreetMap contributors, Microsoft,',
+  );
+  const features = join(data, id, 'features.gpkg');
   const { heights, photo } = area;
   if (heights !== undefined) {
     sources = `${heights.about} ${sources.slice(sources.indexOf('Map features:'))}`;
@@ -157,7 +204,7 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
       ...sample,
       id,
       name: area.name,
-      description: `${area.about} For testing; not for navigation. ${sources}${inputs.cover.length === 0 ? '' : ' Land cover: ESA WorldCover 2021, in cells of 10 m.'}${photo === undefined ? '' : ` ${photo.about}`}`,
+      description: `${area.about} For testing; not for navigation. ${sources}${inputs.cover.length === 0 ? '' : ' Land cover: ESA WorldCover 2021, in cells of 10 m.'}${area.objects === false ? '' : ' Buildings and trees stand as blocks of estimated height: that of the map data, 3 m for each floor or 8 m, and the canopy height map of Meta and WRI.'}${photo === undefined ? '' : ` ${photo.about}`}`,
       builtOn: new Date().toISOString().slice(0, 10),
       extent: { minLon, minLat, maxLon, maxLat },
       utmZone: area.zone ?? 'auto',
@@ -189,7 +236,7 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
               format: 'webp',
             },
           }),
-      vector: { ...sample.vector, title, path: join(data, id, 'features.gpkg') },
+      vector: { ...sample.vector, title, attribution, path: features },
       // What the source promises for the whole earth: 4 m at 90 % (LE90), over 1.6449 for the RMSE. The
       // sample's own two tiles state less.
       grid: {
@@ -199,6 +246,7 @@ function configOf(id: string, area: Area, data: string, inputs: Inputs): string 
         ...(inputs.cover.length === 0
           ? {}
           : { landcover: { ...COVER, path: coverFileOf(data, id) }, classes: COVER_CLASSES }),
+        ...(area.objects === false ? {} : objectsOf(data, inputs, features, attribution)),
       },
     },
     null,
@@ -224,7 +272,7 @@ export function checkAreas(file: string, ids: readonly string[]): void {
       console.log(`${id}: an overview`);
       continue;
     }
-    const inputs = { release: SAMPLE_RELEASE, dem, cover: [] };
+    const inputs = { release: SAMPLE_RELEASE, dem, cover: [], canopy: [] };
     const { widthM, heightM, utmZone } = parsed(id, areaOf(file, id), '/', inputs).frame;
     console.log(
       `${id}: ${String(widthM / 1000)} by ${String(heightM / 1000)} km, zone ${String(utmZone)}`,

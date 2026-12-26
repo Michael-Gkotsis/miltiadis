@@ -19,6 +19,7 @@ import { drawnLinesOf, type OpenPath } from '../model/drawn-lines.ts';
 import type { Overview, OverviewState } from '../model/overview.ts';
 import { terrainToolsOf } from '../model/terrain-tools.ts';
 import { AlongControls, useLineName } from './along-controls.tsx';
+import { BlockSwitch } from './block-switch.tsx';
 import { CardHeader } from './card-header.tsx';
 import { DataLine } from './data-line.tsx';
 import { EdgeNotice } from './edge-notice.tsx';
@@ -141,9 +142,11 @@ function Card({
       ? t('problems.outside')
       : problem === 'failed'
         ? t('problems.failed')
-        : isWorking || answer === null
-          ? t('overview.working')
-          : '';
+        : problem === 'memory'
+          ? t('problems.memory')
+          : isWorking || answer === null
+            ? t('overview.working')
+            : '';
   const brief =
     answer === null
       ? status
@@ -209,6 +212,12 @@ function Card({
           <div className={styles['fields']}>
             <HeightFields settings={tools.settings} hasEye={open.kind === 'along'} />
           </div>
+          <BlockSwitch
+            terrain={terrain}
+            settings={tools.settings}
+            isOfArea
+            doesWarn={answer !== null}
+          />
           <StrengthSlider settings={api.settings} of="viewshed" />
           <Switch
             label={t('view.showHidden')}

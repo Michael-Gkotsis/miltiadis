@@ -16,6 +16,7 @@ import { PACK_SHAPES } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { addedUp, countHeights, type BuildingCounts } from './building-heights.ts';
 import { pictureBands, type BandNames } from './colours.ts';
 import {
   answersFor,
@@ -111,6 +112,8 @@ export interface FeaturesFile extends PlannerFile {
   readonly format: string;
   readonly isOpenStreetMap: boolean;
   readonly holds: readonly FeatureKind[];
+  /** Its buildings by what it says of their height; null without buildings, or when they were not counted. */
+  readonly buildings: BuildingCounts | null;
   /** The layers that nothing recognised. */
   readonly leftOut: readonly string[];
   readonly box: Box;
@@ -169,6 +172,7 @@ const Vector = z.object({
       geometryFields: z._default(
         z.array(
           z.object({
+            name: z._default(z.string(), ''),
             type: z.string(),
             extent: z.optional(z.nullable(z.array(z.number()))),
             coordinateSystem: z.optional(z.nullable(Crs)),
@@ -527,6 +531,7 @@ async function inspectFeatures(
   const holds = new Set<FeatureKind>();
   const leftOut: string[] = [];
   const boxes: Box[] = [];
+  const counts: (BuildingCounts | null)[] = [];
   // A table of points is a list of places unless something says otherwise.
   const isTable = /\.csv$/i.test(file.ownPath ?? '');
   const stem = stemOf(file.ownPath ?? file.path);
@@ -540,13 +545,20 @@ async function inspectFeatures(
       fields: layer.fields.map(({ name }) => name),
     };
     if (isTable && shapes === null && selectionsOf(facts).length === 0) shapes = 'place';
-    const kinds = selectionsOf(facts, shapes).map(({ kind }) => kind);
+    const selections = selectionsOf(facts, shapes);
+    const kinds = selections.map(({ kind }) => kind);
     if (kinds.length === 0 || box === null) {
       leftOut.push(layer.name);
       continue;
     }
     boxes.push(box);
     for (const kind of kinds) holds.add(kind);
+    const outlines = selections.find(({ kind }) => kind === 'building');
+    if (outlines !== undefined) {
+      const geometry = layer.geometryFields[0]?.name ?? '';
+      const from = { name: layer.name, geometry: geometry === '' ? 'GEOMETRY' : geometry };
+      counts.push(await countHeights({ path: file.path, openWith }, from, outlines, runner));
+    }
   }
   const box = joined(boxes);
   const may = layers.flatMap((layer) => answersFor(layer.geometryFields[0]?.type ?? ''));
@@ -559,6 +571,7 @@ async function inspectFeatures(
     format: vector.driverShortName,
     isOpenStreetMap,
     holds: FEATURE_KINDS.filter((kind) => holds.has(kind)),
+    buildings: addedUp(counts),
     leftOut,
     box,
     openWith,

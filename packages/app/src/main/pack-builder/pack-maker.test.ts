@@ -80,10 +80,15 @@ function harness(
                   file: heights('/pack/originals/0/north.tif'),
                   source,
                   originals: [],
-                  isSurface: true,
+                  role: 'surface',
                 },
               ],
-              answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+              answers: {
+                area,
+                verticalDatum: 'EPSG:5716',
+                verticalErrorMm: 300,
+                buildingHeights: null,
+              },
             },
           };
         case 'inspect-again': {
@@ -121,10 +126,11 @@ function harness(
     return maker.build({
       name: 'North',
       area,
-      files: files.value.map(({ id }) => ({ id, source, isSurface: false })),
+      files: files.value.map(({ id }) => ({ id, source, role: 'ground' as const })),
       ...({ quality: 'exact', isKeepingFiles: true } as const),
       verticalDatum: 'EPSG:5716',
       verticalErrorMm: 2000,
+      buildingHeights: { typicalMm: 8000, floorMm: 3000 },
       isPublishedError: false,
       sideM: cut?.sideM ?? null,
       rootId: null,
@@ -163,8 +169,8 @@ test(
     // The files that a pack kept take the place of those that were there, under numbers of their own.
     expect(await maker.addKept('/pack')).toMatchObject({
       value: {
-        files: [{ file: { id: 2, name: 'north.tif' }, isSurface: true, crs: null, shapes: null }],
-        answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+        files: [{ file: { id: 2, name: 'north.tif' }, role: 'surface', crs: null, shapes: null }],
+        answers: { area, verticalDatum: 'EPSG:5716', verticalErrorMm: 300, buildingHeights: null },
       },
     });
   },
@@ -268,7 +274,7 @@ test(
     expect(areas).toMatchObject([{ name: 'North', built: 1, parts: 3 }]);
     const resumed = await second.maker.resume(areas[0]?.id ?? '');
     expect(resumed).toMatchObject({
-      value: { files: [{ isSurface: false }], answers: { area, sideM: 51_200, quality: 'exact' } },
+      value: { files: [{ role: 'ground' }], answers: { area, sideM: 51_200, quality: 'exact' } },
     });
     breaking = 2;
     const failed = [{ part: 2, code: 'failed', details: 'pack.gdal-failed\n' }];

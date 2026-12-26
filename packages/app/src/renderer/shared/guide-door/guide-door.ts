@@ -10,6 +10,7 @@ export const GUIDE_CHAPTERS = [
   'drawings',
   'terrain',
   'relief',
+  'sheets',
   'projects',
   'studio',
   'print',
@@ -42,6 +43,8 @@ export const GUIDE_LINKS = {
   sight: { chapter: 'terrain', section: 'sight' },
   profile: { chapter: 'terrain', section: 'profile' },
   view: { chapter: 'terrain', section: 'view' },
+  mapSheet: { chapter: 'sheets', section: 'import' },
+  sheetPoints: { chapter: 'sheets', section: 'place' },
   studio: { chapter: 'studio', section: null },
   picture: { chapter: 'studio', section: 'picture' },
   print: { chapter: 'print', section: null },
@@ -64,6 +67,7 @@ export type GuideAction =
   | 'profile'
   | 'view'
   | 'relief'
+  | 'map-sheet'
   | 'open-pack'
   | 'new-pack'
   | 'better-heights'

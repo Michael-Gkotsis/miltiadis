@@ -12,6 +12,9 @@
  * SECURITY: a pack is hostile until the reader accepts its files. Their frame must be the one that the
  * descriptor states, so no index can name a tile outside the page table.
  *
+ * ASSUMPTION(TER-OBJECT-V1): an estimated height has no margin: a tile knows only its worst source, so one
+ * house would make every line in it uncertain. For ranking its error counts as 0 where only objects use it.
+ *
  * ASSUMPTION(TER-MARGIN-V2): a gap is marginal within half the stated vertical error of the worst source.
  */
 import {
@@ -53,6 +56,8 @@ export interface PackDescriptor {
   readonly files: readonly GridFileRef[];
   /** Stated vertical error of each source, in millimetres, by its number in the files; null when not stated. */
   readonly errorsMm: readonly (number | null)[];
+  /** Whether objects stand on its ground whose heights nobody measured (`TER-OBJECT-V1`); not when left out. */
+  readonly hasEstimates?: boolean;
 }
 
 /**
@@ -64,7 +69,12 @@ export function packDescriptorOf(
   patches: readonly TerrainPatch[] = [],
 ): PackDescriptor | undefined {
   if (analysisGrid === null) return undefined;
+  const ofGround = new Set(
+    analysisGrid.layers.flatMap(({ key, sourceIxs }) => (key === 'elevation' ? sourceIxs : [])),
+  );
+  const hasEstimates = analysisGrid.objects !== null;
   return {
+    ...(hasEstimates ? { hasEstimates } : {}),
     frame: analysisGrid.frame,
     files: [
       ...patches
@@ -84,9 +94,12 @@ export function packDescriptorOf(
         nativeLevel,
       })),
     ],
-    errorsMm: [...sources, ...patches.map(({ source }) => source)].map(
-      ({ verticalErrorMm }) => verticalErrorMm,
-    ),
+    errorsMm: [
+      ...sources.map(({ verticalErrorMm, isEstimate }, i) =>
+        isEstimate && !ofGround.has(i) ? 0 : verticalErrorMm,
+      ),
+      ...patches.map(({ source }) => source.verticalErrorMm),
+    ],
   };
 }
 

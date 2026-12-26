@@ -13,6 +13,7 @@ import { cssColor } from '@/shared/ui/index.ts';
 import { lengthText } from '../lib/length-text.ts';
 import { isSeen } from '../lib/overlay.ts';
 import { placeNames, titleOf } from '../lib/names.ts';
+import { cellsOf } from '../model/answers.ts';
 import { isOffMap, type Kept } from '../model/kept.ts';
 import { areasOf } from '../model/areas.ts';
 import { terrainToolsOf, type TerrainTools } from '../model/terrain-tools.ts';
@@ -38,8 +39,7 @@ function useDetail(): (kept: Kept) => string {
     const parts: string[] = [];
     if (kind === 'view') {
       parts.push(t('tools.view'), a, t('kept.range', { metres: metres(radiusM) }));
-      const all =
-        counts === null ? 0 : counts.seen + counts.marginal + counts.hidden + counts.unknown;
+      const all = counts === null ? 0 : cellsOf(counts);
       if (counts !== null && all > 0) {
         const percent = formatMeasure(i18n.language, (100 * counts.seen) / all, 1);
         parts.push(t('kept.visible', { share: t('share', { percent }) }));
@@ -54,6 +54,9 @@ function useDetail(): (kept: Kept) => string {
         case 'marginal-visible':
         case 'marginal-hidden':
           parts.push(t('kept.uncertain'));
+          break;
+        case 'probably-hidden':
+          parts.push(t('kept.probablyHidden'));
           break;
         case 'hidden':
           parts.push(t('kept.hidden'));

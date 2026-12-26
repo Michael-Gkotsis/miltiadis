@@ -42,6 +42,7 @@ test('SettingValue and the Settings port follow the key', { tags: ['format'] }, 
     | 'map.rings.radiiM'
     | 'map.relief.times'
     | 'map.packs.hidden'
+    | 'map.relief.objects'
     | 'map.strengths'
     | 'keys.singleLetters'
     | 'keys.onButtons'

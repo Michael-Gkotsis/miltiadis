@@ -12,6 +12,7 @@
  */
 import type { AirLine, AirPoint } from '@/shared/map-adapter/index.ts';
 import { ALL_SHOWN, blockShareOf, type Drawn } from './overlay.ts';
+import { topMmAt } from './section.ts';
 
 /** More steps than this are not seen on a line. */
 const STEPS = 400;
@@ -78,10 +79,11 @@ export function hitOf({ answer }: Drawn): {
 } | null {
   const block = answer?.sight?.firstBlockDistMm ?? null;
   if (answer?.sight == null || block === null) return null;
-  const { groundMm, lengthMm } = answer.section;
+  const { section } = answer;
+  const { groundMm, lengthMm } = section;
   const part = lengthMm === 0 ? 0 : block / lengthMm;
   return {
-    heightMm: groundMm[Math.round(part * (groundMm.length - 1))] ?? null,
+    heightMm: topMmAt(section, Math.round(part * (groundMm.length - 1))),
     distanceMm: block,
     requiredMm: answer.sight.requiredMm,
   };

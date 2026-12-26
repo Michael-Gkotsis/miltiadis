@@ -8,8 +8,13 @@ export function Swatch({ look: { color: name, pattern, opacity = 0.6 } }: { read
   return (
     <svg className={styles['swatch']} viewBox="0 0 16 12" aria-hidden="true">
       <rect width="16" height="12" fill={color} opacity={pattern === 'solid' ? opacity : 0.2} />
-      {pattern === 'stripes' && (
-        <path d="M-2 6L4-2M0 12L10-2M6 14L17 0M12 14l6-8" stroke={color} strokeWidth="2" />
+      {(pattern === 'stripes' || pattern === 'broken-stripes') && (
+        <path
+          d="M-2 6L4-2M0 12L10-2M6 14L17 0M12 14l6-8"
+          stroke={color}
+          strokeWidth="2"
+          {...(pattern === 'broken-stripes' && { strokeDasharray: 4 })}
+        />
       )}
       {pattern === 'dots' &&
         [3, 8, 13].flatMap((x) =>

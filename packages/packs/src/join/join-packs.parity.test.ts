@@ -294,6 +294,7 @@ test(
   },
 );
 
+const HOUSE_LAT = 38;
 /** Smooth and gentle hills: at the edge of a file, where a cell has no neighbour, a steep one is read less well. */
 const hillsM = (latDeg: number, lonDeg: number): number =>
   300 + 3 * Math.sin(lonDeg * 1800) + 2 * Math.cos(latDeg * 2200);
@@ -336,12 +337,30 @@ test(
       mkdirSync(seen);
       const said = { crs: `EPSG:326${String(utmZone)}`, shapes: null };
       const file = await inspectFile({ path, shownName: basename(path) }, runner, seen, said);
+      // A house in the middle, 8 m high, whose height nobody measured.
+      const houses = join(folder, `${name}-houses.geojson`);
+      const [lon, lat] = [(box[0] + box[2]) / 2, HOUSE_LAT];
+      const ring = [
+        [lon, lat],
+        [lon + 0.0008, lat],
+        [lon + 0.0008, lat + 0.0006],
+        [lon, lat + 0.0006],
+        [lon, lat],
+      ];
+      const geometry = { type: 'Polygon', coordinates: [ring] };
+      const feature = { type: 'Feature', properties: { building: 'yes', height: 8 }, geometry };
+      writeFileSync(houses, JSON.stringify({ type: 'FeatureCollection', features: [feature] }));
+      const outlines = await inspectFile(
+        { path: houses, shownName: basename(houses) },
+        runner,
+        seen,
+      );
       const outDir = join(folder, `${name}.tpack`);
       const built = await makePack(
         {
           ...{ name, box, quality: 'exact', verticalDatum: DATUM, builtOn: '2026-12-25' },
           ...{ verticalErrorMm: 300, verticalErrorBasis: 'declared-by-user', isKeepingFiles: true },
-          files: [{ file, source: sourceTextOf(file) }],
+          files: [file, outlines].map((each) => ({ file: each, source: sourceTextOf(each) })),
         },
         { runner, workDir: join(folder, `${name}-work`), outDir },
       );
@@ -368,6 +387,8 @@ test(
       const level = layer?.nativeLevel ?? 0;
       const cellMm = (manifest.analysisGrid?.frame.cellMm ?? 0) * 2 ** level;
       let [offMm, blank, count] = [0, 0, 0];
+      /** Where the surface is higher than the ground: longitude, and quarter metres. */
+      const above: (readonly [lon: number, quarters: number])[] = [];
       const across = Math.ceil((manifest.frame.widthM * 1000) / (cellMm * 512));
       for (let tile = 0; tile < across; tile += 1) {
         const lines = await dumpGrid(
@@ -386,27 +407,62 @@ test(
           });
         });
       }
-      return { manifest, offMm, blank, count, errorMm: layer?.verticalErrorMm ?? 0 };
+      for (let tile = 0; tile < across; tile += 1) {
+        const lines = await dumpGrid(
+          join(outDir, 'grid', 'surface.tgs'),
+          `${String(level)}/${String(tile)}/0`,
+        );
+        lines.forEach((line, fromTop) => {
+          line.split(' ').forEach((quarters, col) => {
+            if (quarters === '-' || quarters === '0') return;
+            const [x, y] = [(tile * 512 + col + 0.5) * cellMm, (511.5 - fromTop) * cellMm];
+            geodeticFromGridMm(frame, x, y, at);
+            above.push([at[1] ?? 0, Number(quarters)]);
+          });
+        });
+      }
+      return { manifest, offMm, blank, count, above, errorMm: layer?.verticalErrorMm ?? 0 };
     };
 
-    const again = await joined('again', packs);
+    const without = packs.map((each) => ({
+      ...each,
+      manifest: { ...each.manifest, originals: [] },
+    }));
+    const [again, converted] = await Promise.all([
+      joined('again', packs),
+      joined('converted', without),
+    ]);
     expect(again.manifest.originals.map(({ name }) => name).sort()).toEqual([
+      'zone-34-houses.geojson',
       'zone-34.asc',
+      'zone-35-houses.geojson',
       'zone-35.asc',
     ]);
     expect(again.count).toBeGreaterThan(5000);
     expect(again.blank).toBe(0);
     expect(again.offMm).toBeLessThan(again.errorMm);
 
-    const without = packs.map((each) => ({
-      ...each,
-      manifest: { ...each.manifest, originals: [] },
-    }));
-    const converted = await joined('converted', without);
     expect(converted.blank).toBe(0);
     // More than either part states, and the heights lie within it.
     expect(converted.errorMm).toBeGreaterThan(300);
     expect(converted.offMm).toBeLessThan(converted.errorMm);
+    // Houses whose heights nobody measured stay what they are: as high as in their pack, on the map as blocks, and
+    // named as estimates, without an error that somebody could take for a measured one.
+    for (const { manifest, above } of [again, converted]) {
+      const heights = above.map(([, quarters]) => quarters);
+      expect(Math.max(...heights)).toBe(32);
+      expect(above.some(([lon]) => lon < 24)).toBe(true);
+      expect(above.some(([lon]) => lon > 24)).toBe(true);
+      expect(manifest.analysisGrid?.objects).toMatchObject({ withHeight: 2, typicalMm: 8000 });
+      const surface = manifest.analysisGrid?.layers.find(({ key }) => key === 'surface');
+      expect(surface?.verticalErrorMm).toBeNull();
+      expect(surface?.sourceIxs.map((ix) => manifest.sources[ix]?.isEstimate)).toEqual([true]);
+      expect(manifest.layers.find(({ key }) => key === 'objects')?.vectorLayers).toEqual([
+        'buildings',
+      ]);
+      // The ground is worth no more than it was, though a house needs smaller cells.
+      expect(manifest.resolution.finestCellMm).toBe(10_000);
+    }
     expect([packs, without].map((from) => estimateJoin(from, box)?.heights)).toEqual([
       'from-files',
       'converted',

@@ -19,8 +19,8 @@ The design of M17-T02. The owner decided on 25 December 2026, 21:38 UTC, after t
 - **How two cell sizes meet: they do not.** Ground heights of 30 m are brought onto the cells of 4 m by the curve that exact packs already use (ADR-0088), and the objects stand on them. The kernels read ground and surface at one address, so no kernel, page table or grid format changes. The builder does: `gridPlan` never takes a cell finer than the data, and only exact packs use the curve (`heightResampling`). The ground gains no detail by it, and the card goes on naming the source and its error.
 - A cell is a building when outlines cover at least half of it, and a wood when the mean canopy height in it is over 3 m. Where both are, the higher counts. These are the rules that were measured.
 - **Two layers.** `surface` holds the height of whatever stands there, and `canopy` the trees, in cells where a tree is the higher. So a card can say "building" or "tree", and M5 has its canopy for concealment.
-- Heights end at 63.5 m, the most that the format holds. Blocks are cut there as well, and the manifest counts the cells.
-- Cost, measured on 63 km²: 3.7 MB for heights and objects. A pack of 50 by 50 km comes to about 150 MB, worked out from that. One viewshed of 2.5 km took 44 ms, and one of 15 km on 4 m takes 0.4 to 1.5 s against 0.04 to 0.07 s on today's cells of 16 or 32 m. Each question is worked out twice (below), so a planner waits about 85 ms, and 0.8 to 3 s for 15 km. These doubled times are worked out, not measured; the quick first answer still comes at once.
+- Heights end at 63.5 m, the most that the format holds. Blocks are cut there as well, a tap on one says so, and the manifest counts the cells.
+- Cost, measured on 63 km²: 3.7 MB for heights and objects. A pack of 50 by 50 km comes to about 150 MB, worked out from that. One viewshed of 2.5 km took 44 ms, and one of 15 km on 4 m takes 0.8 s against 0.04 to 0.07 s on cells of 16 or 32 m. Each question is worked out twice (below): 0.1 s for 2.5 km, 0.7 s for 8 km and 1.5 s for 15 km, [measured](../progress/M17-measurement.md#time-and-memory) in open hills; the quick first answer still comes at once.
 
 ## Where a height comes from
 
@@ -84,13 +84,14 @@ A pack with a measured surface in one part and estimates in another gives "Proba
 
 ## The map in 3D
 
-- An archive `objects` holds the blocks: buildings with height and kind of source, woods as areas of the calculation's cells joined where their height is the same to 4 m. It is read only in 3D.
-- A block of a building has the height of the calculation. A block of woods is drawn up to 2 m higher or lower than the calculation has it; the height that a tap gives is that of the calculation.
-- A block stands on the lowest ground under it, so no gap opens on a slope.
+- An archive `objects` holds the blocks: buildings with height and kind of source, and woods in pieces. It is read only in 3D.
+- A block of a building has the height that the calculation starts from. Woods are drawn more coarsely than they are calculated: shapes of 8 m cells of which half is wooded, cut into pieces of 32 m, each with the mean height of its trees to 4 m. Joined cells of 4 m gave 600,000 areas in one city, seven times as many as the pieces, and took more than three times as long to build. Single trees fall away in 3D and still count in the calculation.
+- MapLibre puts a block at the height of the ground under its middle and lets its walls reach 10 m into the ground. That is why woods are cut into pieces: a wood on a slope would hang in the air on one side.
+- A tap on a block, with no tool in hand, says in the short line under the map what it is, how high, and how the height was found.
 - Where the pack has a measured surface, the map is raised to it and no block is drawn. The switch covers both.
 - "Buildings and trees in 3D" in the left panel switches the blocks. They change no answer; the other switch does that.
 - A roof in the photo beside a block stays flat on the ground when outline and photo do not match. That is not mended.
-- Drawing many blocks was not measured on a graphics card. T06 measures it first, on the reference laptop. If they slow the map beyond its budget, woods are left out of 3D first, and blocks are drawn only from near by.
+- Drawing speed: in software, without a graphics card, a frame of a mountain town and of a wooded slope took as long with the blocks as without them, within what two runs differ, since drawing the ground takes nearly all of it. On a graphics card it is not measured yet, so the switch gives no figure and says what to do when the map moves slowly. Blocks are read from zoom 14 on, so only what is near by is drawn.
 
 ## Nothing looks measured that is guessed
 
@@ -121,7 +122,7 @@ Everything is free of charge and needs no account: the five places of the measur
 
 ## Tests
 
-Eight, and no new journey; steps go into the journey of the 3D map.
+Eight were allowed, and no new journey. Seven are written: the viewshed against a program that shares no code is a part of the [measurement](../progress/M17-measurement.md#again-with-the-finished-application), and the test of the service holds each cell against the answers of two measured packs. The steps with a house of unknown height went into the journey "New pack from files", which builds its pack with the programs of the package.
 
 | Test | Holds |
 |---|---|
@@ -129,7 +130,7 @@ Eight, and no new journey; steps go into the journey of the 3D map.
 | Synthetic town, no estimate where a surface is measured | The order of sources at a border |
 | Manifest | The new fields, and the step from the version before |
 | Service, sight line | The rows of the table of answers, and the margin of the ground alone |
-| Service, viewshed | The same, cell by cell, against the independent oracle |
+| Service, viewshed | The same, cell by cell |
 | Service, open country | With and without an empty object layer, the same bytes on the same cells |
 | Words of the cards | Every outlet that shows the class says "estimated" |
 | Style of the map | Blocks only in 3D, never over a measured surface |

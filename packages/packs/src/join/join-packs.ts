@@ -45,15 +45,17 @@ import {
   makePack,
   together,
   type PackFile,
+  type PackWishes,
   type SourceText,
 } from '../from-files/make-pack.ts';
 import type { GridKernels } from '../grid/kernels.ts';
 import { builtGridKernels } from '../grid/read-layer.ts';
 import { makePatch } from '../patch/make-patch.ts';
-import { buildPack, type BuildContext, type PackBuild } from '../pipeline.ts';
+import { buildPack, type BuildContext, type JoinedParts, type PackBuild } from '../pipeline.ts';
+import { BLOCK_ZOOMS } from '../steps/blocks.ts';
 import { CONTOUR_ZOOMS } from '../steps/contours.ts';
 import { frame, type Frame, type PackFraming } from '../steps/frame.ts';
-import { GRID_FOLDER, leastGridCellMm } from '../steps/grid.ts';
+import { BUILDINGS_ID, GRID_FOLDER, leastGridCellMm } from '../steps/grid.ts';
 import { hashOfAll } from '../steps/originals.ts';
 import type { PackError } from '../steps/validate.ts';
 import { joinFeatures, joinPictures } from './join-archives.ts';
@@ -87,10 +89,10 @@ const MARGIN_M = 1000;
 /** Points along each edge of the new frame that are looked for in the zone of a pack. */
 const EDGE_POINTS = 32;
 
-type GridLayerKey = 'elevation' | 'surface' | 'landcover';
+type GridLayerKey = 'elevation' | 'surface' | 'canopy' | 'landcover';
 
 /** A layer of the grid of a pack. */
-export const gridLayer = ({ manifest }: JoinedPack, key: GridLayerKey | 'canopy') =>
+export const gridLayer = ({ manifest }: JoinedPack, key: GridLayerKey) =>
   manifest.analysisGrid?.layers.find((layer) => layer.key === key);
 
 /** The cell of the heights of a pack. */
@@ -98,9 +100,20 @@ export const heightCellMm = (pack: JoinedPack): number =>
   (pack.manifest.analysisGrid?.frame.cellMm ?? 0) *
   2 ** (gridLayer(pack, 'elevation')?.nativeLevel ?? 0);
 
+/**
+ * The cell that the heights of a pack are worth. With estimated buildings a grid has smaller cells than the heights
+ * it was made of, and one that had no room for all cells of its files has larger ones.
+ */
+const worthMm = (pack: JoinedPack): number =>
+  Math.max(heightCellMm(pack), pack.manifest.resolution.finestCellMm);
+
 /** The packs in the order in which they count: finer heights first, those that are alike as they were given. */
 export const inOrder = (packs: readonly JoinedPack[]): JoinedPack[] =>
-  [...packs].sort((a, b) => heightCellMm(a) - heightCellMm(b));
+  [...packs].sort((a, b) => worthMm(a) - worthMm(b));
+
+/** Whether nobody measured the buildings and woods of a pack. Where a survey left gaps, it counts as measured. */
+const isGuessed = ({ manifest }: JoinedPack): boolean =>
+  manifest.analysisGrid?.objects != null && !manifest.sources.some(({ id }) => id === 'dsm');
 
 function refuse(code: string, message: string): Result<never, DataError> {
   return err(new DataError(code, { field: 'packs' }, { message }));
@@ -208,7 +221,10 @@ export function areAllKept(packs: readonly JoinedPack[]): boolean {
   );
 }
 
-/** The pack from the files that all `packs` kept, or null when one of them cannot be read. */
+/**
+ * The pack from the files that all `packs` kept, or null when one of them cannot be read or the packs took different
+ * heights for buildings of which only the outline is known.
+ */
 async function fromKeptFiles(
   wishes: JoinWishes,
   packs: readonly JoinedPack[],
@@ -217,17 +233,25 @@ async function fromKeptFiles(
   const { runner, workDir } = context;
   const files = new Map<string, PackFile>();
   let verticalDatum: string | null = null;
+  let buildingHeights: PackWishes['buildingHeights'];
   let verticalErrorMm = 1;
   let isErrorSaid = false;
   for (const [i, { manifest, folder }] of packs.entries()) {
     const seen = join(workDir, `kept-${String(i)}`);
     mkdirSync(seen, { recursive: true });
     const { files: found, answers } = await inspectKept(manifest, folder, runner, seen);
-    for (const { file, originals, source, isSurface } of found) {
+    if (answers.buildingHeights !== null) {
+      const { typicalMm, floorMm } = answers.buildingHeights;
+      buildingHeights ??= answers.buildingHeights;
+      if (typicalMm !== buildingHeights.typicalMm || floorMm !== buildingHeights.floorMm) {
+        return null;
+      }
+    }
+    for (const { file, originals, source, role } of found) {
       if (file.kind === 'unusable') return null;
       // Packs cut from one area hold copies of the same files.
       const key = originals.map(({ sha256 }) => sha256).join();
-      if (!files.has(key)) files.set(key, { file, source, isSurface });
+      if (!files.has(key)) files.set(key, { file, source, role });
     }
     verticalDatum ??= answers.verticalDatum;
     if (answers.verticalErrorMm !== null) {
@@ -246,6 +270,7 @@ async function fromKeptFiles(
       verticalErrorBasis: basisOf(packs),
       quality: packs.every(({ manifest }) => manifest.quality === 'exact') ? 'exact' : 'smaller',
       isKeepingFiles: true,
+      ...(buildingHeights === undefined ? {} : { buildingHeights }),
       files: [...files.values()],
     },
     { ...context, workDir: join(workDir, 'from-files') },
@@ -253,7 +278,10 @@ async function fromKeptFiles(
 }
 
 /** The rasters of `packs` that the build reads, the lowest first, each with the pack that it is of. */
-type Rasters = Record<GridLayerKey, { readonly path: string; readonly pack: JoinedPack }[]>;
+type Rasters = Record<
+  GridLayerKey | 'estimated',
+  { readonly path: string; readonly pack: JoinedPack }[]
+>;
 
 /** Writes what `packs` have in the frame of `framing`; `packs` come in the order in which they count. */
 async function rastersOf(
@@ -264,19 +292,21 @@ async function rastersOf(
   kernels: GridKernels,
 ): Promise<Result<Rasters, PackError>> {
   const { runner, workDir } = context;
-  const made: Rasters = { elevation: [], surface: [], landcover: [] };
+  const made: Rasters = { elevation: [], surface: [], estimated: [], canopy: [], landcover: [] };
   for (const [i, pack] of [...packs.entries()].reverse()) {
     const box = boxIn(framing.frame, pack.manifest.frame);
     const ground = gridLayer(pack, 'elevation');
     if (box === null || ground === undefined) continue;
     const grid = join(pack.folder, GRID_FOLDER);
-    for (const key of ['elevation', 'surface', 'landcover'] as const) {
+    for (const key of ['elevation', 'surface', 'canopy', 'landcover'] as const) {
       const layer = gridLayer(pack, key);
       if (layer === undefined) continue;
       const path = join(workDir, `${key}-${String(i)}.tif`);
+      // Estimates stay heights above the ground, whatever ground another pack has there.
+      const isMeasured = key === 'surface' && !isGuessed(pack);
       const source = {
-        file: join(grid, key === 'surface' ? ground.file : layer.file),
-        ...(key === 'surface' ? { above: join(grid, layer.file) } : {}),
+        file: join(grid, isMeasured ? ground.file : layer.file),
+        ...(isMeasured ? { above: join(grid, layer.file) } : {}),
         level: layer.nativeLevel,
       };
       const to = { runner, workDir, kernels };
@@ -288,7 +318,8 @@ async function rastersOf(
         key === 'landcover' ? codes[i] : undefined,
       );
       if (!isMade.ok) return isMade;
-      if (isMade.value) made[key].push({ path, pack });
+      if (!isMade.value) continue;
+      made[key === 'surface' && !isMeasured ? 'estimated' : key].push({ path, pack });
     }
   }
   return ok(made);
@@ -358,7 +389,7 @@ function configOf(
   const finestMm = Math.min(...used.map(heightCellMm));
   const leastMm = leastGridCellMm(framing.frame);
   const isExact = used.every(({ manifest }) => manifest.quality === 'exact');
-  const stacked = (key: 'surface' | 'landcover', id: string) => {
+  const stacked = (key: 'surface' | 'canopy' | 'landcover', id: string) => {
     const layers = rasters[key];
     const top = layers.at(-1);
     if (top === undefined) return {};
@@ -407,6 +438,7 @@ function configOf(
       verticalErrorBasis: basisOf(used),
       ...(finestMm < leastMm ? { frameCellMm: leastMm } : {}),
       ...stacked('surface', 'dsm'),
+      ...stacked('canopy', 'canopy'),
       ...stacked('landcover', 'landcover'),
       classes: rasters.landcover.length > 0 ? classes : [],
     },
@@ -429,7 +461,7 @@ function configOf(
               .map(({ path }) => file(pack, path)),
           ),
         },
-        ...(['surface', 'landcover'] as const).flatMap((key) => {
+        ...(['surface', 'canopy', 'landcover'] as const).flatMap((key) => {
           const files = rasters[key].map(({ pack }) => file(pack, join(GRID_FOLDER, `${key}.tgs`)));
           return files.length === 0 ? [] : [{ of: key === 'surface' ? 'dsm' : key, files }];
         }),
@@ -437,6 +469,43 @@ function configOf(
     },
   };
   return parsePackBuildConfig(JSON.stringify(config), workDir);
+}
+
+/** The one that all of `values` are, or null. */
+const same = (values: readonly (number | null)[]): number | null =>
+  values.every((value) => value === values[0]) ? (values[0] ?? null) : null;
+
+/**
+ * What the used `packs` say of the buildings and woods that nobody measured; null when none has any. The counts are
+ * those of the whole packs: a building at a border may be in two of them, and one outside the new area counts too.
+ */
+function estimatesOf(
+  packs: readonly JoinedPack[],
+  { estimated }: Rasters,
+): JoinedParts['estimates'] {
+  const having = packs.filter(({ manifest }) => manifest.analysisGrid?.objects != null);
+  const all = having.flatMap(({ manifest }) => manifest.analysisGrid?.objects ?? []);
+  if (all.length === 0) return null;
+  const sum = (key: 'withHeight' | 'withFloors' | 'withTypical'): number =>
+    all.reduce((total, objects) => total + objects[key], 0);
+  const isBuildings = ({ id }: PackManifest['sources'][number]): boolean => id === BUILDINGS_ID;
+  const outlines = packs.flatMap(({ manifest }) => manifest.sources.filter(isBuildings));
+  return {
+    above: estimated.map(({ path }) => path),
+    cellMm: Math.min(...having.map(heightCellMm)),
+    objects: {
+      withHeight: sum('withHeight'),
+      withFloors: sum('withFloors'),
+      withTypical: sum('withTypical'),
+      floorMm: same(all.map(({ floorMm }) => floorMm)),
+      typicalMm: same(all.map(({ typicalMm }) => typicalMm)),
+    },
+    source: {
+      ...sourcesOf(packs, isBuildings, 'Buildings'),
+      fileSha256: hashOfAll(outlines.map(({ fileSha256 }) => fileSha256)),
+      fileCount: outlines.reduce((total, { fileCount }) => total + fileCount, 0),
+    },
+  };
 }
 
 /** Builds the joined pack from what the packs hold. */
@@ -459,11 +528,19 @@ async function fromPacks(
   const config = configOf(wishes, packs, framing, rasters.value, classes, workDir);
   if (!config.ok) return config;
   const used = rasters.value.elevation.map(({ pack }) => pack);
+  // A measured surface raises the ground of the map in 3D, and blocks on it would show each house twice. A pack
+  // without either hides nothing of what another one estimates there.
+  const withObjects = [
+    ...packs.filter((pack) => gridLayer(pack, 'surface') !== undefined && !isGuessed(pack)),
+    ...packs.filter(isGuessed),
+  ];
   return buildPack(config.value, {
     ...context,
     workDir: join(workDir, 'steps'),
     joined: {
       errorsMm: used.map((pack) => gridLayer(pack, 'elevation')?.verticalErrorMm ?? 0),
+      finestCellMm: Math.min(...used.map(worthMm)),
+      estimates: estimatesOf(used, rasters.value),
       async map(made, outline) {
         // The outline is read while the archive is written, so it makes room first.
         const outlineOnly = join(workDir, 'outline.pmtiles');
@@ -473,6 +550,9 @@ async function fromPacks(
         const lines = { key: 'contours', zooms: CONTOUR_ZOOMS } as const;
         const to = join(outDir, 'contours.pmtiles');
         const contours = await joinFeatures(packs, made, lines, null, to);
+        const standing = { key: 'objects', zooms: BLOCK_ZOOMS } as const;
+        const file = join(outDir, 'objects.pmtiles');
+        const objects = await joinFeatures(withObjects, made, standing, null, file);
         const isExact = config.value.quality === 'exact';
         const photo = join(outDir, 'imagery.pmtiles');
         const pictures = await joinPictures(packs, made, isExact, photo, runner, workDir);
@@ -489,6 +569,7 @@ async function fromPacks(
           // The outline of the new pack is in it, so it is never empty.
           basemap: basemap ?? outline,
           contours,
+          objects,
           joinedPictures: pictures.value && {
             ...pictures.value,
             source: {

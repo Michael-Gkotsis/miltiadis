@@ -3,7 +3,8 @@ import { aPackManifest } from '@miltiadis/domain/testing';
 import { expect, test, vi } from 'vitest';
 import type { OpenPack } from '@/entities/terrain-pack/index.ts';
 import type { AreaCut, IpcError, Library, NewPack, NewPackFile } from '@/shared/api/index.ts';
-import { errorMm, surfacesOf, unstatedOf } from './files.ts';
+import { estimatesOf, objectMm } from './building-heights.ts';
+import { errorMm, landOf, rolesOf, unstatedOf, type SaidRoles } from './files.ts';
 import { canBuild, canGoOn, costOf, createNewPack, groundOf, isUnfinished } from './new-pack.ts';
 
 type Heights = Extract<NewPackFile, { kind: 'heights' }>;
@@ -36,6 +37,9 @@ const letter: NewPackFile = {
   reason: 'unreadable',
   mayBe: [],
 };
+/** The numbers of the files that show what stands on the ground. */
+const surfacesOf = (files: readonly NewPackFile[], said: SaidRoles): number[] =>
+  [...rolesOf(files, said)].flatMap(([id, role]) => (role === 'surface' ? [id] : []));
 const failure = (code: IpcError['code']) => err<IpcError>({ code, message: 'refused' });
 type Built = Awaited<ReturnType<NewPack['build']>>;
 
@@ -61,6 +65,7 @@ const ANSWERS = {
   verticalErrorMm: 300,
   quality: 'smaller' as const,
   isKeepingFiles: false,
+  buildingHeights: { typicalMm: 9000, floorMm: 3500 },
   sideM: 99_840,
 };
 
@@ -85,8 +90,17 @@ function aWorld(files: NewPackFile[]) {
       const usable = files.filter(({ kind }) => kind !== 'unusable');
       return Promise.resolve(
         ok({
-          files: usable.map((file) => ({ file, ...kept, isSurface: file.name.includes('dsm') })),
-          answers: { area: [26, 41, 26.1, 41.1], verticalDatum: 'EPSG:5716', verticalErrorMm: 300 },
+          files: usable.map((file) => ({
+            file,
+            ...kept,
+            role: file.name.includes('dsm') ? 'surface' : 'ground',
+          })),
+          answers: {
+            area: [26, 41, 26.1, 41.1],
+            verticalDatum: 'EPSG:5716',
+            verticalErrorMm: 300,
+            buildingHeights: null,
+          },
         }),
       );
     }),
@@ -103,7 +117,9 @@ function aWorld(files: NewPackFile[]) {
     unfinished: vi.fn<NewPack['unfinished']>(() => Promise.resolve(ok({ areas: [BEGUN] }))),
     resume: vi.fn<NewPack['resume']>(() => {
       const kept = files.flatMap((file) =>
-        file.kind === 'unusable' ? [] : [{ file, isSurface: false, crs: null, shapes: null }],
+        file.kind === 'unusable'
+          ? []
+          : [{ file, role: 'ground' as const, crs: null, shapes: null }],
       );
       return Promise.resolve(ok({ files: kept, answers: ANSWERS }));
     }),
@@ -178,7 +194,7 @@ test(
     expect(newPack.build).toHaveBeenLastCalledWith(
       expect.objectContaining({
         name: 'Kria',
-        files: [wide, heights(1)].map(({ id, source }) => ({ id, source, isSurface: false })),
+        files: [wide, heights(1)].map(({ id, source }) => ({ id, source, role: 'ground' })),
         quality: 'exact',
         isKeepingFiles: true,
         verticalDatum: 'EPSG:5716',
@@ -209,10 +225,10 @@ test(
     );
     expect(canGoOn(get())).toBe(true);
 
-    expect([...surfacesOf(get().files, {})]).toEqual([5]);
-    expect([...surfacesOf([dsm], {})]).toEqual([]);
+    expect(surfacesOf(get().files, {})).toEqual([5]);
+    expect(surfacesOf([dsm], {})).toEqual([]);
     const world = { ...dsm, verticalErrorMm: 2430 };
-    expect([...surfacesOf([dtm, world], {})]).toEqual([]);
+    expect(surfacesOf([dtm, world], {})).toEqual([]);
     model.setRole(5, 'ground');
     expect(groundOf(get())).toHaveLength(3);
     // The files that a pack kept make a smaller one on the same ground, without asking anything again.
@@ -236,8 +252,25 @@ test(
     model.setRole(4, 'surface');
     model.toArea();
     expect(get()).toMatchObject({ step: 'area', wantedCopy: null });
+    // Heights of trees are no ground: the area does not reach over them, and they are estimates with the outlines.
+    const trees = heights(6, { name: 'site_chm.tif', cellMm: 500 });
+    const houses: NewPackFile = {
+      ...{ kind: 'features', id: 7, name: 'houses.gpkg', box: dtm.box, source: dtm.source },
+      ...{ isOpenStreetMap: false, holds: ['building'], mayBe: [], leftOut: [] },
+      buildings: { withHeight: 1, withFloors: 2, withNeither: 3 },
+    };
+    const files = [dtm, trees, houses];
+    expect(landOf(files, {})).toEqual([dtm, houses]);
+    expect(landOf([trees], {})).toEqual([trees]);
+    const inside = [26.05, 41.05, 26.1, 41.1] as const;
+    expect(estimatesOf(files, {}, inside)).toEqual({
+      ...{ hasBuildings: true, counts: houses.buildings, trees: ['site_chm.tif'] },
+    });
+    // Nothing is estimated where all of the area was surveyed with its buildings.
+    expect(estimatesOf([...files, dsm], {}, inside)).toBeNull();
+    expect(['8', '2,5', '64', 'x'].map(objectMm)).toEqual([8000, 2500, null, null]);
     // When everything is called a surface there is nothing below it: it stands for the ground.
-    expect([...surfacesOf([dsm], { 5: 'surface' })]).toEqual([]);
+    expect(surfacesOf([dsm], { 5: 'surface' })).toEqual([]);
   },
 );
 

@@ -55,6 +55,21 @@ function differences({ sources }: PackManifest): string[] {
   ];
 }
 
+/** Where the heights of buildings and woods came from that nobody surveyed. */
+function estimates(objects: NonNullable<PackManifest['analysisGrid']>['objects']): string[] {
+  if (objects === null) return [];
+  const { withHeight, withFloors, withTypical, floorMm, typicalMm } = objects;
+  const each = (mm: number | null): string => (mm === null ? 'different heights' : inMetres(mm));
+  return [
+    'Buildings and trees have estimated heights and stand as solid blocks:',
+    '',
+    `- ${String(withHeight)} buildings with the height in the map data`,
+    `- ${String(withFloors)} buildings with their number of floors, ${each(floorMm)} for each`,
+    `- ${String(withTypical)} buildings with neither, at the typical height of ${each(typicalMm)}`,
+    '',
+  ];
+}
+
 /** What analysis can count on, or that it cannot. */
 function gridSection(manifest: PackManifest): string[] {
   const { analysisGrid: grid, sources } = manifest;
@@ -78,6 +93,7 @@ function gridSection(manifest: PackManifest): string[] {
     `Stated vertical error: ${inMetres(heights?.verticalErrorMm ?? 0)} root mean square (${basis}).`,
     '',
     ...differences(manifest),
+    ...estimates(grid.objects),
   ];
 }
 

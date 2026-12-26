@@ -21,6 +21,7 @@
  */
 import { LAYER_GROUP_IDS, type OverviewManifest, type PackManifest } from '@miltiadis/domain';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import { BLOCK_SOURCE, blockLayers } from './fragments/blocks.ts';
 import { buildingLayers, roadLayers } from './fragments/culture.ts';
 import {
   archivesOf,
@@ -72,6 +73,8 @@ export interface StyleOptions {
   readonly overlays?: Iterable<StyleOverlay>;
   /** How many times its height the ground is raised; null for a flat map. */
   readonly relief?: number | null;
+  /** Whether raised ground carries its buildings and trees; it does when left out. */
+  readonly hasObjects?: boolean;
   /** Where the raised ground comes from when better heights lie over those of the pack. */
   readonly ground?: StyleGround | null;
 }
@@ -206,8 +209,8 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     if (key !== 'raised' && key !== 'objects') sources[key] = sourceOf(layer, packs);
   }
   const elevation = archives.get('elevation');
-  const heights = raisedOf(archives);
-  const { relief = null, ground = null, sheets = [] } = options;
+  const { relief = null, ground = null, hasObjects = true, sheets = [] } = options;
+  const heights = raisedOf(archives, hasObjects);
   const isRaised = relief !== null && heights !== undefined;
   // Its own source, as MapLibre asks for: the hillshade picks other tiles than the ground.
   const terrain = ground?.id ?? 'terrain';
@@ -218,6 +221,10 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
         ? raised
         : { ...raised, tiles: [ground.tileUrl], maxzoom: ground.maxZoom };
   }
+  // Estimated heights stand as plain blocks; a measured surface raises the ground itself.
+  const blocks = archives.get('objects');
+  const hasBlocks = isRaised && hasObjects && blocks !== undefined;
+  if (hasBlocks) sources[BLOCK_SOURCE] = sourceOf(blocks, packs);
   const font = [...MAP_FONT];
   const overlays = [...(options.overlays ?? [])].sort(
     (a, b) => LAYER_GROUP_IDS.indexOf(a.group) - LAYER_GROUP_IDS.indexOf(b.group),
@@ -244,6 +251,7 @@ export function buildStyle(pack: BasePack | null, options: StyleOptions): StyleS
     ...roadLayers(palette, isPhotoShown(packs, options.hidden)),
     ...(hasPhoto ? [] : buildingLayers(palette)),
     ...(elevation === undefined ? [] : frameLayers(palette, elevation.maxZoom)),
+    ...(hasBlocks ? blockLayers(palette, blocks.vectorLayers, relief) : []),
     ...labelLayers(look, font, labelLocale),
   ];
   // With a sheet the heights of the contours go up to the other names, or it would cover them alone.

@@ -68,6 +68,8 @@ export type BuilderRequest = Common &
     | {
         readonly kind: 'preview';
         readonly files: readonly InspectedFile[];
+        /** The heights of trees above the ground. */
+        readonly trees: readonly InspectedFile[];
         readonly area: Box;
         readonly picture: {
           readonly files: readonly HeightsFile[];

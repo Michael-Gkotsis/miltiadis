@@ -12,7 +12,7 @@
  * DETERMINISM: GDAL's floats become whole centimetres here by one rule; everything after is integers.
  * Test: `../gdal-build.test.ts`.
  */
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DataError,
@@ -24,6 +24,7 @@ import {
   packFrameOf,
   tileCountOf,
   type GridFrame,
+  type PackManifest,
   type Result,
 } from '@miltiadis/domain';
 import {
@@ -38,7 +39,7 @@ import {
   TILE_FLAG,
 } from '@miltiadis/terrain';
 import type { TileCells } from '@miltiadis/terrain/kernels';
-import { gridRasters, type PackBuildConfig } from '../config.ts';
+import { sourceIds, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import {
   heightDifferences,
@@ -50,9 +51,18 @@ import {
 import { RawRaster, warpRaw } from '../grid/raw-raster.ts';
 import { builtGridKernels } from '../grid/read-layer.ts';
 import { nativeSides, writeGridLayer, type GridLayerFile } from '../grid/write-layer.ts';
+import { writeWoodSteps, type BlockInputs } from './blocks.ts';
 import { DEM_NO_DATA, type UtmDem } from './dem-utm.ts';
 import { exactCellMm } from '../quality.ts';
-import { utmEpsg, type Frame } from './frame.ts';
+import { isInside, utmEpsg, type Frame } from './frame.ts';
+import {
+  buildingsOf,
+  drawOutlines,
+  highestOf,
+  objectCellMm,
+  woodsBesideBuildings,
+  woodsOf,
+} from './objects.ts';
 import type { PackError, Validated } from './validate.ts';
 
 /** The folder of the grid files in a pack. */
@@ -85,9 +95,26 @@ export interface BuiltGridLayer extends GridLayerFile {
 export interface BuiltGrid {
   readonly frame: GridFrame;
   readonly layers: readonly BuiltGridLayer[];
+  /** Where estimated heights of buildings came from; null for a pack without estimates. */
+  readonly objects: NonNullable<PackManifest['analysisGrid']>['objects'];
+  /** What the blocks of the map in 3D are made of; null without estimates, or where a surface is measured. */
+  readonly blocks: BlockInputs | null;
   /** How far the heights are from those of each elevation input, in order. */
   readonly differences: readonly HeightDifference[];
 }
+
+/** The estimated heights of packs that are joined, as those packs hold them (`../join/join-packs.ts`). */
+export interface JoinedEstimates {
+  /** Rasters of estimated buildings and woods in metres above ground, the lowest first. */
+  readonly above: readonly string[];
+  /** The smallest cell of the grids of those packs. */
+  readonly cellMm: number;
+  /** What all of the packs say together of their buildings. */
+  readonly objects: NonNullable<BuiltGrid['objects']>;
+}
+
+/** The source of the manifest that names estimated buildings. */
+export const BUILDINGS_ID = 'buildings';
 
 const metres = (cellMm: number): string => `${String(cellMm / 1000)} m`;
 
@@ -169,7 +196,8 @@ export function heightResampling(
 
 /**
  * Builds the grid files of `config` into `outDir`; null when it has no `grid` block. With `isCut` the pack has
- * others of one area beside it, and every cell is placed by itself (`dem-utm.ts`).
+ * others of one area beside it, and every cell is placed by itself (`dem-utm.ts`). `estimates` are those of packs
+ * that are joined; their buildings are the source after those of `config`.
  */
 export async function grid(
   config: PackBuildConfig,
@@ -181,6 +209,7 @@ export async function grid(
   outDir: string,
   kernelsFile?: string,
   isCut = false,
+  estimates: JoinedEstimates | null = null,
 ): Promise<Result<BuiltGrid | null, PackError>> {
   if (config.grid === null) return ok(null);
   const isExact = config.quality === 'exact';
@@ -191,25 +220,43 @@ export async function grid(
         leastGridCellMm(frame),
       )
     : validated.finestCellMm;
-  const plan = gridPlan(frame, wantedMm, config.grid.frameCellMm);
+  // Coarser heights are drawn as a curve through the finer cells that a house needs (ADR-0094).
+  const plan = gridPlan(
+    frame,
+    Math.min(
+      wantedMm,
+      config.grid.objects === undefined
+        ? (estimates?.cellMm ?? Infinity)
+        : objectCellMm(config.quality, frame),
+    ),
+    config.grid.frameCellMm,
+  );
   if (!plan.ok) return plan;
   const { frame: cells, nativeLevel } = plan.value;
   const cellMm = cells.cellMm << nativeLevel;
+  const isCurve =
+    isExact ||
+    (config.grid.objects !== undefined && cellMm * CELL_TOLERANCE < validated.finestCellMm);
   const [cols, rows] = nativeSides(cells, nativeLevel);
   const kernels = await builtGridKernels(kernelsFile);
   const [work, out] = [join(workDir, 'grid'), join(outDir, GRID_FOLDER)];
   for (const folder of [work, out]) mkdirSync(folder, { recursive: true });
 
+  const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
+  const box = [west, south, west + widthM, south + heightM] as const;
   const open: RawRaster[] = [];
   /** `inputs` on the cells of the native level. */
   const warped = async (
     name: string,
     inputs: readonly string[],
     resampling: string,
+    more: {
+      readonly sourceNoData?: number | 'none';
+      readonly isFullDetail?: boolean;
+      readonly isExact?: boolean;
+    } = {},
   ): Promise<Result<RawRaster, PackError>> => {
     const raw = join(work, `${name}.bin`);
-    const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
-    const box = [west, south, west + widthM, south + heightM] as const;
     const run = await warpRaw(runner, inputs, raw, {
       crs: utmEpsg(frame),
       box,
@@ -217,6 +264,7 @@ export async function grid(
       rows,
       resampling,
       isExact: isExact || isCut,
+      ...more,
     });
     if (!run.ok) return run;
     const raster = new RawRaster(raw, cols, rows);
@@ -249,10 +297,11 @@ export async function grid(
       'elevation',
       isDem ? [dem.path] : config.elevation.map(({ path }) => path),
       heightResampling(
-        isExact,
+        isCurve,
         cellMm,
         validated.heights.map((file) => file.cellMm),
       ),
+      { isExact: isCurve || isCut },
     );
     if (!ground.ok) return ground;
     const elevationIxs = config.elevation.map((_, i) => i);
@@ -260,45 +309,134 @@ export async function grid(
       heightTile(heightsOf(ground.value.tile(col0, row0))),
     );
 
-    const firstIx = config.elevation.length + 1 + (config.imagery === null ? 0 : 1);
-    for (const [i, { key, input }] of gridRasters(config).entries()) {
-      const isCodes = key === 'landcover';
-      const raster = await warped(
-        key,
-        [...(input.under ?? []), input.path],
-        isCodes ? 'mode' : heightResampling(isExact, cellMm, []),
-      );
-      if (!raster.ok) return raster;
-      if (isCodes) {
-        const codes = new Set(config.grid.classes.map(({ code }) => code));
-        await write(key, [firstIx + i], (col0, row0) =>
-          flat(codesOf(raster.value.tile(col0, row0), codes)),
-        );
-        continue;
-      }
+    const ids = [...sourceIds(config), ...(estimates === null ? [] : [BUILDINGS_ID])];
+    const { objects = null, dsm, canopy, landcover, classes } = config.grid;
+    const files = ({ path, under = [] }: { path: string; under?: string[] | undefined }) => [
+      ...under,
+      path,
+    ];
+    const place = { crs: utmEpsg(frame), box, cellM: cellMm / 1000 };
+    /** The raster `input`, averaged where it holds trees that are to stand as blocks; null for none. */
+    const heights = async (
+      key: 'dsm' | 'canopy',
+      input: typeof dsm,
+      isBlocks: boolean,
+    ): Promise<Result<RawRaster | null, PackError>> => {
+      if (input === null) return ok(null);
+      const how = isBlocks ? 'average' : heightResampling(isExact, cellMm, []);
+      return warped(key, files(input), how, { isFullDetail: isBlocks });
+    };
+    const measured = await heights('dsm', dsm, false);
+    if (!measured.ok) return measured;
+    const outlines = objects && (await drawOutlines(objects, place, runner, work));
+    if (outlines?.ok === false) return outlines;
+    const drawn = outlines?.value ?? null;
+    const trees = await heights('canopy', canopy, objects !== null);
+    if (!trees.ok) return trees;
+    const canopies = trees.value;
+    const all =
+      drawn && (await warped('outlines', [drawn.path], 'average', { sourceNoData: 'none' }));
+    if (all?.ok === false) return all;
+    const built = drawn && (await warped('built', [drawn.path], 'average', { sourceNoData: 0 }));
+    if (built?.ok === false) return built;
+
+    type Tile = (col0: number, row0: number) => Float32Array;
+    const buildings: Tile | null =
+      all && built && ((...at) => buildingsOf(all.value.tile(...at), built.value.tile(...at)));
+    const woods: Tile | null = canopies && ((...at) => woodsOf(canopies.tile(...at)));
+    /** Writes metres above ground, of which a cell has none where the ground has no height. */
+    const writeAbove = async (key: 'surface' | 'canopy', sources: string[], tile: Tile) => {
       let saturated = 0;
       const native = (col0: number, row0: number) => {
-        const values = raster.value.tile(col0, row0);
-        if (key === 'dsm') {
-          const bare = ground.value.tile(col0, row0);
-          values.forEach((value, at) => {
-            values[at] =
-              isNoData(value) || isNoData(bare[at] ?? NaN) ? NaN : value - (bare[at] ?? 0);
-          });
-        }
-        const made = aboveGround(values);
+        const made = aboveGround(tile(col0, row0));
         saturated += made.saturated;
         return flat(made.cells);
       };
-      await write(key === 'dsm' ? 'surface' : key, [firstIx + i], native, () => saturated);
+      const ixs = sources.map((id) => ids.indexOf(id)).filter((ix) => ix >= 0);
+      await write(key, ixs, native, () => saturated);
+    };
+
+    const taken =
+      estimates !== null && estimates.above.length > 0
+        ? await warped(
+            'estimated',
+            estimates.above,
+            heightResampling(false, cellMm, [estimates.cellMm]),
+          )
+        : null;
+    if (taken?.ok === false) return taken;
+    if (dsm !== null || objects !== null || taken !== null) {
+      const estimated = objects === null && estimates === null ? [] : [BUILDINGS_ID, 'canopy'];
+      const isWanted = isInside(config.extent, frame);
+      let isEstimated = dsm === null;
+      await writeAbove('surface', ['dsm', ...estimated], (...at) => {
+        const bare = ground.value.tile(...at);
+        const surface = measured.value?.tile(...at);
+        const guessed = objects
+          ? highestOf(buildings?.(...at) ?? null, woods?.(...at) ?? null)
+          : taken?.value.tile(...at);
+        return bare.map((height, i) => {
+          if (isNoData(height)) return NaN;
+          const top = surface?.[i] ?? NaN;
+          // What was measured comes before every estimate.
+          if (!isNoData(top)) return top - height;
+          const estimate = guessed?.[i] ?? NaN;
+          if (!isEstimated && estimate > 0) {
+            const [col, row] = [i % GRID_TILE_CELLS, Math.floor(i / GRID_TILE_CELLS)];
+            const [x, y] = [at[0] + col + 0.5, at[1] + row + 0.5].map((cell) => cell * place.cellM);
+            isEstimated = isWanted(x ?? 0, y ?? 0);
+          }
+          return estimate;
+        });
+      });
+      if (objects !== null && !isEstimated) {
+        // The survey left no building and no wood of the area out, so the pack is that of a survey alone:
+        // nothing in it is called an estimate, and its cells are those of its data.
+        for (const raster of open.splice(0)) raster.close();
+        const surveyed = { ...config, grid: { ...config.grid, objects: undefined } };
+        return await grid(
+          surveyed,
+          validated,
+          frame,
+          dem,
+          runner,
+          workDir,
+          outDir,
+          kernelsFile,
+          isCut,
+        );
+      }
     }
-    const { originEastingM: west, originNorthingM: south, widthM, heightM } = frame;
+    const treesAlone: Tile | null =
+      woods && ((...at) => woodsBesideBuildings(woods(...at), buildings?.(...at) ?? null));
+    if (canopies !== null) {
+      await writeAbove('canopy', ['canopy'], (...at) =>
+        objects === null || treesAlone === null ? canopies.tile(...at) : treesAlone(...at),
+      );
+    }
+    let blocks: BlockInputs | null = null;
+    // A measured surface raises the map itself, and blocks on it would show each house twice.
+    if (objects !== null && dsm === null) {
+      const steps = join(workDir, 'woods.bin');
+      const hasWoods = treesAlone !== null && writeWoodSteps(steps, frame, place.cellM, treesAlone);
+      const hasBuildings = Object.values(drawn?.counts ?? {}).some((count) => count > 0);
+      const outlines = drawn && hasBuildings ? join(workDir, 'buildings.gpkg') : null;
+      if (drawn && outlines !== null) renameSync(drawn.outlines, outlines);
+      blocks = { outlines, woods: hasWoods ? steps : null };
+    }
+    if (landcover !== null) {
+      const raster = await warped('landcover', files(landcover), 'mode');
+      if (!raster.ok) return raster;
+      const codes = new Set(classes.map(({ code }) => code));
+      await write('landcover', [ids.indexOf('landcover')], (...at) =>
+        flat(codesOf(raster.value.tile(...at), codes)),
+      );
+    }
+
     const compared = (pack: string, sources: readonly string[]) => {
-      const box = [west, south, west + widthM, south + heightM] as const;
       return heightDifferences({ pack, crs: utmEpsg(frame), box, sources }, runner, work);
     };
     const [bare, surface] = [join(work, 'elevation.bin'), join(work, 'dsm.bin')];
-    const { dsm } = config.grid;
     if (dsm !== null) roundSurface(surface, bare);
     roundToCentimetres(bare);
     const ofGround = await compared(
@@ -308,12 +446,25 @@ export async function grid(
     if (!ofGround.ok) return ofGround;
     const differences: HeightDifference[] = [...ofGround.value];
     if (dsm !== null) {
-      const ofSurface = await compared(surface, [...(dsm.under ?? []), dsm.path]);
+      const ofSurface = await compared(surface, files(dsm));
       if (!ofSurface.ok) return ofSurface;
-      // The surface is the first raster beside the ground (`gridRasters`).
-      differences[firstIx] = worstOf(ofSurface.value);
+      differences[ids.indexOf('dsm')] = worstOf(ofSurface.value);
     }
-    return ok({ frame: cells, layers, differences });
+    const none = { withHeight: 0, withFloors: 0, withTypical: 0 };
+    return ok({
+      frame: cells,
+      layers,
+      differences,
+      blocks,
+      objects:
+        objects === null
+          ? (estimates?.objects ?? null)
+          : {
+              ...(drawn?.counts ?? none),
+              floorMm: objects.floorMm,
+              typicalMm: objects.typicalMm,
+            },
+    });
   } catch (error) {
     if (error instanceof DataError) return err(error);
     throw error;

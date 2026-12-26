@@ -48,7 +48,7 @@ export interface ExplainedColors {
   readonly rows: readonly {
     readonly look: {
       readonly color: string;
-      readonly pattern: 'solid' | 'stripes' | 'dots';
+      readonly pattern: 'solid' | 'stripes' | 'broken-stripes' | 'dots';
       readonly opacity?: number;
     };
     readonly label: string;

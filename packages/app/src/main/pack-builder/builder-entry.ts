@@ -141,9 +141,9 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
       return { kind: 'inspect', files: [{ file, source: sourceTextOf(file) }] };
     }
     case 'preview': {
-      const { files, area, picture } = request;
-      const size = estimatePack(files, area);
-      const planned = size === null ? planArea(files, area) : null;
+      const { files, trees, area, picture } = request;
+      const size = estimatePack(files, area, trees);
+      const planned = size === null ? planArea(files, area, trees) : null;
       const plan = planned?.ok ? planned.value : null;
       if (picture === null) return { kind: 'preview', size, plan, picture: null };
       const { box, width } = picture;

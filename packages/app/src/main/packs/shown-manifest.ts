@@ -22,7 +22,12 @@ import {
 } from '@miltiadis/domain';
 
 /** The fields that the application shows. */
-const SHOWN: ReadonlySet<PackFieldV4> = new Set<PackFieldV4>(['area', 'joinedFrom']);
+const SHOWN: ReadonlySet<PackFieldV4> = new Set<PackFieldV4>([
+  'area',
+  'joinedFrom',
+  'isEstimate',
+  'objects',
+]);
 
 /** The manifest of a pack of the library. */
 export type AnyManifest = PackManifest | OverviewManifest;

@@ -13,28 +13,41 @@ import { err, ok, UserError, type PackManifest, type Result } from '@miltiadis/d
 import type { PackBuildConfig } from './config.ts';
 import type { GdalRunner } from './gdal/runner.ts';
 import { basemap } from './steps/basemap.ts';
+import { blocks } from './steps/blocks.ts';
 import { contours } from './steps/contours.ts';
 import { demUtm, type UtmDem } from './steps/dem-utm.ts';
 import { elevation } from './steps/elevation.ts';
 import { frame, type PackFraming } from './steps/frame.ts';
-import { grid, type BuiltGrid } from './steps/grid.ts';
+import { grid, type BuiltGrid, type JoinedEstimates } from './steps/grid.ts';
 import { imagery } from './steps/imagery.ts';
 import { magnetic } from './steps/magnetic.ts';
-import { writeManifest, type Archives, type PackOrigin, type StepTime } from './steps/manifest.ts';
+import {
+  writeManifest,
+  type Archives,
+  type JoinedSource,
+  type PackOrigin,
+  type StepTime,
+} from './steps/manifest.ts';
 import type { VectorArchive } from './steps/pmtiles-archive.ts';
 import { originals } from './steps/originals.ts';
 import { validate, type PackError, type Validated } from './steps/validate.ts';
 import { verifyPack } from './verify.ts';
 
+type JoinedArchive = 'basemap' | 'contours' | 'objects' | 'joinedPictures';
+
 /** What a build of joined packs takes from them instead of making it (`join/join-packs.ts`). */
 export interface JoinedParts {
   /** The error of each elevation input, as its pack states it, in millimetres. */
   readonly errorsMm: readonly number[];
+  /** The smallest cell that the heights of one of the packs are worth, in millimetres. */
+  readonly finestCellMm: number;
+  /** The buildings and woods whose heights nobody measured; null when no pack has any. */
+  readonly estimates: (JoinedEstimates & { readonly source: JoinedSource }) | null;
   /** The map of the packs; `outline` is the archive that the build made, with the outline of the new pack. */
   readonly map: (
     framing: PackFraming,
     outline: VectorArchive,
-  ) => Promise<Result<Pick<Archives, 'basemap' | 'contours' | 'joinedPictures'>, PackError>>;
+  ) => Promise<Result<Pick<Archives, JoinedArchive>, PackError>>;
 }
 
 /** What the pipeline needs besides the configuration. */
@@ -121,25 +134,32 @@ export async function buildPack(
   const times: StepTime[] = [];
   const step = async <T>(name: string, run: () => T | Promise<T>): Promise<T> => {
     context.onStep?.(name);
+    // Steps that run side by side keep the order in which they started.
+    const at = times.push({ name, ms: 0 }) - 1;
     const start = performance.now();
     const made = await run();
-    times.push({ name, ms: Math.round(performance.now() - start) });
+    times[at] = { name, ms: Math.round(performance.now() - start) };
     return made;
   };
 
-  const validated = await step('validate', () => validate(config, runner));
-  if (!validated.ok) return validated;
+  const checkedInputs = await step('validate', () => validate(config, runner));
+  if (!checkedInputs.ok) return checkedInputs;
+  // The rasters of joined packs may have smaller cells than the heights are worth, for the sake of a house.
+  const validated: Validated = {
+    ...checkedInputs.value,
+    finestCellMm: joined?.finestCellMm ?? checkedInputs.value.finestCellMm,
+  };
   const framing = await step('frame', () => frame(config));
   if (!framing.ok) return framing;
   for (const folder of [workDir, outDir]) mkdirSync(folder, { recursive: true });
   const dem = await step('dem-utm', () =>
-    demUtm(config, validated.value, framing.value.frame, runner, workDir, isCut),
+    demUtm(config, validated, framing.value.frame, runner, workDir, isCut),
   );
   if (!dem.ok) return dem;
   const analysis = await step('grid', () =>
     grid(
       config,
-      validated.value,
+      validated,
       framing.value.frame,
       dem.value,
       runner,
@@ -147,6 +167,7 @@ export async function buildPack(
       outDir,
       context.kernelsFile,
       isCut,
+      joined?.estimates,
     ),
   );
   if (!analysis.ok) return analysis;
@@ -154,16 +175,23 @@ export async function buildPack(
     const verticalErrorMm = joinedErrorMm(joined.errorsMm, analysis.value?.differences ?? []);
     config = { ...config, grid: { ...config.grid, verticalErrorMm } };
   }
-  // Joined packs bring their contours, which took most of the time of their builds.
-  const lines = joined
-    ? ok(null)
-    : await step('contours', () =>
-        contours(config, dem.value, runner, workDir, outDir, isCut ? framing.value.frame : null),
-      );
+  const standing = analysis.value?.blocks ?? null;
+  // Three archives of shapes, each made on one core from files of its own, so they are made side by side.
+  // All three end before a fault is returned: no program is left writing into a folder that is removed.
+  const [lines, objects, map] = await Promise.all([
+    // Joined packs bring their contours, which took most of the time of their builds.
+    joined
+      ? ok(null)
+      : step('contours', () =>
+          contours(config, dem.value, runner, workDir, outDir, isCut ? framing.value.frame : null),
+        ),
+    step('blocks', () =>
+      standing === null ? ok(null) : blocks(standing, runner, workDir, outDir),
+    ),
+    step('basemap', () => basemap(config, validated, framing.value, runner, workDir, outDir)),
+  ]);
   if (!lines.ok) return lines;
-  const map = await step('basemap', () =>
-    basemap(config, validated.value, framing.value, runner, workDir, outDir),
-  );
+  if (!objects.ok) return objects;
   if (!map.ok) return map;
   const tiles = joined && (await step('join', () => joined.map(framing.value, map.value)));
   if (tiles?.ok === false) return tiles;
@@ -171,14 +199,14 @@ export async function buildPack(
   const gridCellMm = analysis.value === null ? null : analysis.value.frame.cellMm << native;
   const heights = await step('elevation', () =>
     elevation(
-      ...([config, validated.value, framing.value, dem.value] as const),
+      ...([config, validated, framing.value, dem.value] as const),
       gridCellMm,
       ...([runner, workDir, outDir] as const),
     ),
   );
   if (!heights.ok) return heights;
   const pictures = await step('imagery', () =>
-    imagery(config, validated.value, framing.value, runner, workDir, outDir),
+    imagery(config, validated, framing.value, runner, workDir, outDir),
   );
   if (!pictures.ok) return pictures;
   const files = await step('originals', () => originals(config, outDir));
@@ -191,13 +219,15 @@ export async function buildPack(
     contours: tiles?.value.contours ?? lines.value,
     elevation: heights.value,
     imagery: pictures.value,
+    objects: tiles?.value.objects ?? objects.value,
+    joinedBuildings: joined?.estimates?.source ?? null,
     grid: analysis.value,
     originals: files,
   };
   const manifest = await step('manifest', () =>
     writeManifest(
       config,
-      validated.value,
+      validated,
       framing.value,
       north.value,
       archives,
@@ -216,7 +246,7 @@ export async function buildPack(
   }
 
   return ok({
-    validated: validated.value,
+    validated,
     framing: framing.value,
     dem: dem.value,
     archives,

@@ -41,16 +41,27 @@ export function tilePackOf({ mountId, manifest }: GroundOnMap): TilePack {
 /** One layer of all packs on the map: as deep as the deepest. */
 export interface Archive extends Pick<PackLayer, 'minZoom' | 'maxZoom' | 'tileSizePx'> {
   readonly key: TileLayer;
+  /** The layers in its vector tiles. */
+  readonly vectorLayers: readonly string[];
 }
 
 const isSurface = ({ key }: PackLayer): boolean => key === 'surface';
-const KEYS = ['basemap', 'contours', 'elevation', 'imagery', 'raised'] as const;
+const KEYS = ['basemap', 'contours', 'elevation', 'imagery', 'objects', 'raised'] as const;
+
+/**
+ * Whether the blocks of a pack may be drawn. A measured surface raises the map itself, and blocks on it would show
+ * each house twice. Joining keeps the two apart, so a joined pack may have both.
+ */
+const hasFreeBlocks = ({ manifest }: GroundOnMap): boolean =>
+  !manifest.layers.some(isSurface) ||
+  (manifest.kind === 'terrain-pack' && manifest.joinedFrom.length > 0);
 
 /** The layers that at least one of `on` has; `raised` only where it is not the bare ground of every pack. */
 export function archivesOf(on: readonly GroundOnMap[]): ReadonlyMap<TileLayer, Archive> {
   const found = new Map<TileLayer, Archive>();
   for (const key of KEYS) {
-    const layers = on.flatMap(({ manifest }) => layerOf(manifest.layers, key) ?? []);
+    const from = key === 'objects' ? on.filter(hasFreeBlocks) : on;
+    const layers = from.flatMap(({ manifest }) => layerOf(manifest.layers, key) ?? []);
     const [first] = layers;
     if (first === undefined || (key === 'raised' && !layers.some(isSurface))) continue;
     found.set(key, {
@@ -58,11 +69,18 @@ export function archivesOf(on: readonly GroundOnMap[]): ReadonlyMap<TileLayer, A
       tileSizePx: first.tileSizePx,
       minZoom: Math.min(...layers.map(({ minZoom }) => minZoom)),
       maxZoom: Math.max(...layers.map(({ maxZoom }) => maxZoom)),
+      vectorLayers: [...new Set(layers.flatMap(({ vectorLayers }) => vectorLayers))],
     });
   }
   return found;
 }
 
-/** The heights to which the map in 3D raises the ground of `archives`. */
-export const raisedOf = (archives: ReturnType<typeof archivesOf>): Archive | undefined =>
-  archives.get('raised') ?? archives.get('elevation');
+/**
+ * The heights to which the map in 3D raises the ground of `archives`: with trees and buildings where a survey
+ * measured them and they are wanted, for a photo over the bare ground lets roofs run down the slope.
+ */
+export const raisedOf = (
+  archives: ReturnType<typeof archivesOf>,
+  hasObjects = true,
+): Archive | undefined =>
+  (hasObjects ? archives.get('raised') : undefined) ?? archives.get('elevation');

@@ -90,6 +90,9 @@ test(
     expect.soft(buildStyle(built, { ...OPTIONS, relief: 1 }).sources['terrain']).toMatchObject({
       tiles: ['pmtiles://map/raised/{z}/{x}/{y}'],
     });
+    // Unless the bare ground is wanted.
+    const bared = buildStyle(built, { ...OPTIONS, relief: 1, hasObjects: false });
+    expect.soft(bared.sources['terrain']).toEqual(raised.sources['elevation']);
     // Added heights bring a source of their own; the hillshade keeps that of the pack.
     const ground = { id: 'ground-1', tileUrl: 'ground://1/{z}/{x}/{y}', maxZoom: 17 };
     const better = buildStyle(pack, { ...OPTIONS, relief: 1, ground });
@@ -136,6 +139,40 @@ test(
       sources: {},
       layers: [{ id: 'background' }],
     });
+  },
+);
+
+test(
+  'estimated buildings and trees are blocks in 3D alone, and never on a measured surface',
+  { tags: ['hot:view'] },
+  () => {
+    const manifest = fixture();
+    const [first] = manifest.layers;
+    if (first === undefined) throw new Error('the fixture has layers');
+    const vectorLayers = ['buildings', 'woods'];
+    const objects = { ...first, key: 'objects', path: 'objects.pmtiles', vectorLayers } as const;
+    const surface = { ...first, key: 'surface', path: 'surface.pmtiles' } as const;
+    const blocksIn = (
+      added: readonly (typeof objects | typeof surface)[],
+      options: Pick<StyleOptions, 'relief' | 'hasObjects'>,
+    ) => {
+      const pack = { ...manifest, layers: [...manifest.layers, ...added] };
+      const { layers, sources } = buildStyle(
+        { mountId: '0a', manifest: pack, labelLocale: 'en' },
+        { ...OPTIONS, ...options },
+      );
+      const blocks = layers.filter(({ type }) => type === 'fill-extrusion');
+      // Without blocks their archive is not read either.
+      expect.soft('objects' in sources).toBe(blocks.length > 0);
+      return blocks.map((layer) => 'source-layer' in layer && layer['source-layer']);
+    };
+    expect.soft(blocksIn([objects], { relief: 1 })).toEqual(['woods', 'buildings']);
+    expect.soft(blocksIn([objects], { relief: null })).toEqual([]);
+    expect.soft(blocksIn([objects], { relief: 1, hasObjects: false })).toEqual([]);
+    expect.soft(blocksIn([objects, surface], { relief: 1 })).toEqual([]);
+    // A pack may have outlines and no map of trees.
+    const houses = { ...objects, vectorLayers: ['buildings'] };
+    expect.soft(blocksIn([houses], { relief: 1 })).toEqual(['buildings']);
   },
 );
 

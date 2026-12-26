@@ -32,6 +32,7 @@ import type {
   ProfileRequest,
   ProfileResult,
   RequestOptions,
+  SampleOptions,
   SightsRequest,
   SightsResult,
   SlopeTileRef,
@@ -105,31 +106,31 @@ export interface TerrainClient {
   ): Promise<Result<SightsResult, TerrainError>>;
   profile(
     request: ProfileRequest,
-    options?: RequestOptions,
+    options?: SampleOptions,
   ): Promise<Result<ProfileResult, TerrainError>>;
   heightsAt(
     points: readonly GridPoint[],
-    options?: RequestOptions,
+    options?: SampleOptions,
   ): Promise<Result<HeightSamples, TerrainError>>;
   slopeTiles(
     tiles: readonly SlopeTileRef[],
-    options?: RequestOptions,
+    options?: SampleOptions,
   ): Promise<TerrainAnswers['slope']>;
   /** Codes of the land cover, as `slopeTiles`; ask only for a pack whose manifest has the layer. */
   coverTiles(
     tiles: readonly SlopeTileRef[],
-    options?: RequestOptions,
+    options?: SampleOptions,
   ): Promise<TerrainAnswers['cover']>;
   /** Hands each part to `onLayer` as it is finished, the quick answer first. */
   viewshed(
     request: ViewshedRequest,
     onLayer: (layer: TerrainLayer) => void,
-    options?: RequestOptions,
+    options?: SampleOptions,
   ): ClientViewshed;
   /** From how many of its places each cell round them is seen. */
   exposure(
     request: ExposureRequest,
-    options?: RequestOptions,
+    options?: SampleOptions,
   ): Promise<Result<TerrainExposure, TerrainError>>;
   cancelStream(stream: number): void;
   /** Who holds how much of the shared memory; null while no worker runs. */

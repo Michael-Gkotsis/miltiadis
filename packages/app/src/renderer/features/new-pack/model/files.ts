@@ -8,7 +8,14 @@
  * Does not own: reading what a file holds (main) or what is made of the files.
  * Runs in: Electron renderer.
  */
-import type { FilesPurpose, IpcError, NewPack, NewPackFile, Shapes } from '@/shared/api/index.ts';
+import type {
+  FilesPurpose,
+  HeightsRole,
+  IpcError,
+  NewPack,
+  NewPackFile,
+  Shapes,
+} from '@/shared/api/index.ts';
 import { overlaps, type Box } from './area.ts';
 
 /** A file that a pack can use. */
@@ -113,33 +120,53 @@ export const askingOf = (files: readonly NewPackFile[]): NewPackFile[] =>
     (file) => file.kind === 'unusable' && (file.reason === 'no-system' || file.mayBe.length > 0),
   );
 
-/** What a file with heights shows: the bare ground, or what stands on it too. */
-export type HeightsRole = 'ground' | 'surface';
+/** What the planner said that files with heights show, by the number of the file. */
+export type SaidRoles = Readonly<Partial<Record<number, HeightsRole>>>;
 
 /** How surveys name heights with trees and buildings on them. */
-const SURFACE_NAME = /(?<![a-z])(dsm|surface|ndsm)(?![a-z])/i;
+const SURFACE_NAME = /(?<![a-z])(dsm|surface)(?![a-z])/i;
+/** How they name heights that count from the ground up. */
+const CANOPY_NAME = /(?<![a-z])(chm|canopy|ndsm)(?![a-z])/i;
 /** Ground whose cells are larger than this many of the surface says nothing about what stands on it. */
 const MOST_COARSER = 4;
 
 /**
- * The numbers of the files that are the surface and not the ground: those that the planner said, and those
- * whose name says it while ground of about the same detail lies under them. Heights that a publisher gives
- * for the whole world count as ground, and so does everything when nothing else would be the ground.
+ * What each file with heights shows: what the planner said, or what its name says. A name counts for a surface
+ * only while ground of about the same detail lies under it, and for trees only while there is other ground.
+ * Heights that a publisher gives for the whole world count as ground, and so do surfaces when nothing else
+ * would be the ground.
  */
-export function surfacesOf(
+export function rolesOf(
   files: readonly NewPackFile[],
-  said: Readonly<Partial<Record<number, HeightsRole>>>,
-): ReadonlySet<number> {
+  said: SaidRoles,
+): ReadonlyMap<number, HeightsRole> {
   const heights = heightsOf(files);
-  const isNamed = ({ id, name, verticalErrorMm }: HeightsFile): boolean =>
-    said[id] === undefined && verticalErrorMm === null && SURFACE_NAME.test(name);
-  const ground = heights.filter((file) => said[file.id] !== 'surface' && !isNamed(file));
+  const isNamed = ({ id, name, verticalErrorMm }: HeightsFile, words: RegExp): boolean =>
+    said[id] === undefined && verticalErrorMm === null && words.test(name);
+  const named = heights.filter((file) => said[file.id] === 'canopy' || isNamed(file, CANOPY_NAME));
+  // Trees alone make no pack: without an answer such a file is the ground.
+  const trees =
+    named.length < heights.length ? named : named.filter(({ id }) => said[id] === 'canopy');
+  const land = heights.filter((file) => !trees.includes(file));
+  const ground = land.filter((file) => said[file.id] !== 'surface' && !isNamed(file, SURFACE_NAME));
   const hasGround = ({ box, cellMm }: HeightsFile): boolean =>
     ground.some((under) => overlaps(under.box, box) && under.cellMm <= cellMm * MOST_COARSER);
-  const surfaces = heights.filter(
-    (file) => said[file.id] === 'surface' || (isNamed(file) && hasGround(file)),
+  const surfaces = land.filter(
+    (file) => said[file.id] === 'surface' || (isNamed(file, SURFACE_NAME) && hasGround(file)),
   );
-  return new Set(surfaces.length === heights.length ? [] : surfaces.map(({ id }) => id));
+  const isAll = surfaces.length === land.length;
+  return new Map(
+    heights.map((file) => [
+      file.id,
+      trees.includes(file) ? 'canopy' : !isAll && surfaces.includes(file) ? 'surface' : 'ground',
+    ]),
+  );
+}
+
+/** The files without those that only say how high trees stand: where a pack can be. */
+export function landOf(files: readonly NewPackFile[], said: SaidRoles): NewPackFile[] {
+  const roles = rolesOf(files, said);
+  return files.filter(({ id }) => roles.get(id) !== 'canopy');
 }
 
 /**

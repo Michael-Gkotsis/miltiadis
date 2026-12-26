@@ -108,8 +108,10 @@ const HOSTILE: readonly Hostile[] = [
     'a field that is not shown yet',
     'pack.newer-schema',
     ({ folder, manifest }) => {
-      const sources = manifest.sources.map((source) => ({ ...source, isEstimate: true }));
-      writeManifest(folder, { ...manifest, sources });
+      const said = { crs: null, verticalDatum: null, shapes: 'height' } as const;
+      const kept = { sourceIx: 0, name: 'points.csv', path: 'originals/0/points.csv' };
+      const original = { ...kept, bytes: 1, sha256: 'ab'.repeat(32), said };
+      writeManifest(folder, { ...manifest, originals: [original] });
     },
   ],
   [

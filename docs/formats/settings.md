@@ -27,6 +27,7 @@ The application settings: one key each, with a typed value. They are stored in t
 | `map.bearing.reference` | `grid`, `true` or `magnetic`: the north that bearings are counted from (M1) | `grid` |
 | `map.rings.radiiM` | up to 8 whole numbers from 1 to 100000: the radii in metres of the range rings that are put on the map (M1) | `[300, 600]` |
 | `map.relief.times` | `1`, `2` or `3`: how many times their height the hills of the 3D map are shown; no calculation reads it (M2) | `1` |
+| `map.relief.objects` | boolean: whether the 3D map shows buildings and trees, measured or estimated, or the bare ground; no calculation reads it (M2) | `true` |
 | `map.strengths` | `{ slopes, viewshed, imagery }`, whole numbers from 10 to 100: how strongly each is drawn, in percent. The colours of slopes and viewsheds are as designed at 60, the imagery at 100 (M2) | `{ slopes: 60, viewshed: 60, imagery: 100 }` |
 | `keys.singleLetters` | boolean: whether a letter without `Ctrl` or `Alt` is a shortcut (M2; WCAG 2.2, 2.1.4) | `true` |
 | `keys.onButtons` | boolean: whether buttons show the key that does the same (M2) | `true` |

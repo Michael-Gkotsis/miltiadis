@@ -8,6 +8,7 @@
  */
 import type { NewPack } from '@/shared/api/index.ts';
 import { keptView } from './area.ts';
+import { typedHeightsOf } from './building-heights.ts';
 import { isDatum, readFailureOf } from './files.ts';
 import { readAgain, type FillingDeps } from './smaller-copy.ts';
 
@@ -45,7 +46,8 @@ export function createBegunAreas({ api, set, begin, onAnswered }: FillingDeps): 
         return;
       }
       const { files, answers } = reply.value;
-      const { name, area, quality, isKeepingFiles, sideM, verticalDatum } = answers;
+      const { name, area, quality, isKeepingFiles, sideM, verticalDatum, buildingHeights } =
+        answers;
       set({
         ...readAgain(files),
         name,
@@ -55,6 +57,7 @@ export function createBegunAreas({ api, set, begin, onAnswered }: FillingDeps): 
         isKeepingFiles,
         sideM,
         ...(isDatum(verticalDatum) ? { datum: verticalDatum } : {}),
+        ...typedHeightsOf(buildingHeights),
         verticalError: String(answers.verticalErrorMm / 1000),
         resumed: begun,
       });

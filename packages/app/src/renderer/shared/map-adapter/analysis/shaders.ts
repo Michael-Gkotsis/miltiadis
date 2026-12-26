@@ -8,7 +8,8 @@
  * Runs in: the graphics processor of the Electron renderer.
  *
  * The class of a texel is worked out as `classify.ts` of `@miltiadis/terrain` does it, in whole numbers:
- * 10 * 32,768 cm * 255 stays below 2^31. A class is a number of `VIEW_CLASS`.
+ * 10 * 32,768 cm * 255 stays below 2^31. A class is a number of `VIEW_CLASS`. A view with a second raster, over
+ * the bare ground, is classed from both as `over-ground.ts` there does it.
  *
  * Smooth edges change what is drawn, never a class that is told in words. A place takes from the nine cells
  * round it, by the weights of a quadratic B-spline. Bands of slope are in order, so their mean is drawn; of
@@ -41,6 +42,9 @@ precision highp int;
 precision highp usampler2D;
 
 uniform usampler2D u_raster;
+// The same cells over the bare ground; read only where u_has_ground says so.
+uniform usampler2D u_ground;
+uniform bool u_has_ground;
 uniform bool u_is_view;
 uniform bool u_is_unordered;
 uniform int u_target_mm;
@@ -76,8 +80,15 @@ int viewClass(uvec4 texel) {
 }
 
 int classAt(ivec2 cell, ivec2 size) {
-  uvec4 texel = texelFetch(u_raster, clamp(cell, ivec2(0), size - 1), 0);
-  return u_is_view ? viewClass(texel) : (texel.r < 16u ? int(texel.r) : NONE);
+  ivec2 at = clamp(cell, ivec2(0), size - 1);
+  uvec4 texel = texelFetch(u_raster, at, 0);
+  if (!u_is_view) return texel.r < 16u ? int(texel.r) : NONE;
+  int found = viewClass(texel);
+  if (!u_has_ground || found == NONE) return found;
+  int ground = viewClass(texelFetch(u_ground, at, 0));
+  if (found == 3 || ground == 3) return 3;
+  if (ground == 2) return 2;
+  return found == 2 ? 4 : found;
 }
 
 vec3 weights(float at) {
@@ -125,8 +136,9 @@ void main() {
   vec4 color = u_colors[found];
   vec2 px = gl_FragCoord.xy / u_pixel_ratio;
   int pattern = u_patterns[found];
-  // Stripes 2 px wide, 6 px apart; dots of 3 px, 6 px apart.
+  // Stripes 2 px wide, 6 px apart, whole or in pieces of 8 px with gaps of 5 px; dots of 3 px, 6 px apart.
   if (pattern == 1 && mod(px.x + px.y, 6.0) >= 2.0) color.a *= 0.25;
+  if (pattern == 3 && (mod(px.x + px.y, 6.0) >= 2.0 || mod(px.x - px.y, 13.0) >= 8.0)) color.a *= 0.25;
   if (pattern == 2 && distance(mod(px, 6.0), vec2(3.0)) >= 1.7) color.a *= 0.35;
   if (color.a == 0.0) discard;
   fragColor = vec4(color.rgb * color.a, color.a);

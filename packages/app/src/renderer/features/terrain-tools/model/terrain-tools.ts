@@ -16,7 +16,8 @@
  * A kept line or view that is open is the one the tools work on: what changes the places or the heights
  * changes it too. Closed, it keeps its own.
  *
- * INVARIANT: a part of a viewshed lies in the memory of the service until the map has let go of it.
+ * INVARIANT: a part of a viewshed lies in the memory of the service until the map has let go of it, but for
+ * large ones, which are copied: held there, they would leave no room to work out the next part.
  */
 import type { PackManifest, Geodetic, Settings } from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -33,6 +34,7 @@ import {
 } from './analysis-settings.ts';
 import {
   added,
+  areInside,
   answerLine,
   rasterOf,
   reachOf,
@@ -52,6 +54,9 @@ import {
   type TerrainTool,
 } from './tool-points.ts';
 
+/** The part of the memory of the terrain that the viewshed on the map may hold: about 30 MB of the smallest. */
+const HELD_SHARE = 24;
+
 /** What is known of what can be seen. */
 export interface ViewAnswer {
   readonly counts: TerrainLayer['counts'];
@@ -66,6 +71,8 @@ export interface ViewAnswer {
   /** Workers that did it. */
   readonly workers: number;
   readonly kernels: 'wasm' | 'ts';
+  /** Whether the eye lies in a cell with a building or trees; false until the answer is whole. */
+  readonly isInside: boolean;
 }
 
 export interface ToolsState {
@@ -197,7 +204,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
   /** The kind of line that is asked for, also after its tool was put down. */
   let kind: 'sight' | 'profile' = 'sight';
   /** Rasters on the map, by id, with the key of the part that each shows. */
-  const shown = new Map<string, string>();
+  const shown = new Map<string, { readonly key: string; readonly heldBytes: number }>();
 
   const amend = (id: number, to: Partial<Kept>): void => {
     store.setState(({ kept }) => ({
@@ -318,17 +325,26 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     let reachMm = 0;
 
     const put = (id: string, order: number, layer: TerrainLayer): void => {
-      if (shown.get(id) === layer.key) {
+      if (shown.get(id)?.key === layer.key) {
         layer.release();
         return;
       }
-      shown.set(id, layer.key);
-      map.analysis.upsert({
-        ...rasterOf(state, layer, place, reachMm),
-        id,
-        order,
-        release: layer.release,
-      });
+      const raster = rasterOf(state, layer, place, reachMm);
+      const { data, overGround } = raster;
+      const bytes = data.length + (overGround?.length ?? 0);
+      const others = [...shown].reduce(
+        (sum, [of, { heldBytes }]) => sum + (of === id ? 0 : heldBytes),
+        0,
+      );
+      const isHeld = others + bytes <= engine.memory.buffer.byteLength / HELD_SHARE;
+      shown.set(id, { key: layer.key, heldBytes: isHeld ? bytes : 0 });
+      if (isHeld) {
+        map.analysis.upsert({ ...raster, id, order, release: layer.release });
+        return;
+      }
+      const copy = { data: data.slice(), ...(overGround && { overGround: overGround.slice() }) };
+      layer.release();
+      map.analysis.upsert({ ...raster, ...copy, id, order });
     };
     const onLayer = (layer: TerrainLayer): void => {
       if (!isCurrent()) {
@@ -356,6 +372,7 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
         isCached: layer.isCached && before?.isCached !== false,
         workers: engine.workers,
         kernels,
+        isInside: false,
       };
       latest.answer = answer;
       store.setState({ view: answer, viewProblem: null });
@@ -365,7 +382,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
     const run = terrain.viewshed({ ...request, isPreviewOnly }, onLayer, { stream: VIEW_STREAM });
     isFullUnderWay = !isPreviewOnly;
     underWay = run;
+    const inside = isPreviewOnly ? null : areInside(terrain, [place], blockMode);
     const ended = await run.done;
+    const [isInside = false] = (await inside) ?? [];
     isFullUnderWay = false;
     underWay = null;
     if (!isCurrent()) return;
@@ -373,7 +392,8 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       // Replaced by a newer question, which has waited for this one to end.
       if (ended.error.code === 'terrain.cancelled') return;
       clearRasters();
-      store.setState({ view: null, viewProblem: 'failed' });
+      const isFull = ended.error.code === 'terrain.heap-full';
+      store.setState({ view: null, viewProblem: isFull ? 'memory' : 'failed' });
       return;
     }
     // The quick answer lay under the bands until the last of them came.
@@ -382,7 +402,9 @@ function create(map: MapParts, terrain: Service, stored: Settings): TerrainTools
       if (openView !== null && openView === store.getState().openView) {
         amend(openView, { counts: latest.answer.counts, problem: null });
       }
-      store.setState({ view: { ...latest.answer, tookMs: performance.now() - startedAt } });
+      store.setState({
+        view: { ...latest.answer, isInside, tookMs: performance.now() - startedAt },
+      });
     }
   });
   const askViewAnew = (mode: ViewMode): void => {

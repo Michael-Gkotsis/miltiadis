@@ -28,7 +28,7 @@ Option (c), as the assumption `TER-OBJECT-V1`.
 ### Consequences
 - Good, because the planner sees where an answer hangs on a guess, on the map and in every output.
 - Good, because the kernels, the grid format and the shared memory stay as they are.
-- Bad, because each viewshed on such a pack is worked out twice: about 85 instead of 44 ms for 2.5 km on 4 m, worked out from T01 and not yet measured. The raster on the map takes twice the memory.
+- Bad, because each viewshed on such a pack is worked out twice: about 0.1 instead of 0.05 s for 2.5 km on 4 m, and 1.5 instead of 0.8 s for 15 km, as T07 measured. The raster on the map takes twice the memory.
 - Bad, because of the places that can really be seen, 2 to 31 % are called probably hidden or dead ground within 2.5 km, against 0 to 6 % today.
 - Bad, because "visible" in towns stays right for only a third to a half; the warning stays.
 - Bad, because packs of 30 m heights with estimates are larger and slower than those without.

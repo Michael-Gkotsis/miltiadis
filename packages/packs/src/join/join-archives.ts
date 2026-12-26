@@ -102,12 +102,13 @@ const NO_OUTLINE: ReadonlySet<string> = new Set([BOUNDARY_LAYER]);
 
 /** An archive of features and its zooms. */
 export interface FeatureKind {
-  readonly key: 'basemap' | 'contours';
+  readonly key: 'basemap' | 'contours' | 'objects';
   readonly zooms: { readonly min: number; readonly max: number };
 }
 
 /**
- * Writes the features of `packs` into `path`, the first pack on top: roads, names and areas, or contours.
+ * Writes the features of `packs` into `path`, the first pack on top: roads, names and areas, contours, or
+ * blocks.
  * `outline` is an archive with the outline of the joined pack alone, whose tiles are added; null for none.
  *
  * @returns The archive, or null when no pack has a feature here; then there is no file either.

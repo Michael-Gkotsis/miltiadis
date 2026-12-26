@@ -32,6 +32,7 @@ export {
   packDatum,
   sourceTextOf,
   type GatheredFiles,
+  type HeightsRole,
   type PackFile,
   type PackWishes,
   type SourceText,

@@ -55,6 +55,7 @@ A coarse picture comes at once and the exact one replaces it.
 | Green: {{terrain-tools:view.seen}} | A target of this height is seen here |
 | Orange dots: {{terrain-tools:view.marginal}} | Too close to call with these heights |
 | Grey stripes: {{terrain-tools:view.hidden}} | Something in between hides the target |
+| Broken stripes: {{terrain-tools:view.probablyHidden}} | Only a building or trees of estimated height hide it |
 | {{terrain-tools:view.unknown}} | The pack has no heights here |
 
 {{terrain-tools:view.showHidden}} hides the grey, so that the map stays readable.
@@ -102,6 +103,18 @@ A kept result is saved with the project. You can name it, name its ends, hide it
 1. Press {{key:finish}} with a tool chosen to put a place in the middle of the map.
 2. Press Tab until a ring stands round a place.
 3. Move it by one cell with {{press:arrows}}, by ten with {{press:shiftArrows}}.
+
+## Do buildings and trees hide? {#objects}
+
+If the pack knows buildings or trees, they hide what lies behind them, and the cards have the switch {{terrain-tools:block.label}}. Switched off, only the bare ground hides.
+
+- Were they **measured** from above, the answer is **hidden**, as behind a hill.
+- Are their heights **estimated**, the answer is {{terrain-tools:view.probablyHidden}}. The card says what is in the way, about how high it is, and what would be seen over the bare ground.
+- With estimates the calculation runs twice, so it takes about twice as long.
+
+> With estimates, {{terrain-tools:view.seen}} is the weak answer in a town: only a third to a half of what is shown so really is seen. {{terrain-tools:view.probablyHidden}} was right for at least 97 of 100 places in the open.
+
+If an eye or a target is inside a building or a wood, it stands on the ground there, and the card says so. How the blocks look: [the map in 3D](#relief/objects).
 
 ## How far to trust it {#trust}
 

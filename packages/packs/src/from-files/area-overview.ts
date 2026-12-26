@@ -64,7 +64,7 @@ export function makeAreaOverview(
 ): Promise<Result<OverviewManifest, PackError>> {
   const { files, name, box, builtOn } = wishes;
   const [minLonE7, minLatE7, maxLonE7, maxLatE7] = box.map((degrees) => Math.round(degrees * 1e7));
-  const isGround = ({ isSurface = false }: PackFile): boolean => !isSurface;
+  const isGround = ({ role = 'ground' }: PackFile): boolean => role === 'ground';
   const features = ofKind(files, 'features');
   return orNoSpace(() =>
     makeOverview(
@@ -86,7 +86,7 @@ export function makeAreaOverview(
         ),
         area: { id: area.id, name: area.name },
         // The finest last: it lies over the others.
-        heights: heightsOf(files, false).map(
+        heights: heightsOf(files, 'ground').map(
           (file) => gathered.rasters[files.findIndex((entry) => entry.file === file)] ?? file.path,
         ),
         features: { ...gathered.features, isLonLat: true },

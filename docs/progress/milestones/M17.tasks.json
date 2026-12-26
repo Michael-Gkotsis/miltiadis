@@ -44,8 +44,11 @@
         "M17-T02"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit bc39f325: packages/packs/src/steps/objects.ts and grid.ts. Known answers on a synthetic town in packages/packs/src/gdal-build.test.ts: heights, floors, the typical height, overlaps, woods, and the border of a measured surface.",
+        "Checks on ae0d0c89, which holds this task: `node ci/check.mjs` groups static, unit (443 tests) and gates, each ok; test budget ok."
+      ]
     },
     {
       "id": "M17-T04",
@@ -54,8 +57,11 @@
         "M17-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 5a8fa97e: packs/fetch_areas.py takes outlines and the canopy map, \"New pack from files\" takes outlines and tree heights; the Sources window says how many heights are known, from floors or typical. The journey new-pack builds a pack with a house of unknown height: 1 passed (mouse).",
+        "Checks on ae0d0c89, which holds this task: `node ci/check.mjs` groups static, unit (443 tests) and gates, each ok; test budget ok."
+      ]
     },
     {
       "id": "M17-T05",
@@ -65,8 +71,11 @@
         "M17-T03"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commit 518d7c0d: sight line, viewshed, exposure and profile with the class \"probably hidden\"; tests in terrain-service.test.ts and features/terrain-tools/model/answers.test.ts. Speed measured with and without estimates: docs/progress/M17-measurement.md.",
+        "Checks on ae0d0c89, which holds this task: `node ci/check.mjs` groups static, unit (443 tests) and gates, each ok; test budget ok."
+      ]
     },
     {
       "id": "M17-T06",
@@ -75,8 +84,11 @@
         "M17-T05"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Commits dba1065b and d2676a0f: objects.pmtiles, blocks in 3D, the switch \"Buildings and trees in 3D\", a tap on a block; tests in gdal-build.test.ts and build-style.test.ts. Looked at in the running application in a mountain town, a dense city and on a wooded slope. The drawing speed on a graphics card is not measured (no such card here).",
+        "Checks on ae0d0c89, which holds this task: `node ci/check.mjs` groups static, unit (443 tests) and gates, each ok; test budget ok."
+      ]
     },
     {
       "id": "M17-T07",
@@ -86,8 +98,13 @@
         "M17-T06"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Measured again with the finished application: docs/progress/M17-measurement.md (\"Again with the finished application\", \"Time and memory\"). Demo script: docs/demos/M17-demo.md.",
+        "Commits 5438a95d, 885cad4b, 87ec7338, 7a18245c. Three independent reviews (eight findings, then two, then the last change: ready to merge); all that had to be mended are mended. Known limit: a pack that is built again from its kept files takes the whole frame as its area, so a survey of the chosen area alone may then leave houses at the rim to estimates.",
+        "Checks on ae0d0c89, which holds this task: `node ci/check.mjs` groups static, unit (443 tests) and gates, each ok; test budget ok.",
+        "Journeys on ae0d0c89 by mouse: new-pack, relief, terrain, 3 passed. By touch on 7a18245c: new-pack and terrain passed; relief failed at relief.journey.ts:85, and fails there in the same way on milestone/m2 (d708db52) without this work."
+      ]
     },
     {
       "id": "M17-Close",
@@ -112,43 +129,57 @@
       "id": "M17-X01",
       "text": "On the synthetic town, sight lines and viewsheds equal the independent oracle, buildings included.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "Not on the synthetic town: another program with rasters of its own agreed with the service on two real packs for 99.9 and 99.3 % of 240,000 sight lines each, and for 99.96 and 99.66 % of those that clear or miss by more than 1 m. The synthetic town has known heights (gdal-build.test.ts) and known classes (terrain-service.test.ts)."
+      ]
     },
     {
       "id": "M17-X02",
       "text": "Against laser heights of at least two cities, the share of \"visible\" and of \"dead ground\" that is right is recorded, and is no worse than T01 promised.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "docs/progress/M17-measurement.md: \"visible\" right for 57 % in a dense city (T01: 51) and 43 % in a mountain town (T01: 44, give or take several points); \"dead ground\" at least 99.9 %."
+      ]
     },
     {
       "id": "M17-X03",
       "text": "The manifest and the cards say how many buildings have a height from the source, from floors and from an estimate.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "analysisGrid.objects of the manifest; the Sources window names the three counts; asserted in gdal-build.test.ts and in the journey new-pack."
+      ]
     },
     {
       "id": "M17-X04",
       "text": "A viewshed in a town pack stays within its time and memory budget.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "On the smallest memory setting: 2.5 km in 0.10 s, 15 km in 1.5 s, 30 km in 3.4 s, with the same counts as on the larger settings (docs/progress/M17-measurement.md, \"Time and memory\"). Gates ok."
+      ]
     },
     {
       "id": "M17-X05",
       "text": "In open country the results do not change by one byte.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "terrain-service.test.ts: \"in open country estimates change no byte of what is seen\", on cells of the same size. A pack without estimates has the same grid file as before M17 (sha256 of elevation.tgs from data of 10 m, built before and after)."
+      ]
     },
     {
       "id": "M17-X06",
       "text": "In 3D a sight line that a building blocks ends at its block, and the height of the block is that of the calculation.",
-      "passes": false,
-      "evidence": []
+      "passes": true,
+      "evidence": [
+        "gdal-build.test.ts: blocks have the heights of the grid, both cut at 63.5 m. Seen in the running application in a town and in a dense city."
+      ]
     },
     {
       "id": "M17-X07",
       "text": "The journeys pass by mouse and by touch without a request to the network, and axe-core reports no violation.",
       "passes": false,
-      "evidence": []
+      "evidence": [
+        "By mouse 3 passed, with axe and without a request to the network. By touch the journey relief fails, on milestone/m2 as well; the touch run belongs to the close of M2."
+      ]
     }
   ],
   "notes": []

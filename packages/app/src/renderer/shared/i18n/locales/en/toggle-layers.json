@@ -27,6 +27,11 @@
   "buildings": {
     "label": "Buildings"
   },
+  "objects": {
+    "label": "Buildings and trees in 3D",
+    "estimated": "Blocks with estimated heights. If the 3D map moves slowly, turn this off.",
+    "measured": "Measured heights. If the 3D map moves slowly, turn this off."
+  },
   "labels": {
     "label": "Place names",
     "description": "Places, summits and roads"

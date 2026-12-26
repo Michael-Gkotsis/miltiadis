@@ -44,6 +44,7 @@ function wantedCell(heights: readonly HeightsFile[], area: Box, zones: readonly 
 /** The packs of a cut with what they cost; null for a cut in which no pack has heights. */
 function costed(
   files: readonly InspectedFile[],
+  trees: readonly InspectedFile[],
   quality: PackQuality,
   all: readonly AreaPart[],
   sideM: number,
@@ -52,7 +53,7 @@ function costed(
   const sum = { packBytes: 0, seconds: 0, originalBytes: 0 };
   let roomBytes = 0;
   const parts = all.filter(({ box, frame }) => {
-    const estimate = estimatePack(files, box, frame.utmZone);
+    const estimate = estimatePack(files, box, trees, frame.utmZone);
     if (estimate === null) return false;
     const { packBytes, workBytes, seconds } = estimate[quality];
     sum.packBytes += packBytes;
@@ -76,6 +77,7 @@ function costed(
 /**
  * The ways to cut `area` for packs of `files`: into packs that have room for the cells of the files, and into
  * the fewest. Where the first would be more packs than an area can have, the next coarser cell takes its place.
+ * `trees` say how high trees stand; they count in the costs.
  *
  * @returns Null when the area is one pack or no file has heights in it; an error of `splitArea` when it cannot
  *   be cut.
@@ -83,6 +85,7 @@ function costed(
 export function planArea(
   files: readonly InspectedFile[],
   area: Box,
+  trees: readonly InspectedFile[] = [],
 ): Result<AreaPlan | null, DataError> {
   const fewest = splitArea(area, largestSideM(64_000));
   if (!fewest.ok) return fewest;
@@ -101,11 +104,11 @@ export function planArea(
       if (side === largest) break;
       const parts = splitArea(area, side);
       if (!parts.ok) continue;
-      cuts.push(costed(files, quality, parts.value, side, cell === wanted[quality]));
+      cuts.push(costed(files, trees, quality, parts.value, side, cell === wanted[quality]));
       break;
     }
     const isEveryCell = largestSideM(wanted[quality]) === largest;
-    cuts.push(costed(files, quality, fewest.value, largest, isEveryCell));
+    cuts.push(costed(files, trees, quality, fewest.value, largest, isEveryCell));
     return cuts.filter((cut) => cut !== null);
   };
   const plan = { exact: cutsFor('exact'), smaller: cutsFor('smaller') };

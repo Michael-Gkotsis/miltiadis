@@ -20,7 +20,7 @@ import {
   type AnyProjectPart,
   type ProjectPack,
 } from '@/entities/map-project/index.ts';
-import { creditsOf, type PackStore } from '@/entities/terrain-pack/index.ts';
+import { creditsOf, estimateNotices, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { createProjectWindows, type ProjectWindows } from '@/features/manage-projects/index.ts';
 import {
   createDrawingExchange,
@@ -185,7 +185,9 @@ export function startProject({ api, packs, terrain, host, i18n }: ProjectDeps): 
   const sheets = createMapSheets({ document: project.document, packs, api: sheetCalls });
   const placing = createPlacing({ api: sheetCalls, packs, sheets });
   const creditsNow = (): readonly string[] => {
-    return [...new Set([...creditsOf(packs.store.getState()), ...sheets.sources()])];
+    // What was only estimated is said on everything that leaves the application.
+    const estimates = estimateNotices(i18n, packs.store.getState());
+    return [...new Set([...estimates, ...creditsOf(packs.store.getState()), ...sheets.sources()])];
   };
   /** The marking of what shows the map: that of the project with those of the sheets on it. */
   const markingNow = (): string | null => {

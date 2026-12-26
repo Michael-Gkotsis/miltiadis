@@ -120,6 +120,8 @@ export const COLORS = {
     'map-road-casing': '#a58a5a',
     'map-track': '#8b7552',
     'map-building': '#7d746a',
+    'map-block-building': '#c6c2ba',
+    'map-block-trees': '#5f7a4a',
     'map-contour': '#9c7a4e',
     'map-contour-index': '#8a6238',
     'map-contour-ink': '#7a5530',

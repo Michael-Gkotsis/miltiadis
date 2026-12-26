@@ -51,7 +51,7 @@ import type { PointPath, PointPathOptions } from './points/point-path.ts';
 import { createPointPaths, type PointPathKind } from './points/point-paths.ts';
 import { createPictureMap, type PictureMap, type PictureOptions } from './picture-map.ts';
 import { createPointer, type MapPointer } from './pointer.ts';
-import { archivesOf, raisedOf, tilePackOf, type GroundOnMap } from './frame-ground.ts';
+import { archivesOf, tilePackOf, type GroundOnMap } from './frame-ground.ts';
 import {
   createPackProtocol,
   packTileUrlOf,
@@ -69,6 +69,7 @@ import {
   type BasePack,
   type MapLook,
 } from './style/build-style.ts';
+import { blockAt, raiseBlocks, type Block } from './style/fragments/blocks.ts';
 import { roadLayers } from './style/fragments/culture.ts';
 import { IMAGERY_LAYER } from './style/fragments/ground.ts';
 import { isSheetLayer, sheetLayerId, type MapSheetLayer } from './style/fragments/sheets.ts';
@@ -168,6 +169,8 @@ export interface MapAdapter {
    * stop.
    */
   onPackReadFailure(listener: (error: unknown, mountId: string) => void): () => void;
+  /** The estimated building or trees drawn in 3D at a place in the window, in CSS pixels; null for none. */
+  blockAt(clientX: number, clientY: number): Block | null;
   /** The view, moved by call. */
   readonly camera: MapCamera;
   /** Gestures on the map and the place of the pointer. */
@@ -429,7 +432,7 @@ export function createMapAdapter({
   };
   const relief = createRelief(
     protocol,
-    () => raisedOf(archivesOf(groundOnMap())),
+    () => archivesOf(groundOnMap()),
     () => {
       restyle();
     },
@@ -441,6 +444,7 @@ export function createMapAdapter({
       }
       // Nothing else of the style depends on how high the ground is raised.
       map.setTerrain({ ...terrain, exaggeration: times });
+      raiseBlocks(map, times);
       air.restore();
     },
   );
@@ -592,6 +596,10 @@ export function createMapAdapter({
     air,
     relief,
     frameBoxes: () => packsOnMap().map(({ manifest }) => boundsOf(manifest)),
+    blockAt(clientX, clientY) {
+      const { left, top } = map.getContainer().getBoundingClientRect();
+      return blockAt(map, [clientX - left, clientY - top]);
+    },
     getBox: () => map.getContainer().getBoundingClientRect(),
     focus() {
       map.getCanvas().focus({ preventScroll: true });

@@ -43,6 +43,7 @@ export const ACTION_LABELS: Readonly<Record<GuideAction, string>> = {
   profile: 'terrain-tools:tools.profile',
   view: 'terrain-tools:tools.view',
   relief: 'map-canvas:controls.relief',
+  'map-sheet': 'map-sheets:import',
   'open-pack': 'open-pack:switcher.openLabel',
   'new-pack': 'open-pack:newPack',
   'better-heights': 'add-heights:list.add',

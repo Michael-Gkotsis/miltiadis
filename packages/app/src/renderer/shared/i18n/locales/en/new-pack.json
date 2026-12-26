@@ -226,7 +226,21 @@
   "role": {
     "label": "What {name} shows",
     "ground": "Ground",
-    "surface": "Surface with trees, buildings"
+    "surface": "Surface with trees, buildings",
+    "canopy": "Height of trees above ground"
+  },
+  "objects": {
+    "title": "Heights of buildings and trees",
+    "counts": "{count, plural, one {# building} other {# buildings}} in your files: {withHeight, number} with a height, {withFloors, number} with a number of floors, {withNeither, number} with neither.",
+    "notCounted": "Your files hold buildings. They are counted while the pack is built.",
+    "typical": "Typical height of a building (m)",
+    "typicalText": "Taken where the file gives neither a height nor floors.",
+    "floor": "Height of one floor (m)",
+    "floorText": "Taken where the file gives only a number of floors.",
+    "invalid": "Type a height of up to 63.5 m.",
+    "trees": "Trees: from {names}",
+    "noTrees": "Trees: from a file of tree heights, if you add one.",
+    "more": "These heights are estimates. Larger ones hide more, also places that can really be seen."
   },
   "quality": {
     "label": "Quality",

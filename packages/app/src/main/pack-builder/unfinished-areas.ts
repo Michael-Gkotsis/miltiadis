@@ -12,7 +12,7 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as z from 'zod/mini';
-import { SourceText } from '../../ipc-contract/new-pack.ts';
+import { BuildingHeights, HeightsRole, SourceText } from '../../ipc-contract/new-pack.ts';
 import { isAbsent } from '../packs/pack-file.ts';
 
 /** What the identifier of an area may hold: it is the name of a file. */
@@ -33,6 +33,8 @@ const UnfinishedArea = z.strictObject({
   isPublishedError: z.boolean(),
   quality: z.enum(['exact', 'smaller']),
   isKeepingFiles: z.boolean(),
+  /** For the buildings of which only the outline is known. */
+  buildingHeights: BuildingHeights,
   sideM: z.number().check(z.int(), z.positive()),
   /** What the person chose: files, folders and zips. */
   paths: z.array(z.string()),
@@ -41,7 +43,7 @@ const UnfinishedArea = z.strictObject({
       /** The path of a file, or its name for one out of a zip, which is unpacked anew each time. */
       key: z.string(),
       source: SourceText,
-      isSurface: z.boolean(),
+      role: HeightsRole,
       crs: z.nullable(z.string()),
       shapes: z.nullable(z.string()),
     }),

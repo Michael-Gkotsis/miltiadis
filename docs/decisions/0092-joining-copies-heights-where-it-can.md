@@ -21,6 +21,7 @@ Option (b).
 - Cells of one grid are copied without a change of any height. The cuts of a split area lie on such lines.
 - Everything else is resampled once into the zone of the new pack. The heights are then held against those of the parts, and the window says how far they are apart.
 - Where parts overlap, finer heights count, then the pack that counts first on the map, which is the later one. Added heights are taken in. Ground that no part has stays blank and is shown before building.
+- Estimated buildings and woods (ADR-0094) stay estimates, as heights above the ground of the new pack. A measured surface comes before them. The heights of a pack count as fine as the files they came from, not as the smaller cells that a house needs.
 - The pack names its parts (`joinedFrom`): the owner's choice of 25 December 2026, 22:42 UTC.
 
 ### Consequences

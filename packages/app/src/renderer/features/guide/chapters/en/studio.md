@@ -40,7 +40,7 @@ The names of the map's sources always stand on the picture, because their licenc
 | Part | What it is for |
 |---|---|
 | The bar at the top | The video that is open, its settings under {{studio:bar.more}}, undo, and saving |
-| {{studio:list.label}}, at the left | Everything that you drew, the sight lines, profiles and viewsheds that you kept, and {{studio:list.layers}}. What is faded is not in this video: press the plus to add it |
+| {{studio:list.label}}, at the left | Everything that you drew, the sight lines, profiles and viewsheds that you kept, and {{studio:list.layers}}. What is faded has no step in this video: press the plus to give it one. Until then a drawing is not seen, and a layer stays as it is on the map |
 | The map, in the middle | The video at the moment that is chosen. What you see is what is saved |
 | {{studio:step.label}}, at the right | What the chosen thing does, when, and for how long |
 | {{studio:time.label}}, at the foot | One row for each thing, one bar for each step |
@@ -106,6 +106,15 @@ The map now glides to the second view and is there at that moment. Take as many 
 
 To rise from the flat map into 3D, choose the bar of a view. In its card, set {{studio:step.ground}} to how much the heights are raised, and {{studio:step.tilt}} to how far the map leans.
 
+## Show a sight line, a viewshed or a layer {#kept}
+
+1. On the map, open the sight line or the viewshed and press {{terrain-tools:kept.keep}}. A layer of the map needs nothing.
+2. In the studio, go to the moment when it should come.
+3. In {{studio:list.label}}, press the plus beside it. The layers stand under {{studio:list.layers}}.
+4. To let it go again, go to a later moment, choose it, and press {{studio:kinds.leaves}}.
+
+A sight line runs out from the eye, a viewshed spreads from it, and a layer fades. They can come and leave, but not change their look on the way.
+
 ## Write on the video {#words}
 
 1. Press {{studio:list.words}} under the list.
@@ -119,7 +128,7 @@ These words stand on the picture, not on the ground: they stay in place when the
 
 1. Press {{studio:bar.film}}.
 2. Choose what to save, the size and the kind of file.
-3. Press {{studio:save.go}}, choose the place, and wait. {{studio:save.stop}} gives it up.
+3. Press {{studio:save.go}}, choose the place, and wait. {{studio:save.stop}} gives it up. A long save says how much is done and about how long the rest takes.
 
 | Save | For |
 |---|---|

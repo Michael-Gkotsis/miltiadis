@@ -4,6 +4,7 @@ import { Heading } from 'react-aria-components/Heading';
 import { Modal, ModalOverlay } from 'react-aria-components/Modal';
 import { useTranslation } from 'react-i18next';
 import type { OpenPack } from '@/entities/terrain-pack/index.ts';
+import { GuideLink } from '@/shared/guide-door/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, Callout, CLOSE_GLYPH, IconButton } from '@/shared/ui/index.ts';
 import { dpisFor, type Placing, type PlacingState } from '../model/placing.ts';
@@ -160,6 +161,7 @@ interface ImportWindowProps {
 
 function Content({ placing, map, pack, state }: ImportWindowProps & PartProps): ReactNode {
   const { t } = useTranslation('map-sheets');
+  const { t: guide } = useTranslation('guide');
   const { step, sheet, replaces, words } = state;
   const box = useDrop(placing);
   const { utmZone, hemisphere } = pack.manifest.frame;
@@ -170,6 +172,9 @@ function Content({ placing, map, pack, state }: ImportWindowProps & PartProps): 
           {replaces === null ? t('window.title') : t('window.titleAnew', { name: words.name })}
         </Heading>
         <Steps step={step} />
+        <GuideLink to={step === 'file' ? 'mapSheet' : 'sheetPoints'} isInWindow>
+          {guide('links.guide')}
+        </GuideLink>
         <IconButton label={t('window.close')} words="" icon={CLOSE_GLYPH} onPress={placing.close} />
       </header>
       <Fault state={state} />

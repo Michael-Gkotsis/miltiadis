@@ -23,5 +23,6 @@
     "missing": "Its folder is not there. Connect its drive, or add the folder again.",
     "invalid": "A file or the manifest did not pass the check.",
     "newer": "Made by a later version of Miltiadis. Update the application to open it."
-  }
+  },
+  "estimated": "Buildings and trees: estimated heights"
 }

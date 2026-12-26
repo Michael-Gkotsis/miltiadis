@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ItemId } from '@miltiadis/domain';
 import { GuideLink } from '@/shared/guide-door/index.ts';
 import { Button, Dialog } from '@/shared/ui/index.ts';
-import { askingOf, heightsOf, surfacesOf, usableOf } from '../model/files.ts';
+import { askingOf, heightsOf, landOf, rolesOf, usableOf } from '../model/files.ts';
 import type { Box } from '../model/area.ts';
 import {
   canBuild,
@@ -86,8 +86,8 @@ export function NewPackDialog({ model, state, now, onOpenPack, onOpenArea }: New
     const isReady = canGoOn(state);
     const count = files.length;
     const asking = askingOf(files).length;
-    const hasHeights = heightsOf(files).length > 0;
-    const roles = { surfaces: surfacesOf(files, state.roles), onRole: model.setRole };
+    const hasHeights = heightsOf(landOf(files, state.roles)).length > 0;
+    const roles = { shown: rolesOf(files, state.roles), onRole: model.setRole };
     content = (
       <>
         {count === 0 && <BegunAreas model={model} areas={state.begun} />}

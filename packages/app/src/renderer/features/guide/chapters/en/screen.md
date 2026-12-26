@@ -18,7 +18,7 @@
 | Button | What its panel holds |
 |---|---|
 | {{side-panel:drawings}} | Everything that you drew or kept, [in groups](#drawings/groups) |
-| {{side-panel:layers}} | [What the map shows](#move/layers) |
+| {{side-panel:layers}} | [What the map shows](#move/layers), and your [map sheets](#sheets) |
 | {{side-panel:pack}} | [Which pack is open](#pack), the way to another one, to a new one, and to better heights |
 | {{side-panel:views}} | [Views of the map](#move/views) that you keep |
 

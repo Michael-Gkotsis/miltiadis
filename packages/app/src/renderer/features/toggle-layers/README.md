@@ -18,6 +18,9 @@ as strongly as the setting `map.strengths` says; `ImageryStrength` is the slider
 says how much of each is there, and `followLayersOfVideo(map)` shows that on the map of the window. A layer
 without a step stays as it is on the map.
 
+`ObjectsSwitch` and `useObjectsIn3d(map, settings)`: whether the map in 3D shows buildings and trees, measured
+or estimated, kept in the setting `map.relief.objects`; the switch is not there for a pack without any.
+
 ## Must not import
 
 `widgets`, `pages`, `app`; MapLibre (it speaks to the map through `MapAdapter.setGroupVisible` and

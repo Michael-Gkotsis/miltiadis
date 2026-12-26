@@ -51,15 +51,29 @@ Press {{map-canvas:controls.times}} under the 3D button to show the ground 2 or 
 
 This is for the eye only. No calculation changes, and the scale bar says it for as long as it is on. The choice is remembered for the next time.
 
+## Buildings and trees {#objects}
+
+What the 3D map shows depends on what the pack knows:
+
+| The pack has | You see |
+|---|---|
+| [Heights measured over roofs and trees](#heights/which) | Roofs and trees as they were measured |
+| Outlines of buildings, or a map of tree heights | Plain grey blocks for buildings and green ones for woods. Their heights are [mostly estimates](#pack-files/objects) |
+| Neither | Buildings drawn flat on the ground |
+
+With no tool in hand, press a block: a line under the map says how high it is and how its height was found.
+
+{{toggle-layers:objects.label}} in {{side-panel:layers}} shows the bare ground instead. That changes only the picture; whether buildings and trees hide what lies behind them is [another switch](#terrain/objects).
+
 ## What 3D needs {#needs}
 
 - A pack with heights. Every way of [making a pack](#pack) gives them, and [better heights](#heights/better) shape the hills too. Contours and shading stay those of the pack.
-- A graphics card that is not too old. If the map moves slowly, lay it flat: the results are the same.
+- A graphics card that is not too old. If the map moves slowly, switch {{toggle-layers:objects.label}} off, or lay the map flat: the results are the same.
 
 ::: Why the hills can look soft or cut
 - Heights with 30 m cells show no banks, walls or small gullies. The picture is as good as the heights.
 - Outside the pack there are no heights, so its edge looks cut.
-- Houses and trees stand up only if the pack was made with [heights over them](#heights/which), such as those of a drone survey. Else buildings are drawn flat on the ground.
-- Walls then look smeared: heights have no walls, and an aerial picture is taken from above. Roads and drawings run over the trees that cover them.
+- Blocks of woods are drawn in pieces of about 32 m, each with the mean height of its trees. Single trees are left out of the picture, and still count in the calculations.
+- Measured walls look smeared: heights have no walls, and an aerial picture is taken from above. Roads and drawings run over the trees that cover them.
 - The height under the pointer was tried on high mountains with 30 m heights. Tilted up to 55°, half of the places read within 0.5 m and 90 of 100 within 4 m. At 70° and from far off, it was 6 m and 16 m. For an exact place, look from higher up or lay the map flat.
 :::

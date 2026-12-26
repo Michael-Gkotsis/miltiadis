@@ -109,7 +109,16 @@ test(
     const calls = runner.calls.map(({ program, args }) =>
       [program, ...args].join(' ').replaceAll(folder, '.').replaceAll('\\', '/'),
     );
-    const first = { calls, built: built.value };
+    // Contours and base map are made side by side, so only the order within each of them is fixed.
+    const archiveOf = (call: string) => /contour|basemap/.exec(call)?.[0];
+    const others = calls.filter((call) => archiveOf(call) === undefined);
+    others.splice(
+      calls.findIndex((call) => archiveOf(call) !== undefined),
+      0,
+      ...calls.filter((call) => archiveOf(call) === 'contour'),
+      ...calls.filter((call) => archiveOf(call) === 'basemap'),
+    );
+    const first = { calls: others, built: built.value };
     const [minLon, minLat, maxLon, maxLat] = [
       first.built.framing.extentE7.minLonE7,
       first.built.framing.extentE7.minLatE7,

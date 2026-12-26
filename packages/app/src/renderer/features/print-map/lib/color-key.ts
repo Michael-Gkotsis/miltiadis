@@ -20,7 +20,7 @@ const SAMPLE = { width: 6, height: 2.8 };
 const TEXT_AT = SAMPLE.width + 1.6;
 const MOST_WIDTH = 62;
 /** Of the strength of a class: what the map gives the ground behind its pattern (`analysis/shaders.ts`). */
-const GROUND = { solid: 1, stripes: 0.25, dots: 0.35 };
+const GROUND = { solid: 1, stripes: 0.25, 'broken-stripes': 0.25, dots: 0.35 };
 
 type Look = ExplainedColors['rows'][number]['look'];
 
@@ -33,6 +33,7 @@ function sample({ color, pattern, opacity = 1 }: Look, y: number): SvgNode {
       stroke: color,
       'stroke-width': 0.6,
       'stroke-opacity': opacity,
+      ...(pattern === 'broken-stripes' && { 'stroke-dasharray': '1 0.7' }),
     }),
   );
   const dots = [1.2, 3, 4.8].flatMap((x) =>
@@ -51,7 +52,7 @@ function sample({ color, pattern, opacity = 1 }: Look, y: number): SvgNode {
       fill: color,
       'fill-opacity': opacity * GROUND[pattern],
     }),
-    pattern === 'stripes' ? strokes : null,
+    pattern === 'stripes' || pattern === 'broken-stripes' ? strokes : null,
     pattern === 'dots' ? dots : null,
     svg('rect', { x: 0, y, width, height, fill: 'none', stroke: '#777777', 'stroke-width': 0.1 }),
   );

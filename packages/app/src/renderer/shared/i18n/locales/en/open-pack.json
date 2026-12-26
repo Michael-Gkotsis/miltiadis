@@ -52,7 +52,11 @@
     "joinedFrom": "Joined from: {names}",
     "datum": "Vertical datum: {datum}",
     "size": "{width} by {height} km",
-    "cell": "heights every {metres} m"
+    "cell": "heights every {metres} m",
+    "estimates": "Buildings and trees have estimated heights. {withHeight, plural, one {# building has} other {# buildings have}} the height in the map data, {withFloors, plural, one {# its} other {# their}} number of floors with {floor} for each, and {withTypical, plural, one {# stands} other {# stand}} at the typical height of {typical}.",
+    "estimatesJoined": "These numbers are the sums of the joined packs, so a building at a border may count twice.",
+    "metres": "{metres} m",
+    "differs": "heights that differ by area"
   },
   "drop": "Drop a pack here, as a folder or as a zip.",
   "dropFiles": "You can also drop map files, such as heights in GeoTIFF, to make a new pack.",
