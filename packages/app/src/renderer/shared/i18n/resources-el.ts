@@ -4,6 +4,7 @@ import drawing from './locales/el/drawing.json';
 import errors from './locales/el/errors.json';
 import exchange from './locales/el/exchange.json';
 import ground from './locales/el/ground.json';
+import guide from './locales/el/guide.json';
 import heightOrigin from './locales/el/height-origin.json';
 import joinPacks from './locales/el/join-packs.json';
 import manageProjects from './locales/el/manage-projects.json';
@@ -34,8 +35,8 @@ type Translated<T> = { readonly [K in keyof T]: T[K] extends string ? string : T
  * The Greek messages by namespace, loaded only when the language is Greek.
  *
  * @remarks
- * A namespace or a key that is missing here does not compile. The guide is the exception until its Greek
- * chapters come in. A key that English lacks is found by `i18n.test.ts`, which sees more than the type: files are not checked for keys too many.
+ * A namespace or a key that is missing here does not compile. One that English lacks is found by
+ * `i18n.test.ts`, which sees more than the type: files are not checked for keys too many.
  */
 export const EL = {
   'add-heights': addHeights,
@@ -44,6 +45,7 @@ export const EL = {
   errors,
   exchange,
   ground,
+  guide,
   'height-origin': heightOrigin,
   'join-packs': joinPacks,
   'manage-projects': manageProjects,
@@ -64,4 +66,4 @@ export const EL = {
   'terrain-tools': terrainTools,
   'toggle-layers': toggleLayers,
   'top-bar': topBar,
-} as const satisfies Translated<Omit<typeof EN & typeof EN_WORKSPACE, 'guide'>>;
+} as const satisfies Translated<typeof EN & typeof EN_WORKSPACE>;

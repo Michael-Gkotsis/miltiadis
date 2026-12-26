@@ -53,6 +53,10 @@
     white-space: nowrap;
   }
 
+  .said {
+    white-space: normal;
+  }
+
   .code {
     padding: 0 var(--space-4);
     border-radius: var(--radius-md);
@@ -133,7 +137,7 @@
   .table td {
     padding: var(--space-8) var(--space-10) var(--space-8) 0;
     border-bottom: var(--size-border) solid var(--line);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     text-align: start;
     vertical-align: top;
   }

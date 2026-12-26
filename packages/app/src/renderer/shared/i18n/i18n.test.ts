@@ -93,8 +93,7 @@ test(
             `${at}: ${[...new Set(argumentsOf(new IntlMessageFormat(tree, 'en').getAst()))].sort().join(' ')}`,
           ]
         : Object.entries(tree as object).flatMap(([key, child]) => facts(child, `${at}.${key}`));
-    // The guide's Greek comes in with its chapters.
-    const wanted = Object.keys(EN).filter((namespace) => namespace !== 'guide');
+    const wanted = Object.keys(EN);
     expect(Object.keys(EL).sort()).toEqual(wanted.sort());
     for (const [namespace, messages] of Object.entries(EL)) {
       const english = facts(EN[namespace as keyof typeof EL], namespace);

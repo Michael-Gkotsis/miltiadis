@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
+import { createMemorySettings } from '@miltiadis/domain/testing';
+import { expect, test, vi } from 'vitest';
 import { GUIDE_CHAPTERS, GUIDE_LINKS } from '@/shared/guide-door/index.ts';
-import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
+import { addWorkspaceMessages, createI18n, followLocale } from '@/shared/i18n/index.ts';
 import { chaptersIn, LANGUAGES } from './config/chapters.ts';
 import { CONTENTS } from './config/contents.ts';
 import { pressesOf, STUDIO_KEYS, WINDOW_SHORTCUTS } from '@/shared/lib/index.ts';
@@ -9,15 +10,19 @@ import { parseChapter, type Block, type ChapterText, type Inline } from './lib/p
 import { indexOf, searchGuide } from './lib/search.ts';
 import { FIGURES } from './ui/figures.tsx';
 
+/** The chapter files, by path, to see one that is missing: the guide itself shows the English one. */
+const FILES = Object.keys(import.meta.glob('./chapters/*/*.md'));
+
 const i18n = createI18n();
 addWorkspaceMessages(i18n);
-const words: AppWords = {
+const wordsIn = (language: string): AppWords => ({
   messages(namespace, key) {
-    const text: unknown = i18n.getResource('en', namespace, key);
+    const text: unknown = i18n.getResource(language, namespace, key);
     return typeof text === 'string' ? text : undefined;
   },
   presses: pressesOf({}),
-};
+});
+const words = wordsIn('en');
 
 /** Every block of a chapter, those in folds too. */
 const blocksOf = ({ lead, sections }: ChapterText): readonly Block[] =>
@@ -35,8 +40,21 @@ function piecesOf(block: Block): readonly Inline[] {
 test(
   'every mark, link, button and picture of every chapter leads somewhere',
   { tags: ['format'] },
-  () => {
+  async () => {
+    // The Greek messages are a chunk of their own, loaded when Greek is chosen.
+    const root = { lang: 'en' };
+    followLocale(i18n, createMemorySettings({ 'ui.locale': 'el' }), root)();
+    await vi.waitFor(
+      () => {
+        expect(root.lang).toBe('el');
+      },
+      { timeout: 4000 },
+    );
     for (const language of LANGUAGES) {
+      const missing = GUIDE_CHAPTERS.filter(
+        (id) => !FILES.includes(`./chapters/${language}/${id}.md`),
+      );
+      expect.soft(missing, `chapters not in ${language}`).toEqual([]);
       const chapters = chaptersIn(language);
       const places = new Set(
         [...chapters].flatMap(([id, { sections }]) => [
@@ -67,7 +85,7 @@ test(
           for (const piece of piecesOf(block)) {
             if (piece.kind === 'link') expect.soft([...places], where).toContain(piece.to);
             if (piece.kind === 'mark') {
-              const said = wordsOfMark(words, piece.name, piece.value);
+              const said = wordsOfMark(wordsIn(language), piece.name, piece.value);
               expect.soft(said?.text, `${where}: ${piece.name}:${piece.value}`).toMatch(/^[^{}]+$/);
             }
           }
@@ -85,8 +103,13 @@ test(
   'the guide names every shortcut of the application and every key of the studio',
   { tags: ['format'] },
   () => {
-    const missing = (id: 'keys' | 'studio', mark: string, all: readonly string[]) => {
-      const chapter = chaptersIn('en').get(id);
+    const missing = (
+      language: string,
+      id: 'keys' | 'studio',
+      mark: string,
+      all: readonly string[],
+    ) => {
+      const chapter = chaptersIn(language).get(id);
       const named = new Set(
         (chapter === undefined ? [] : blocksOf(chapter))
           .flatMap(piecesOf)
@@ -95,8 +118,11 @@ test(
       return all.filter((each) => !named.has(each));
     };
     const shortcuts = [...Object.keys(words.presses), ...Object.keys(WINDOW_SHORTCUTS)];
-    expect(missing('keys', 'key', shortcuts)).toEqual([]);
-    expect(missing('studio', 'studio-key', Object.keys(STUDIO_KEYS))).toEqual([]);
+    for (const language of LANGUAGES) {
+      expect(missing(language, 'keys', 'key', shortcuts)).toEqual([]);
+      expect(missing(language, 'studio', 'studio-key', Object.keys(STUDIO_KEYS))).toEqual([]);
+    }
+    expect([...LANGUAGES].sort()).toEqual(['el', 'en']);
     // A planner's own key is said, and that there is none.
     const own = { ...words, presses: pressesOf({ distance: 'KeyW', sight: '' }) };
     expect(wordsOfMark(own, 'key', 'distance')?.text).toBe('W');

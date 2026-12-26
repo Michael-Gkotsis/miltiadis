@@ -22,7 +22,7 @@
 | {{map-canvas:controls.zoomIn}}, {{map-canvas:controls.zoomOut}} | Closer and farther |
 | {{map-canvas:controls.wholeMap}} | The whole pack in view |
 | {{map-canvas:controls.resetNorth}} | North up. Drag it sideways to turn the map |
-| {{map-canvas:controls.relief}} | [Raises the hills](#relief). In 3D, the button beside it shows them higher |
+| {{map-canvas:controls.relief}} | [Raises the hills](#relief). In 3D, the button under it shows them higher |
 | {{map-canvas:controls.tilt}} | Looks at the map from the side, in steps |
 | {{map-canvas:find.button}} | Finds [a command, a place or a position](#keys/application) |
 | {{map-canvas:shortcuts.button}} | The list of keys, where you can [change them](#keys/own) |

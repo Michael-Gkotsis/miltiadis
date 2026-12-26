@@ -138,6 +138,26 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [entities/terrain-pack](../packages/app/src/renderer/entities/terrain-pack/README.md): The terrain pack as the window knows it: which pack is open, and the card of a pack of the library (M1 plan 2.3, 8).
 - [features/guide](../packages/app/src/renderer/features/guide/README.md): The guide inside the application: how it is used, and how map packs are made (ADR-0086).
 - [The chapters of the guide](../packages/app/src/renderer/features/guide/chapters/README.md): One Markdown file for each chapter, in a folder for each language.
+- [Όλα τα κουμπιά](../packages/app/src/renderer/features/guide/chapters/el/buttons.md)
+- [Μετρήσεις στον χάρτη](../packages/app/src/renderer/features/guide/chapters/el/draw.md): Αυτά τα εργαλεία λένε πόσο μακριά, πόσο μεγάλο και προς ποια κατεύθυνση.
+- [Γραμμές, περιοχές και σημάδια](../packages/app/src/renderer/features/guide/chapters/el/drawings.md): Τα εργαλεία μέτρησης λένε πόσο μακριά και πόσο μεγάλο.
+- [Φτιάξτε πακέτο από αποτύπωση με drone](../packages/app/src/renderer/features/guide/chapters/el/drone.md): Οι ίδιες οι φωτογραφίες δεν μπαίνουν στην εφαρμογή.
+- [Τα πρώτα δέκα λεπτά](../packages/app/src/renderer/features/guide/chapters/el/first-steps.md): Ανοίξτε έναν χάρτη, μετρήστε μια διαδρομή και ρωτήστε κάτι το έδαφος.
+- [Υψόμετρα](../packages/app/src/renderer/features/guide/chapters/el/heights.md): Κάθε απάντηση των εργαλείων εδάφους στηρίζεται στα υψόμετρα.
+- [Όλα τα πλήκτρα](../packages/app/src/renderer/features/guide/chapters/el/keys.md): Τα γράμματα δουλεύουν όποτε δεν γράφετε σε ένα πεδίο.
+- [Μετακίνηση, επίπεδα, θέσεις](../packages/app/src/renderer/features/guide/chapters/el/move.md): Τα βέλη και τα πλήκτρα συν και πλην λειτουργούν αφού πατήσετε μία φορά στον χάρτη.
+- [Αρχεία και μορφές](../packages/app/src/renderer/features/guide/chapters/el/pack-files.md): Δώστε στην εφαρμογή τα αρχεία όπως είναι.
+- [Τι είναι ένα πακέτο και τι χρειάζεται](../packages/app/src/renderer/features/guide/chapters/el/pack.md): Ένα πακέτο εδάφους είναι ένας φάκελος με όλα για μια περιοχή: υψόμετρα, ισοϋψείς, δρόμους, νερά, κτίρια, ονόματα και, αν έχετε, μια εικόνα του εδάφους.
+- [Τυπώστε τον χάρτη](../packages/app/src/renderer/features/guide/chapters/el/print.md): Ένα τυπωμένο φύλλο είναι σωστό στην κλίμακά του: μπορείτε να μετρήσετε πάνω του με χάρακα, και να διαβάσετε θέσεις από τον τετραγωνισμό του.
+- [Έργα και εκδόσεις](../packages/app/src/renderer/features/guide/chapters/el/projects.md): Ένα έργο κρατά τη δουλειά σας πάνω σε έναν χάρτη.
+- [Αν ένα αρχείο δεν γίνεται δεκτό](../packages/app/src/renderer/features/guide/chapters/el/refused.md): Η λίστα λέει γιατί ένα αρχείο δεν μπορεί να χρησιμοποιηθεί.
+- [Ο χάρτης σε 3D](../packages/app/src/renderer/features/guide/chapters/el/relief.md): Ο τρισδιάστατος χάρτης υψώνει τους λόφους με τα υψόμετρα του πακέτου.
+- [Όλα όσα βλέπετε στην οθόνη](../packages/app/src/renderer/features/guide/chapters/el/screen.md): {{figure:screen}}
+- [Πολλά πακέτα σε έναν χάρτη](../packages/app/src/renderer/features/guide/chapters/el/several-packs.md): Πακέτα εδάφους που βρίσκονται κοντά το ένα στο άλλο σχεδιάζονται μαζί, σαν ένας χάρτης.
+- [Τα δικά σας φύλλα χάρτη](../packages/app/src/renderer/features/guide/chapters/el/sheets.md): Ένας χάρτης που σχεδιάσατε, σαρώσατε ή φωτογραφίσατε μπορεί να απλωθεί πάνω στον χάρτη του πακέτου, στη σωστή του θέση.
+- [Βίντεο και εικόνες](../packages/app/src/renderer/features/guide/chapters/el/studio.md): Το στούντιο κάνει βίντεο από όσα σχεδιάσατε: μια διαδρομή γεμίζει κατά μήκος της, κύκλοι μεγαλώνουν, ονόματα εμφανίζονται με τη σειρά τους.
+- [Εργαλεία εδάφους](../packages/app/src/renderer/features/guide/chapters/el/terrain.md): Αυτά τα εργαλεία υπολογίζουν με τα υψόμετρα του ανοιχτού πακέτου.
+- [Λέξεις](../packages/app/src/renderer/features/guide/chapters/el/words.md)
 - [Every button](../packages/app/src/renderer/features/guide/chapters/en/buttons.md)
 - [Measure on the map](../packages/app/src/renderer/features/guide/chapters/en/draw.md): These tools say how far, how large and in which direction.
 - [Lines, areas and markers](../packages/app/src/renderer/features/guide/chapters/en/drawings.md): The measuring tools say how far and how large.
