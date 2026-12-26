@@ -138,10 +138,14 @@ export type SaidRoles = Readonly<Partial<Record<number, HeightsRole>>>;
 
 /** How surveys name heights with trees and buildings on them. */
 const SURFACE_NAME = /(?<![a-z])(dsm|dom|surface)(?![a-z])/i;
+/** How they name bare ground. Heights of any other name may have the trees on them. */
+const GROUND_NAME = /(?<![a-z])(dtm|dgm|ground|terrain)(?![a-z])/i;
 /** How they name heights that count from the ground up. */
 const CANOPY_NAME = /(?<![a-z])(chm|canopy|ndsm|ndom)(?![a-z])/i;
 /** Ground whose cells are larger than this many of the surface says nothing about what stands on it. */
 const MOST_COARSER = 4;
+/** Cells of finished ground up to this many times as large count before points whose ground is marked. */
+const SAME_DETAIL = 1.5;
 
 /** Whether `box` lies in `around`, but for a twentieth of its sides: points reach a little beyond a raster of them. */
 function isMostlyIn(box: Box, around: Box): boolean {
@@ -158,8 +162,9 @@ function isMostlyIn(box: Box, around: Box): boolean {
  * What each file with heights shows: what the planner said, or what its name says. A name counts for a surface
  * only while ground of about the same detail lies under it, and for trees only while there is other ground.
  * Heights that a publisher gives for the whole world count as ground, so do laser points, lines and points, and so
- * do surfaces when nothing else would be the ground. Laser points whose ground nobody marked only say what stands on
- * the ground while a finished one of about the same detail lies under all of them.
+ * do surfaces when nothing else would be the ground. Points only say what stands on the ground while a finished
+ * one, by its name or as said, lies under all of them: of the same detail when their ground is marked, and of about
+ * the same when it is only estimated.
  */
 export function rolesOf(
   files: readonly NewPackFile[],
@@ -176,18 +181,21 @@ export function rolesOf(
   const ground = land.filter((file) => said[file.id] !== 'surface' && !isNamed(file, SURFACE_NAME));
   const hasGround = ({ box, cellMm }: HeightsFile): boolean =>
     ground.some((under) => overlaps(under.box, box) && under.cellMm <= cellMm * MOST_COARSER);
-  const isEstimateOnly = (file: HeightsFile): boolean =>
-    file.from === 'laser-unmarked' &&
+  const isAboveFinished = (file: HeightsFile): boolean =>
+    (file.from === 'laser' || file.from === 'laser-unmarked') &&
     said[file.id] === undefined &&
     ground.some(
-      ({ from, box, cellMm }) =>
-        from === 'cells' && cellMm <= file.cellMm * MOST_COARSER && isMostlyIn(file.box, box),
+      ({ id, name, from, box, cellMm }) =>
+        from === 'cells' &&
+        (GROUND_NAME.test(name) || said[id] === 'ground') &&
+        cellMm <= file.cellMm * (file.from === 'laser' ? SAME_DETAIL : MOST_COARSER) &&
+        isMostlyIn(file.box, box),
     );
   const surfaces = land.filter(
     (file) =>
       said[file.id] === 'surface' ||
       (isNamed(file, SURFACE_NAME) && hasGround(file)) ||
-      isEstimateOnly(file),
+      isAboveFinished(file),
   );
   const isAll = surfaces.length === land.length;
   return new Map(

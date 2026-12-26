@@ -35,9 +35,9 @@ export class LasWriter {
     writeSync(this.#file, Buffer.alloc(HEADER_BYTES));
   }
 
-  /** Adds a point; one without a place, as scanners write for no echo, is left out. */
+  /** Adds a point; one without a place, or at 0 and 0 as scanners write for no echo, is left out. */
   readonly add: AddPoint = (x, y, z, kind) => {
-    if (!Number.isFinite(x + y + z)) return;
+    if (!Number.isFinite(x + y + z) || (x === 0 && y === 0)) return;
     const point = [x, y, z];
     if (this.count === 0)
       for (const axis of [0, 1, 2]) this.#offset[axis] = Math.floor(point[axis] ?? 0);

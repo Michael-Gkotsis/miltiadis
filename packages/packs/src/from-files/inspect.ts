@@ -226,11 +226,17 @@ const DATUM_OF_FORMAT: Readonly<Record<string, string>> = {
 
 /** How drone programs name maps of plants, of warmth and of brightness, which are grids of numbers as heights are. */
 const MEASUREMENT =
-  /(?<![a-z])(?:g?ndvi|ndre|ndwi|lci|osavi|savi|evi|vari|index|indices|reflectance|thermal|temperature)(?![a-z])/i;
+  /(?<![a-z])(?:g?ndvi|ndre|ndwi|osavi|reflectance|thermal|temperature)(?![a-z])/i;
+/** Names that may mean something else too: they count only for numbers as small as those of an index. */
+const INDEX = /(?<![a-z])(?:lci|savi|evi|vari|index|indices)(?![a-z])/i;
+const MOST_INDEX = 1.5;
 const HEIGHTS_NAME = /(?<![a-z])(?:d[ts]m|dem|dgm|dom|chm|elevation|heights?)(?![a-z])/i;
 
-/** Whether the numbers of a grid with this name are no heights. */
-const isMeasurement = (name: string): boolean => MEASUREMENT.test(name) && !HEIGHTS_NAME.test(name);
+/** Whether the numbers of a grid with this name, `least` to `most`, are no heights. */
+const isMeasurement = (name: string, least: number, most: number): boolean =>
+  !HEIGHTS_NAME.test(name) &&
+  (MEASUREMENT.test(name) ||
+    (INDEX.test(name) && Math.max(Math.abs(least), Math.abs(most)) <= MOST_INDEX));
 
 const isEightBits = ({ type }: { readonly type: string }): boolean =>
   type === 'Byte' || type === 'UInt8';
@@ -307,7 +313,9 @@ async function inspectRaster(
     return { ...picture, kind: 'picture', changes: pictureChanges(raster.bands) };
   }
 
-  if (isMeasurement(basename(file.ownPath ?? file.path))) return unusableFor(file, 'no-heights');
+  const [least, most] = [band.minimum ?? band.min ?? 0, band.maximum ?? band.max ?? 0];
+  if (isMeasurement(basename(file.ownPath ?? file.path), least, most))
+    return unusableFor(file, 'no-heights');
 
   // A grid whose system names no unit for heights has metres, also where its coordinates are in feet.
   const units = unitsOf(wkt);
@@ -393,8 +401,10 @@ export async function inspectFile(
     if (isTextPoints(file.path)) return inspectPoints(own, asked, context, 'text');
     return inspectFeatures(own, asked, runner, workDir);
   }
-  if (asked.shapes === null && (await isCloud(file.path)))
-    return inspectPoints(own, asked, context, 'text');
+  if (asked.shapes === null && (await isCloud(file.path))) {
+    const points = await inspectPoints(own, asked, context, 'text');
+    if (points.kind === 'heights' || points.reason === 'no-system') return points;
+  }
   // GDAL takes a table in even rows for a raster, however its numbers are written and whatever unit its column
   // names. So its columns are looked at first.
   const table = await inspectFeatures(own, asked, runner, workDir);

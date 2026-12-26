@@ -17,6 +17,7 @@ import * as z from 'zod/mini';
 import { hasRoom } from '../disk-room.ts';
 import { isInDataset, mainFileOf, stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { pointsInTextFile } from '../point-cloud/other-points.ts';
 import type { ShapeAnswer } from './feature-rules.ts';
 import { isWorkingFolder, spareIn, type SpareSort } from './spare-files.ts';
 
@@ -92,6 +93,11 @@ function setAside(path: string, sort: SpareSort, { spare }: Found): void {
   else same.push(path);
 }
 
+/** Whether the file at `path` has the ending of a companion, and is no text full of points. */
+const isLeftToOthers = (path: string): boolean =>
+  COMPANION.test(path) &&
+  !(/\.txt$/i.test(path) && statSync(path).isFile() && pointsInTextFile(path) !== null);
+
 /** One file of each sort that was set aside. */
 const spareOf = ({ spare }: Found, nameOf: (path: string) => string): PlannerFile[] =>
   [...spare].flatMap(([sort, [path = '', ...others]]) => ({
@@ -112,8 +118,8 @@ function below(path: string, depth: number, found: Found): void {
   const names = readdirSync(path).sort();
   const sortOf = spareIn(names);
   for (const name of names) {
-    if (name.startsWith('.') || name === '__MACOSX' || COMPANION.test(name)) continue;
     const inside = join(path, name);
+    if (name.startsWith('.') || name === '__MACOSX' || isLeftToOthers(inside)) continue;
     const sort = isWorkingFolder(name) ? 'no-map' : sortOf(inside, name);
     if (sort === null) below(inside, depth - 1, found);
     else setAside(inside, sort, found);
@@ -152,7 +158,7 @@ export function filesOfSet({ path: read, ownPath, parts = [] }: PlannerFile): st
 
 /** Whether `path` only belongs to another file: a file with its name that is no companion lies beside it. */
 function isCompanion(path: string): boolean {
-  if (!COMPANION.test(path)) return false;
+  if (!isLeftToOthers(path)) return false;
   const stem = stemOf(path);
   const own = basename(path);
   return readdirSync(dirname(path)).some(

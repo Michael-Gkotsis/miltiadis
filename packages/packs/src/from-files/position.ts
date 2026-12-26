@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { ok, type Result, type UserError } from '@miltiadis/domain';
 import { stemOf } from '../file-names.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
+import { isLikeUtm } from './file-facts.ts';
 
 /** Whether `text` names a coordinate system as the planner may: `EPSG:2100`. */
 export const isSystem = (text: string): boolean => /^EPSG:\d{4,6}$/.test(text);
@@ -32,6 +33,9 @@ export function prjBeside(path: string): string | null {
   return found === undefined ? null : join(dirname(path), found);
 }
 
+/** How far to the east a zone of UTM is used; a drawing that counts from a corner of its own lies outside. */
+const UTM_REACH = [100_000, 900_000] as const;
+
 /**
  * Whether numbers from `[west, south, east, north]` can be places in the system `wkt`. Numbers as small as
  * degrees do not count as metres, nor metres as degrees, and a system of heights alone places nothing.
@@ -39,7 +43,11 @@ export function prjBeside(path: string): string | null {
 export function isPlaceIn(wkt: string, extent: readonly number[]): boolean {
   const [west = NaN, south = NaN, east = NaN, north = NaN] = extent;
   const isLikeDegrees = west >= -360 && east <= 360 && south >= -90 && north <= 90;
-  if (/\bPROJCRS\[/.test(wkt)) return extent.every(Number.isFinite) && !isLikeDegrees;
+  if (/\bPROJCRS\[/.test(wkt)) {
+    const middle = (west + east) / 2;
+    const isInReach = !isLikeUtm(wkt) || (middle >= UTM_REACH[0] && middle <= UTM_REACH[1]);
+    return extent.every(Number.isFinite) && !isLikeDegrees && isInReach;
+  }
   return /\bGEOGCRS\[/.test(wkt) && isLikeDegrees;
 }
 

@@ -18,7 +18,7 @@ import { readE57 } from './e57.ts';
 import { LasWriter } from './las-writer.ts';
 import { readPcd } from './pcd.ts';
 import { readPly } from './ply.ts';
-import { isCloudTable, readTextPoints } from './text-points.ts';
+import { isCloudTable, pointsInText, readTextPoints } from './text-points.ts';
 
 /** A format of points. */
 export type PointFormat = 'ply' | 'pcd' | 'e57' | 'text';
@@ -41,6 +41,23 @@ export function pointFormatOf(path: string): Exclude<PointFormat, 'text'> | null
 
 /** Whether the file at `path` may hold points as lines of text. */
 export const isTextPoints = (path: string): boolean => /\.(?:xyz|txt|pts|xyzrgb|csv)$/i.test(path);
+
+/** The first bytes of a file that say whether it holds points. */
+const HEAD_BYTES = 64 * 1024;
+
+/**
+ * What the text file at `path` holds: points of which only the place is said, as heights in even rows are, points
+ * with colours or classes, or neither.
+ */
+export function pointsInTextFile(path: string): 'plain' | 'described' | null {
+  const file = openSync(path, 'r');
+  try {
+    const bytes = Buffer.alloc(HEAD_BYTES);
+    return pointsInText(bytes.toString('latin1', 0, readSync(file, bytes, 0, HEAD_BYTES, 0)));
+  } finally {
+    closeSync(file);
+  }
+}
 
 /** Whether the table at `path` is a cloud of points and no list of measured ones. */
 export const isCloud = (path: string): Promise<boolean> => withFile(path, isCloudTable);

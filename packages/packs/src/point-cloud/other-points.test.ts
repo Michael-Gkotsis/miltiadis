@@ -37,7 +37,7 @@ const ply = (format: string, faces = 0): string =>
   `property double y\nproperty double z\nproperty uchar class\nelement face ${String(faces)}\n` +
   'property list uchar int vertex_indices\nend_header\n';
 const pcd = (kind: string): string =>
-  '# .PCD v0.7\nVERSION 0.7\nFIELDS x y z label\nSIZE 8 8 8 1\nTYPE F F F U\nCOUNT 1 1 1 1\n' +
+  '# .PCD v0.7\nVERSION 0.7\nFIELDS x y z classification\nSIZE 8 8 8 1\nTYPE F F F U\nCOUNT 1 1 1 1\n' +
   `WIDTH ${String(count)}\nHEIGHT 1\nPOINTS ${String(count)}\nDATA ${kind}\n`;
 
 /** Points with all values of a field together, packed by LZF as plain bytes and, for the classes, as a repeat. */
@@ -111,6 +111,36 @@ test(
     // Measured points without colours are heights that somebody chose, and no cloud.
     expect(await isCloud(join(folder, 'pdal.csv'))).toBe(true);
     expect(await isCloud(write('measured.csv', `x,y,z\n${lines(',')}`))).toBe(false);
+    const cloudOf = async (name: string, header: string, change: (cells: string[]) => string[]) => {
+      const rows = lines(',').split('\n');
+      const text = rows.map((row, i) => change([...row.split(','), String(i % 9)]).join(','));
+      const copy = await copyOf(write(name, [header, ...text].join('\n')));
+      if (typeof copy === 'string') return copy;
+      return withFile(copy.path, (file) => {
+        const { count: read, min, max } = openLas(file) ?? {};
+        return { count: read, minZ: min?.[2], maxZ: max?.[2], west: min?.[0] };
+      });
+    };
+    // An empty cell keeps its place, and what lies in a column is what its name says.
+    const right = { minZ: 300.0375, maxZ: 301.4625, west: WEST + 0.25 };
+    const names = 'X,Y,Z,Red';
+    const gaps = await cloudOf('gaps.csv', names, ([x = '', y = '', z = '', red = '']) =>
+      red === '4' ? [x, y, '', red] : red === '5' ? ['', y, z, red] : [x, y, z, red],
+    );
+    expect(gaps).toMatchObject({ ...right, count: 312 });
+    const time = await cloudOf('time.csv', '//X [m],Y [m],GPS Time,Z [m],Red', (cells) => [
+      ...cells.slice(0, 2),
+      '5',
+      ...cells.slice(2),
+    ]);
+    expect(time).toMatchObject({ ...right, count });
+    const numbered = await cloudOf('number.csv', 'n,x,y,z,red', (cells) => ['7', ...cells]);
+    expect(numbered).toMatchObject({ ...right, count });
+    // Names that say nothing, or more names than numbers, leave open which column is the height.
+    const same = (cells: string[]) => cells;
+    expect(await cloudOf('unknown.csv', 'Nr,Rechtswert,Hochwert,Hoehe', same)).toBe('unreadable');
+    expect(await cloudOf('more.csv', 'X,Y,Time,Z,Red', same)).toBe('unreadable');
+    expect(await isCloud(write('classes.csv', `x,y,z,class\n${lines(',')}`))).toBe(false);
     expect(await copyOf(write('mesh.ply', ply('ascii', 1)))).toBe('no-map');
     expect(await copyOf(write('letter.txt', 'Dear survey,\nno points\n'))).toBe('unreadable');
 

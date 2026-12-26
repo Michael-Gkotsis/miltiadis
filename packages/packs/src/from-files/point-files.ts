@@ -62,6 +62,9 @@ const ESTIMATE_ERROR_MM = 500;
  */
 const MARKED_ERROR_MM = 100;
 
+/** No ground lies higher or lower. */
+const [LEAST_HEIGHT_M, MOST_HEIGHT_M] = [-1000, 9000];
+
 /** What a build needs to know of a file with laser points. */
 export interface PointFacts {
   /** The side of a cell in the units of the file, the usual distance between ground points. */
@@ -201,6 +204,8 @@ export async function lookAtPoints(
   const crs = (await positionOf(first.path, runner, 'VRT'))?.crs ?? null;
   if (crs === null) return 'no-system';
   const units = unitsOf(crs);
+  // Lines of text without names may have their height in another column.
+  if (minZ * units.up > MOST_HEIGHT_M || maxZ * units.up < LEAST_HEIGHT_M) return 'unreadable';
 
   let found: SampledGround;
   try {

@@ -28,11 +28,12 @@ import { verifyPack } from '../verify.ts';
 import { GEOID_FILE } from './above-sea.ts';
 import { gatherFeatures } from './gather-features.ts';
 import { plainPictures } from './gather-rasters.ts';
-import { ELLIPSOID } from './file-facts.ts';
+import { crsName, ELLIPSOID } from './file-facts.ts';
 import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
 import { idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
+import { isPlaceIn } from './position.ts';
 import { previewHeights } from './preview.ts';
 
 /** A small place with every kind of feature, tagged as OpenStreetMap does. */
@@ -239,6 +240,12 @@ test(
         reason: 'no-system',
       },
     );
+    // A drawing or grid that counts from a corner of its own lies in no zone.
+    const zone =
+      'PROJCRS["unknown",ENSEMBLE["World Geodetic System 1984 ensemble"],METHOD["Transverse Mercator"],PARAMETER["Longitude of natural origin",21],PARAMETER["Scale factor at natural origin",0.9996],PARAMETER["False easting",500000],PARAMETER["False northing",0]]';
+    expect(crsName(zone)).toBe('WGS 84 / UTM zone 34N');
+    expect(isPlaceIn(zone, [0, 0, 1200, 900])).toBe(false);
+    expect(isPlaceIn(zone, [104_000, 4_200_000, 106_000, 4_201_000])).toBe(true);
     // Degrees are no metres of the Greek Grid, and a reference of heights places nothing.
     for (const crs of ['EPSG:2100', 'EPSG:5773']) {
       const wrong = await inspectAs(join(chosen, 'nowhere.asc'), { ...said, crs });

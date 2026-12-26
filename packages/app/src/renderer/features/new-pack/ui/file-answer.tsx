@@ -166,9 +166,9 @@ export interface Roles {
   readonly onRole: (id: number, role: HeightsRole) => void;
 }
 
-/** Whether the planner says if `file` is the ground: of cells, and of laser points whose ground is only estimated. */
+/** Whether the planner says if `file` is the ground: of cells, and of points of a laser or of photographs. */
 export const hasRole = ({ from }: Extract<NewPackFile, { kind: 'heights' }>): boolean =>
-  from === 'cells' || from === 'laser-unmarked';
+  from === 'cells' || from === 'laser' || from === 'laser-unmarked';
 
 /** The choices for one file; nothing for one that says everything itself. */
 export function FileAnswer({

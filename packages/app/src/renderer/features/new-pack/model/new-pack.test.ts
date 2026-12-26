@@ -197,6 +197,12 @@ test(
     const beyond = heights(9, { name: 'wide.laz', from: 'laser-unmarked', box: [25, 40, 27, 42] });
     expect(surfacesOf([dtm, cloud, beyond], {})).toEqual([8]);
     expect(surfacesOf([dsm, cloud], {})).toEqual([5]);
+    // Marked ground gives way only to a finished one that is as fine.
+    const marked = heights(8, { name: 'model.laz', from: 'laser' });
+    expect(surfacesOf([dtm, marked], {})).toEqual([8]);
+    expect(surfacesOf([{ ...dtm, cellMm: marked.cellMm * 2 }, marked], {})).toEqual([]);
+    // Heights that are not called bare ground may have the trees on them.
+    expect(surfacesOf([heights(4, { name: 'site_DEM.tif' }), cloud], {})).toEqual([]);
     expect(surfacesOf([dtm, cloud], { 8: 'ground' })).toEqual([]);
     model.setRole(5, 'ground');
     expect(groundOf(get())).toHaveLength(3);

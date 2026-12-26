@@ -70,8 +70,8 @@
     "empty": "There is nothing in this file.",
     "finishedPack": "This is a finished pack, so there is nothing to make. Close this window and open it with Open… in the Pack panel.",
     "onePiece": "This picture is stored in one piece that is too large to unpack. Save it as GeoTIFF, or in tiles, and add it again.",
-    "noMap": "No map can be made of this: a 3D model, a film or a working file of the program that calculated the survey.",
-    "noHeights": "This file does not hold heights. Its name says that it shows plants, warmth or brightness, which the map has no use for.",
+    "noMap": "No map can be made of this: a 3D model, a film or a working file of the program that calculated the survey, or it holds the same points as a file beside it.",
+    "noHeights": "This file does not hold heights. Its name says that it shows plants, warmth or brightness, which the map has no use for. If it does hold heights, give it another name.",
     "noSystem": "The file does not say its coordinate system. Choose it here: a wrong one moves everything in the file."
   },
   "readFailure": {

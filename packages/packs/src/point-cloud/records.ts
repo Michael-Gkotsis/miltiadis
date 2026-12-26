@@ -45,7 +45,8 @@ const NAMES = [
   ['x', 'easting', 'east', 'e', 'point_x', 'x_coord'],
   ['y', 'northing', 'north', 'n', 'point_y', 'y_coord'],
   ['z', 'height', 'elevation', 'elev', 'altitude', 'alt', 'h', 'point_z', 'z_coord'],
-  ['classification', 'class', 'scalar_classification', 'scalar_class', 'label'],
+  // `label` is a number of any meaning in PLY and PCD, not a class of ASPRS.
+  ['classification', 'class', 'scalar_classification', 'scalar_class'],
 ] as const;
 
 /** The columns by their names, or null without coordinates. */
@@ -58,7 +59,8 @@ export function columnsOf(names: readonly string[]): Columns | null {
       .replace(/[^a-z_].*$/, ''),
   );
   const [x = -1, y = -1, z = -1, kind = -1] = NAMES.map((known) =>
-    plain.findIndex((name) => known.some((one) => one === name)),
+    // The likeliest name counts first: in `n, x, y, z` the first column is a number.
+    known.reduce((found, name) => (found < 0 ? plain.indexOf(name) : found), -1),
   );
   return x < 0 || y < 0 || z < 0 ? null : [x, y, z, kind];
 }

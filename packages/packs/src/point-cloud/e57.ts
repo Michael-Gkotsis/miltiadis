@@ -29,6 +29,10 @@ class Pages {
     this.#page = page;
   }
 
+  get length(): number {
+    return this.#file.length;
+  }
+
   /** The place among the bytes without check sums of the byte `at` of the file. */
   plain(at: number): number {
     return at - Math.floor(at / this.#page) * CHECK_BYTES;
@@ -106,7 +110,7 @@ function parsed(xml: string): Node {
       }
       if (tag.length > MOST_TAG) throw damaged();
       const attributes = new Map(
-        [...tag.matchAll(/([\w:.-]+)\s{0,9}=\s{0,9}(?:"([^"]*)"|'([^']*)')/g)].map(
+        [...tag.matchAll(/(?<![\w:.-])([\w:.-]+)\s{0,9}=\s{0,9}(?:"([^"]*)"|'([^']*)')/g)].map(
           ([, key = '', one, other]) => [key, unescaped(one ?? other ?? '')],
         ),
       );
@@ -132,6 +136,8 @@ function numberIn(node: Node | undefined): number {
 /** The values of one field, which come in pieces. */
 interface Field {
   readonly name: string;
+  /** Bits of one value. */
+  readonly bits: number;
   /** Values that wait to be read whole. */
   readonly waiting: () => number;
   readonly push: (bytes: Buffer) => void;
@@ -151,8 +157,7 @@ function fieldOf({ name, attributes }: Node): Field {
   if (type === 'Float') {
     const size = attributes.get('precision') === 'single' ? 4 : 8;
     return {
-      name,
-      push,
+      ...{ name, push, bits: size * 8 },
       waiting: () => Math.floor((bytes.length * 8 - bit) / (size * 8)),
       next: () => {
         const at = bit / 8;
@@ -179,8 +184,7 @@ function fieldOf({ name, attributes }: Node): Field {
   const offset = isScaled ? Number(attributes.get('offset') ?? 0) : 0;
   const first = Number(least);
   return {
-    name,
-    push,
+    ...{ name, push, bits },
     waiting: () => (bits === 0 ? Infinity : Math.floor((bytes.length * 8 - bit) / bits)),
     next: () => {
       let [value, done] = [0, 0];
@@ -237,6 +241,9 @@ async function readScan(pages: Pages, scan: Node, add: AddPoint): Promise<void> 
   const flat = (node: Node): Node[] =>
     node.attributes.get('type') === 'Structure' ? node.children.flatMap(flat) : [node];
   const fields = (childOf(points, 'prototype')?.children ?? []).flatMap(flat).map(fieldOf);
+  // Fields with one value take no room: a small file could name any number of points.
+  const bits = fields.reduce((sum, field) => sum + field.bits, 0);
+  if (bits < 8 || (count * bits) / 8 > pages.length) throw damaged();
   const at = (name: string): number => fields.findIndex((field) => field.name === name);
   const [x, y, z] = [at('cartesianX'), at('cartesianY'), at('cartesianZ')];
   const [range, azimuth, elevation] = ['Range', 'Azimuth', 'Elevation'].map((name) =>

@@ -9,9 +9,10 @@
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
  * INVARIANT: nothing is judged by its name alone that could hold a map: a picture with a world file beside it
- * is no spare one.
+ * is no spare one, and text is looked into.
  */
 import { stemOf } from '../file-names.ts';
+import { pointsInTextFile } from '../point-cloud/other-points.ts';
 
 /** Why a file is not looked into: a picture that lies nowhere, or a file that no map is made of. */
 export type SpareSort = 'no-position' | 'no-map';
@@ -32,7 +33,8 @@ const WORKING_FOLDER =
 const WORKING_FILE =
   /^(?:(?:cameras|images|log|options|reconstruction|image_geocoords)\.json|shots\.geojson|cutline\.gpkg|odm_\w+\.bounds\.gpkg)$/;
 /** Points as other programs want them; the same points lie beside them as LAZ or LAS. */
-const POINT_COPY = /\.(?:csv|ply|xyz|pcd|e57)$/i;
+const POINT_COPY = /\.(?:ply|pcd|e57)$/i;
+const TEXT_COPY = /\.(?:csv|xyz|txt)$/i;
 
 /** Whether the folder `name` holds nothing for a map. */
 export const isWorkingFolder = (name: string): boolean => WORKING_FOLDER.test(name);
@@ -49,7 +51,11 @@ export function spareIn(
       return placed.has(keyOf(name)) ? null : 'no-position';
     }
     if (NO_MAP.test(name) || WORKING_FILE.test(name)) return 'no-map';
-    if (POINT_COPY.test(name) && las.has(stemOf(name))) return 'no-map';
+    if (las.has(stemOf(name))) {
+      if (POINT_COPY.test(name)) return 'no-map';
+      // Heights in even rows may be better than what is made of the points.
+      if (TEXT_COPY.test(name) && pointsInTextFile(path) === 'described') return 'no-map';
+    }
     // OpenDroneMap keeps its results before their ragged edge was cut off.
     const cut = name.replace(/\.original(?=\.[a-z]+$)/, '');
     return cut !== name && all.has(cut) ? 'no-map' : null;
