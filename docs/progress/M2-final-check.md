@@ -28,7 +28,7 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | A7 | Looks: Day, Dark, Night | Every panel, window, card and the map itself; contrast | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A8 | Every shortcut, changing one, borrowing a tool | The help says what the key does | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A9 | Touch alone, and keyboard alone | Every feature can be reached | keys ok, [measured](../performance/whole-app-M2.md); touch at the close | | | |
-| A10 | Greek and English | No missing, clipped or mixed text; the same word for the same thing | | | | |
+| A10 | Greek and English | No missing, clipped or mixed text; the same word for the same thing | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A11 | Diagnostics, performance panel, export of a fault | Says nothing about the planner's work | ok, [measured](../performance/whole-app-M2.md) | | | |
 | A12 | No network request | Every journey, start to end | no figure | | | |
 
@@ -113,7 +113,7 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 
 | | Situation | What happens | Speed | Works | Fits | Makes sense |
 |---|---|---|---|---|---|---|
-| Z1 | A whole piece of work | From files to a pack, sheets on it, drawings, sight lines and viewsheds, 3D, a print, a video, the project file on another computer | | | | |
+| Z1 | A whole piece of work | From files to a pack, sheets on it, drawings, sight lines and viewsheds, 3D, a print, a video, the project file on another computer | ok, [measured](../performance/whole-app-M2.md) | | | |
 | Z2 | Everything on at once | All layers, sheets, blocks, 3D, a viewshed, open graph, hundreds of drawings, several packs | ok, [measured](../performance/whole-app-M2.md) | | | |
 | Z3 | Long use | Two hours of changing work: memory comes back, nothing slows down | | | | |
 | Z4 | Changes in the middle | Another pack, look, coordinate system, north or height reference while results, a graph, a build or the studio are open | ok, [measured](../performance/whole-app-M2.md) | | | |
