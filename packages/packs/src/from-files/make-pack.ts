@@ -24,7 +24,7 @@ import type { PackError } from '../steps/validate.ts';
 import { convertedErrorMm, EGM96 } from './above-sea.ts';
 import { gatherFeatures, OUTLINES_SQL } from './gather-features.ts';
 import { coarsestFirst, heightsInMetres, plainPictures } from './gather-rasters.ts';
-import { readableHeights } from './height-shapes.ts';
+import { readableHeights, type ReadableHeights } from './height-shapes.ts';
 import { ELLIPSOID } from './file-facts.ts';
 import {
   type Box,
@@ -136,6 +136,36 @@ function contoursFor(cellMm: number): PackBuildConfig['contours'] {
 const together = (texts: readonly string[], most: number): string =>
   [...new Set(texts.filter((text) => text !== ''))].join('; ').slice(0, most).toWellFormed();
 
+/** With more files of heights than this, sheets of one survey become one source: a manifest names 64 at most. */
+const MOST_SINGLE = 32;
+
+/**
+ * `ground` in the parts that become one source each: neighbours in the order of the build with the same cells,
+ * system and notice, once there are many.
+ */
+export function inSurveys(
+  ground: readonly ReadableHeights[],
+  sourceOf: (raster: HeightsFile) => SourceText,
+): ReadableHeights[][] {
+  const surveys: ReadableHeights[][] = [];
+  let before = '';
+  for (const one of ground) {
+    const { raster } = one;
+    const { licence, attribution } = sourceOf(raster);
+    const isSheet = raster.points === undefined && raster.shapes === undefined;
+    const { crs, cellMm, verticalDatum } = raster;
+    const survey = JSON.stringify([crs, cellMm, verticalDatum, licence, attribution]);
+    const last = surveys.at(-1);
+    if (ground.length > MOST_SINGLE && isSheet && last !== undefined && survey === before) {
+      last.push(one);
+    } else {
+      surveys.push([one]);
+    }
+    before = isSheet ? survey : '';
+  }
+  return surveys;
+}
+
 /** The configuration of `wishes`; the inputs that have to be changed first are written into `workDir`. */
 async function configOf(
   wishes: PackWishes,
@@ -205,12 +235,23 @@ async function configOf(
   const ground = await readableHeights(heights, box, detail, context);
   if (!ground.ok) return ground;
   const elevation: PackBuildConfig['elevation'] = [];
-  for (const [i, { files: own, raster }] of ground.value.entries()) {
-    const path = await heightsInMetres(raster, `heights-${String(i)}`, isToSea(raster), context);
-    if (!path.ok) return path;
+  const surveys = inSurveys(ground.value, (raster) => entryOf(raster).source);
+  let number = 0;
+  for (const survey of surveys) {
+    const paths: string[] = [];
+    for (const { raster } of survey) {
+      const name = `heights-${String(number)}`;
+      number += 1;
+      const path = await heightsInMetres(raster, name, isToSea(raster), context);
+      if (!path.ok) return path;
+      paths.push(path.value);
+    }
+    const own = survey.flatMap((one) => one.files);
+    const under = paths.slice(0, -1);
     elevation.push({
       ...joined(own.map(entryOf), ''),
-      path: path.value,
+      path: paths.at(-1) ?? '',
+      ...(under.length > 0 ? { under } : {}),
       verticalDatum,
       acquiredOn: null,
       ...(own.some(({ points }) => points?.isEstimate) ? { isEstimate: true } : {}),
@@ -360,8 +401,10 @@ async function configOf(
     originals: {
       isKept: wishes.isKeepingFiles ?? false,
       sets: [
-        ...ground.value.flatMap(({ files: own }, i) =>
-          own.map((file) => setOf(`elevation-${String(i + 1)}`, file)),
+        ...surveys.flatMap((survey, i) =>
+          survey
+            .flatMap((one) => one.files)
+            .map((file) => setOf(`elevation-${String(i + 1)}`, file)),
         ),
         ...featureFiles.map(({ file }) => setOf('vector', file)),
         ...pictures.map(({ file }) => setOf('imagery', file)),

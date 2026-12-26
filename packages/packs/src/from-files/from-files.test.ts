@@ -31,7 +31,7 @@ import { plainPictures } from './gather-rasters.ts';
 import { ELLIPSOID } from './file-facts.ts';
 import { inspectFile, type InspectedFile } from './inspect.ts';
 import { inspectKept } from './from-pack.ts';
-import { idOf, makePack, packDatum, sourceTextOf } from './make-pack.ts';
+import { idOf, inSurveys, makePack, packDatum, sourceTextOf } from './make-pack.ts';
 import { listPlannerFiles, type FileAnswer } from './planner-files.ts';
 import { previewHeights } from './preview.ts';
 
@@ -526,6 +526,17 @@ test(
     expect(packDatum([fine, coarse], 'EPSG:5716')).toBe('EPSG:5716');
     expect(packDatum([coarse], 'EPSG:5716')).toBe('EPSG:3855');
     expect(packDatum([fine, coarse], ELLIPSOID)).toBe('EPSG:5773');
+    // A manifest names 64 sources: the sheets of one survey are one, coarser heights below them another.
+    const source = { title: '', licence: 'CC0-1.0', attribution: '' };
+    const grounds = (sheets: number) =>
+      [coarse, ...Array.from({ length: sheets }, () => heights(1000, null))].map((file) => {
+        if (file.kind !== 'heights') throw new Error(file.kind);
+        return { files: [file], raster: file };
+      });
+    const sizes = (sheets: number) =>
+      inSurveys(grounds(sheets), () => source).map(({ length }) => length);
+    expect(sizes(3)).toEqual([1, 1, 1, 1]);
+    expect(sizes(1000)).toEqual([1, 1000]);
     const geoid = createHash('sha256').update(readFileSync(GEOID_FILE)).digest('hex');
     expect(geoid).toBe('db493027562c9b004d7220fa881f5603adada4e1c5029b933fa7de4547b0e78d');
     expect(idOf('Ω')).toMatch(/^pack-[0-9a-f]{12}$/);

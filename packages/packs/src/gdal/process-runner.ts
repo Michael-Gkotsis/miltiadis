@@ -19,7 +19,8 @@
  * DETERMINISM: one thread in each program, C locale, UTC.
  */
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { err, ok, UserError } from '@miltiadis/domain';
 import type { GdalProgram, GdalRunner } from './runner.ts';
@@ -63,6 +64,22 @@ const DEFAULT_TIMEOUT_MS = 24 * 3_600_000;
 
 /** `gdalinfo -json` and `ogrinfo -json` of large inputs stay far below this. */
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+
+/** Windows starts no program with more than 32,767 letters behind it, quotes and escapes included. */
+const MOST_LETTERS = 24_000;
+
+/**
+ * `args` as they are, or, when they are too long for the system, the name of a file in `folder` that holds
+ * them, a line each. GDAL cannot take an empty one, or one with a line break, from a file.
+ */
+export function shortened(args: readonly string[], folder: () => string): readonly string[] {
+  const letters = args.reduce((sum, arg) => sum + arg.length + 3, 0);
+  if (letters <= MOST_LETTERS || args.some((arg) => arg === '' || /[\r\n]/.test(arg))) return args;
+  const list = join(folder(), 'arguments.txt');
+  const quoted = args.map((arg) => `"${arg.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"\n`);
+  writeFileSync(list, quoted.join(''));
+  return ['--optfile', list];
+}
 
 /** The lines of standard error that an error message carries. */
 const ERROR_LINES = 20;
@@ -130,9 +147,11 @@ export function createProcessRunner(options: ProcessRunnerOptions): GdalRunner {
   return {
     run: (program, args) =>
       new Promise((done) => {
+        let folder: string | null = null;
+        const short = shortened(args, () => (folder = mkdtempSync(join(tmpdir(), 'gdal-'))));
         execFile(
           command(program),
-          [...args],
+          [...short],
           {
             env,
             timeout,
@@ -143,6 +162,7 @@ export function createProcessRunner(options: ProcessRunnerOptions): GdalRunner {
             ...(signal === undefined ? {} : { signal }),
           },
           (error, stdout, stderr) => {
+            if (folder !== null) rmSync(folder, { recursive: true, force: true });
             if (error === null) {
               done(ok({ stdout, stderr }));
               return;

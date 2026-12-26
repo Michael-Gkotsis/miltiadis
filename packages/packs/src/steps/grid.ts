@@ -39,7 +39,7 @@ import {
   TILE_FLAG,
 } from '@miltiadis/terrain';
 import type { TileCells } from '@miltiadis/terrain/kernels';
-import { sourceIds, type PackBuildConfig } from '../config.ts';
+import { elevationFiles, filesOfInput, sourceIds, type PackBuildConfig } from '../config.ts';
 import type { GdalRunner } from '../gdal/runner.ts';
 import {
   heightDifferences,
@@ -274,7 +274,7 @@ export async function grid(
     const isDem = dem.cellM * 1000 === cellMm;
     const ground = await warped(
       'elevation',
-      isDem ? [dem.path] : config.elevation.map(({ path }) => path),
+      isDem ? [dem.path] : elevationFiles(config),
       heightResampling(
         isCurve,
         cellMm,
@@ -290,10 +290,6 @@ export async function grid(
 
     const ids = sourceIds(config);
     const { objects = null, dsm, canopy, landcover, classes } = config.grid;
-    const files = ({ path, under = [] }: { path: string; under?: string[] | undefined }) => [
-      ...under,
-      path,
-    ];
     const place = { crs: utmEpsg(frame), box, cellM: cellMm / 1000 };
     /** The raster `input`, averaged where it holds trees that are to stand as blocks; null for none. */
     const heights = async (
@@ -303,7 +299,7 @@ export async function grid(
     ): Promise<Result<RawRaster | null, PackError>> => {
       if (input === null) return ok(null);
       const how = isBlocks ? 'average' : heightResampling(isExact, cellMm, []);
-      return warped(key, files(input), how, { isFullDetail: isBlocks });
+      return warped(key, filesOfInput(input), how, { isFullDetail: isBlocks });
     };
     const measured = await heights('dsm', dsm, false);
     if (!measured.ok) return measured;
@@ -383,7 +379,7 @@ export async function grid(
       blocks = { outlines, woods: hasWoods ? steps : null };
     }
     if (landcover !== null) {
-      const raster = await warped('landcover', files(landcover), 'mode');
+      const raster = await warped('landcover', filesOfInput(landcover), 'mode');
       if (!raster.ok) return raster;
       const codes = new Set(classes.map(({ code }) => code));
       await write('landcover', [ids.indexOf('landcover')], (...at) =>
@@ -397,14 +393,16 @@ export async function grid(
     const [bare, surface] = [join(work, 'elevation.bin'), join(work, 'dsm.bin')];
     if (dsm !== null) roundSurface(surface, bare);
     roundToCentimetres(bare);
-    const ofGround = await compared(
-      bare,
-      config.elevation.map(({ path }) => path),
-    );
+    const ofGround = await compared(bare, elevationFiles(config));
     if (!ofGround.ok) return ofGround;
-    const differences: HeightDifference[] = [...ofGround.value];
+    let used = 0;
+    const differences: HeightDifference[] = config.elevation.map((input) => {
+      const from = used;
+      used += filesOfInput(input).length;
+      return worstOf(ofGround.value.slice(from, used));
+    });
     if (dsm !== null) {
-      const ofSurface = await compared(surface, files(dsm));
+      const ofSurface = await compared(surface, filesOfInput(dsm));
       if (!ofSurface.ok) return ofSurface;
       differences[ids.indexOf('dsm')] = worstOf(ofSurface.value);
     }

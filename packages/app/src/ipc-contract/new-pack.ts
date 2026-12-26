@@ -23,8 +23,8 @@ const Count = z.number().check(z.int(), z.gte(0));
 export const FileId = z.number().check(z.int(), z.positive());
 const Millimetres = z.number().check(z.int(), z.positive());
 
-/** The most files of one pack. */
-export const MAX_FILES = 200;
+/** The most files of one pack: sheets of 1 km for an area of 45 km by 45 km. */
+export const MAX_FILES = 2000;
 
 /** West, south, east and north, in WGS 84 degrees. */
 const Box = z.tuple([

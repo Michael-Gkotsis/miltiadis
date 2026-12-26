@@ -50,7 +50,7 @@ export interface PlannerFile {
 }
 
 /** The most files of one choice; a folder with more is not a set of map files. */
-export const MAX_FILES = 200;
+export const MAX_FILES = 2000;
 
 /** How deep a folder is looked through. */
 const MAX_DEPTH = 4;

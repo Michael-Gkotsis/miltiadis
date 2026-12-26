@@ -25,7 +25,7 @@ import {
 } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { sortedJson } from '../pmtiles/writer.ts';
-import { gridRasters, outlinesOf, type PackBuildConfig } from '../config.ts';
+import { filesOfInput, gridRasters, outlinesOf, type PackBuildConfig } from '../config.ts';
 import type { HeightCells, Lattice, PicturePixels } from '../quality.ts';
 import { utmEpsg } from './frame.ts';
 import { hashFile } from './originals.ts';
@@ -245,17 +245,26 @@ export async function validate(
   const versions = await probeGdal(runner, isNewer ? MIN_GDAL_IMAGERY : MIN_GDAL);
   if (!versions.ok) return versions;
 
+  const inMm = (cellM: number): number => Math.max(1, Math.round(cellM * 1000));
   /** The files of each input: elevation in the order given, then vector, then imagery. */
   const files: string[][] = [];
   const cells: number[] = [];
-  const lattices: (Lattice | null)[] = [];
-  for (const { path } of config.elevation) {
-    const raster = await checkRaster(runner, path);
-    if (!raster.ok) return raster;
-    if (raster.value.bands !== 1) return invalid(path, 'an elevation raster has one band');
-    files.push(raster.value.files);
-    cells.push(raster.value.cellM);
-    lattices.push(raster.value.lattice);
+  const heights: HeightCells[] = [];
+  /** What GDAL reads for each file that lies under another of its source. */
+  const lower = new Map<string, string[]>();
+  for (const input of config.elevation) {
+    const own: number[] = [];
+    for (const path of filesOfInput(input)) {
+      const raster = await checkRaster(runner, path);
+      if (!raster.ok) return raster;
+      if (raster.value.bands !== 1) return invalid(path, 'an elevation raster has one band');
+      const { cellM, lattice } = raster.value;
+      if (path === input.path) files.push(raster.value.files);
+      else lower.set(path, raster.value.files);
+      own.push(cellM);
+      heights.push({ cellMm: inMm(cellM), lattice });
+    }
+    cells.push(Math.min(...own));
   }
 
   const vector = await systemsOf(runner, config.vector.path);
@@ -263,12 +272,9 @@ export async function validate(
   const systems = vector.value;
   files.push(vectorFiles(config.vector.path));
 
-  const inMm = (cellM: number): number => Math.max(1, Math.round(cellM * 1000));
   const pictures: PicturePixels[] = [];
   const pixelsOf = ({ cellM, turnDeg }: CheckedRaster) => ({ cellMm: inMm(cellM), turnDeg });
   let imageryColours = 0;
-  /** What GDAL reads for each file that lies under another of its source. */
-  const lower = new Map<string, string[]>();
   if (config.imagery !== null) {
     const raster = await checkRaster(runner, config.imagery.path);
     if (!raster.ok) return raster;
@@ -345,7 +351,7 @@ export async function validate(
   return ok({
     versions: versions.value,
     finestCellMm: inMm(Math.min(...cells)),
-    heights: cells.map((cellM, i) => ({ cellMm: inMm(cellM), lattice: lattices[i] ?? null })),
+    heights,
     surfaces,
     cellsMm: [
       ...cells.map(inMm),

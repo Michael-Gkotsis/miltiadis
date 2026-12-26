@@ -1,8 +1,8 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
-import { createProcessRunner } from './process-runner.ts';
+import { createProcessRunner, shortened } from './process-runner.ts';
 
 /** An install of stand-in GDAL programs: each is a Node script under a GDAL program's name. */
 function install(programs: Record<string, string>): string {
@@ -43,6 +43,12 @@ test(
       env: Record<string, string>;
     };
     expect(seen.args).toEqual(args);
+    // Longer ones than Windows takes come in a file, quoted as GDAL reads it.
+    const many = ['-q', 'C:\\new maps\\a "b".tif', ...Array<string>(3000).fill('/sheet.tif')];
+    const short = shortened(many, () => root);
+    expect(short).toEqual(['--optfile', join(root, 'arguments.txt')]);
+    const list = readFileSync(short[1] ?? '', 'utf8');
+    expect(list.split('\n').slice(0, 2)).toEqual(['"-q"', '"C:\\\\new maps\\\\a \\"b\\".tif"']);
     expect(seen.env).toEqual({
       PATH: binDir,
       // The data beside the programs, and the variable of the parent where there is none.

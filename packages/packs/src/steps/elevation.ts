@@ -21,7 +21,7 @@ import { err, ok, UserError, type Result } from '@miltiadis/domain';
 import * as z from 'zod/mini';
 import { PmtilesWriter } from '../pmtiles/writer.ts';
 import { zlibDeflate } from '../pmtiles/zlib-deflate.ts';
-import type { PackBuildConfig } from '../config.ts';
+import { elevationFiles, type PackBuildConfig } from '../config.ts';
 import { probeGdal, type GdalRunner } from '../gdal/runner.ts';
 import { tileElevation } from '../raster/dem-tiler.ts';
 import {
@@ -127,7 +127,7 @@ export async function elevation(
   // The working raster has cells of a metre or more; the map of an exact pack shows finer heights too.
   const isFiner = isExact && gridCellMm !== null && gridCellMm < 1000;
   const shape = { cellM: isFiner ? gridCellMm / 1000 : working.cellM, isExact };
-  const inputs = config.elevation.map(({ path }) => path);
+  const inputs = elevationFiles(config);
   const warp = (paths: readonly string[], name: string) =>
     demOf(paths, shape, framing.frame, runner, join(workDir, name));
   const write = (key: 'elevation' | 'surface', dem: UtmDem) =>
