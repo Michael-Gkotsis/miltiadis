@@ -10,23 +10,28 @@
 
   .panels {
     display: flex;
+    flex-direction: column;
     min-height: 0;
   }
 
   /* Never over half of the window, so that a width chosen on a large screen fits a small one. */
-  .panel {
-    display: flex;
+  .panels[data-open] {
     container-type: inline-size;
-    flex-direction: column;
     box-sizing: border-box;
     width: clamp(
       var(--size-side-panel-min),
       var(--side-panel-width, var(--size-side-panel)),
       max(var(--size-side-panel-min), 50vw)
     );
-    min-height: 0;
     border-right: var(--size-border) solid var(--line);
     background: var(--surface);
+  }
+
+  .panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .panel[hidden] {
@@ -34,7 +39,7 @@
   }
 
   @media (width <= 1100px) {
-    .panel {
+    .panels[data-open] {
       width: clamp(
         var(--size-side-panel-min),
         var(--side-panel-width, var(--size-side-panel-min)),

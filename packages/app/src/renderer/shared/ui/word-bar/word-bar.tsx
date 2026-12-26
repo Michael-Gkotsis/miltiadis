@@ -45,8 +45,10 @@ const DIRECTIONS: Readonly<Record<string, Direction>> = {
   ArrowRight: 'right',
 };
 
-/** These have the arrow keys to themselves. */
-const HAS_ARROWS = 'input, [role="slider"]';
+/** A half of a card that has two beside one another carries this. */
+const HALF = '[data-half]';
+/** The list that a choice of a card opens; it hangs elsewhere in the page. */
+const CHOICE_LIST = '[role="listbox"]';
 const CAN_FOCUS = 'button:not(:disabled), input:not(:disabled)';
 
 export function WordBar<Id extends string>({ label, words, openId, onOpen }: WordBarProps<Id>) {
@@ -63,14 +65,19 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
   const open = words.find(({ id }) => id === openId);
 
   // Under its word, and moved to the left where the window ends.
-  useLayoutEffect(() => {
+  const put = (): void => {
     const word = openId === null ? null : document.getElementById(wordId(openId));
     if (word === null || card.current === null || root.current === null) return;
     const from = root.current.getBoundingClientRect().left;
     const most = window.innerWidth - card.current.offsetWidth;
     const left = Math.min(word.getBoundingClientRect().left, most) - from;
     card.current.style.left = `${String(Math.round(left))}px`;
-  });
+  };
+  useLayoutEffect(put);
+  const onResize = useEffectEvent(put);
+  const focusFirst = (): void => {
+    card.current?.querySelector<HTMLElement>(CAN_FOCUS)?.focus();
+  };
   // Who works by keys goes on in the card.
   useEffect(() => {
     if (openId === null) {
@@ -78,7 +85,7 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
       return;
     }
     before.current ??= document.activeElement;
-    card.current?.querySelector<HTMLElement>(CAN_FOCUS)?.focus();
+    focusFirst();
   }, [openId]);
 
   /**
@@ -100,8 +107,10 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
   });
   const onEscapeElsewhere = useEffectEvent((event: globalThis.KeyboardEvent) => {
     const { target } = event;
-    const isOfNobody = target === document.body || target instanceof HTMLCanvasElement;
-    if (event.key !== 'Escape' || !isOfNobody) return;
+    if (event.key !== 'Escape') return;
+    // The card hears its own, and the open list of a choice in it closes alone.
+    const isInCard = target instanceof Node && card.current?.contains(target) === true;
+    if (isInCard || (target instanceof Element && target.closest(CHOICE_LIST) !== null)) return;
     // It closes the card and nothing else: the tool in hand stays.
     event.stopPropagation();
     event.preventDefault();
@@ -125,6 +134,7 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
       options,
     );
     window.addEventListener('keydown', onEscapeElsewhere, options);
+    window.addEventListener('resize', onResize, options);
     return () => {
       listening.abort();
     };
@@ -135,24 +145,32 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
     const next = words[(at + by + words.length) % words.length];
     if (next !== undefined) onOpen(next.id);
   };
-  const onCardKey = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      event.preventDefault();
-      close();
-      return;
-    }
+  const onCardEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    event.preventDefault();
+    close();
+  };
+  /**
+   * Heard before the controls hear it: a choice would take an arrow as "the next value", and going through a
+   * card must change nothing. `Space` chooses, as everywhere in a toolbar.
+   */
+  const onCardArrow = (event: KeyboardEvent): void => {
     const direction = DIRECTIONS[event.key];
     const { target } = event;
     const isPlain = !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
     if (direction === undefined || !isPlain || !(target instanceof HTMLElement)) return;
     // The list of a choice hangs outside the card and has its own arrows.
-    if (card.current?.contains(target) !== true || target.matches(HAS_ARROWS)) return;
+    if (card.current?.contains(target) !== true) return;
     event.preventDefault();
     event.stopPropagation();
     const places = [...card.current.querySelectorAll<HTMLElement>(CAN_FOCUS)];
     const next = neighbourOf(
-      places.map((place) => place.getBoundingClientRect()),
+      places.map((place) => ({
+        // The button of a choice of several is a point in its label.
+        bounds: (place.closest('label') ?? place).getBoundingClientRect(),
+        half: place.closest(HALF),
+      })),
       places.indexOf(target),
       direction,
     );
@@ -194,8 +212,10 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
               hovered.current = null;
             }}
             onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') onOpen(word.id);
-              else if (event.key === 'Escape' && openId !== null) onOpen(null);
+              if (event.key === 'ArrowDown') {
+                if (word.id === openId) focusFirst();
+                else onOpen(word.id);
+              } else if (event.key === 'Escape' && openId !== null) onOpen(null);
               else event.continuePropagation();
             }}
           >
@@ -213,7 +233,8 @@ export function WordBar<Id extends string>({ label, words, openId, onOpen }: Wor
           id={cardId}
           aria-label={open.label}
           className={styles['card']}
-          onKeyDown={onCardKey}
+          onKeyDownCapture={onCardArrow}
+          onKeyDown={onCardEscape}
         >
           <CardContext value={close}>{open.card()}</CardContext>
         </section>

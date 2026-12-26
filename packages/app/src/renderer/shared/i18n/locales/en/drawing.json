@@ -44,9 +44,7 @@
     "white": "white"
   },
   "palette": {
-    "label": "Draw",
     "button": "Draw",
-    "hint": "Lines, areas, markers and notes",
     "lines": "Lines",
     "areas": "Areas",
     "places": "Places and words"

@@ -131,36 +131,42 @@ export function SidePanel(props: SidePanelProps) {
 
   return (
     <div className={styles['side']}>
-      <div ref={element} className={styles['panels']} style={style}>
+      <div
+        ref={element}
+        className={styles['panels']}
+        style={style}
+        {...(open === null ? {} : { 'data-open': true })}
+      >
+        {/* Over all four, so that the tab that was pressed keeps the focus while its list comes. */}
+        {open !== null && (
+          <header className={styles['header']}>
+            <TabRow
+              label={t('tabs')}
+              items={SHOWN.map((each) => ({
+                id: each,
+                label: names[each],
+                shortcut: keyOf(PANEL_KEYS[each]),
+              }))}
+              selected={open}
+              onSelect={panels.show}
+            />
+            <IconButton
+              label={t('close')}
+              words=""
+              shortcut={keyOf('sidePanel')}
+              icon={CLOSE_GLYPH}
+              onPress={() => {
+                leave();
+                panels.close();
+              }}
+            />
+          </header>
+        )}
         {SHOWN.map((id) => (
           <section key={id} className={styles['panel']} aria-label={names[id]} hidden={id !== open}>
             <h2 className={styles['name']}>
               <VisuallyHidden>{names[id]}</VisuallyHidden>
             </h2>
-            {id === open && (
-              <header className={styles['header']}>
-                <TabRow
-                  label={t('tabs')}
-                  items={SHOWN.map((each) => ({
-                    id: each,
-                    label: names[each],
-                    shortcut: keyOf(PANEL_KEYS[each]),
-                  }))}
-                  selected={id}
-                  onSelect={panels.show}
-                />
-                <IconButton
-                  label={t('close')}
-                  words=""
-                  shortcut={keyOf('sidePanel')}
-                  icon={CLOSE_GLYPH}
-                  onPress={() => {
-                    leave();
-                    panels.close();
-                  }}
-                />
-              </header>
-            )}
             <div className={styles['body']} data-panel={id}>
               {partOf(id)}
             </div>

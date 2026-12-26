@@ -5,8 +5,9 @@ Showing and hiding the layer groups of the map, kept in the setting `map.layers.
 
 ## Public interface
 
-`createLayerStore(settings)`: the stored choice, `set(group, isVisible)` and `follow(map)`, which shows
+`layersOf(settings)`: the one store of the choice, `set(group, isVisible)` and `follow(map)`, which shows
 it on a map. `LayerSwitch`: the switch of one group, with its texts (namespace `toggle-layers`).
+`LayerTiles`: all of them as tiles, for the card View of the bar at the top.
 A group that the setting does not name is shown. `LAYER_SECTIONS` says which groups stand together, and
 `setSection(section, isVisible)` hides or shows them as one (setting `map.layers.hiddenSections`); each group
 keeps its own choice. After `setHasPhoto(true)`, for a pack with a photo of the ground, contours are off while

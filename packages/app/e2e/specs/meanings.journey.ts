@@ -8,7 +8,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { openCard } from '../fixtures/bar.ts';
+import { openCard, toolChip } from '../fixtures/bar.ts';
 import { LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
 
 test('meanings: own types of drawings, and the card that says what each means @journey @touch', async ({
@@ -48,6 +48,12 @@ test('meanings: own types of drawings, and the card that says what each means @j
     await openPalette();
     await look('palette');
     await press(palette.getByRole('button', { name: /^Planned way/ }));
+    // Put down and taken up again in the bar, it is still the planner's type.
+    const inHand = toolChip(page, 'Planned way');
+    for (const isOn of ['false', 'true']) {
+      await press(inHand);
+      await expect(inHand).toHaveAttribute('aria-pressed', isOn);
+    }
     await drag(alpha, bravo);
     await page.keyboard.press('v');
     await pressAt({ x: (alpha.x + bravo.x) / 2, y: (alpha.y + bravo.y) / 2 });

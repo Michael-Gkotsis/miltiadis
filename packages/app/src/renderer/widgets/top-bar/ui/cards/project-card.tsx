@@ -26,7 +26,7 @@ export function ProjectCard({ windows, api, onAbout }: ProjectCardProps) {
         <CardRow {...commandOf('help')} icon={GLYPHS.keys} label={t('project.keys')} />
         <CardRow icon={GLYPHS.about} label={t('project.about')} onPress={onAbout} />
       </CardSection>
-      <div className={styles['choices']}>
+      <div className={styles['choices']} data-half>
         <DisplayChoices settings={api.settings} />
       </div>
     </div>

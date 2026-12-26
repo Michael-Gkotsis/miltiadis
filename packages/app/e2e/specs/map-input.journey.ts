@@ -6,8 +6,10 @@
  * The map is one colour, so the view is read from the attributes that the map region publishes when a
  * movement ends, the turn from the compass needle and the tilt from the name of the tilt button. The bar at the top is here too: its cards open and close by pointer and keys (ADR-0101).
  */
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../fixtures/app.ts';
 import { openCard, toolChip } from '../fixtures/bar.ts';
+import { showPanel } from '../fixtures/pack.ts';
 import { view } from '../fixtures/view.ts';
 
 const DRAG_PX = 200;
@@ -71,6 +73,7 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
     const words = page.getByRole('toolbar', { name: 'Functions' });
     const word = (name: string) => words.getByRole('button', { name, exact: true });
     const card = (name: string) => page.getByRole('region', { name, exact: true });
+    const isHere = (it: Locator) => it.evaluate((element) => element === document.activeElement);
     await map.locator('canvas').focus();
     await openCard(shell, 'Draw');
     // The pointer that passes a word opens its card, and the press that follows does not close it.
@@ -90,6 +93,38 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
       await expect(card('Export')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(word('Export')).toBeFocused();
+      // An arrow goes through a card and changes nothing that it passes.
+      await page.keyboard.press('Escape');
+      await word('View').focus();
+      await page.keyboard.press('ArrowDown');
+      const system = card('View').getByRole('button', { name: /^WGS 84 MGRS/ });
+      for (let i = 0; i < 9 && !(await isHere(system)); i += 1)
+        await page.keyboard.press('ArrowDown');
+      await expect(system).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(system).toBeVisible();
+      await expect(card('View').getByRole('button', { name: /^Grid north/ })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await word('Project').focus();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect(card('Project').getByRole('button', { name: /^New project/ })).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowRight');
+      await expect(card('Project').getByRole('radio', { name: 'Day' })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(card('Project').getByRole('radio', { name: 'Dark' })).toBeChecked();
+      // Wherever the focus is, `Esc` closes the card first.
+      await page.getByRole('button', { name: /^Lists/ }).focus();
+      await page.keyboard.press('Escape');
+      await expect(card('Project')).toHaveCount(0);
+      await showPanel(shell, 'Drawings');
+      const tabs = page.getByRole('toolbar', { name: 'Lists' });
+      await tabs.getByRole('button', { name: 'Drawings' }).focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Layers', exact: true })).toBeVisible();
+      await expect(tabs.getByRole('button', { name: 'Layers' })).toBeFocused();
     } else await press(word('Measure'));
     await expect(words.getByRole('button', { expanded: true })).toHaveCount(0);
     // A press on the map closes a card, and a key that takes up a tool does too.

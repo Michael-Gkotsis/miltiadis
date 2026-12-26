@@ -4,7 +4,6 @@
   "kilometres": "{value} km",
   "share": "{percent} %",
   "tools": {
-    "label": "Εργαλεία εδάφους",
     "sight": "Γραμμή ορατότητας",
     "profile": "Μηκοτομή",
     "view": "Ορατή περιοχή"

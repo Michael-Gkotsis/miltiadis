@@ -35,11 +35,22 @@ export function ToolChip(props: MapCardProps & { readonly map: MapAdapter }) {
     return isSuspended || draft.tool === 'select' ? null : draft.tool;
   });
   const hand: Hand | null = ofTerrain ?? ofMeasure;
-  const [last, setLast] = useState<Hand | null>(null);
-  if (hand !== null && hand !== last) setLast(hand);
-  const shown = hand ?? last;
-  if (shown === null) return null;
-  const { label, icon } = isOfTerrain(shown) ? terrainFaceOf(shown) : faceOf(shown);
+  const typeId = useSyncExternalStore(
+    measure.store.subscribe,
+    () => measure.store.getState().nextTypeId,
+  );
+  const ownTypes = useSyncExternalStore(
+    measure.store.subscribe,
+    () => measure.store.getState().ownTypes,
+  );
+  const [last, setLast] = useState<{ tool: Hand; typeId: number | null } | null>(null);
+  if (hand !== null && (hand !== last?.tool || typeId !== last.typeId))
+    setLast({ tool: hand, typeId });
+  if (last === null) return null;
+  const shown = last.tool;
+  // One that was removed since leaves its plain tool.
+  const type = ownTypes.find(({ id, kind }) => id === last.typeId && kind === shown);
+  const { label, icon } = isOfTerrain(shown) ? terrainFaceOf(shown) : faceOf(shown, type);
 
   const change = (): void => {
     if (isOfTerrain(shown)) {
@@ -47,7 +58,8 @@ export function ToolChip(props: MapCardProps & { readonly map: MapAdapter }) {
         // As its key: it says why where the ground cannot be asked.
         runCommand(shown);
       } else tools.choose(null);
-    } else {
+    } else if (hand === null && type !== undefined) measure.drawType(type);
+    else {
       measure.send({ type: 'choose', tool: hand === null ? shown : 'select' }, false);
     }
     map.focus();

@@ -32,7 +32,7 @@ What begins at a thing on the map stays there and in the card of that thing: see
 - A press on a word opens its card, a second press closes it. With a card open, the pointer on another word opens that one, and the press that follows keeps it.
 - The card closes when something in it was chosen, at a press beside it, by `Esc`, and when a key takes up a tool. Switches leave it open.
 - The tool used last stands in the bar beside the words. One press puts it down, one takes it up again, so a tool that is used over and over needs its card once.
-- By keys: `Tab` to the words, the arrows go through the words, down into the card, through it, and past its edge to the next word. A closed card gives the focus back to where it was before; after a press by the pointer that is the map, so that `Space` with a drag moves it.
+- By keys: `Tab` to the words, the arrows go through the words, down into the card, through it, and past its edge to the next word. They only go: in a card no arrow changes a choice, `Space` does. In Project, down stays in its half and sideways goes to the other. `Esc` closes the card wherever the focus is, and leaves the tool in hand. A closed card gives the focus back to where it was before; after a press by the pointer that is the map, so that `Space` with a drag moves it.
 - For a screen reader the words are a toolbar, a word says whether its card is open, and the card is a region with the name of its word. It is no menu, because it holds switches and choices.
 - Every target is at least 44 px. The bar fits 1280 px in Greek; a long name of a tool takes two lines.
 - `Ctrl+K` finds everything that a card holds, also what has no key.

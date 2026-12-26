@@ -2,10 +2,7 @@ import { expect, test } from 'vitest';
 import { neighbourOf, type Direction } from './neighbour.ts';
 
 const tile = (column: number, row: number, height = 56) => ({
-  left: column * 104,
-  top: row * 60,
-  width: 100,
-  height,
+  bounds: { left: column * 104, top: row * 60, width: 100, height },
 });
 
 test('an arrow goes to the place that a planner sees there', { tags: ['hot:view'] }, () => {
@@ -14,7 +11,7 @@ test('an arrow goes to the place that a planner sees there', { tags: ['hot:view'
     ...[0, 1, 2, 3].map((column) => tile(column, 0)),
     tile(0, 1),
     ...[0, 1, 2, 3].map((column) => tile(column, 2, 70)),
-    { left: 0, top: 220, width: 412, height: 44 },
+    { bounds: { left: 0, top: 220, width: 412, height: 44 } },
   ];
   const goes = (from: number, ...ways: Direction[]) =>
     ways.reduce<number | null>(
@@ -36,4 +33,24 @@ test('an arrow goes to the place that a planner sees there', { tags: ['hot:view'
   expect(goes(8, 'down')).toBe(9);
   expect(goes(9, 'down')).toBe(null);
   expect([5, 6, 7, 8]).toContain(goes(9, 'up'));
+});
+
+test('an arrow down stays in its half of a card', { tags: ['hot:view'] }, () => {
+  // As the card Project: rows at the left, and choices of other heights at the right.
+  const rows = [0, 1, 2].map((row) => ({
+    bounds: { left: 0, top: row * 44, width: 260, height: 44 },
+  }));
+  const choices = [0, 1].map((row) => ({
+    bounds: { left: 280, top: 20 + row * 60, width: 240, height: 56 },
+    half: 'choices',
+  }));
+  const places = [...rows, ...choices];
+
+  expect([neighbourOf(places, 0, 'down'), neighbourOf(places, 1, 'down')]).toEqual([1, 2]);
+  expect([neighbourOf(places, 2, 'down'), neighbourOf(places, 3, 'up')]).toEqual([null, null]);
+  expect(neighbourOf(places, 3, 'down')).toBe(4);
+  // Sideways reaches the other half from every row, also from one with nothing at its own height.
+  expect([0, 1, 2].map((row) => neighbourOf(places, row, 'right'))).toEqual([3, 3, 4]);
+  expect(neighbourOf(places, 4, 'left')).toBe(2);
+  expect(neighbourOf(places, 4, 'right')).toBe(null);
 });

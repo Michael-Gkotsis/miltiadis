@@ -1,5 +1,5 @@
 import { REFERENCE_SYSTEMS } from '@miltiadis/domain';
-import { useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LayerTiles, layersOf } from '@/features/toggle-layers/index.ts';
 import { mapSettingsOf } from '@/shared/config/index.ts';
@@ -24,9 +24,12 @@ export function ViewCard({ map, packs, api }: MapCardProps) {
   );
   const [settings] = useState(() => mapSettingsOf(api.settings));
   const { system } = useSyncExternalStore(settings.store.subscribe, settings.store.getState);
-  const tiltDeg = useSyncExternalStore(
-    (onChange) => map?.onMoveEnd(onChange) ?? (() => undefined),
-    () => Math.round(map?.camera.view().pitchDeg ?? 0),
+  const followView = useCallback(
+    (onChange: () => void) => map?.onMoveEnd(onChange) ?? (() => undefined),
+    [map],
+  );
+  const tiltDeg = useSyncExternalStore(followView, () =>
+    Math.round(map?.camera.view().pitchDeg ?? 0),
   );
   return (
     <>

@@ -8,7 +8,7 @@
 |---|---|
 | **1 Bar at the top** | Everything that you can do, under six words. Then the tool in your hand, the name of your project, whether it is saved, undo and redo, the search and this guide |
 | **2 Lists** | [One panel](#screen/panels) with your drawings, the layers, the pack and the views |
-| **3 Card** | What a word of the bar opens. It closes when you have chosen, or when you press the map |
+| **3 Card** | What a word of the bar opens. It closes when you have chosen a tool or a window, or when you press the map. Switches, and the look and the language, leave it open |
 | **4 Map controls** | Zoom, north, [3D](#relief) |
 | **5 Results** | The answers of the terrain tools, as cards that fold |
 | **6 Status bar** | Position, height, slope and kind of ground under the pointer, scale, and which north bearings count from |
@@ -26,7 +26,7 @@
 
 The tool that you took last stands beside the words. Press it to put it down, and again to take it up: you need its card only once.
 
-With the keyboard, the arrows go through an open card and on to the next word, and {{key:cancel}} closes it. The letter in the corner of a tool takes it without its card. For a tool that has no key of its own, press {{key:draw}} first, then its letter.
+With the keyboard, the arrows go through an open card and on to the next word, the space bar chooses, and {{key:cancel}} closes it. Under {{top-bar:words.measure}}, the letter in the corner of a tool also takes it without the card. Under {{top-bar:words.draw}} the letters count while the card is open: press {{key:draw}}, then the letter.
 
 ## The lists at the left {#panels}
 
