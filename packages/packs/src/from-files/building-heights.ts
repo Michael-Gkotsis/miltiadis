@@ -57,8 +57,12 @@ export async function countHeights(
   const [from, shape] = [layer.name, layer.geometry].map(
     (name) => `"${name.replaceAll('"', '""')}"`,
   );
-  // The selections are written for a GeoPackage, whose shapes are called `geom`.
-  const own = where.replaceAll('(geom)', `(${String(shape)})`);
+  // The selections are written for a GeoPackage, whose shapes are called `geom`. For other files the GDAL that
+  // ships has no function that names the type of a shape; only an area can have a size.
+  const own = where.replaceAll(
+    'ST_GeometryType(geom)',
+    `CASE WHEN ST_Area(${String(shape)}) > 0 THEN 'POLYGON' END`,
+  );
   const sql = `SELECT count(*) AS every, count(height) AS high,
     sum(height IS NULL AND floors IS NOT NULL) AS floored
     FROM (SELECT ${columns} FROM ${String(from)} WHERE ${own})`;
