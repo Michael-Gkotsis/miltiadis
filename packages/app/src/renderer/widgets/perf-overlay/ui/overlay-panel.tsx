@@ -46,7 +46,11 @@ function Row({ name, detail, tone, children, valueRef }: RowProps) {
     <div className={styles['row']}>
       <span className={styles['name']}>{name}</span>
       <span className={styles['figure']}>
-        {detail !== undefined && <span className={styles['detail']}>{detail}</span>}
+        {detail !== undefined && (
+          <span className={styles['detail']} title={detail}>
+            {detail}
+          </span>
+        )}
         <span ref={valueRef} className={styles['value']} data-tone={tone}>
           {children}
         </span>

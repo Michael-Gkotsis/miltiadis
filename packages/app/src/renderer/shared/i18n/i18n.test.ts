@@ -9,22 +9,31 @@ import { EN_WORKSPACE } from './resources-workspace.ts';
 
 const EN = { ...EN_FIRST, ...EN_WORKSPACE };
 
-/** The test-only Greek messages (M0 plan 3.11, 10.2), by path; no bundle of the application holds them. */
-const GREEK = import.meta.glob<Record<string, unknown>>(
-  '../../../../e2e/fixtures/locales/el/*.json',
-  { eager: true, import: 'default' },
-);
-const namespaceOf = (path: string): string =>
-  path.slice(path.lastIndexOf('/') + 1, -'.json'.length);
-
 /** Every message text of a tree of messages. */
 const texts = (tree: unknown): string[] =>
   typeof tree === 'string' ? [tree] : Object.values(tree as object).flatMap(texts);
 
+type Ast = ReturnType<IntlMessageFormat['getAst']>;
+
+/** The names of the arguments of a parsed message, also of those within its choices. */
+const argumentsOf = (ast: Ast): string[] =>
+  ast.flatMap((part) => {
+    // Plain text, and the `#` of a plural, which has no name.
+    const kind: number = part.type;
+    if (kind === 0 || !('value' in part)) return [];
+    const inner =
+      'options' in part
+        ? Object.values(part.options).flatMap(({ value }) => argumentsOf(value))
+        : 'children' in part
+          ? argumentsOf(part.children)
+          : [];
+    return [part.value, ...inner];
+  });
+
 // slow: this test comes first, so it pays for loading the message plugin and parses every message.
 test('every message of every locale file is valid ICU', { tags: ['format', 'slow'] }, () => {
   // The plugin shows the raw source of a message it cannot parse: a planner would read the syntax.
-  const files = [...Object.values(EN), ...Object.values(EL), ...Object.values(GREEK)];
+  const files = [...Object.values(EN), ...Object.values(EL)];
   for (const message of files.flatMap(texts)) {
     expect.soft(() => new IntlMessageFormat(message, 'en'), message).not.toThrow();
   }
@@ -37,9 +46,6 @@ test(
   { tags: ['format', 'slow'] },
   async () => {
     const i18n = createI18n();
-    for (const [path, messages] of Object.entries(GREEK)) {
-      i18n.addResourceBundle('el', namespaceOf(path), messages);
-    }
     const settings = createMemorySettings({ 'ui.locale': 'el' });
     const root = { lang: 'en' };
     const stop = followLocale(i18n, settings, root);
@@ -55,30 +61,44 @@ test(
       t('probe.graphics', { graphicsClass: 'software' }),
       t('probe.readSpeed', { mibPerSecond: 1234.5 }),
     ]).toEqual(['1 νήμα εργασίας', '2 νήματα εργασίας', 'Γραφικά με λογισμικό', '1.234,5 MiB/s']);
-    // A namespace with no Greek file shows the English text: the product has no Greek until M3.
-    expect(i18n.t('graphics.retry')).toBe('Retry');
 
     await settings.set('ui.locale', 'en');
     await vi.waitFor(() => {
       expect(root.lang).toBe('en');
     });
     expect(i18n.t('diagnostics-panel:probe.workers', { count: 2 })).toBe('2 worker threads');
+
+    // Greek takes longer to come than English, and the last choice holds.
+    const taken: string[] = [];
+    i18n.on('languageChanged', (language) => taken.push(language));
+    await Promise.all([settings.set('ui.locale', 'el'), settings.set('ui.locale', 'en')]);
+    await vi.waitFor(() => {
+      expect(taken).toContain('en');
+    });
+    await vi.dynamicImportSettled();
+    expect([i18n.language, root.lang]).toEqual(['en', 'en']);
     stop();
   },
 );
 
 test(
-  'a Greek message file holds the keys of the English one, no more',
+  'Greek has every key of the English messages, no more, and each message takes the same arguments',
   { tags: ['format'] },
   () => {
-    // A key that the Greek file misses shows English in a Greek dialog, and nothing else says so.
-    const keys = (tree: unknown, at: string): string[] =>
+    // A key that Greek misses shows English in a Greek dialog, and an argument that it does not name
+    // leaves a figure out; nothing else says so.
+    const facts = (tree: unknown, at: string): string[] =>
       typeof tree === 'string'
-        ? [at]
-        : Object.entries(tree as object).flatMap(([key, child]) => keys(child, `${at}.${key}`));
+        ? [
+            `${at}: ${[...new Set(argumentsOf(new IntlMessageFormat(tree, 'en').getAst()))].sort().join(' ')}`,
+          ]
+        : Object.entries(tree as object).flatMap(([key, child]) => facts(child, `${at}.${key}`));
+    // The guide's Greek comes in with its chapters.
+    const wanted = Object.keys(EN).filter((namespace) => namespace !== 'guide');
+    expect(Object.keys(EL).sort()).toEqual(wanted.sort());
     for (const [namespace, messages] of Object.entries(EL)) {
-      const english = EN[namespace as keyof typeof EL];
-      expect.soft(keys(messages, namespace), namespace).toEqual(keys(english, namespace));
+      const english = facts(EN[namespace as keyof typeof EL], namespace);
+      expect.soft(facts(messages, namespace), namespace).toEqual(english);
     }
   },
 );

@@ -80,7 +80,10 @@ export function PackCard({ pack, relation, action }: PackCardProps) {
         ? null
         : t('metres', { metres: formatMeasure(locale, cellM, Number.isInteger(cellM) ? 0 : 1) }),
     ],
-    [t('fact.datum'), pack.verticalDatum === null ? null : datumName(pack.verticalDatum)],
+    [
+      t('fact.datum'),
+      pack.verticalDatum === null ? null : datumName(pack.verticalDatum, i18n.language),
+    ],
     [t('fact.licence'), pack.licence],
     [
       t('fact.size'),

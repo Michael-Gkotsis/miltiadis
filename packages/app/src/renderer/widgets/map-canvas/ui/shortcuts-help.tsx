@@ -28,6 +28,8 @@ interface Row {
 }
 
 interface Group {
+  /** The same in every language, so that a row keeps what it is doing when the language changes. */
+  readonly id: string;
   readonly title: string;
   readonly rows: readonly Row[];
 }
@@ -111,6 +113,7 @@ function useGroups(): {
     ...others,
   ];
   const groups = Object.entries(titles).map(([id, title]) => ({
+    id,
     title,
     rows: rows.filter(({ group }) => group === id),
   }));
@@ -210,12 +213,12 @@ export function ShortcutsHelp({ api }: ShortcutsHelpProps) {
           aria-label={t('shortcuts.title')}
           tabIndex={0}
         >
-          {groups.map(({ title, rows }) => (
-            <section key={title} className={styles['group']}>
+          {groups.map(({ id, title, rows }) => (
+            <section key={id} className={styles['group']}>
               <h3 className={styles['title']}>{title}</h3>
               <dl className={styles['rows']}>
                 {rows.map(({ label, ways, shortcut }) => (
-                  <div key={label} className={styles['row']}>
+                  <div key={shortcut ?? label} className={styles['row']}>
                     <dt>{label}</dt>
                     <dd className={styles['ways']}>
                       {shortcut === undefined ? (

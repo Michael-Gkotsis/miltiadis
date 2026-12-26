@@ -33,7 +33,11 @@ export function CardHeader({
     <header className={styles['header']}>
       <h2 className={styles['title']}>{title}</h2>
       {isFolded ? (
-        <p className={styles['brief']} role="status">
+        <p
+          className={styles['brief']}
+          title={typeof brief === 'string' ? brief : undefined}
+          role="status"
+        >
           {brief}
         </p>
       ) : (

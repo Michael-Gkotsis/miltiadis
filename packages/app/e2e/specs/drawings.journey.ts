@@ -285,7 +285,8 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await expect(page.getByRole('textbox', { name: 'Find a drawing' })).toBeFocused();
     await page.keyboard.type('sector');
     await expect(list.getByRole('listitem')).toHaveCount(1);
-    await expectAccessible(page);
+    // The next step compares pictures, for which the map has to stand still.
+    await expectAccessible(page, { isOneLanguage: true });
   });
 
   await test.step('the map and the drawings on it follow the look, and come back as they were', async () => {

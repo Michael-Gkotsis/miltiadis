@@ -11,7 +11,14 @@ const NAMES: ReadonlyMap<string, string> = new Map([
   ['WGS84-ellipsoid', 'WGS 84 (ellipsoid)'],
 ]);
 
+/** Those that Greek calls otherwise. */
+const GREEK_NAMES: ReadonlyMap<string, string> = new Map([
+  ['EPSG:5714', 'Μέση στάθμη θάλασσας'],
+  ['EPSG:5716', 'Πειραιάς'],
+  ['WGS84-ellipsoid', 'WGS 84 (ελλειψοειδές)'],
+]);
+
 /** A manifest's vertical datum as the screen shows it; a code without a name stays as it is. */
-export function datumName(code: string): string {
-  return NAMES.get(code) ?? code;
+export function datumName(code: string, locale: string): string {
+  return (locale === 'el' ? GREEK_NAMES.get(code) : undefined) ?? NAMES.get(code) ?? code;
 }

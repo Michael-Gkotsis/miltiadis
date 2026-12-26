@@ -26,6 +26,11 @@
         "name": "Night",
         "use": "Dimmed panels and a dimmed map"
       }
+    },
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "el": "Ελληνικά"
     }
   }
 }

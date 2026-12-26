@@ -8,8 +8,9 @@ import {
   type Sheet,
   type UtmZone,
 } from '@miltiadis/domain';
-import { expect, test } from 'vitest';
-import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
+import { createMemorySettings } from '@miltiadis/domain/testing';
+import { expect, test, vi } from 'vitest';
+import { addWorkspaceMessages, createI18n, followLocale } from '@/shared/i18n/index.ts';
 import { COLORS } from '@/shared/ui/tokens.ts';
 import type { PrintedMap } from './printed-map.ts';
 import { overviewPage, overviewRect, sheetPage } from './sheet-page.ts';
@@ -20,9 +21,20 @@ gridFromGeodetic(GRID, 41, 26.3, MIDDLE);
 const NOTHING = [] as const;
 
 /** A map of two by two sheets; every text of a person tries to be markup. */
-function printed(locale: string, paper: 'a4' | 'a3' = 'a4', turn: 'wide' | 'tall' = 'wide') {
+async function printed(
+  locale: 'en' | 'el',
+  paper: 'a4' | 'a3' = 'a4',
+  turn: 'wide' | 'tall' = 'wide',
+) {
   const i18n = createI18n();
   addWorkspaceMessages(i18n);
+  // The Greek messages come with the language.
+  const root = { lang: '' };
+  const stop = followLocale(i18n, createMemorySettings({ 'ui.locale': locale }), root);
+  await vi.waitFor(() => {
+    expect(root.lang).toBe(locale);
+  });
+  stop();
   const map: PrintedMap = {
     t: i18n.getFixedT(locale, 'print-map'),
     locale,
@@ -52,9 +64,9 @@ function printed(locale: string, paper: 'a4' | 'a3' = 'a4', turn: 'wide' | 'tall
 test(
   'the marking stands on the overview and on every sheet, in every language, and no text becomes markup',
   { tags: ['security'] },
-  () => {
-    for (const locale of ['en', 'el']) {
-      const { map, sheets, overview } = printed(locale);
+  async () => {
+    for (const locale of ['en', 'el'] as const) {
+      const { map, sheets, overview } = await printed(locale);
       const pages = [
         overviewPage(map, overview, NOTHING),
         ...sheets.map((sheet) => sheetPage(map, sheet, NOTHING)),
@@ -66,6 +78,7 @@ test(
         expect.soft(page).toContain('Data © A &amp; B');
         expect.soft(page, 'the policy of the page refuses it').not.toContain('style=');
         expect.soft(page).not.toMatch(/NaN|undefined|<image/);
+        expect.soft(page.match(/[^>]*…/g), 'words that their room cuts off').toBeNull();
       }
       for (const sheet of sheets) {
         const unmarked = sheetPage({ ...map, marking: null }, sheet, NOTHING);

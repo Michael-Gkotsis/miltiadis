@@ -6,7 +6,8 @@
  * Does not own: where the leg ends (`../lib/typed-leg.ts`) or the drawing (`../model`).
  * Runs in: Electron renderer.
  */
-import { REFERENCE_SYSTEMS, type Geodetic } from '@miltiadis/domain';
+import { type Geodetic } from '@miltiadis/domain';
+import { systemName } from '@/shared/lib/index.ts';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, CLOSE_GLYPH, IconButton, TextField } from '@/shared/ui/index.ts';
@@ -50,7 +51,7 @@ function Fields({ session, words, from }: NumbersProps & { readonly from: Geodet
     };
   }, [session, from, end]);
   const isWithoutNorth = degrees !== null && metres !== null && end === null;
-  const { name } = REFERENCE_SYSTEMS[words.system];
+  const name = systemName(words.system, words.locale);
   const bearingError = isWithoutNorth
     ? t('numbers.noGrid', { system: name })
     : bearing !== '' && degrees === null
