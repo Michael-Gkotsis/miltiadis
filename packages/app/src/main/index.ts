@@ -288,11 +288,11 @@ async function chooseProject(): Promise<string | null> {
 /** Asks the person for a map sheet; `null` when they cancel. */
 async function chooseSheet(): Promise<string | null> {
   // Drawings of other programs are offered too: the window says how to save them as PDF.
-  const sheets = 'pdf png jpg jpeg tif tiff bmp webp mbtiles cdr odg fodg'.split(' ');
+  const sheets = 'pdf png jpg jpeg tif tiff bmp webp mbtiles pmtiles cdr odg fodg'.split(' ');
   const options = {
     properties: ['openFile' as const],
     filters: [
-      { name: 'PDF, PNG, JPEG, TIFF, BMP, WebP, MBTiles', extensions: sheets },
+      { name: 'PDF, PNG, JPEG, TIFF, BMP, WebP, MBTiles, PMTiles', extensions: sheets },
       { name: '*', extensions: ['*'] },
     ],
   };

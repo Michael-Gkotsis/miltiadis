@@ -26,6 +26,7 @@ Written 9 and 10 December 2026. One technical plan per milestone, each with the 
 | [The end of M2](00-shared-decisions.md) (2.23) | After M18, M16, M15 and perhaps M17: one performance pass, later plans brought up to date, one review of everything | |
 | `M18-more-source-files.md` | JPEG 2000, laser point clouds and heights from points and contour lines, built inside M2 (25 December 2026) | Opus |
 | `map-projects.md`, `map-finish.md` | Saving of map work and the two parts; what moved from M3 to M6 into M2 and M15 (25 December 2026). Binding | Opus |
+| `after-M2.md` | What M3 to M14 find after M2: names, packs, window, limits (26 December 2026) | Opus |
 | `test-strategy.md` | Lean test strategy: guard tags, test budget, hot-path depth, run tiers (adopted 10 December 2026; overrides STD-TEST and each heading 10 where they differ) | Opus |
 | `research/R1` to `R5` | Research the plans cite | Fable |
 | `research/R6-corel-libreoffice-map-import.md` | Map import from CorelDRAW, LibreOffice Draw and their exports, with georeferencing (10 December 2026); applied as "Addition A1" in M1 and M4, cross-referenced in M2, M6 and M14, binding part in shared decisions 3.10 | Opus |

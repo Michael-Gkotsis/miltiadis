@@ -35,6 +35,8 @@ export const SheetFault = z.enum([
   'too-large',
   /** The points give no place, or one as large as a country. */
   'no-place',
+  /** The pieces of a cut sheet make no whole one. */
+  'pieces',
   /** The file is not there any more. */
   'gone',
   /** The pack has as many sheets as it can take. */
@@ -120,6 +122,8 @@ const Pair = z.tuple([z.number(), z.number()]);
 export const sheetsPrepare = defineChannel({
   name: CHANNEL_NAMES.sheetsPrepare,
   request: z.strictObject({
+    /** The pack on which the sheet is to lie. */
+    mountId: MountId,
     /** How a PDF is drawn; null for a picture. */
     drawing: z.nullable(
       z.strictObject({

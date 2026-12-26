@@ -124,6 +124,8 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 - **Another project** on the same pack has the sheet in its list, not shown. Switch it on.
 - **Another computer:** the [project file](#projects/file) does not have the sheets in it. There the list says {{map-sheets:row.missing}}. Import the same file there and place it again. Its order and strength you set anew.
 - **With the whole pack:** if you copy the folder of the pack, the sheets come along, with their points. Not if the pack lies where nothing can be written: then its sheets are in the folder of the application.
+- **With several packs on the map:** a sheet belongs to the pack in which you worked when you imported it. When you go on in a neighbouring pack, it stays on the map for as long as its own pack is drawn there. When that is not drawn, the list calls the sheet missing, but it is not lost. To move its points or its margin, work in its own pack.
+- **In a pack that you joined from others** there are no sheets yet. Import the file again there. The old packs keep theirs.
 - **Removing** a sheet removes it for every project on this pack, and cannot be undone. Your own file stays where it is.
 
 ### Use the points again
@@ -144,10 +146,15 @@ A file of QGIS says less, and one saved here before this was added does too. The
 | Pictures, `.png`, `.jpg`, `.tif`, `.bmp`, `.webp` | Scan at 300 dots per inch or more. `.png` and `.tif` keep thin lines cleaner than `.jpg` |
 | GeoTIFF, `.tif` | It says itself where it lies, so it needs no points. Look at the map to check it |
 | A picture with a world file, such as `.pgw` | Its corners are filled in as points. Choose the grid, as the file does not name it |
-| Ready-made map tiles, `.mbtiles` | They need no points |
+| Ready-made map tiles, `.mbtiles` or `.pmtiles` | They need no points |
+| A folder of map tiles, as QGIS and GDAL write it: `zoom/column/row.png` | Choose any one tile, or drop the folder on the window. It needs no points |
+| A sheet cut into pieces, with row and column in the names, such as `map_r02_c05.png` | Choose any one piece, or drop the folder. The pieces are put together, then you set points as for one picture |
+| Pieces that say themselves where they lie, such as GeoTIFF | Drop their folder, with nothing else in it. They need no points |
 
 ::: Limits
-- A sheet that is placed by points can have up to 400 million pixels, such as an A0 scan at 400 dots per inch, and up to 65,536 on one side. One that says itself where it lies can be larger.
+- A sheet that is placed by points can have up to 400 million pixels, such as an A0 scan at 400 dots per inch, and up to 65,536 on one side. One that says itself where it lies can be larger, but not one that is put together from pieces.
+- Map tiles show the ground that their deepest zoom covers. A set can have up to 250,000 tiles and 8 GB, a cut sheet up to 1,000 pieces.
+- Some programs count the rows of map tiles from the south (TMS). The application sees that by the place of your pack. Only for a pack on the equator it cannot, so export the tiles as XYZ there.
 - One pack can have 256 sheets, and one sheet 200 points.
 - A file over 512 MB is not copied beside the pack, and map tiles never are. To move the points or the margin of such a sheet, import it again.
 - A PDF with a large aerial picture can need 2 to 3 GB of memory for some seconds. If that is not there, the picture in it is made less sharp, and the window says so.

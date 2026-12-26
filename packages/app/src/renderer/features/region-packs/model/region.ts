@@ -23,6 +23,7 @@ import {
   isDrawable,
   isCloseUp,
   isLacking,
+  leftOutOf,
   nearPacks,
   overviewFor,
   thinned,
@@ -73,6 +74,8 @@ export interface Region {
    *   more has the nearest of them, as the window has, and so have views of a whole region.
    */
   readonly cover: (views: readonly SeenGround[]) => Promise<() => void>;
+  /** The packs that show in `view` and that `cover` has no room for when it is asked for this view alone. */
+  readonly leftOut: (view: SeenGround) => readonly RegionPack[];
   readonly setHidden: (pack: RegionPack, isHidden: boolean) => void;
   readonly choose: (item: ItemId | null) => void;
   /** Asks for the packs of the region to be joined; whoever listens shows the way. */
@@ -299,6 +302,10 @@ function createRegion({ api, packs }: RegionDeps): Region {
         throw error;
       }
       return letGo;
+    },
+    leftOut(view) {
+      const request = requestFor([view]);
+      return request === null ? [] : leftOutOf(request);
     },
     setHidden({ uid }, isHidden) {
       const hidden = new Set(store.getState().hidden);

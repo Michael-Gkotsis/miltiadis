@@ -48,7 +48,7 @@ export interface SheetPicture {
 }
 
 /** The most pixels of a sheet that is placed by points: 400 megapixels, an A0 scan at 400 dpi. */
-const MOST_PIXELS = 400_000_000;
+export const MOST_PIXELS = 400_000_000;
 
 const Point = z.tuple([z.number(), z.number()]);
 const Info = z.object({

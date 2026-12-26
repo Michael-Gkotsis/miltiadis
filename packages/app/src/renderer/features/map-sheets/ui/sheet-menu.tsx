@@ -24,7 +24,7 @@ interface SheetMenuProps {
   readonly at: { readonly x: number; readonly y: number } | null;
   readonly onClose: () => void;
   readonly onAsk: (asked: Asked) => void;
-  readonly onSavePoints: (sheet: MapSheet) => void;
+  readonly onSavePoints: (row: SheetRow) => void;
 }
 
 /** What can be done with a sheet; one that is missing can only be taken off the list. */
@@ -86,7 +86,7 @@ export function SheetMenu(props: SheetMenuProps) {
         label: t('menu.savePoints'),
         ...byFile,
         onAction() {
-          onSavePoints(it);
+          onSavePoints(row);
         },
       },
     ];

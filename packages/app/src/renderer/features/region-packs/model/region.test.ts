@@ -290,6 +290,9 @@ test(
     ];
     await expect(row.region.cover(crowded)).rejects.toThrow(TooManyPacksError);
     (await row.region.cover(crowded.slice(0, 1)))();
+    // Which one it goes without can be said beforehand.
+    const leftOut = crowded.map((view) => row.region.leftOut(view).map(({ item }) => item));
+    expect(leftOut).toEqual([[14], []]);
     await row.drawn();
   },
 );

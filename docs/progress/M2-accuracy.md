@@ -143,3 +143,22 @@ The same points saved as `.las`, `.ply`, `.e57`, `.pcd`, `.xyz` and `.txt` give 
 - **Metres climbed** depend on how finely a line is read; small steps of the ground that lie within a cell do not count. Hence "about" on the cards.
 - **The length at the tip of a sight line that runs in a video** is the same share of the whole length as the tip is of the way on the map. Against lengths on a sphere it was at most 0.6 m off in the middle of a line of 10 km and 5.8 m on 30 km (0.02 %), and the whole length at the end is the one of the card.
 - **What can be seen** is right for the heights in the pack, not for what stands on the ground: see the [measurements in towns and woods](M2-use-test.md).
+
+## Second round, 26 December 2026
+
+After neighbouring packs, estimated buildings and woods, and the new file types were in (cf32e6e0). First, two new packs of 91 by 87 and 96 by 96 km, made of 30 m heights in cells of 8 m, a river plain with hills and a coast with an island. Coordinates, lengths, bearings and areas came out as in the first round.
+
+| Figure | Hills and plain: typical, 95 %, worst | Coast and island: typical, 95 %, worst |
+|---|---|---|
+| Height at a place, 990 places | 0.29, 0.64, 1.96 m | 0.22, 0.50, 1.94 m |
+| Heights along a profile, 55,000 each | 0.27, 0.61, 2.57 m | 0.23, 0.51, 4.07 m |
+| Metres climbed along a line | 3, 4 and 14 % | 4, 9 and 15 % (little to climb there) |
+| Slope in the band that is shown | 85.0 %; 99.9 % in it or the next | 93.6 %; 100 % |
+| "Seen" and "hidden" for certain, 1,500 sight lines | all right | all right |
+| "Seen", cells of viewsheds | all of 427 right | 99.9 % of 3,084 |
+| "Hidden", cells of viewsheds | 99.6 % of 2,994 | 97.7 % of 1,594; the wrong ones miss by 0.05 m in the middle, 1.6 m at most |
+
+- **Estimated trees and buildings hide more, as they should.** Asked with them, nothing said to be seen was wrong. No file outside the pack knows their heights, so the table is for the ground alone (`--bare`).
+- **Slopes agree less often because the cells are half as large, not because they are worse.** The heights lie 30 m apart; how a program fills the space between them now decides more of the bands. Held against ground measured by laser in two open landscapes of 16 by 16 km, slopes out of satellite heights are off by 2.1 to 2.2° in cells of 8 m and by 1.9 to 2.0° in cells of 16 m, and 85 to 86 % against 87 to 88 % of the places get the right band. No slope out of 30 m heights is surer than that, in any program.
+
+Still to come in this round: a joined pack, the new file types, packs drawn from zoom 5, saved projects, exports and figures read off the screen.

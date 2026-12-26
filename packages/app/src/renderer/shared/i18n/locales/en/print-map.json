@@ -85,6 +85,8 @@
     "preview": "The map under the sheet. Arrow keys move it.",
     "previewSeveral": "The sheets on the map. Arrow keys move them.",
     "coarse": "The map has {dpi} dots per inch, the most that this graphics card draws for this paper. Grid, drawings and scale are exact all the same.",
+    "leftOut": "One sheet shows more terrain packs than the map can draw at once. The ground of these will be missing: {names}. Take a larger scale with more sheets, or join packs first.",
+    "leftOutOnOverview": "The overview shows more terrain packs than the map can draw at once. The ground of these will be missing on the overview only: {names}.",
     "outOfGrid": "{system} does not reach this place. Choose another coordinate system on the map."
   },
   "job": {

@@ -27,6 +27,7 @@ import { probeCase } from './cases/probe.bench.ts';
 import { r1000Case } from './cases/r1000.bench.ts';
 import { losCases } from './cases/los.bench.ts';
 import { serviceCounterCases, serviceTimedCase } from './cases/service.bench.ts';
+import { sheetImportCase } from './cases/sheets-app.bench.ts';
 import { slopeCases } from './cases/slope.bench.ts';
 import { terrainCounterCases } from './cases/terrain-counters.bench.ts';
 import { tileCases } from './cases/tile.bench.ts';
@@ -126,6 +127,7 @@ export function allCases(): readonly AnyCase[] {
     dragCase,
     profileDragCase,
     viewshedRunningCase,
+    sheetImportCase,
     r1000Case,
     probeCase,
   ];

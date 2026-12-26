@@ -52,6 +52,7 @@ function Fault({ state }: Pick<PartProps, 'state'>) {
     locked: t('fault.locked'),
     'too-large': t('fault.tooLarge'),
     'no-place': t('fault.noPlace'),
+    pieces: t('fault.pieces'),
     gone: t('fault.gone'),
     'too-many': t('fault.tooMany'),
     'no-space': t('fault.noSpace'),

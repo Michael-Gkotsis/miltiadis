@@ -16,9 +16,9 @@
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { err, ok, parseMapSheet, type MapSheet, type Result } from '@miltiadis/domain';
-import type { SheetFormat, SheetPicture } from '@miltiadis/packs';
+import type { GatheredSheet, NearPack, SheetFormat, SheetPicture } from '@miltiadis/packs';
 import type { RequestOf } from '../../ipc-contract/define-channel.ts';
 import type {
   ChosenSheet,
@@ -80,7 +80,7 @@ export interface SheetMaker {
   readonly choose: (path: string, name?: string) => Answer<ChosenSheet>;
   readonly look: (page: number, layersOff: readonly string[] | null) => Answer<SheetPage>;
   /** Draws or reads the sheet and cuts it into the tiles that the window shows. */
-  readonly makeView: (drawing: SheetDrawing | null) => Answer<PreparedSheet>;
+  readonly makeView: (drawing: SheetDrawing | null, near: NearPack) => Answer<PreparedSheet>;
   readonly build: (request: SheetRequest, target: SheetTarget) => Answer<BuiltAnswer>;
   /** Stops what is under way; with `forget` the file is forgotten too. Resolves when it is over. */
   readonly cancel: (forget: boolean) => Promise<void>;
@@ -92,7 +92,13 @@ interface Chosen {
   readonly name: string;
   readonly format: SheetFormat;
   readonly bytes: number;
-  prepared: { readonly picture: SheetPicture; readonly drawing: SheetDrawing | null } | null;
+  /** Set when many files are the sheet, which the builder puts into one. */
+  readonly many: 'archive' | 'folder' | null;
+  prepared: {
+    readonly picture: SheetPicture;
+    readonly drawing: SheetDrawing | null;
+    readonly gathered: GatheredSheet | null;
+  } | null;
 }
 
 /** A larger file is not copied beside the pack: it can be chosen again when it has to be placed anew. */
@@ -100,11 +106,19 @@ const MOST_KEPT_BYTES = 512 * 1024 * 1024;
 /** Formats whose files have lost detail already, so that tiles without loss would only be large. */
 const PHOTOGRAPHS: ReadonlySet<SheetFormat> = new Set(['jpeg', 'webp', 'tiles']);
 
+/** Sets of files, with the format of the one file that they become. */
+const SETS = {
+  pmtiles: { format: 'tiles', many: 'archive' },
+  'tile-folder': { format: 'tiles', many: 'folder' },
+  pieces: { format: 'tiff', many: 'folder' },
+} as const;
+
 /** The parts of a sheet that the builder names as wrong. */
 const WRONG_PARTS: Readonly<Record<string, SheetFault>> = {
   file: 'damaged',
   size: 'too-large',
   placed: 'no-place',
+  pieces: 'pieces',
 };
 const MISSING_TOOLS = ['pack.gdal-missing', 'pack.gdal-too-old'];
 
@@ -196,21 +210,24 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
   };
 
   return {
-    choose: (path, name = basename(path)) =>
+    choose: (path, givenName) =>
       inTurn<ChosenSheet>(async () => {
         chosen = null;
         pdf.close();
         await clean();
         const read = await readSheetFile(path);
         if (read === null) return refused('gone');
-        const format = read.kind;
-        if (format === 'unknown') return refused('unknown');
-        if (format === 'coreldraw' || format === 'opendocument') {
-          return ok({ outcome: 'save-first', program: format, name });
+        const { kind, bytes } = read;
+        const name = (givenName ?? read.name).slice(0, 255);
+        if (kind === 'unknown') return refused('unknown');
+        if (kind === 'too-many') return refused('too-large');
+        if (kind === 'coreldraw' || kind === 'opendocument') {
+          return ok({ outcome: 'save-first', program: kind, name });
         }
-        const { bytes } = read;
-        const next: Chosen = { path, name: name.slice(0, 255), format, bytes, prepared: null };
-        const file = { name: next.name, format, bytes };
+        const isSet = kind === 'pmtiles' || kind === 'tile-folder' || kind === 'pieces';
+        const { format, many } = isSet ? SETS[kind] : { format: kind, many: null };
+        const next: Chosen = { path, name, format, bytes, many, prepared: null };
+        const file = { name, format, bytes };
         if (format !== 'pdf') {
           chosen = next;
           return ok({ outcome: 'picture', file });
@@ -228,7 +245,7 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
         return looked.ok ? ok({ outcome: 'page', ...looked.value }) : ofPdf(looked.error);
       }),
 
-    makeView: (drawing) =>
+    makeView: (drawing, near) =>
       inTurn<PreparedSheet>(async (signal) => {
         const sheet = chosen;
         if (sheet === null) return refused('gone');
@@ -245,7 +262,10 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
           const { size, parts } = drawn.value;
           ({ isReduced } = drawn.value);
           from = { drawn: { size, parts, hasAlpha: false, own: null } };
-        } else from = { path: sheet.path, format: sheet.format };
+        } else {
+          const { path, format, many } = sheet;
+          from = many === null ? { path, format } : { path, many, near };
+        }
         const view = randomUUID().slice(0, 8);
         const reply = await send(
           {
@@ -258,8 +278,8 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
         );
         if (!reply.ok) return reply;
         if (reply.value.kind !== 'sheet-view') return refusal(reply.value, filesFolder);
-        const { picture, lastZoom } = reply.value;
-        sheet.prepared = { picture, drawing: sheet.format === 'pdf' ? drawing : null };
+        const { picture, lastZoom, gathered } = reply.value;
+        sheet.prepared = { picture, drawing: sheet.format === 'pdf' ? drawing : null, gathered };
         const { own } = picture;
         const [widthPx, heightPx] = picture.size;
         const facts = { outcome: 'ready' as const, widthPx, heightPx, view, lastZoom, isReduced };
@@ -286,17 +306,20 @@ export function createSheetMaker(deps: SheetMakerDeps): SheetMaker {
         try {
           await mkdir(folder);
           const { placed, margin, isWhiteClear } = request;
-          const isKept = sheet.format !== 'tiles' && sheet.bytes <= MOST_KEPT_BYTES;
+          const { picture, gathered } = sheet.prepared;
+          const { path: sourcePath, bytes } = gathered ?? sheet;
+          const isKept = sheet.format !== 'tiles' && bytes <= MOST_KEPT_BYTES;
           const isLossless = !PHOTOGRAPHS.has(sheet.format);
           const reply = await send(
             {
               kind: 'sheet-build',
               workDir: join(temporary, 'work'),
-              picture: sheet.prepared.picture,
+              picture,
               wishes: { placed, margin, isWhiteClear, isSouth, isLossless },
               tilesPath: join(folder, SHEET_FILES.tiles),
-              sourcePath: sheet.path,
+              sourcePath,
               copyPath: isKept ? join(folder, SHEET_FILES.source) : null,
+              source: gathered?.source ?? null,
             },
             signal,
           );

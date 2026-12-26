@@ -103,9 +103,13 @@ export function registerSheetHandlers(register: RegisterChannel, deps: SheetHand
   register(sheetsLook, async ({ page, layersOff }) =>
     reply(sheetsLook.name, await maker.look(page, layersOff)),
   );
-  register(sheetsPrepare, async ({ drawing }) =>
-    reply(sheetsPrepare.name, await maker.makeView(drawing)),
-  );
+  register(sheetsPrepare, async ({ mountId, drawing }) => {
+    const { name } = sheetsPrepare;
+    const pack = await packOf(mountId);
+    return pack === null
+      ? missing(name)
+      : reply(name, await maker.makeView(drawing, pack.manifest.extentE7));
+  });
 
   register(sheetsBuild, async ({ mountId, ...request }) => {
     const pack = await packOf(mountId);

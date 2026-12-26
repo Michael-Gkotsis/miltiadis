@@ -116,5 +116,18 @@ test(
     other.list.change(other.list.store.getState().rows[0]?.shown.sheetId ?? '', { isShown: true });
     expect.soft(other.drawn()).toEqual(['s0001']);
     expect.soft(other.mounts()).toEqual(['0b']);
+
+    // The first sheet of the open pack has the number of B in the list, and is new all the same.
+    const third = projectOver([]);
+    third.document.change(SHEETS_PART, (state) => ({
+      ...state,
+      sheets: other.list.store
+        .getState()
+        .rows.slice(0, 1)
+        .map(({ shown }) => ({ ...shown, sheetId: 's0001' })),
+    }));
+    third.packs.send({ kind: 'beside', packs: [{ ...neighbour, sheets }] });
+    third.list.take('0a', [sheetOf('s0001', 'e')], 's0001');
+    expect.soft(third.rows().map(([name]) => name)).toEqual(['Sheet e', 'Sheet b']);
   },
 );

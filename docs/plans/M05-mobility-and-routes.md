@@ -2,6 +2,8 @@
 
 **Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
 
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
+
 **Moved to M2 on 25 December 2026** (owner's card, 12:45 UTC; [`map-finish.md`](map-finish.md), which wins over the text below). M2 builds scope 15 (exposure of a drawn line) and the map share of scope 9 (several observers), with `tk_exposure_accumulate`, its twin and its vectors.
 - T12 keeps exposure seconds, the least-exposure variant and the exposure gate on the reference machine. T13 keeps observers and conditions that a scenario stores, and the route tool.
 - M5 uses the observers, colours and words of M2. A set of observers that a route is worked out against becomes a content entry of M5, copied from the map part's set, because the result depends on it. Exit item 11 is M2's.

@@ -27,7 +27,7 @@ async function placingOne() {
       choose: ({ by }: SheetOrigin) =>
         answer(by === 'sheet' ? { outcome: 'pdf', pages: 2, file } : { outcome: 'picture', file }),
       look: () => answer({ outcome: 'page', ...page }),
-      prepare(page: { readonly dpi: number } | null) {
+      prepare(_mountId: string, page: { readonly dpi: number } | null) {
         const side = ((page?.dpi ?? 300) / 300) * 4000;
         return answer({ outcome: 'ready', widthPx: side, heightPx: side, own: null });
       },

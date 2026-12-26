@@ -2,6 +2,8 @@
 
 **Part** (shared decisions 2.20, `map-projects.md`): tactical; clips reuse the exporter of the studio, which is the map part's. Where this plan says scenario bundle or `.scn`, it means the project file.
 
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
+
 **Views.** A bookmark of a replay holds the values of a named view of the map part ([`map-finish.md`](map-finish.md) section 4), and adds the tick and the filter.
 
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M12). It describes software only. Replay shows what a run recorded; it computes no outcome, and the outcome modules of M10 stay the owner's. Every export carries the banner and the placeholder line of M3's `resolveBanner`.

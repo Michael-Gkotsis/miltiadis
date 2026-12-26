@@ -72,7 +72,7 @@ Everything the preload gives the page (STD-SEC-07, STD-CMT-18). Written by
 - `bridge.print.cancel`: invoke `print:cancel` with `{ job }`
 - `bridge.sheets.choose`: invoke `sheets:choose` with `{ from }`
 - `bridge.sheets.look`: invoke `sheets:look` with `{ page, layersOff }`
-- `bridge.sheets.prepare`: invoke `sheets:prepare` with `{ drawing }`
+- `bridge.sheets.prepare`: invoke `sheets:prepare` with `{ mountId, drawing }`
 - `bridge.sheets.build`: invoke `sheets:build` with `{ 0 }`
 - `bridge.sheets.cancel`: invoke `sheets:cancel` with `{ forget }`
 - `bridge.sheets.change`: invoke `sheets:change` with `{ 0 }`

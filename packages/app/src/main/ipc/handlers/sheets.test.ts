@@ -82,7 +82,7 @@ async function harness(
     listeners.get(channel)?.({ sender: null, senderFrame: null }, request);
   const place = async (replaces: string | null = null) => {
     await call('sheets:choose', { from: { by: 'dialog' } });
-    await call('sheets:prepare', { drawing: null });
+    await call('sheets:prepare', { mountId, drawing: null });
     const wishes = { placed: PLACED, margin: null, isWhiteClear: true };
     return call('sheets:build', { mountId, replaces, ...TEXTS, ...wishes });
   };
@@ -96,7 +96,7 @@ const builds =
   (seed: () => number) =>
   (request: BuilderRequest): Promise<BuilderReply> => {
     if (request.kind === 'sheet-view') {
-      return Promise.resolve({ kind: 'sheet-view', picture: PICTURE, lastZoom: 0 });
+      return Promise.resolve({ kind: 'sheet-view', picture: PICTURE, lastZoom: 0, gathered: null });
     }
     if (request.kind !== 'sheet-build') throw new Error(request.kind);
     writeFileSync(request.tilesPath, anArchive(seed()));
@@ -139,6 +139,23 @@ test(
     expect(readFileSync(join(sheets, 's0001', 'source'))).toEqual(readFileSync(picture));
     expect(readdirSync(sheets).sort()).toEqual(['s0001', 's0002']);
     expect(files.stillOpen()).toBe(before + 2);
+
+    // A folder of tiles is one sheet, whichever of its files is chosen; fewer are a picture by chance.
+    const tiles = folder('set of tiles', '15', '18000');
+    mkdirSync(tiles, { recursive: true });
+    const tile = readFileSync(picture);
+    for (const row of [1, 2, 3]) writeFileSync(join(tiles, `${String(row)}.png`), tile);
+    const drop = (path: string) => call('sheets:choose', { from: { by: 'drop', path } });
+    const alone = { value: { outcome: 'picture', file: { name: '3.png', format: 'png' } } };
+    expect(await drop(join(tiles, '3.png'))).toMatchObject(alone);
+    writeFileSync(join(tiles, '4.png'), tile);
+    const bytes = 4 * tile.length;
+    const set = { value: { file: { name: 'set of tiles', format: 'tiles', bytes } } };
+    expect(await drop(join(tiles, '3.png'))).toMatchObject(set);
+    expect(await drop(folder('set of tiles'))).toMatchObject(set);
+    expect(await drop(folder('set of tiles', '15'))).toMatchObject({
+      value: { reason: 'unknown' },
+    });
 
     // One that lies in the application's folder is placed anew there, which may be another disk.
     const added = folder('app', pack.manifest.id, 'sheets');

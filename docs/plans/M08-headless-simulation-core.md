@@ -2,6 +2,8 @@
 
 **Part** (shared decisions 2.20, `map-projects.md`): tactical. Where this plan says scenario bundle or `.scn`, it means the project file.
 
+**After M2** (26 December 2026): [`after-M2.md`](after-M2.md) says which names, shapes and limits of M2 differ from the text below, and is right where they do. T00 reads it first.
+
 Written 10 December 2026. This plan follows `00-shared-decisions.md` (binding) and the approved build plan (`build-plan/01-milestones.md`, section M8). It describes software only. The detection module slot ships one placeholder lookup table flagged as fictional; detection and outcome models are the owner's and are not designed here. Engagements are out of scope.
 
 Evidence labels: **[F]** sourced fact, **[P]** probe result quoted from R2, R3 or R4 (4-core cloud VM, Node 22, not the target machine), **[A]** arithmetic shown here, **[E]** estimate to be confirmed by benchmark, **[U]** unverified. Rule and pattern ids (`STD-…`, `PERF-…`, `SIM-…`, `WASM-…`, `IMP-…`, `DB-…`) point into `research/R1` to `R5`.

@@ -5,14 +5,14 @@
 ## Running it
 
 ```
-pnpm tools accuracy:answers <pack> --out answers.json [--seed 1]
+pnpm tools accuracy:answers <pack> --out answers.json [--seed 1] [--bare]
 gdalbuildvrt heights.vrt <the height files that the pack was made from>
 python packages/tools/src/accuracy/check.py answers.json heights.vrt heights.raw
 ```
 
 `check.py` needs `gdalinfo` and `gdal_translate` on the path (`bash ci/gdal.sh bin` prints their folder), and Python with `numpy` 2.3.5, `pyproj` 3.8.0 and `geographiclib` 2.1 from PyPI. Install these into an environment of their own; they are no dependency of the repository. The height files are in degrees on WGS 84, as Copernicus publishes them, or in metres of UTM, as a drone survey has them, and the pack lies north of the equator. Greek Grid is left out where it does not reach; ED50 is checked with the transformation for Greece.
 
-For a pack with trees and buildings, name the file with them last: `check.py answers.json ground.tif heights.raw surface.tif`. Sight lines are then held against it, and both ends stand on the ground.
+For a pack with trees and buildings, name the file with them last: `check.py answers.json ground.tif heights.raw surface.tif`. Sight lines are then held against it, and both ends stand on the ground. A pack whose buildings and trees have estimated heights has no such file: ask it with `--bare`, so that only the ground hides.
 
 It is not a part of `pnpm check`, which needs neither a real pack nor a network. Run it after a change to the pack builder, a kernel, the terrain service or the geodesy, and at the end of a milestone. Another `--seed` asks about other places.
 
