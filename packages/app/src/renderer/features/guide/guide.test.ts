@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
+import { createMemorySettings } from '@miltiadis/domain/testing';
+import { expect, test, vi } from 'vitest';
 import { GUIDE_CHAPTERS, GUIDE_LINKS } from '@/shared/guide-door/index.ts';
-import { addWorkspaceMessages, createI18n } from '@/shared/i18n/index.ts';
+import { addWorkspaceMessages, createI18n, followLocale } from '@/shared/i18n/index.ts';
 import { chaptersIn, LANGUAGES } from './config/chapters.ts';
 import { CONTENTS } from './config/contents.ts';
 import { pressesOf, STUDIO_KEYS, WINDOW_SHORTCUTS } from '@/shared/lib/index.ts';
@@ -14,13 +15,14 @@ const FILES = Object.keys(import.meta.glob('./chapters/*/*.md'));
 
 const i18n = createI18n();
 addWorkspaceMessages(i18n);
-const words: AppWords = {
+const wordsIn = (language: string): AppWords => ({
   messages(namespace, key) {
-    const text: unknown = i18n.getResource('en', namespace, key);
+    const text: unknown = i18n.getResource(language, namespace, key);
     return typeof text === 'string' ? text : undefined;
   },
   presses: pressesOf({}),
-};
+});
+const words = wordsIn('en');
 
 /** Every block of a chapter, those in folds too. */
 const blocksOf = ({ lead, sections }: ChapterText): readonly Block[] =>
@@ -38,7 +40,13 @@ function piecesOf(block: Block): readonly Inline[] {
 test(
   'every mark, link, button and picture of every chapter leads somewhere',
   { tags: ['format'] },
-  () => {
+  async () => {
+    // The Greek messages are a chunk of their own, loaded when Greek is chosen.
+    const root = { lang: 'en' };
+    followLocale(i18n, createMemorySettings({ 'ui.locale': 'el' }), root)();
+    await vi.waitFor(() => {
+      expect(root.lang).toBe('el');
+    });
     for (const language of LANGUAGES) {
       const missing = GUIDE_CHAPTERS.filter(
         (id) => !FILES.includes(`./chapters/${language}/${id}.md`),
@@ -74,7 +82,7 @@ test(
           for (const piece of piecesOf(block)) {
             if (piece.kind === 'link') expect.soft([...places], where).toContain(piece.to);
             if (piece.kind === 'mark') {
-              const said = wordsOfMark(words, piece.name, piece.value);
+              const said = wordsOfMark(wordsIn(language), piece.name, piece.value);
               expect.soft(said?.text, `${where}: ${piece.name}:${piece.value}`).toMatch(/^[^{}]+$/);
             }
           }
