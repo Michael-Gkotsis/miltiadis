@@ -14,19 +14,26 @@
  * reads, and a WebAssembly module with a memory of its own decodes them (`packages/packs/src/decoders.ts`).
  */
 import { createHash } from 'node:crypto';
-import { createReadStream, mkdirSync } from 'node:fs';
+import { createReadStream, mkdirSync, readFileSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
-import { DataError, errorFacts, UserError } from '@miltiadis/domain';
+import { join } from 'node:path';
+import { DataError, errorFacts, ok, parseTerrainPatch, UserError } from '@miltiadis/domain';
 import {
   buildSheet,
   createProcessRunner,
+  estimateJoin,
   estimatePack,
   gatherSheet,
+  gatherFiles,
   inspectFile,
   inspectKept,
+  joinPacks,
   listPlannerFiles,
+  makeAreaOverview,
   makePack,
   makePatch,
+  planArea,
+  pictureOfPacks,
   previewHeights,
   readManifestOf,
   readSheet,
@@ -35,6 +42,7 @@ import {
   type GatheredSheet,
   type GdalRunner,
   type SheetPicture,
+  type JoinedPack,
 } from '@miltiadis/packs';
 import type { BuildStep } from '../../ipc-contract/new-pack.ts';
 import type {
@@ -43,6 +51,7 @@ import type {
   BuilderReply,
   BuilderRequest,
   FileDigest,
+  PlacedPack,
   ReadFile,
 } from './builder-messages.ts';
 
@@ -57,6 +66,7 @@ const SHOWN: Readonly<Record<string, BuildStep>> = {
   grid: 'grid',
   contours: 'contours',
   basemap: 'features',
+  join: 'features',
   elevation: 'map',
   verify: 'check',
 };
@@ -83,8 +93,27 @@ async function digestOf(path: string): Promise<FileDigest> {
 
 const onStep = (name: string): void => {
   const step = SHOWN[name];
-  if (step !== undefined) send({ kind: 'progress', progress: { kind: 'building', step } });
+  if (step !== undefined)
+    send({ kind: 'progress', progress: { kind: 'building', step, pack: null } });
 };
+
+/** What the packs say of themselves; main has checked each of them and its added heights. */
+function readPacks(placed: readonly PlacedPack[]): JoinedPack[] {
+  return placed.map(({ folder, patches }) => {
+    const manifest = readManifestOf(folder);
+    if (typeof manifest === 'string')
+      throw new UserError('pack.manifest-invalid', { message: manifest });
+    return {
+      folder,
+      manifest,
+      patches: patches.map((patchDir) => {
+        const patch = parseTerrainPatch(readFileSync(join(patchDir, 'patch.json')));
+        if (!patch.ok) throw patch.error;
+        return { folder: patchDir, patch: patch.value };
+      }),
+    };
+  });
+}
 
 async function perform(request: BuilderRequest, runner: GdalRunner): Promise<BuilderReply> {
   const { workDir, decodersFile } = request;
@@ -119,17 +148,45 @@ async function perform(request: BuilderRequest, runner: GdalRunner): Promise<Bui
     case 'preview': {
       const { files, trees, area, picture } = request;
       const size = estimatePack(files, area, trees);
-      if (picture === null) return { kind: 'preview', size, picture: null };
+      const planned = size === null ? planArea(files, area, trees) : null;
+      const plan = planned?.ok ? planned.value : null;
+      if (picture === null) return { kind: 'preview', size, plan, picture: null };
       const { box, width } = picture;
       const drawn = await previewHeights(picture.files, box, width, own);
       if (!drawn.ok) return refused(drawn.error);
-      return { kind: 'preview', size, picture: drawn.value };
+      return { kind: 'preview', size, plan, picture: drawn.value };
+    }
+    case 'gather': {
+      const { wishes, frames, geoidFile } = request;
+      onStep('gather');
+      const gathered = await gatherFiles(wishes, { ...own, geoidFile }, frames);
+      return gathered.ok ? { kind: 'gather', gathered: gathered.value } : refused(gathered.error);
     }
     case 'build': {
+      const { wishes, gathered, outDir, kernelsFile, geoidFile } = request;
+      const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
+      const built = await makePack(wishes, context, gathered);
+      return built.ok ? { kind: 'build' } : refused(built.error);
+    }
+    case 'overview': {
+      const { wishes, gathered, area, outDir } = request;
+      const made = await makeAreaOverview(wishes, gathered, area, { runner, workDir, outDir });
+      return made.ok ? { kind: 'overview' } : refused(made.error);
+    }
+    case 'look-at-join': {
+      const { area, picture, kernelsFile } = request;
+      const packs = readPacks(request.packs);
+      const size = estimateJoin(packs, area);
+      if (picture === null) return { kind: 'look-at-join', size, picture: null };
+      const { box, width } = picture;
+      const drawn = await pictureOfPacks(packs, box, width, { ...own, kernelsFile });
+      return drawn.ok ? { kind: 'look-at-join', size, picture: drawn.value } : refused(drawn.error);
+    }
+    case 'join': {
       const { wishes, outDir, kernelsFile, geoidFile } = request;
       const context = { ...own, outDir, kernelsFile, geoidFile, onStep };
-      const built = await makePack(wishes, context);
-      return built.ok ? { kind: 'build' } : refused(built.error);
+      const joined = await joinPacks({ ...wishes, packs: readPacks(request.packs) }, context);
+      return joined.ok ? { kind: 'join' } : refused(joined.error);
     }
     case 'patch': {
       const { packDir, wishes, outDir, kernelsFile, geoidFile } = request;

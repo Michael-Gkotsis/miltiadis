@@ -30,7 +30,7 @@ import { DataLine } from './data-line.tsx';
 import { SectionChart } from './section-chart.tsx';
 import { Swatch } from './swatch.tsx';
 import styles from './terrain-tools.module.css';
-import type { TerrainToolsProps } from './tool-props.ts';
+import type { AnswerCardProps, TerrainToolsProps } from './tool-props.ts';
 import { useFold } from './use-fold.ts';
 import { useLength, useMetres } from './use-metres.ts';
 import { useNames } from './use-names.ts';
@@ -68,7 +68,7 @@ function Card({
   state,
   line,
   ...props
-}: TerrainToolsProps & { readonly state: SeenFromState; readonly line: OpenPath }) {
+}: AnswerCardProps & { readonly state: SeenFromState; readonly line: OpenPath }) {
   const { map, terrain, api } = props;
   const { t, i18n } = useTranslation('terrain-tools');
   const locale = i18n.language;
@@ -166,6 +166,7 @@ function Card({
       </CardHeader>
       {fold.isFolded ? null : (
         <>
+          {problem === 'outside' && eye !== null && props.wayOn([eye.at])}
           <p className={styles['detail']} role="status">
             {status}
           </p>
@@ -231,7 +232,7 @@ function Card({
 }
 
 /** The card of the line that is looked at; nothing while there is none. */
-export function SeenFromCard(props: TerrainToolsProps) {
+export function SeenFromCard(props: AnswerCardProps) {
   const { map, terrain, api } = props;
   const [{ seenFrom }] = useState(() => areasOf(map, terrain, api.settings));
   const state = useSyncExternalStore(seenFrom.store.subscribe, seenFrom.store.getState);

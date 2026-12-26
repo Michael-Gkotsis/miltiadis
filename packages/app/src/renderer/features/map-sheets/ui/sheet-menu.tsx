@@ -24,19 +24,23 @@ interface SheetMenuProps {
   readonly at: { readonly x: number; readonly y: number } | null;
   readonly onClose: () => void;
   readonly onAsk: (asked: Asked) => void;
-  readonly onSavePoints: (sheet: MapSheet) => void;
+  readonly onSavePoints: (row: SheetRow) => void;
 }
 
 /** What can be done with a sheet; one that is missing can only be taken off the list. */
 export function SheetMenu(props: SheetMenuProps) {
   const { sheets, placing, row, at, onClose, onAsk, onSavePoints } = props;
   const { t } = useTranslation('map-sheets');
-  const { shown, sheet } = row;
+  const { shown, sheet, beside } = row;
   const { sheetId, isShown, hidesMap, name } = shown;
   const why = (isIt: boolean, description: string) =>
     isIt ? { isDisabled: true, description } : {};
   const ofSheet = (it: MapSheet): readonly ContextMenuItem[] => {
-    const notKept = why(!it.file.isKept, t('menu.notKept'));
+    // Sheets are placed in the open pack.
+    const notKept =
+      beside === null
+        ? why(!it.file.isKept, t('menu.notKept'))
+        : why(true, t('menu.otherPack', { name: beside.manifest.name }));
     const byFile = why(it.placed.by === 'file', t('menu.noPoints'));
     return [
       {
@@ -82,7 +86,7 @@ export function SheetMenu(props: SheetMenuProps) {
         label: t('menu.savePoints'),
         ...byFile,
         onAction() {
-          onSavePoints(it);
+          onSavePoints(row);
         },
       },
     ];

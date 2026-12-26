@@ -57,7 +57,8 @@ export interface Bridge {
     readonly list: (sort: string, after: unknown, limit: number) => Promise<unknown>;
     readonly get: (item: number) => Promise<unknown>;
     readonly recent: (limit: number) => Promise<unknown>;
-    readonly open: (item: number) => Promise<unknown>;
+    readonly open: (item: number, isBeside: boolean) => Promise<unknown>;
+    readonly openOverview: (item: number) => Promise<unknown>;
     readonly openFolder: () => Promise<unknown>;
     readonly openZip: () => Promise<unknown>;
     /** Opens what the person dropped; the page passes the file and never learns where it lies. */
@@ -65,7 +66,7 @@ export interface Bridge {
     readonly cancelUnpack: () => Promise<unknown>;
     /** Calls `listener` while a zip is unpacked; returns the function that stops it. */
     readonly onUnpacking: (listener: (progress: unknown) => void) => () => void;
-    readonly close: (mountId: string) => Promise<unknown>;
+    readonly close: (mountId: string, isBeside: boolean) => Promise<unknown>;
     readonly delete: (item: number) => Promise<unknown>;
     readonly addHeights: (request: unknown) => Promise<unknown>;
     readonly removeHeights: (mountId: string, patchId: string) => Promise<unknown>;
@@ -79,6 +80,11 @@ export interface Bridge {
     readonly preview: (request: unknown) => Promise<unknown>;
     readonly build: (request: unknown) => Promise<unknown>;
     readonly cancel: (purpose: string, forget: boolean) => Promise<unknown>;
+    readonly lookAtJoin: (request: unknown) => Promise<unknown>;
+    readonly join: (request: unknown) => Promise<unknown>;
+    readonly unfinished: () => Promise<unknown>;
+    readonly resume: (id: string) => Promise<unknown>;
+    readonly forgetArea: (id: string) => Promise<unknown>;
     /** Calls `listener` while main reads files or builds; returns the function that stops it. */
     readonly onProgress: (listener: (progress: unknown) => void) => () => void;
   };
@@ -206,7 +212,9 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
         ipc.invoke(CHANNEL_NAMES.packsList, { sort, after, limit }),
       get: (item: number) => ipc.invoke(CHANNEL_NAMES.packsGet, { item }),
       recent: (limit: number) => ipc.invoke(CHANNEL_NAMES.packsRecent, { limit }),
-      open: (item: number) => ipc.invoke(CHANNEL_NAMES.packsOpen, { item }),
+      open: (item: number, isBeside: boolean) =>
+        ipc.invoke(CHANNEL_NAMES.packsOpen, { item, isBeside }),
+      openOverview: (item: number) => ipc.invoke(CHANNEL_NAMES.packsOpenOverview, { item }),
       openFolder: () => ipc.invoke(CHANNEL_NAMES.packsOpenFolder, {}),
       openZip: () => ipc.invoke(CHANNEL_NAMES.packsOpenZip, {}),
       openDropped: (file: File) =>
@@ -214,7 +222,8 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       cancelUnpack: () => ipc.invoke(CHANNEL_NAMES.packsCancelUnpack, {}),
       onUnpacking: (listener: (progress: unknown) => void) =>
         subscribe(ipc, EVENT_NAMES.packUnpacking, (payload) => payload, listener),
-      close: (mountId: string) => ipc.invoke(CHANNEL_NAMES.packsClose, { mountId }),
+      close: (mountId: string, isBeside: boolean) =>
+        ipc.invoke(CHANNEL_NAMES.packsClose, { mountId, isBeside }),
       delete: (item: number) => ipc.invoke(CHANNEL_NAMES.packsDelete, { item }),
       addHeights: (request: unknown) => ipc.invoke(CHANNEL_NAMES.packsAddHeights, request),
       removeHeights: (mountId: string, patchId: string) =>
@@ -230,6 +239,11 @@ export function createBridge(ipc: IpcRendererPort, pathOf: PathOfFile): Bridge {
       build: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackBuild, request),
       cancel: (purpose: string, forget: boolean) =>
         ipc.invoke(CHANNEL_NAMES.newPackCancel, { purpose, forget }),
+      lookAtJoin: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackLookAtJoin, request),
+      join: (request: unknown) => ipc.invoke(CHANNEL_NAMES.newPackJoin, request),
+      unfinished: () => ipc.invoke(CHANNEL_NAMES.newPackUnfinished, {}),
+      resume: (id: string) => ipc.invoke(CHANNEL_NAMES.newPackResume, { id }),
+      forgetArea: (id: string) => ipc.invoke(CHANNEL_NAMES.newPackForgetArea, { id }),
       onProgress: (listener: (progress: unknown) => void) =>
         subscribe(ipc, EVENT_NAMES.newPackProgress, (payload) => payload, listener),
     }),

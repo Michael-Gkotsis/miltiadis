@@ -33,6 +33,7 @@ import {
   packsOpen,
   packsOpenDropped,
   packsOpenFolder,
+  packsOpenOverview,
   packsOpenZip,
   packsRecent,
   packsRemoveHeights,
@@ -46,6 +47,10 @@ import { receive } from './receive.ts';
 export interface Packs extends PackCatalogue {
   readonly recent: (limit: number) => Promise<IpcReply<typeof packsRecent>>;
   readonly open: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
+  /** Opens a pack that is only drawn beside the open one; the recent packs stay as they are. */
+  readonly openBeside: (item: ItemId) => Promise<IpcReply<typeof packsOpen>>;
+  /** Opens an overview, which is drawn under the open pack and those beside it. */
+  readonly openOverview: (item: ItemId) => Promise<IpcReply<typeof packsOpenOverview>>;
   readonly openFolder: () => Promise<IpcReply<typeof packsOpenFolder>>;
   readonly openZip: () => Promise<IpcReply<typeof packsOpenZip>>;
   readonly openDropped: (file: File) => Promise<IpcReply<typeof packsOpenDropped>>;
@@ -53,6 +58,8 @@ export interface Packs extends PackCatalogue {
   /** Calls `listener` while a zip is unpacked; returns the function that stops it. */
   readonly onUnpacking: (listener: (progress: UnpackProgress) => void) => () => void;
   readonly close: (mountId: string) => Promise<IpcReply<typeof packsClose>>;
+  /** Closes a pack or an overview that is only drawn beside; one that was opened to work in meanwhile stays. */
+  readonly closeBeside: (mountId: string) => Promise<IpcReply<typeof packsClose>>;
   /** Moves the pack to the recycle bin and takes it out of the library. */
   readonly delete: (item: ItemId) => Promise<IpcReply<typeof packsDelete>>;
   /** Puts better heights over a part of an open pack; `newPack.cancel('heights')` stops it. */
@@ -102,7 +109,9 @@ export function createIpcPacks(bridge: Bridge): Packs {
       return ok(found);
     },
     recent: (limit) => receive(packsRecent, () => bridge.packs.recent(limit)),
-    open: (item) => receive(packsOpen, () => bridge.packs.open(item)),
+    open: (item) => receive(packsOpen, () => bridge.packs.open(item, false)),
+    openBeside: (item) => receive(packsOpen, () => bridge.packs.open(item, true)),
+    openOverview: (item) => receive(packsOpenOverview, () => bridge.packs.openOverview(item)),
     openFolder: () => receive(packsOpenFolder, () => bridge.packs.openFolder()),
     openZip: () => receive(packsOpenZip, () => bridge.packs.openZip()),
     openDropped: (file) => receive(packsOpenDropped, () => bridge.packs.openDropped(file)),
@@ -112,7 +121,8 @@ export function createIpcPacks(bridge: Bridge): Packs {
         const progress = packUnpacking.payload.safeParse(payload);
         if (progress.success) listener(progress.data);
       }),
-    close: (mountId) => receive(packsClose, () => bridge.packs.close(mountId)),
+    close: (mountId) => receive(packsClose, () => bridge.packs.close(mountId, false)),
+    closeBeside: (mountId) => receive(packsClose, () => bridge.packs.close(mountId, true)),
     delete: (item) => receive(packsDelete, () => bridge.packs.delete(item)),
     addHeights: (request) => receive(packsAddHeights, () => bridge.packs.addHeights(request)),
     removeHeights: (mountId, patchId) =>

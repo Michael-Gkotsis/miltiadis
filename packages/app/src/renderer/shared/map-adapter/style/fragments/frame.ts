@@ -9,11 +9,13 @@
  * The display elevation is 0 m outside the frame, so hillshade draws a cliff along its edge, and a
  * source's bounds only choose tiles, not pixels. So the ground outside the frame is covered, and an
  * edge line is wide enough to cover the cliff's inner half: one elevation pixel, which grows on the
- * screen past the deepest zoom of the archive.
+ * screen past the deepest zoom of the archive. Beside several packs there is no such line, since it would
+ * lie over the ground of the next one: there the heights go on for a few pixels (`@miltiadis/domain/tiles`).
  */
 import { geodeticFromGridMm, GeoStatus, InvariantError, packFrameOf } from '@miltiadis/domain';
 import type { PackManifest } from '@miltiadis/domain';
-import type { LayerSpecification, SourceSpecification } from 'maplibre-gl';
+import { outsideOf, type Convex } from '@miltiadis/domain/tiles';
+import { MercatorCoordinate, type LayerSpecification, type SourceSpecification } from 'maplibre-gl';
 import type { MapPalette } from '../look.ts';
 
 /** A ring round the whole map, west to east at the south first. */
@@ -48,6 +50,19 @@ function corners(manifest: PackManifest): [number, number][] {
   });
 }
 
+/** The source of the cover beside several packs: all ground that none of them has. */
+export function coverSource(frames: readonly Convex[]): SourceSpecification {
+  const world = { west: 0, north: 0, east: 1, south: 1 };
+  const coordinates = outsideOf(world, frames).map((piece) => {
+    const ring = piece.map(([x, y]) => new MercatorCoordinate(x, y).toLngLat().toArray());
+    return [[...ring, ...ring.slice(0, 1)]];
+  });
+  return {
+    type: 'geojson',
+    data: { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates } },
+  };
+}
+
 export function frameSource(manifest: PackManifest): SourceSpecification {
   const frame = corners(manifest);
   return {
@@ -73,7 +88,7 @@ export function frameLayers(palette: MapPalette, demMaxZoom: number): LayerSpeci
       id: 'frame-outside',
       type: 'fill',
       source: 'frame',
-      filter: ['==', ['geometry-type'], 'Polygon'],
+      filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
       paint: { 'fill-color': palette['map-outside'] },
     },
     {

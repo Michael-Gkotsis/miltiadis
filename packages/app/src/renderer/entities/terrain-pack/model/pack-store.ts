@@ -4,8 +4,8 @@
  *
  * @remarks
  * Owns: the states of `PackState`, their transitions and the one frozen manifest of the open pack.
- * Does not own: opening or closing a mount (`features/open-pack`) or drawing the pack (the map
- * adapter).
+ * Does not own: opening or closing a mount (`features/open-pack`), which packs lie beside it
+ * (`features/region-packs`) or drawing them (the map adapter).
  * Runs in: Electron renderer.
  *
  * `pack` is what belongs on the map, and its reference changes only when a pack has been opened: a
@@ -16,7 +16,13 @@
  * `isUnreadable` stands from a failed read of the pack until the person dismisses it or a pack is
  * opened; an attempt that is under way or refused leaves it.
  */
-import type { ItemId, MapSheet, PackManifest, TerrainPatch } from '@miltiadis/domain';
+import type {
+  ItemId,
+  MapSheet,
+  OverviewManifest,
+  PackManifest,
+  TerrainPatch,
+} from '@miltiadis/domain';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { IpcError } from '@/shared/api/index.ts';
 
@@ -30,10 +36,30 @@ export interface OpenPack {
   readonly manifest: PackManifest;
 }
 
+/** A pack that is only drawn beside the open one. */
+export interface BesidePack extends OpenPack {
+  /** The map sheets that lie beside it, in the order in which they were added. */
+  readonly sheets: readonly MapSheet[];
+}
+
+/** An overview pack that is drawn under the others. */
+export interface OpenOverview {
+  readonly item: ItemId;
+  readonly mountId: string;
+  readonly manifest: OverviewManifest;
+}
+
 export interface PackState {
   /** The last attempt: `open` and `none` say whether there is a pack and nothing is under way. */
   readonly status: 'none' | 'opening' | 'open' | 'failed';
   readonly pack: OpenPack | null;
+  /**
+   * Packs of the library that are only drawn beside it, in the order in which they count where they share
+   * ground (M16). Calculations know the open pack alone.
+   */
+  readonly beside: readonly BesidePack[];
+  /** The coarse map under and between them, for the eye alone. */
+  readonly overview: OpenOverview | null;
   /** The better heights that were added to the pack, in that order. They change while it is open. */
   readonly patches: readonly TerrainPatch[];
   /** The map sheets that lie beside the pack, in the order in which they were added. */
@@ -52,6 +78,9 @@ export type PackEvent =
       readonly patches: readonly TerrainPatch[];
       readonly sheets: readonly MapSheet[];
     }
+  /** Other packs are drawn beside the open one. */
+  | { readonly kind: 'beside'; readonly packs: readonly BesidePack[] }
+  | { readonly kind: 'overview'; readonly overview: OpenOverview | null }
   /** Heights were added to the mount `mountId` or taken away from it. */
   | {
       readonly kind: 'patched';
@@ -92,6 +121,8 @@ function frozen<T>(value: T): T {
 const NO_PACK: PackState = {
   status: 'none',
   pack: null,
+  beside: [],
+  overview: null,
   patches: [],
   sheets: [],
   failure: null,
@@ -110,14 +141,26 @@ function next(state: PackState, event: PackEvent): PackState {
         sheets: frozen(event.sheets),
         failure: null,
         isUnreadable: false,
+        overview: state.overview,
+        beside: state.beside.filter(({ mountId }) => mountId !== event.pack.mountId),
       };
+    case 'beside':
+      // Beside nothing there is nothing.
+      return state.pack === null ? state : { ...state, beside: frozen(event.packs) };
+    case 'overview':
+      return state.pack === null ? state : { ...state, overview: frozen(event.overview) };
     case 'patched':
       // An answer about a pack that was replaced meanwhile is of no use.
       if (state.pack?.mountId !== event.mountId) return state;
       return { ...state, patches: frozen(event.patches) };
     case 'sheets-changed':
-      if (state.pack?.mountId !== event.mountId) return state;
-      return { ...state, sheets: frozen(event.sheets) };
+      if (state.pack?.mountId === event.mountId) return { ...state, sheets: frozen(event.sheets) };
+      return {
+        ...state,
+        beside: state.beside.map((pack) =>
+          pack.mountId === event.mountId ? frozen({ ...pack, sheets: event.sheets }) : pack,
+        ),
+      };
     case 'refused':
       return { ...state, status: 'failed', failure: event.code };
     case 'closed':

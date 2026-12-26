@@ -1,0 +1,175 @@
+/**
+ * The heights of a finished pack as a raster that a build can read (M16 plan T09).
+ *
+ * @remarks
+ * Owns: `gridRaster`: the cells of the native level of a grid file in a window, as a GeoTIFF on the same cells.
+ * Does not own: which packs are joined (`join-packs.ts`), the file (`../grid/grid-file.ts`) or bringing the
+ * cells into another pack (`../steps/grid.ts`).
+ * Runs in: Node 24 and 26, and an Electron utility process.
+ *
+ * The heights are those that calculations read, not those of the map. On cells of the same size in the same
+ * zone the build takes them over unchanged: whole centimetres come back from 32-bit floats as they were.
+ *
+ * SECURITY: a grid file comes from another person's machine. A damaged one is a `DataError`.
+ */
+import { closeSync, openSync, rmSync, writeSync } from 'node:fs';
+import { join } from 'node:path';
+import { boxesOf, SquareMask } from './value-boxes.ts';
+import {
+  GRID_TILE_CELLS,
+  ok,
+  tilesAtLevel,
+  type GridFrame,
+  type Result,
+  type UserError,
+} from '@miltiadis/domain';
+import { PLANE, tileKey } from '@miltiadis/terrain';
+import type { GdalRunner } from '../gdal/runner.ts';
+import { GridFile } from '../grid/grid-file.ts';
+import type { GridKernels } from '../grid/kernels.ts';
+import { NO_DATA, tiffOfRaw } from '../grid/raw-raster.ts';
+import { nativeSides } from '../grid/write-layer.ts';
+import { utmEpsg } from '../steps/frame.ts';
+
+/** West, south, east and north, in metres of the zone of the pack. */
+export type MetreBox = readonly [west: number, south: number, east: number, north: number];
+
+/** The grid files of a pack that a raster is made of. */
+export interface GridSource {
+  /** Heights of the ground, or land cover. */
+  readonly file: string;
+  /** Trees and buildings above that ground at the same level, which are added to it. */
+  readonly above?: string;
+  readonly level: number;
+}
+
+const CELLS = GRID_TILE_CELLS * GRID_TILE_CELLS;
+
+/** Reads the tiles of one file as metres, or as codes; NaN where it holds nothing. */
+function tileReader(file: GridFile, level: number, kernels: GridKernels) {
+  const { header, index } = file;
+  const places = new Map(Array.from(index.keys, (key, i) => [key, i]));
+  const columns = tilesAtLevel(header.frame.cols, level);
+  return (x: number, y: number): Float32Array => {
+    const values = new Float32Array(CELLS).fill(NaN);
+    const place = places.get(tileKey(PLANE.value, level, y * columns + x));
+    if (place === undefined) return values;
+    const [base = 0, shift = 0] = [index.bases[place], index.shifts[place]];
+    file.tile(place, kernels).forEach((q, i) => {
+      if (q === header.noData) return;
+      if (header.layer === 'elevation') values[i] = (base + q * 2 ** shift) / 100;
+      else values[i] = header.layer === 'landcover' ? q : q / 4;
+    });
+    return values;
+  };
+}
+
+/** The whole tiles of `frame` that meet `box`: first column and row, and one past the last; null for none. */
+function tilesIn(frame: GridFrame, level: number, box: MetreBox) {
+  const tileM = (frame.cellMm * 2 ** level * GRID_TILE_CELLS) / 1000;
+  const [cols, rows] = nativeSides(frame, level);
+  const [west, south, east, north] = box;
+  const place = (at: number, originMm: number): number => (at - originMm / 1000) / tileM;
+  const x0 = Math.max(0, Math.floor(place(west, frame.originEastingMm)));
+  const y0 = Math.max(0, Math.floor(place(south, frame.originNorthingMm)));
+  const x1 = Math.min(
+    Math.ceil(cols / GRID_TILE_CELLS),
+    Math.ceil(place(east, frame.originEastingMm)),
+  );
+  const y1 = Math.min(
+    Math.ceil(rows / GRID_TILE_CELLS),
+    Math.ceil(place(north, frame.originNorthingMm)),
+  );
+  return x0 < x1 && y0 < y1 ? { x0, y0, x1, y1 } : null;
+}
+
+/**
+ * Writes the cells of `source` that lie in `box` as the GeoTIFF `path`. `codeOf` gives another code for one
+ * of the land cover; without it every code stays.
+ *
+ * @returns Boxes that take in all cells with a value and little more, in metres of the zone of the pack; null for
+ *   no value.
+ */
+export async function gridRaster(
+  source: GridSource,
+  box: MetreBox,
+  path: string,
+  { runner, workDir, kernels }: { runner: GdalRunner; workDir: string; kernels: GridKernels },
+  codeOf?: ReadonlyMap<number, number>,
+): Promise<Result<readonly MetreBox[] | null, UserError>> {
+  const { level } = source;
+  const raw = join(workDir, 'pack-heights.bin');
+  const ground = GridFile.open(source.file);
+  let above: GridFile | null = null;
+  /** Where the raster has values, from the south-west. */
+  let mask: SquareMask;
+  let place: Record<'west' | 'south' | 'east' | 'north' | 'cellM' | 'width' | 'height', number>;
+  const { frame } = ground.header;
+  try {
+    above = source.above === undefined ? null : GridFile.open(source.above);
+    const tiles = tilesIn(frame, level, box);
+    if (tiles === null) return ok(null);
+    const { x0, y0, x1, y1 } = tiles;
+    const [cols, rows] = nativeSides(frame, level);
+    const [col0, row0] = [x0 * GRID_TILE_CELLS, y0 * GRID_TILE_CELLS];
+    const width = Math.min(cols, x1 * GRID_TILE_CELLS) - col0;
+    const height = Math.min(rows, y1 * GRID_TILE_CELLS) - row0;
+    const cellM = (frame.cellMm * 2 ** level) / 1000;
+    const west = frame.originEastingMm / 1000 + col0 * cellM;
+    const south = frame.originNorthingMm / 1000 + row0 * cellM;
+    const [east, north] = [west + width * cellM, south + height * cellM];
+    place = { west, south, east, north, cellM, width, height };
+    mask = new SquareMask(width, height);
+    const read = tileReader(ground, level, kernels);
+    const readAbove = above && tileReader(above, level, kernels);
+    const out = openSync(raw, 'w');
+    try {
+      // The file begins at its north edge.
+      for (let y = y1 - 1; y >= y0; y -= 1) {
+        const high = Math.min(GRID_TILE_CELLS, height - (y - y0) * GRID_TILE_CELLS);
+        const strip = new Float32Array(width * high).fill(NO_DATA);
+        for (let x = x0; x < x1; x += 1) {
+          const values = read(x, y);
+          const more = readAbove?.(x, y);
+          const from = (x - x0) * GRID_TILE_CELLS;
+          const wide = Math.min(GRID_TILE_CELLS, width - from);
+          for (let row = 0; row < high; row += 1) {
+            for (let col = 0; col < wide; col += 1) {
+              const i = row * GRID_TILE_CELLS + col;
+              const value = (values[i] ?? NaN) + (more?.[i] ?? (more === undefined ? 0 : NaN));
+              if (Number.isNaN(value)) continue;
+              mask.add(from + col, (y - y0) * GRID_TILE_CELLS + row);
+              strip[(high - 1 - row) * width + from + col] = codeOf?.get(value) ?? value;
+            }
+          }
+        }
+        const bytes = new Uint8Array(strip.buffer);
+        for (let done = 0; done < bytes.length;) done += writeSync(out, bytes, done);
+      }
+    } finally {
+      closeSync(out);
+    }
+  } finally {
+    ground.close();
+    above?.close();
+  }
+  const boxes = boxesOf(mask);
+  if (boxes.length === 0) {
+    rmSync(raw, { force: true });
+    return ok(null);
+  }
+  const { west, south, east, north, cellM, width, height } = place;
+  const made = await tiffOfRaw(runner, raw, path, {
+    ...{ crs: utmEpsg(frame), box: [west, south, east, north] },
+    ...{ cols: width, rows: height, noData: NO_DATA },
+  });
+  if (!made.ok) return made;
+  return ok(
+    boxes.map(([col0, row0, col1, row1]) => [
+      west + col0 * cellM,
+      south + row0 * cellM,
+      west + col1 * cellM,
+      south + row1 * cellM,
+    ]),
+  );
+}

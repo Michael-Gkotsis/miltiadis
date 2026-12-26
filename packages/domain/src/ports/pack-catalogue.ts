@@ -56,6 +56,8 @@ export interface PackSummary {
   /** The size of the pack's archives, in bytes. */
   readonly bytes: number;
   readonly extent: ExtentE7 | null;
+  /** A coarse map of a region, drawn under the packs: nobody works in it, and it has no zone, cell or datum. */
+  readonly isOverview: boolean;
   readonly status: PackStatus;
   /** When the manifest was last written, wall clock, Unix epoch milliseconds. */
   readonly modifiedAtMs: number;

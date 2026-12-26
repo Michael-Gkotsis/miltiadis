@@ -6,8 +6,11 @@ import { datumName } from '../lib/datum-name.ts';
 import { extentOnGround, sizeInUnits } from '../lib/pack-figures.ts';
 import styles from './pack-card.module.css';
 
-/** `open`: this item is on the map. `copy`: another item with the same content is. */
-export type PackRelation = 'open' | 'copy' | null;
+/**
+ * `open`: this item is on the map. `copy`: another item with the same content is. `overview`: it lies under the
+ * packs, and nobody opens it to work in.
+ */
+export type PackRelation = 'open' | 'copy' | 'overview' | null;
 
 export interface PackCardProps {
   readonly pack: PackSummary;
@@ -46,6 +49,7 @@ export function usePackState(status: PackStatus, relation: PackRelation): string
       return t('chip.newer');
     case 'ok':
       if (relation === 'open') return t('chip.open');
+      if (relation === 'overview') return t('chip.overview');
       return relation === 'copy' ? t('chip.copy') : null;
   }
 }

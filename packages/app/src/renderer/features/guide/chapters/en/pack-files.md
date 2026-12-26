@@ -29,10 +29,12 @@ At least one height file is needed. Give several when they lie side by side, or 
 
 One file of laser points, from an aircraft or a drone, gives the ground and what stands on it: trees and buildings hide what lies behind them, as measured.
 
-- **Points that their maker sorted** say which of them are ground. That ground is taken as it is. Around a hole, such as below a large building, the ground is filled in from its edges.
-- **Points that nobody sorted**, as most drone programs make them, get a ground that the application works out. The list and the finished pack say that it is an estimate. It is good to a few decimetres nearly everywhere, and some spots can be metres off: ramps, bridges and very large roofs can stay in the ground.
+- **Points that their maker sorted** say which of them are ground. Surveys from aircraft mostly do, and OpenDroneMap does when it [was asked for the ground model](#drone/calculate). That ground is taken as it is. Around a hole, such as below a large building, the ground is filled in from its edges.
+- **Points that nobody sorted**, as drone programs often make them, get a ground that the application works out. The list and the finished pack say that it is an estimate. It is good to a few decimetres nearly everywhere, and some spots can be metres off: ramps, bridges and very large roofs can stay in the ground.
 
 The cells of the ground are as large as the usual distance between the points. Reading 20 million points takes up to a minute.
+
+Two things are not in the points: a picture of the ground, and often what the heights are measured from. Drop the picture with them, and [answer the window](#heights/measured-from).
 
 ## Contour lines and spot heights {#lines}
 
@@ -44,10 +46,21 @@ Between the lines nothing was measured. The list says how far off the ground is 
 
 A `.dxf` drawing holds many layers. The application asks once for the coordinate system that it was drawn in, and then shows each layer with what it holds.
 
-1. Choose the coordinate system.
+**In the CAD program**
+
+1. Check that the drawing is in real coordinates of the map, mostly metres. A drawing that begins at 0,0 or is in millimetres lands somewhere else on the earth, mostly without a message. Move or scale it in the CAD program first.
+2. Give each kind of thing a layer of its own, with a name that says it.
+3. Check that contour lines have their height entered. A label beside the line is not enough. A spot height may have it entered, or be a text that is the number; then keep these texts on a layer of their own.
+4. Save it as DXF.
+
+**In the window**
+
+1. Drop the `.dxf`, and choose the coordinate system.
 2. Look through the layers. The application goes by their names, in English and in Greek, such as `ROADS`, `BUILDINGS` or `CONTOURS`. Change any that is wrong, and choose {{new-pack:drawing.none}} for frames, dimensions and notes.
 
-Buildings and lakes must be closed lines or filled areas. Lines and points whose height was entered can be heights, and so can texts that are a number, such as the label of a spot height. A `.dwg` cannot be read: save it as DXF in the CAD program.
+Buildings and lakes must be closed lines or filled areas. Lines and points whose height was entered can be heights, and so can texts that are a number, such as the label of a spot height. A `.dwg` cannot be read.
+
+With contour lines or spot heights, one drawing is enough for a pack: the ground is worked out between them. Without any, drop a file of heights with it.
 
 ## Roads, water, buildings, names {#features}
 
@@ -76,7 +89,7 @@ With outlines of buildings, or a file of tree heights, the application lets buil
 - **Only an outline**: the building gets the typical height, 8 m unless you type another one in the step Area and details.
 - **Trees** come from a grid with the height of the trees above the ground. A file with `chm` or `canopy` in its name is taken for one, and you can say it of any height file. Without it, trees hide nothing.
 
-Heights that were measured from above with roofs and trees, such as a DSM, count before every estimate. Where one covers the whole area, nothing is estimated.
+Heights that were measured from above with roofs and trees, such as a DSM, count before every estimate. Where one covers the whole area, nothing is estimated, except in holes of that file.
 
 ## Your own shapes {#own}
 
@@ -109,7 +122,8 @@ A plain photograph has no place on the earth and cannot be used. A world file sa
 |---|---|
 | ECW, MrSID | Save it as GeoTIFF in a map program |
 | Photographs from a drone | [Calculate heights and a picture](#drone) first |
-| Points of heights as `.xyz` that do not stand in even rows | Save them as `.csv` with the columns `x`, `y` and `z` |
+| Points of the bare ground as `.xyz` that do not stand in even rows | Save them as `.csv` with the columns `x`, `y` and `z` |
+| All points of a drone survey as `.xyz` or `.ply` | Export them as `.laz`. In a `.csv` every tree top would count as ground |
 | CAD drawing as `.dwg`, or a `.dgn` that is refused | Save it as `.dxf` or GeoPackage |
 | Excel | Save it as `.csv` |
 | PDF | Ask for the data behind it |

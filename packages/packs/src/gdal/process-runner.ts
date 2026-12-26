@@ -118,6 +118,15 @@ function childEnvironment(options: ProcessRunnerOptions): Record<string, string>
   return { ...child, ...FIXED };
 }
 
+/** `env` for a program that does not know the formats `names` either. */
+function withoutFormats(
+  env: Readonly<Record<string, string>>,
+  names: readonly string[],
+): Record<string, string> {
+  const { GDAL_SKIP: unused } = env;
+  return { ...env, GDAL_SKIP: [...(unused === undefined ? [] : [unused]), ...names].join(',') };
+}
+
 /** A runner that starts the programs of one GDAL install. */
 export function createProcessRunner(options: ProcessRunnerOptions): GdalRunner {
   const env = childEnvironment(options);
@@ -128,13 +137,13 @@ export function createProcessRunner(options: ProcessRunnerOptions): GdalRunner {
   const command = (program: GdalProgram): string =>
     cwd === undefined ? program : join(cwd, program);
   return {
-    run: (program, args) =>
+    run: (program, args, without = []) =>
       new Promise((done) => {
         execFile(
           command(program),
           [...args],
           {
-            env,
+            env: without.length === 0 ? env : withoutFormats(env, without),
             timeout,
             killSignal: 'SIGKILL',
             maxBuffer: MAX_OUTPUT_BYTES,

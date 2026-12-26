@@ -14,6 +14,7 @@ import type {
   LayerSpecification,
   SourceSpecification,
 } from 'maplibre-gl';
+import { sheetTileUrlOf } from '../../pmtiles/protocol.ts';
 import { inGroup } from '../group.ts';
 
 /** A map sheet as the map draws it. */
@@ -23,7 +24,9 @@ export interface MapSheetLayer {
    * those of a name that is known are not read again.
    */
   readonly key: string;
-  /** Its archive in the mount of the pack. */
+  /** The mount of the pack that it lies beside. */
+  readonly mountId: string;
+  /** Its archive in that mount. */
   readonly path: string;
   readonly minZoom: number;
   readonly maxZoom: number;
@@ -56,10 +59,9 @@ export function filterBefore(filter: unknown): FilterSpecification | null | unde
 export const sheetLayerId = (key: string): string => `sheet-${key}`;
 export const isSheetLayer = (id: string): boolean => id.startsWith('sheet-');
 
-/** The sources of `sheets`, whose tiles `tileUrl` names. */
+/** The sources of `sheets`. */
 export const sheetSources = (
   sheets: readonly MapSheetLayer[],
-  tileUrl: (key: string) => string,
 ): Record<string, SourceSpecification> =>
   Object.fromEntries(
     sheets.map(({ key, minZoom, maxZoom, bounds }) => [
@@ -67,7 +69,7 @@ export const sheetSources = (
       {
         type: 'raster',
         tileSize: 256,
-        tiles: [tileUrl(key)],
+        tiles: [sheetTileUrlOf(key)],
         minzoom: minZoom,
         maxzoom: maxZoom,
         bounds: [...bounds],

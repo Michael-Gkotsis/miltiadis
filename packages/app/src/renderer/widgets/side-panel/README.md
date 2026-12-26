@@ -8,7 +8,8 @@ the edge to the strip closes it; a drag the other way widens it, up to half of t
   project, with find, one menu for all rows (`ui/use-row-menu.ts`), several at once, and the card of the chosen
   one below the list. `model/list-actions.ts` does one thing to both kinds in one step of the undo.
 - **Layers**: the switches in sections, each folded or hidden as one (`features/toggle-layers`).
-- **Pack**: the open terrain pack and the ways to another (`features/open-pack`, `features/new-pack`). It
+- **Pack**: the packs on the map (`features/region-packs`), the open one and the ways to another
+  (`features/open-pack`, `features/new-pack`). It
   goes on while it is closed, because it takes what is dropped on the window.
 - **Views**: the views of the map with a name (`features/named-views`).
 

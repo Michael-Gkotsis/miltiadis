@@ -30,11 +30,15 @@ import {
   pixelMetres,
   RASTER_MIN_ZOOM,
   tileRange,
+  type TileRange,
 } from '../raster/mercator.ts';
 import { ELEVATION_TILE_PX } from '../read-archive.ts';
 import { DEM_NO_DATA, demOf, type UtmDem } from './dem-utm.ts';
 import type { PackFraming } from './frame.ts';
 import type { PackError, Validated } from './validate.ts';
+
+/** The code of a pack whose files have no height in it. */
+export const PACK_NO_HEIGHTS = 'pack.no-heights';
 
 /** `gdal raster fill-nodata` is new in GDAL 3.11. */
 const MIN_GDAL_FILL = [3, 11] as const;
@@ -78,7 +82,7 @@ async function filled(
   const found = stats.success ? stats.data.bands[0]?.metadata[''] : undefined;
   if (found === undefined) {
     const message = 'the elevation inputs cover no cell of the pack';
-    return err(new UserError('pack.input-invalid', { message }));
+    return err(new UserError(PACK_NO_HEIGHTS, { message }));
   }
   if (Number(found.STATISTICS_VALID_PERCENT) >= 100) {
     return ok({ path: dem.path, hadHoles: false, emptyM: DEM_NO_DATA });
@@ -111,7 +115,7 @@ export interface HeightArchives {
 /**
  * Writes `elevation.pmtiles` into `outDir`, and `surface.pmtiles` when there are heights of the surface.
  * `working` is the working raster of the ground, `gridCellMm` the cell of the heights for analysis, null for a
- * pack without them.
+ * pack without them. `surfaces` are the heights of the surface, a later one over an earlier one.
  */
 export async function elevation(
   config: PackBuildConfig,
@@ -119,6 +123,7 @@ export async function elevation(
   framing: PackFraming,
   working: UtmDem,
   gridCellMm: number | null,
+  surfaces: readonly string[],
   runner: GdalRunner,
   workDir: string,
   outDir: string,
@@ -137,13 +142,47 @@ export async function elevation(
   if (!bare.ok) return bare;
   const ground = await write('elevation', bare.value);
   if (!ground.ok) return ground;
-  const dsm = config.grid?.dsm ?? null;
-  if (dsm === null) return ok({ ground: ground.value, surface: null });
+  if (surfaces.length === 0) return ok({ ground: ground.value, surface: null });
   // Where the surface has no height, it is the ground.
-  const over = await warp([...inputs, ...(dsm.under ?? []), dsm.path], 'dem_surface.tif');
+  const over = await warp([...inputs, ...surfaces], 'dem_surface.tif');
   if (!over.ok) return over;
   const surface = await write('surface', over.value);
   return surface.ok ? ok({ ground: ground.value, surface: surface.value }) : surface;
+}
+
+/**
+ * Warps the rasters `from`, a later one over an earlier one, to the pixels of the tiles of `range`, as raw
+ * heights in the file `raw`; a pixel without a height gets `emptyM`.
+ */
+export function warpToTiles(
+  from: readonly string[],
+  range: TileRange,
+  how: 'bilinear' | 'average',
+  emptyM: number,
+  raw: string,
+  runner: GdalRunner,
+): ReturnType<GdalRunner['run']> {
+  const size = [range.maxX - range.minX + 1, range.maxY - range.minY + 1];
+  return runner.run('gdalwarp', [
+    '-q',
+    '-overwrite',
+    '-t_srs',
+    'EPSG:3857',
+    '-te',
+    ...mercatorBounds(range).map(String),
+    '-ts',
+    ...size.map((tiles) => String(tiles * ELEVATION_TILE_PX)),
+    '-r',
+    how,
+    '-ot',
+    'Float32',
+    '-dstnodata',
+    String(emptyM),
+    '-of',
+    'ENVI',
+    ...from,
+    raw,
+  ]);
 }
 
 /** Writes the heights of `dem` as the archive `key` into `outDir`. */
@@ -187,28 +226,16 @@ async function archiveOf(
     for (let zoom = RASTER_MIN_ZOOM; zoom <= zMax; zoom += 1) {
       const range = tileRange(extentE7, zoom);
       const raw = join(levels, `z${String(zoom)}.bin`);
-      const size = [range.maxX - range.minX + 1, range.maxY - range.minY + 1];
-      const run = await runner.run('gdalwarp', [
-        '-q',
-        '-overwrite',
-        '-t_srs',
-        'EPSG:3857',
-        '-te',
-        ...mercatorBounds(range).map(String),
-        '-ts',
-        ...size.map((tiles) => String(tiles * ELEVATION_TILE_PX)),
-        // Detail at the last zoom, the mean of the cells under a pixel below it.
-        '-r',
-        zoom === zMax ? 'bilinear' : 'average',
-        '-ot',
-        'Float32',
-        '-dstnodata',
-        String(source.value.emptyM),
-        '-of',
-        'ENVI',
-        source.value.path,
+      // Detail at the last zoom, the mean of the cells under a pixel below it.
+      const how = zoom === zMax ? 'bilinear' : 'average';
+      const run = await warpToTiles(
+        [source.value.path],
+        range,
+        how,
+        source.value.emptyM,
         raw,
-      ]);
+        runner,
+      );
       if (!run.ok) return run;
       await tileElevation(raw, range, config.demStepInv, writer, zlibDeflate);
     }

@@ -96,7 +96,7 @@ export interface GridController {
 
 type GridMap = Pick<
   MapAdapter,
-  'camera' | 'createGeoJsonOverlay' | 'onMoveEnd' | 'relief' | 'frameBox'
+  'camera' | 'createGeoJsonOverlay' | 'onMoveEnd' | 'relief' | 'frameBoxes' | 'onBasePack'
 >;
 
 /** The size of the map on the screen, as its element says it. */
@@ -141,17 +141,22 @@ export function followGrid(
       camera: map.camera,
     };
     const all = labelFeatures(system, grid, built.spacingM, screen);
-    const box = map.relief.get() === null ? null : map.frameBox();
-    // In 3D the edges of the view look past the pack, where the values would hang in the air.
+    const boxes = map.relief.get() === null ? null : map.frameBoxes();
+    // In 3D the edges of the view look past the packs, where the values would hang in the air.
     const isOn = ({ geometry }: (typeof all.features)[number]): boolean => {
-      if (box === null || geometry.type !== 'Point') return true;
+      if (boxes === null || geometry.type !== 'Point') return true;
       const [lon, lat] = geometry.coordinates;
-      return lon > box[0] && lat > box[1] && lon < box[2] && lat < box[3];
+      return boxes.some(
+        ([west, south, east, north]) => lon > west && lat > south && lon < east && lat < north,
+      );
     };
     labels.setData({ ...all, features: all.features.filter(isOn) });
   };
 
   const stopMoves = map.onMoveEnd(draw);
+  const stopPacks = map.onBasePack(() => {
+    if (map.relief.get() !== null) draw(map.camera.view());
+  });
   const stopRelief = map.relief.onChange(() => {
     draw(map.camera.view());
   });
@@ -165,6 +170,7 @@ export function followGrid(
     },
     stop() {
       stopMoves();
+      stopPacks();
       stopRelief();
       lines.remove();
       labels.remove();

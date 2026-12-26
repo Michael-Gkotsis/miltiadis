@@ -33,6 +33,7 @@
     "savePoints": "Save the points for QGIS",
     "remove": "Remove…",
     "notKept": "The file was too large to keep. Import it again.",
+    "otherPack": "It lies beside {name}. Work in that pack to change this.",
     "noPoints": "The file itself says where it lies.",
     "whiteClear": "Its white is see-through."
   },

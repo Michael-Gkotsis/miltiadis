@@ -811,6 +811,80 @@ export interface MgrsSquareLabel {
     readonly latDeg: number;
     readonly lonDeg: number;
 }
+export declare const OVERVIEW_ZOOM_MAX = 8;
+export type OverviewManifest = z.infer<typeof OverviewManifestV1>;
+export declare const OverviewManifestV1: z.ZodMiniObject<{
+    kind: z.ZodMiniLiteral<"overview-pack">;
+    schemaVersion: z.ZodMiniLiteral<1>;
+    id: z.ZodMiniString<string>;
+    name: z.ZodMiniString<string>;
+    description: z.ZodMiniString<string>;
+    fictional: z.ZodMiniBoolean<boolean>;
+    contentHash: z.ZodMiniString<string>;
+    builtOn: z.ZodMiniString<string>;
+    builder: z.ZodMiniObject<{
+        version: z.ZodMiniString<string>;
+        gdal: z.ZodMiniString<string>;
+        proj: z.ZodMiniString<string>;
+    }, z.core.$strict>;
+    extentE7: z.ZodMiniObject<{
+        minLonE7: z.ZodMiniNumber<number>;
+        minLatE7: z.ZodMiniNumber<number>;
+        maxLonE7: z.ZodMiniNumber<number>;
+        maxLatE7: z.ZodMiniNumber<number>;
+    }, z.core.$strict>;
+    sources: z.ZodMiniArray<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        title: z.ZodMiniString<string>;
+        role: z.ZodMiniEnum<{
+            elevation: "elevation";
+            imagery: "imagery";
+            vector: "vector";
+        }>;
+        licence: z.ZodMiniString<string>;
+        attribution: z.ZodMiniString<string>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        fileSha256: z.ZodMiniString<string>;
+        fileCount: z.ZodMiniNumber<number>;
+    }, z.core.$strict>>;
+    licence: z.ZodMiniString<string>;
+    attribution: z.ZodMiniString<string>;
+    layers: z.ZodMiniArray<z.ZodMiniObject<{
+        format: z.ZodMiniLiteral<"pmtiles">;
+        encoding: z.ZodMiniEnum<{
+            jpeg: "jpeg";
+            mvt: "mvt";
+            png: "png";
+            "terrarium-png": "terrarium-png";
+            webp: "webp";
+        }>;
+        path: z.ZodMiniString<string>;
+        bytes: z.ZodMiniNumber<number>;
+        fileSha256: z.ZodMiniString<string>;
+        contentHash: z.ZodMiniString<string>;
+        tileSizePx: z.ZodMiniNullable<z.ZodMiniUnion<readonly [
+            z.ZodMiniLiteral<256>,
+            z.ZodMiniLiteral<512>
+        ]>>;
+        tileCount: z.ZodMiniNumber<number>;
+        sourceCellMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        vectorLayers: z.ZodMiniArray<z.ZodMiniString<string>>;
+        demStepInv: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        noDataFilled: z.ZodMiniBoolean<boolean>;
+        verticalErrorMm: z.ZodMiniNullable<z.ZodMiniNumber<number>>;
+        acquiredOn: z.ZodMiniNullable<z.ZodMiniString<string>>;
+        key: z.ZodMiniEnum<{
+            basemap: "basemap";
+            elevation: "elevation";
+        }>;
+        minZoom: z.ZodMiniNumber<number>;
+        maxZoom: z.ZodMiniNumber<number>;
+    }, z.core.$strict>>;
+    area: z.ZodMiniNullable<z.ZodMiniObject<{
+        id: z.ZodMiniString<string>;
+        name: z.ZodMiniString<string>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 export declare const PACK_ATTRIBUTION_MAX = 2000;
 export declare const PACK_MANIFEST_MAX_BYTES = 8388608;
 export declare const PACK_ORIGINALS_MAX = 10000;
@@ -1474,6 +1548,7 @@ export interface PackSummary {
     readonly licence: string | null;
     readonly bytes: number;
     readonly extent: ExtentE7 | null;
+    readonly isOverview: boolean;
     readonly status: PackStatus;
     readonly modifiedAtMs: number;
 }
@@ -2227,6 +2302,8 @@ export declare const SettingDefaults: {
         600
     ];
     readonly 'map.relief.times': 1;
+    readonly 'map.packs.hidden': [
+    ];
     readonly 'map.relief.objects': true;
     readonly 'map.strengths': {
         readonly slopes: 60;
@@ -2326,6 +2403,7 @@ export declare const SettingSchemas: {
         z.ZodMiniLiteral<2>,
         z.ZodMiniLiteral<3>
     ]>;
+    readonly 'map.packs.hidden': z.ZodMiniArray<z.ZodMiniString<string>>;
     readonly 'map.relief.objects': z.ZodMiniBoolean<boolean>;
     readonly 'map.strengths': z.ZodMiniObject<{
         slopes: z.ZodMiniNumber<number>;
@@ -2654,6 +2732,7 @@ export declare const packFrameOf: (m: Pick<PackManifest, 'frame'>) => PackFrame;
 export declare function parseCoordinateText(text: string, grid: SheetGrid): Answer;
 export declare function parseMapSheet(bytes: Uint8Array): Result<MapSheet, DataError>;
 export declare function parseMgrs(text: string): Result<MgrsCell, MgrsParseError>;
+export declare function parseOverviewManifest(bytes: Uint8Array): Result<OverviewManifest, DataError> | null;
 export declare function parsePackManifest(bytes: Uint8Array): Result<PackManifest, DataError>;
 export declare const parseProjectDrawings: (bytes: Uint8Array) => Result<ProjectDrawings, DataError>;
 export declare const parseProjectGroups: (bytes: Uint8Array) => Result<ProjectGroups, DataError>;
@@ -3420,4 +3499,69 @@ export declare function readSha256Vectors(text: string): {
 };
 export declare function seededInts(seed: number): SeededInts;
 export declare function toPackSummary(pack: PackDetail): PackSummary;
+```
+
+## `@miltiadis/domain/tiles`
+
+```ts
+export type Convex = readonly SquarePoint[];
+export type Ground = (z: number) => readonly Convex[];
+export interface SquareBox {
+    readonly west: number;
+    readonly north: number;
+    readonly east: number;
+    readonly south: number;
+}
+export type SquarePoint = readonly [
+    x: number,
+    y: number
+];
+export declare const TILE_MARGIN: number;
+export interface TilePlace {
+    readonly depth: number;
+    readonly place: readonly [
+        column: number,
+        row: number
+    ];
+}
+export interface TileShare {
+    readonly index: number;
+    readonly areas: readonly Convex[] | null;
+}
+export interface VectorPart {
+    readonly bytes: Uint8Array;
+    readonly depth: number;
+    readonly place: readonly [
+        column: number,
+        row: number
+    ];
+    readonly areas: readonly Convex[] | null;
+    readonly without?: ReadonlySet<string>;
+}
+export declare class WireReader {
+    #private;
+    constructor(bytes: Uint8Array);
+    get isMore(): boolean;
+    varint(): number;
+    part(): Uint8Array;
+    skip(wire: number): void;
+    take(length: number): Uint8Array;
+}
+export declare function boxGround({ minLonE7, minLatE7, maxLonE7, maxLatE7 }: ExtentE7): Ground;
+export declare function boxOf(shape: Convex): SquareBox;
+export declare function boxShape({ west, north, east, south }: SquareBox): Convex;
+export declare function cut(ground: readonly Convex[], shapes: readonly Convex[]): Cut;
+export declare function eachField(bytes: Uint8Array, onField: (field: number, message: WireReader) => boolean): void;
+export declare function enlargeHeights(from: Uint32Array, sidePx: number, { depth, place }: TilePlace): Uint32Array<ArrayBuffer>;
+export declare function fillHeights(pixels: Uint32Array, sidePx: number): void;
+export declare function frameGround(manifest: Framed): Ground;
+export declare function joinVectorTiles(parts: readonly VectorPart[]): Uint8Array<ArrayBuffer>;
+export declare function layPixels(out: Uint32Array, from: Uint32Array, sidePx: number, areas: readonly Convex[] | null): void;
+export declare function meets(a: SquareBox, b: SquareBox): boolean;
+export declare function outsideOf(box: SquareBox, shapes: readonly Convex[], quarterings?: number): readonly Convex[];
+export declare function sharesOf(frames: readonly (readonly Convex[])[], [z, x, y]: readonly [
+    z: number,
+    x: number,
+    y: number
+]): readonly TileShare[];
 ```

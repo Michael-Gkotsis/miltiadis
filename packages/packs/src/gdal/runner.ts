@@ -2,7 +2,7 @@
  * The `GdalRunner` port: the one door through which the pack builder calls GDAL (M1 plan 2.4).
  *
  * @remarks
- * Owns: the port, the programs the builder may start, the oldest GDAL it takes and the version check.
+ * Owns: the port, the programs the builder may start, leaving formats out of a call, the oldest GDAL it takes and the version check.
  * Does not own: starting a program (`process-runner.ts`) or replaying one (`recorded-runner.ts`); the
  * arguments of a call (the steps).
  * Runs in: Node 24 and 26 only.
@@ -24,9 +24,13 @@ export interface GdalOutput {
 export interface GdalRunner {
   /**
    * Runs `program` with `args`, each passed as one argument, never through a shell. A failure is
-   * `pack.gdal-missing`, `pack.gdal-timeout` or `pack.gdal-failed`.
+   * `pack.gdal-missing`, `pack.gdal-timeout` or `pack.gdal-failed`. The formats `without` are unknown to it.
    */
-  run(program: GdalProgram, args: readonly string[]): Promise<Result<GdalOutput, UserError>>;
+  run(
+    program: GdalProgram,
+    args: readonly string[],
+    without?: readonly string[],
+  ): Promise<Result<GdalOutput, UserError>>;
 }
 
 /** The versions of the GDAL a runner starts, as the manifest records them. */
@@ -40,6 +44,22 @@ export const MIN_GDAL = [3, 8] as const;
 
 /** `gdal raster tile`, which cuts imagery, is new in GDAL 3.11. */
 export const MIN_GDAL_IMAGERY = [3, 11] as const;
+
+/**
+ * Every format that the GDAL of `runner` knows but `only`, to be left out of a call.
+ *
+ * SECURITY: GDAL tells the format of a file by what is in it, and some formats name other files. So a file of
+ * another person that should be a picture is opened by a GDAL that knows no more than pictures.
+ */
+export async function formatsBut(
+  only: readonly string[],
+  runner: GdalRunner,
+): Promise<Result<readonly string[], UserError>> {
+  const listed = await runner.run('gdalinfo', ['--formats']);
+  if (!listed.ok) return listed;
+  const names = [...listed.value.stdout.matchAll(/^ {2}(\S.*?) -[a-z, ]*raster[a-z, ]*- \(/gm)];
+  return ok(names.flatMap(([, name = '']) => (only.includes(name) ? [] : [name])));
+}
 
 /** What each runner answered: a build asks several times, and every question starts two programs. */
 const answered = new WeakMap<GdalRunner, GdalVersions>();

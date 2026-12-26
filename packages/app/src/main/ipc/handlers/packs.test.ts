@@ -48,15 +48,15 @@ function harness(folders: readonly string[]) {
     mounts,
     files,
     replies,
-    open: (item: number) => call('packs:open', { item }),
-    close: (mountId: string) => call('packs:close', { mountId }),
+    open: (item: number, isBeside = false) => call('packs:open', { item, isBeside }),
+    close: (mountId: string, isBeside = false) => call('packs:close', { mountId, isBeside }),
   };
 }
 
 // `slow` (test-strategy Rule 4): about 70 ms against the 50 ms cap of a unit test; it opens real
 // pack folders through the two channels.
 test(
-  'packs:open and packs:close hold at most two packs, bind a mount id to one folder, give no path away and leak no handle',
+  'packs:open and packs:close hold at most two open packs, let those beside them give way, bind a mount id to one folder, give no path away and leak no handle',
   { tags: ['security', 'slow'] },
   async () => {
     const shelf = packShelf();
@@ -108,6 +108,18 @@ test(
       // Once nothing holds the mount id, the other folder that claims it may take it.
       expect.soft(await open(2)).toMatchObject({ ok: true });
       mounted(idA, idC);
+
+      // A pack that is only drawn beside takes no place of the two, and gives way to a copy that is opened.
+      await close(idA);
+      expect.soft(await open(1, true)).toMatchObject({ ok: true });
+      expect.soft(await open(3)).toMatchObject({ ok: true });
+      mounted(idA, idB, idC);
+      expect.soft(await open(2, true)).toMatchObject({ ok: false });
+      expect.soft(await open(2)).toMatchObject({ ok: true });
+      mounted(idA, idB);
+      // It is the one to work in now, so a late request to close the pack beside does not reach it.
+      expect.soft(await close(idA, true)).toMatchObject({ ok: true });
+      mounted(idA, idB);
 
       // Quitting closes everything, and a pack that was still being opened is not kept.
       await mounts.closeAll();

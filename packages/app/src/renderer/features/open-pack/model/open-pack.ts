@@ -216,7 +216,12 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
     packs.send({ kind: 'opened', pack: opened, patches, sheets });
     const { mountId, manifest } = opened;
     // The same pack opened again keeps its id: closing it would take the new mount away.
-    if (previous !== null && previous.mountId !== mountId) await api.packs.close(previous.mountId);
+    // One that is drawn beside the new pack from now on belongs to `features/region-packs`.
+    const { beside } = packs.store.getState();
+    const isKept = [mountId, ...beside.map((each) => each.mountId)].includes(
+      previous?.mountId ?? '',
+    );
+    if (previous !== null && !isKept) await api.packs.close(previous.mountId);
     // A setting that cannot be written costs only the reopening at the next start.
     await api.settings.set('library.lastPack', {
       uid: manifest.id,
@@ -326,7 +331,12 @@ export function createOpenPack({ api, packs }: OpenPackDeps): OpenPackModel {
       if (packs.store.getState().status === 'opening') return;
       const { row } = deletion;
       store.setState({ deletion: { row, isUnderWay: true } });
-      const { pack } = packs.store.getState();
+      const { pack, beside } = packs.store.getState();
+      const drawn = beside.find(({ item }) => item === row.item);
+      if (drawn !== undefined) {
+        packs.send({ kind: 'beside', packs: beside.filter((each) => each !== drawn) });
+        await api.packs.close(drawn.mountId);
+      }
       if (pack?.item === row.item) {
         // Off the map before its files go, so that nothing reads them.
         packs.send({ kind: 'closed' });

@@ -42,17 +42,20 @@ export type { Library, LibraryProblemCode } from './library.ts';
 export type { Packs } from './packs.ts';
 export { BUILD_STEPS } from '../../../ipc-contract/new-pack.ts';
 export type {
+  AreaAnswer,
+  AreaCut,
   BuildFailureCode,
   BuildStep,
   Compared,
   FilesPurpose,
   HeightsRole,
   NewPackFile,
+  NewPackProgress,
   PackQuality,
   LayerAnswer,
   Shapes,
 } from '../../../ipc-contract/new-pack.ts';
-export { createIpcNewPack, type NewPack } from './new-pack.ts';
+export { createIpcNewPack, type JoinPacks, type NewPack } from './new-pack.ts';
 export { createIpcSheets, type SheetOrigin, type Sheets } from './sheets.ts';
 export { SHEET_VIEW_TILE_PX, sheetTileUrl } from '../../../ipc-contract/sheets.ts';
 export type {

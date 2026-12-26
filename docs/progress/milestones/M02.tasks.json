@@ -751,8 +751,12 @@
         "M02-T42"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "done",
+      "evidence": [
+        "Written by claude-opus-5-6, with the exact packs of M02-T180 to T188 (PR 40).",
+        "25 Dec 2026: a public drone survey of a quarry (225 photos, MIT licence) was worked out with OpenDroneMap to heights of the ground and of the surface at 0.1 m and a picture at 0.05 m. \"New pack from files\" made a pack of them at the first try. In the application, at 037ae57, it was looked at flat and in 3D: no error, photo and surface fit, and a sight line has the same figures in both. Not nice: smeared walls and sides of trees, and a rim where the survey ends. A sight line from a place without a height drew a nonsense graph; mended in PR 42 (`answers.test.ts`). The photos, the files and the packs are not in the repository, by the owner's word of 25 Dec 2026, 15:04 UTC.",
+        "25 Dec 2026, textured models: the model of the same survey takes 771 MB against 225 MB for surface and picture, up to 2.8 GB of graphics memory, and two new packages; walls and trees look better close up, ground and cliffs nearly the same, and no tool would answer better. Shown to the owner side by side; their card, 20:00 UTC: \"Stay with the drone pack\"."
+      ]
     },
     {
       "id": "M02-T44",
@@ -764,8 +768,13 @@
         "M02-T43"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "Written by claude-opus-5-6. Figures, how they were taken and what is slower than it needs to be: `docs/performance/ground-3d-M2.md`.",
+        "26 Dec 2026, at 5a79520 on the build machine, without a graphics card. Flat map, 5 starts of each version: 53.6 s before 3D, 54.6 s with it, 56.2 s now, and starts of one version differ by up to 19 %; the graphics card gets the same work with 3D as before it. 3D: 2.2 to 4.9 times the time of the same tilted view on the flat map; blocks of buildings and woods add 23 % in the dense city; the graphics process takes 530 to 741 MB, and gives it back on leaving 3D.",
+        "The M2 session reports `relief.journey.ts` passed by mouse and by touch. Test versions with 3D went to the owner from 25 Dec 2026 on; on their desktop (RTX 4070) test version 9 showed 6.9 / 8.3 / 9.9 ms a frame in 3D with a photo, before blocks and roofs came in.",
+        "Open: frame times of the flat map and frame times and memory of 3D on the reference machine, the laptop."
+      ]
     },
     {
       "id": "M02-T60",
@@ -1410,9 +1419,10 @@
         "Chapters `studio` and `print` are new; `pack`, `pack-files`, `heights`, `drone`, `refused`, `relief`, `projects`, `screen`, `buttons`, `drawings`, `keys` and `terrain` are in line with exact packs, the side panel, the looks and the keys. 25 Dec 2026, on 75a5bf7d (joined with milestone/m2 at edd826ee): all 16 journeys by mouse and the studio journey by touch passed. A test holds every key of the studio to its chapter.",
         "File formats tried again with the shipped GDAL and a system given: `.asc`, `.xyz`, Surfer `.grd`, SAGA, ERS, pictures with a world file, tables, DXF and MIF are read. No `.dgn` was tried.",
         "Independent review of eda5890e: merge after fixes, 19 findings, corrected in 71ebd7b3. That a viewshed left on the map stands in the studio's map was seen on the screen.",
-        "Chapter `sheets` on map sheets (M15), and how sight lines, viewsheds and layers come in a video. Independent review of c2981460: merge after fixes, 11 findings, all corrected; four faults of the import window itself went to the thread of M15. Way from the chapter into the window and back tried on the screen."
+        "Chapter `sheets` on map sheets (M15), and how sight lines, viewsheds and layers come in a video. Independent review of c2981460: merge after fixes, 11 findings, all corrected; four faults of the import window itself went to the thread of M15. Way from the chapter into the window and back tried on the screen.",
+        "Buildings and woods, and the whole way from drone photographs to a pack (`drone`, `pack`, `pack-files`, `heights`, `refused`). A real survey of 225 photographs was built in the application in six ways: both height files and picture, each height file alone, the .laz alone, with the picture, and all four; a photograph itself is refused with a reason. Ground of the .laz alone against dtm.tif, after the constant shift: 0.34 m at 95 of 100 places. Independent review of 7d102665: not ready, 8 mistakes and 11 inexact places, corrected in 1c0babab. On d078f35e, 26 Dec 2026: static, unit and gates ok, all 18 journeys by mouse passed."
       ],
-      "notes": "Still to come, with the parts themselves: further file types, neighbouring packs, buildings and woods."
+      "notes": "Still to come, with the parts themselves: more kinds of drone points and whole survey folders, neighbouring packs."
     },
     {
       "id": "M02-T170",
@@ -1920,6 +1930,18 @@
     {
       "id": "M02-X16",
       "text": "An exact pack holds every pixel of its pictures, every height that lies on its grid and, unless switched off, its original files byte for byte; the difference of all other heights is measured and stated. A smaller pack of the same files can be built. A pack from a drone survey with ground, surface and aerial picture works in every tool of M2, in 2D and 3D (T180 to T188).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X17",
+      "text": "The performance pass has covered every row of `docs/progress/M2-final-check.md`, each feature on its own and all together; each has its time and memory, or the reason why it cannot be measured here, and nothing is slower than it needs to be without a written reason (owner, 26 December 2026).",
+      "passes": false,
+      "evidence": []
+    },
+    {
+      "id": "M02-X18",
+      "text": "One independent review has covered every row of the same list, each feature on its own and all together, for function, coherence and meaning; no finding is open that the owner has not accepted (owner, 26 December 2026).",
       "passes": false,
       "evidence": []
     }

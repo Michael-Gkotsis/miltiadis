@@ -13,7 +13,7 @@ Only heights are needed. Everything else is better with more.
 | Rivers, lakes, buildings, woods | A file with those **shapes** |
 | Names, and finding a place by its name | A file with **names** as points |
 | {{toggle-layers:imagery.label}} | A **picture** that knows its place, such as an aerial photograph |
-| Sight lines that count roofs and trees, and houses that stand up in 3D | Heights measured **over** them, beside those of the ground. See [which heights to take](#heights/which) |
+| Sight lines that count roofs and trees, and houses that stand up in 3D | Best: heights measured **over** them, beside those of the ground. See [which heights to take](#heights/which). One file of laser points gives both. Else outlines of buildings or a file of tree heights, from which the application [estimates them](#pack-files/objects) |
 
 [Files and formats](#pack-files) lists every kind of file that can be read.
 
@@ -30,6 +30,18 @@ Only heights are needed. Everything else is better with more.
 
 You can close the window while it builds and go on working. A line in {{side-panel:pack}} says that it is building, and its button opens the window again.
 
+## Start from what you have {#start}
+
+| You have | Do this |
+|---|---|
+| Photographs from a drone | They cannot go in as they are. [A second program](#drone) makes heights and a picture of them first |
+| Files that a drone program made | Drop `dtm.tif`, `dsm.tif` and the aerial picture together. [Which is which](#drone/files) |
+| One file of laser points, `.laz` or `.las` | Drop it. It gives the ground and [what stands on it](#pack-files/points) |
+| A CAD drawing with contour lines or spot heights | Save it as `.dxf` and drop it. [Each layer becomes something](#pack-files/cad) |
+| A CAD drawing without heights | The same, together with a file of heights for the area |
+| A map as PDF, scan or CorelDRAW drawing | It is a picture and makes no pack. Lay it [over the map of a pack](#sheets) |
+| Nothing yet | Get heights from [one of these sources](#heights/cells) and an OpenStreetMap extract of the region |
+
 ## Answer what the window asks {#answers}
 
 The application finds out most things by itself. It asks when a file does not say something, and you can correct what it found.
@@ -38,19 +50,21 @@ The application finds out most things by itself. It asks when a file does not sa
 |---|---|
 | {{new-pack:systems.choose}} | The system that the numbers in the file belong to. Common ones are in the list. For any other, choose {{new-pack:systems.other}} and type its EPSG number |
 | {{new-pack:shapes.choose}} | What the shapes are: roads, tracks, rivers, buildings, woods, places or summits |
-| {{new-pack:role.ground}} or {{new-pack:role.surface}} | For each file with heights: the bare ground, or what stands on it |
+| {{new-pack:role.ground}}, {{new-pack:role.surface}} or {{new-pack:role.canopy}} | For each grid of heights: the bare ground, the top of what stands on it, or only how high the trees are. It is filled in already, as ground if the name does not say otherwise |
 
 The system comes with the file, on the page or from the person who gave it to you. If you choose one that cannot be right for the numbers, the window goes on asking. But a wrong one that could be right is taken, and puts the file somewhere else, sometimes only 200 m away. Compare a road or a summit when the pack is open.
 
-A file whose name holds `dsm` or `surface` is taken for the surface by itself, when heights of the ground, about as fine, lie under it. Check it in the list.
+A file whose name holds `dsm` or `surface` as a word of its own, such as `site_dsm.tif`, is taken for the surface by itself, when heights of the ground, about as fine, lie under it. Check it in the list.
 
 ## Set the area and the details {#area}
 
-**The area.** Pull the blue corners. Dashed lines show how far each file reaches, and the finest heights are shaded. {{new-pack:area.everything}} takes all your files. The other button takes only the ground with the finest heights.
+**The area.** Pull the blue corners. Dashed lines show how far each file reaches, and the finest heights are shaded. {{new-pack:area.everything}} takes all ground that has heights; roads and pictures beyond it are cut. If some of your heights are finer than others, a second button takes only the finest.
 
 {{new-pack:area.datum}}: you are asked only when a file does not say it. A wrong choice shifts every height: [how to find out](#heights/measured-from).
 
-{{new-pack:area.error}}: how far a height may be off. The application fills in what is usual for the size of the cells. Type a better number if the publisher gives one: it decides when an answer is called uncertain.
+{{new-pack:area.error}}: how far a height may be off. The application fills in the number of a known publisher, or what it found by comparing inside laser points and contour lines, or else what is usual for the size of the cells. Type a better number if the publisher gives one: it decides when an answer is called uncertain.
+
+{{new-pack:objects.title}} is there when your files hold buildings or tree heights that have to be [estimated](#pack-files/objects). For files that are not very large it says how many buildings have a height. For buildings you can type {{new-pack:objects.typical}} and {{new-pack:objects.floor}} as they are usual in the area.
 
 {{new-pack:area.sources}}: who made each file and under which licence. This is written into the pack and shown with the map.
 
@@ -79,7 +93,7 @@ To make the smaller one, open the exact pack and press {{new-pack:built.smaller}
 
 ## How large it can be {#size}
 
-A pack can be up to 100 km long. Ask for about 94 km, because the edge is turned to the grid and rounded outward.
+One pack can be up to 100 km long. A larger area is [built as several packs](#pack/large), which the map shows as one.
 
 The window says the size of the pack, the free space and the time before you build. Finer heights cost much more than a larger area: cells half as large make four times as many.
 
@@ -92,6 +106,28 @@ The window says the size of the pack, the free space and the time before you bui
 | Up to 100 km | 2 m |
 
 Finer files are accepted and are brought to these cells. Heights that you [add later](#heights/better) keep cells of 1 m, or of 2 m in a pack over 56 km. So for finer cells, make a small pack that has the fine heights from the start.
+
+## A large area {#large}
+
+An area longer than about 94 km is cut into several packs. You do nothing for that: the picture shows the cuts as blue lines, with a number for each pack.
+
+- {{new-pack:area.packs.label}}: how many packs it becomes. More packs keep all cells of your files. Fewer packs have coarser heights.
+- A part without heights is left out.
+- Where the area crosses from one grid zone into the next, the packs reach a little over the border. Nothing is missing there.
+
+The packs are built one after another, and a coarse map of the whole area at the end. You can press {{new-pack:build.stop}} and go on another day: open this window again, and press {{new-pack:begun.goOn}} beside the area. Finished packs are not built again. Leave your files where they are until all packs are ready.
+
+If one pack fails, the others are built all the same. {{new-pack:builtArea.retry}} tries again.
+
+A calculation works in one pack at a time. To look or measure across a cut, [join the packs](#pack/join) around that place.
+
+## Several packs as one map {#join}
+
+All packs of your library that lie near each other are drawn together. You work in one of them, the one with the yellow edge.
+
+- To work in another, press it on the map, then {{region-packs:card.work}}. The list {{region-packs:title}} in {{side-panel:pack}} does the same, and hides packs that you do not want to see.
+- If a view, a sight line or a profile stops at the edge of the pack, its card says so, and offers the pack beside it.
+- {{region-packs:join}} makes one new pack out of those that you choose, up to 100 km long. The old packs stay.
 
 ## Read how close it came {#result}
 
