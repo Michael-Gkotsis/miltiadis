@@ -45,6 +45,8 @@ What 3D costs the graphics card stands in [its own document](ground-3d-M2.md), w
 | D3 | Pull a point of a line, 30 steps | | blocks up to 102 ms |
 | D7 | Undo, redo | no block | block 81 ms |
 
+**Every further kind (D4)**, drawn one after the other: line, freehand, arrow, corridor, area, freehand area, rectangle, circle, ellipse, sector, wide arrow, marker, text and note. None blocks the window for 50 ms, and neither does a type of the planner's own (D5), made and drawn.
+
 With 2,300 drawings a step of pulling a point takes about 15 ms of the window. About a quarter of it looks for places near by to join to. That is far more than a plan holds, so nothing was changed.
 
 ## Terrain tools

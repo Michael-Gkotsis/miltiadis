@@ -76,8 +76,8 @@ A cell holds *ok* with the place of its evidence, a finding with its number, or 
 | D1 | Way with legs, bearing, area, range rings, text | Length, area and direction against a separate calculation | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D2 | Curves, roads, bends, fixed angles, joining | Every key that changes them | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D3 | Points: add, move, remove, exact entry | On every kind of line | ok, [measured](../performance/whole-app-M2.md) | | | |
-| D4 | Every further kind of line, area and marker | Dashes, arrows, ends, fills, sizes | | | | |
-| D5 | Own types and their meaning | Label, look, card | | | | |
+| D4 | Every further kind of line, area and marker | Dashes, arrows, ends, fills, sizes | ok, [measured](../performance/whole-app-M2.md) | | | |
+| D5 | Own types and their meaning | Label, look, card | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D6 | Groups, several at once, order, lock, hide | The list and the map agree | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D7 | Remove, bring back, undo, redo | Each kind of change | ok, [measured](../performance/whole-app-M2.md) | | | |
 | D8 | Send to and bring in from other programs | GeoJSON, KML, GPX, tables; hostile files | ok, [measured](../performance/whole-app-M2.md) | | | |
