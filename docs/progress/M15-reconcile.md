@@ -12,7 +12,7 @@ GDAL has shipped since M2 (ADR-0057, ADR-0070), and a process of its own already
 | T05: `ImageSheetSource`, `TiffSheetSource`, the library `geotiff` in the window | Not built. GDAL reads PNG, JPEG, TIFF, BigTIFF, BMP and WebP | No limit of 64 megapixels, and one dependency less |
 | T05, T06: a PDF is rendered in blocks while it is warped | The hidden window draws the page once as pictures of 2,048 pixels; the builder takes them as one picture | The page is drawn in seconds, and the window can close before the warp starts |
 | T09: `tools sheet import`, equal hashes from the application and the tools | Not built, as the foundation review (A14) advises | One way in |
-| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process. Tiles of a folder or of a PMTiles archive are copied into an MBTiles file first, unchanged | Already shipped and already isolated |
+| T11: MBTiles read by our own SQLite process | GDAL's MBTiles reader in the builder process. | Already shipped and already isolated |
 | Warp workers beside the map, budgets for them | The builder process, which M2 has measured beside the map | Nothing new competes with the map |
 | 110 tests | 22 tests, 1 journey (below) | Most of the code is not written |
 
@@ -120,4 +120,4 @@ The points and their undo have a module of their own (`placed-points.ts`). In a 
 4. After "Move the points…" of a page, "Back" led to a step without a picture of the page and without a way on. The points are kept there: they move along onto a sharper drawing of the page, and another page starts without them.
 5. A file with a grid of the other side of the equator, or of a sheet whose shape differs by more than the rounding of its pixels, is not taken without a word. What could not be checked stays on the screen for as long as the points do.
 
-Not told apart: another page or file of exactly the same shape. The guide asks for the same page.
+Not told apart: another page or file of exactly the same shape. The guide asks for the same page. A sheet that is built keeps no note of what was in doubt about its points: the planner was told before it was built, and points saved from it name the grid and size that it was built with.

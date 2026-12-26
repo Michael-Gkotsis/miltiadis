@@ -304,11 +304,14 @@ export function createPlacing({ api, packs, sheets }: PlacingDeps): Placing {
       if (file === null) return;
       const ready = await ask<PreparedSheet>('preparing', () => api.prepare(drawing()));
       if (ready === null) return;
-      const { sheet: before, page, placedPage } = now();
+      const { sheet: before, page, placedPage, doubts } = now();
       // After a look back at the file the points are still there, also on a sharper drawing of the page.
       // On another page they would stand at places that mean nothing there.
-      if (before === null || page !== placedPage) points.placeAsStated(ready);
-      else if (before.widthPx !== ready.widthPx || before.heightPx !== ready.heightPx) {
+      const isSameSize = before?.widthPx === ready.widthPx && before.heightPx === ready.heightPx;
+      // Points of a file that names no size may be in the pixels of either drawing: it has to be opened again.
+      const isLost = page !== placedPage || (!isSameSize && doubts.includes('size'));
+      if (before === null || isLost) points.placeAsStated(ready);
+      else if (!isSameSize) {
         points.scale([ready.widthPx / before.widthPx, ready.heightPx / before.heightPx]);
       }
       store.setState({ step: 'place', sheet: ready, placedPage: page });

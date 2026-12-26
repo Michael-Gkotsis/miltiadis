@@ -132,7 +132,7 @@ A new sheet hides the map under it, with its names, so that nothing is seen twic
 
 A file of this application also says its grid and how large the sheet was. The grid is then chosen for you, and for a PDF the {{map-sheets:file.sharpness}} may be another one: the points are moved to fit.
 
-A file of QGIS says less, and one saved here before this was added does too. The window then tells you what it could not check. Choose the grid under {{map-sheets:place.grid}}, and for a PDF take the sharpness with which the points were made.
+A file of QGIS says less, and one saved here before this was added does too. The window then tells you what it could not check. Choose the grid under {{map-sheets:place.grid}}, and for a PDF take the sharpness with which the points were made. If you change it, open the file again.
 
 > Points in the wrong grid, or made on a drawing of another size, still fit each other. So look whether roads and rivers lie on those of the map.
 

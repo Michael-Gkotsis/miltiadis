@@ -163,6 +163,13 @@ test(
     await placing.prepare();
     expect.soft(now().points[0]).toMatchObject({ at: [1000, 1000] });
     expect.soft(now().judged.fitsM).toBeLessThan(2);
+    // Of points in unknown pixels nobody can say how far to move them.
+    placing.takePoints(bare.points, null, ['size']);
+    placing.back();
+    placing.set({ dpi: 300 });
+    await placing.prepare();
+    expect.soft(now()).toMatchObject({ points: [], doubts: [] });
+    placing.pressSheet([1, 1]);
     placing.back();
     placing.showPage(2);
     await expect.poll(() => now().work, { interval: 1 }).toBeNull();

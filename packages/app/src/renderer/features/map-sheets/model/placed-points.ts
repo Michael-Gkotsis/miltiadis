@@ -220,7 +220,9 @@ export function createPlacedPoints(
       changePoint(id, (point) => ({ ...point, isUsed }));
     },
     removePoint(id) {
-      change({ points: now().points.filter((point) => point.id !== id) });
+      const points = now().points.filter((point) => point.id !== id);
+      // Those that are set after the last one is gone come from no file.
+      change(points.length === 0 ? { points, doubts: [] } : { points });
     },
     takePoints(points, taken, doubts) {
       const { points: old, margin, doubts: before, grid } = now();
