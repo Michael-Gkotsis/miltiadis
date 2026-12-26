@@ -121,10 +121,13 @@ const fitSize = (text: string, width: number): { readonly size: number } => ({
   size: fitted(text, width, LETTER.text).size,
 });
 
-/** From the left of its room to the foot of the arms: one that leans to the west stays clear of the bar. */
-const ARMS_AT = 1.2;
+/**
+ * From the left of its room to the foot of the arms. Magnetic north to the west leans 5 mm over the scale
+ * bar, whose last figure ends 3 mm before the room, so the arms stand further right then.
+ */
+const ARMS_AT = { west: 6.3, east: 1.2 };
 
-const sideOf = (deg: number): string => (deg < 0 ? 'west' : 'east');
+const sideOf = (deg: number): 'west' | 'east' => (deg < 0 ? 'west' : 'east');
 
 /** Three arms from one point, spread for the eye, and the angles in words. */
 function norths(map: PrintedMap, angles: Norths): SvgNode {
@@ -161,7 +164,7 @@ function norths(map: PrintedMap, angles: Norths): SvgNode {
   return svg(
     'g',
     {},
-    at(ARMS_AT, 0, [
+    at(ARMS_AT[sideOf(gridToMagneticDeg)], 0, [
       arm(0, 15.5, t('north.gridLetter')),
       trueArm,
       arm(21 * Math.sign(gridToMagneticDeg), 14, t('north.magneticLetter')),
