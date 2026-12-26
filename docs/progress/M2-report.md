@@ -33,7 +33,7 @@ For the close of M2. The results of the checks are in `milestones/M02.tasks.json
 
 ### For the owner to decide
 
-- 2,000 files in one pack where the plan said 10,000 (T184). The owner accepts it on 26 December 2026 "If that is what it takes", as long as no quality is lost. More files go into a second pack, which the map shows beside the first.
+- 2,000 files in one pack where the plan said 10,000 (T184). The coordinator chose it on 26 December 2026, on the owner's words "If that is what it takes, i am note sure", as long as no quality is lost; it is not an explicit yes, and easy to change later. More files go into a second pack, which the map shows beside the first.
 - The model assumption `TER-EXPOSURE-V1` (ADR-0081) and the decision records that still say "proposed".
 - What could make the map in 3D lighter on a weak computer, with its price in the look: section "Slower than it needs to be" of [ground-3d-M2.md](../performance/ground-3d-M2.md). Pictures come first.
 - The limits of the map sheet benchmark (180 s, 60 s, 1,024 MiB) are those of the M1 plan, section 5.6.

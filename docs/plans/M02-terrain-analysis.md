@@ -164,6 +164,7 @@ The owner, 25 December 2026, 14:24 and 14:30 UTC: a pack can have exactly the qu
 - **Finer cells cost memory.** T180 measures sight lines and viewsheds on 4 m cells before the rule for the cell is fixed. On cells far below 1 m a centimetre of rounding is a visible slope, so T180 also fixes the length over which a slope is measured there.
 - **A smaller pack out of an exact one** is built from its kept originals. An exact pack cannot be made out of a smaller one, and the window says so.
 - **The application works out what a file is,** as before, and fills it in: ground, surface with trees and buildings, land cover, picture, roads and so on. Of two height files over one place, the one that lies higher is the surface. The planner can say otherwise for every file (owner, 25 December 2026, 14:34 UTC). It asks only for what a file leaves out, such as its coordinate system.
+- **2,000 files in one pack, not the 10,000 of T184:** the coordinator's choice of 26 December 2026, 11:42 UTC, not an explicit yes of the owner. It rests on the owner's words of 09:20 UTC, that no quality may be lost and that data of various quality is still accepted, and both hold. The limit is one number (`MAX_FILES`) and easy to raise later.
 - **Owner's yes:** manifest version 3 (kept originals, measured difference, finer cells) and the new sample pack were approved with the choice of 25 December. The picture of the window was approved at 14:34 UTC.
 
 ### 1.10 The left side of the map (added 25 December 2026; ADR-0090)
