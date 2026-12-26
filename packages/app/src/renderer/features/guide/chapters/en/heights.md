@@ -21,7 +21,7 @@ If you have only one, it is read as the ground:
 | You have only | Then |
 |---|---|
 | The surface model | Sight lines count roofs and trees, but an observer in a wood stands on the tree tops, and slopes show every house |
-| The ground model | Slopes and ways are right, but sight lines go through houses and trees |
+| The ground model | Slopes and ways are right, but sight lines go through houses and trees. With outlines of buildings and tree heights they are [estimated](#pack-files/objects) |
 
 
 ## How fine they should be {#cells}

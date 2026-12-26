@@ -126,7 +126,7 @@ These files came from OpenDroneMap for an area of 630 by 620 m, without ground p
 | Everything is tens of metres too high or too low | Wrong choice for what heights are measured from. Build again |
 | The ground is shaped like a bowl or a dome | Too few ground points or too little overlap. Add points in the middle and a second flight across |
 | Steps along the edge with other heights | The two are measured from different heights, or the survey has no ground points |
-| Nothing is seen past the first trees | That is what the surface model says. To see as if nothing stood there, build a pack from the ground model alone |
+| Nothing is seen past the first trees | That is what the surface model says. To see as if nothing stood there, switch {{terrain-tools:block.label}} off in the card. The switch is missing if you gave only `dsm.tif`: then build a pack with `dtm.tif` too |
 | Walls look smeared in 3D | Heights have no walls, and the photographs were taken from above. This is normal |
 | Stripes along the edge | Too few photographs overlap there. Fly farther beyond the edge, or pull the area in |
 | It takes very long or the disk fills up | Take 25 cm cells, or a smaller area |
