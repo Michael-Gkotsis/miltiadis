@@ -339,7 +339,7 @@ test('drawings: every kind of line, area and marker, with its look and its size 
     await expect.poll(async () => (await spot(marker)).equals(before[1])).toBe(true);
   });
 
-  await test.step('in an SVG picture the names lie over the lines, and the slopes only under them', async () => {
+  await test.step('in an SVG picture the names lie over the lines, and no slopes on the names', async () => {
     const target = join(shell.userData, '..', 'drawings.svg');
     await shell.app.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });

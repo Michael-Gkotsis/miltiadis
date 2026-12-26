@@ -34,7 +34,6 @@ or changes places here first, never by itself.
 | 19b | The bar at the top: six words that open cards, in place of the icon strip and the tool rail of part 15 (the owner's cards, 26 December 2026, 12:57 UTC: "Words that open cards", "Inside M2, before its review"). The two hours of use, the touch run and the final review come after it | T201 to T209 | 0101 | `claude/project-thread-gut5ym` |
 | 20 | One performance pass over the whole application (shared decisions 2.23) | Close | none | `milestone/m2` |
 | 21 | Close: the plans M3 to M14 adjusted to what M2 became, the accuracy of every figure once more with all parts in (T65), full check with touch, one independent review of everything, the owner's approval | Close | none | `milestone/m2` |
-| 22 | Names of the map lie over drawn lines and areas (the owner's pictures, 26 December 2026); it comes in before part 21 | T200 | none | `claude/project-thread-03cie1` |
 
 A test version for the owner follows every part that comes in, with a name and a short list of what is new
 (the owner, 25 December 2026, 16:30 UTC). Parts that come in close together share one.

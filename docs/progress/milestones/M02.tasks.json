@@ -1720,8 +1720,11 @@
         "M02-T80"
       ],
       "kind": "task",
-      "status": "todo",
-      "evidence": []
+      "status": "doing",
+      "evidence": [
+        "On ac8e18d1, 26 December 2026: `node ci/check.mjs` ok by groups (static, unit, gates); journeys by mouse 20 of 20. The order of the layers: style/build-style.test.ts; the line in the air: relief/air-layer.test.ts; an SVG picture with slopes: drawings.journey.ts, which fails without the fix (12 % of the dots of the names tinted, 0.2 % with it).",
+        "Looked at on public packs: usual colours, night, day, 3D, a printed PDF and an SVG picture. Independent reviews: 4f745701 and 44206626 not ready (prints and SVG pictures, the line in the air, slopes on the names), all mended; ac8e18d1 ready, no blocking finding. Open: the owner's choice of the look. Written by claude-opus-5-6."
+      ]
     },
     {
       "id": "M02-StopB",
