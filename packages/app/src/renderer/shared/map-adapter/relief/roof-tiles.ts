@@ -94,7 +94,10 @@ export function standInsFor<T extends { readonly at: At }>(
   const holding = there.filter((tile) => isIn(at, tile.at)).sort((a, b) => b.at[0] - a.at[0]);
   const [finest] = holding;
   if (finest === undefined) {
-    return there.filter((tile) => isIn(tile.at, at)).map((tile) => [tile, WHOLE]);
+    const inside = there.filter((tile) => isIn(tile.at, at));
+    // Of two levels the coarser one, so that no roof is drawn twice.
+    const isDouble = (tile: T): boolean => inside.some((other) => isIn(tile.at, other.at));
+    return inside.filter((tile) => !isDouble(tile)).map((tile) => [tile, WHOLE]);
   }
   const times = 2 ** (z - finest.at[0]);
   return [[finest, [(x % times) / times, (y % times) / times, 1 / times]]];

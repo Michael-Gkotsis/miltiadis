@@ -449,8 +449,9 @@ test(
     expect.soft(new Uint8Array(plain as ArrayBuffer)).toEqual(Uint8Array.of(2));
     expect.soft([cleared, told]).toEqual([[], ['0a', '0a']]);
 
-    // Until a tile is made, the one that holds it is drawn, or those in it.
+    // Until a tile is made, the one that holds it is drawn, or those in it, and of two levels the coarser.
     const there = [
+      [18, 18, 18],
       [15, 1, 1],
       [16, 2, 2],
       [17, 9, 9],
