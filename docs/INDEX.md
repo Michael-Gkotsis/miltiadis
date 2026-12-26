@@ -246,6 +246,7 @@ Each `CLAUDE.md` is left out; it only imports the `AGENTS.md` beside it.
 - [M17-T01: do buildings and woods make "what can be seen" better?](progress/M17-measurement.md): Measured on 25 December 2026, for the owner's decision, before anything was built.
 - [How exact the figures of M2 are](progress/M2-accuracy.md): The owner, 25 December 2026, 14:21 UTC: "wrong data leads to wrong results.
 - [M2: which branch comes in when](progress/M2-branches.md): Since 25 December 2026 several sessions build parts of M2 at the same time, each on its own branch (the owner's cards of that day).
+- [The final check of M2: every feature](progress/M2-final-check.md): The list for the two checks at the end of M2, which the owner asked for on 26 December 2026, 02:20 UTC: "the performance check should test everything, every single little...
 - [M2 reconcile: the plan against the code after M1](progress/M2-reconcile.md): Started 24 December 2026 on milestone/m2 at 31c0a20.
 - [M2 report: terrain analysis](progress/M2-report.md): For the close of M2.
 - [M2: how the parts meet](progress/M2-structure.md): The structure that the parallel parts of M2 keep to, agreed before they are merged.
