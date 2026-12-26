@@ -1,5 +1,6 @@
 /** How much ground the points of a file cover, judged by a sample of its runs. */
 import { expect, test } from 'vitest';
+import { sampleStart } from '../from-files/point-files.ts';
 import { Coverage } from './coverage.ts';
 import type { PointRun } from './las.ts';
 
@@ -12,7 +13,7 @@ const RUN = 10_000;
 function shareOf(count: number, placeOf: (i: number) => readonly [number, number]): number {
   const coverage = new Coverage([0, 0, SIDE, SIDE], count);
   for (let place = 0; place < PLACES; place += 1) {
-    const start = Math.floor((place / PLACES) * count);
+    const start = sampleStart(place, count);
     const run: Pick<PointRun, 'count' | 'coordinate'> = {
       count: RUN,
       coordinate: (i, axis) => placeOf(start + i)[axis === 0 ? 0 : 1],

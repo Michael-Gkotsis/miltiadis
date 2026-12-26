@@ -24,7 +24,7 @@ Option (b).
 - **Stated error**: at least 0.10 m for a marked ground and 0.5 m for an estimated one. What was left out between the points says less (0.05 m in the town below), because it shows neither the error of the flight nor the filled ground under houses.
 - **Surface**: the highest point of a cell. Noise, withheld points and wires are left out.
 - Option (c) took more than 8 minutes for one square kilometre, where the planes take seconds.
-- **Estimate**: a cloud with less than 0.5 % of marked ground. The method and its numbers are `GROUND_FILTER` in `packages/packs/src/point-cloud/ground-filter.ts`. The window says that the ground is an estimate, the error stated is at least 0.5 m, and the manifest marks the source (`isEstimate`). Better heights that are added to a finished pack have no such mark in their format: the title of their source says it.
+- **Estimate**: a cloud with less than 0.5 % of points marked as bare earth; marked water alone does not count as sorted. A patch larger than a quarter of the survey is no roof. The method and its numbers are `GROUND_FILTER` in `packages/packs/src/point-cloud/ground-filter.ts`. The window says that the ground is an estimate, the error stated is at least 0.5 m, and the manifest marks the source (`isEstimate`). Better heights that are added to a finished pack have no such mark in their format: the title of their source says it.
 
 ### Consequences
 - Good, because a cloud is one file that gives ground, trees and buildings.

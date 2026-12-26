@@ -32,7 +32,7 @@ import type { GdalRunner } from '../gdal/runner.ts';
 import { boundsIn, utmEpsg } from '../steps/frame.ts';
 import { plain, type LayerFacts } from './feature-rules.ts';
 import type { BuildContext } from '../pipeline.ts';
-import { metresPer, unitsOf } from './file-facts.ts';
+import { METRES_PER_FOOT, unitsOf } from './file-facts.ts';
 import type { Box, HeightsFile } from './inspect.ts';
 import { sampledGround } from './point-files.ts';
 import { rastersOfPoints } from './point-rasters.ts';
@@ -46,6 +46,9 @@ export interface HeightShapes extends ShapesFile {
    */
   readonly errorMm: number | null;
 }
+
+/** Vertices in each of the blocks in which the error is measured: a file must be looked at in seconds. */
+const ERROR_POINTS = 100_000;
 
 /** The columns with a height, the likeliest first; the unit may follow the name. */
 const HEIGHT_FIELD =
@@ -129,29 +132,28 @@ function cellsAround(box: VertexFacts['box'], crs: string, cellM: number): Trian
 
 /**
  * Reads the heights of `layers` in a file that lies in `box`, and measures how well they give the ground
- * between them. A column that names no unit has that of the system `wkt`.
+ * between them. A column that names no unit has that of the system `wkt` of its layer.
  *
  * @returns What is known of the heights, or null when no shape has one.
  */
 export async function inspectShapes(
   { path, openWith }: Pick<ShapesFile, 'path' | 'openWith'>,
-  layers: readonly Omit<HeightLayer, 'toMetres'>[],
-  { wkt, box }: { readonly wkt: string; readonly box: Box },
+  layers: readonly (Omit<HeightLayer, 'toMetres'> & { readonly wkt: string })[],
+  box: Box,
   runner: GdalRunner,
   workDir: string,
 ): Promise<Result<ShapesFound | null, UserError | DataError>> {
   const place = placeOf(box);
   if (!place.ok) return place;
   const { crs } = place.value;
-  const { up } = unitsOf(wkt);
-  const unitOf = (field: string): number =>
-    FEET_FIELD.test(plain(field)) ? metresPer('ft') : METRES_FIELD.test(plain(field)) ? 1 : up;
+  const unitOf = (field: string | null, wkt: string): number => {
+    const name = field === null ? '' : plain(field);
+    if (FEET_FIELD.test(name)) return METRES_PER_FOOT;
+    return METRES_FIELD.test(name) ? 1 : unitsOf(wkt).up;
+  };
   const file: ShapesFile = {
     ...{ path, openWith },
-    layers: layers.map((layer) => ({
-      ...layer,
-      toMetres: layer.field === null ? up : unitOf(layer.field),
-    })),
+    layers: layers.map(({ wkt, ...layer }) => ({ ...layer, toMetres: unitOf(layer.field, wkt) })),
   };
   const written = join(workDir, `points-${randomUUID().slice(0, 8)}.bin`);
   const facts = await writeVertices(file, crs, written, runner);
@@ -161,7 +163,9 @@ export async function inspectShapes(
   const vertices: Vertices = { path: written, facts: facts.value };
   const cellM = cellFor(facts.value);
   const raster = cellsAround(facts.value.box, crs, cellM);
-  const error = await leftOutErrorMm([vertices], raster, runner, workDir);
+  const error = await leftOutErrorMm([vertices], raster, runner, workDir, {
+    blockPoints: ERROR_POINTS,
+  });
   if (!error.ok) return error;
   return ok({
     cellMm: Math.round(cellM * 1000),

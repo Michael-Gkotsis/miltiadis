@@ -28,7 +28,7 @@ import {
   setOf,
   statedDatum,
   unusableFor,
-  verticalPart,
+  unitsOf,
 } from './file-facts.ts';
 import type { HeightShapes } from './height-shapes.ts';
 import { inspectFeatures } from './inspect-features.ts';
@@ -285,9 +285,9 @@ async function inspectRaster(
     return { ...picture, kind: 'picture', changes };
   }
 
-  const vertical = verticalPart(wkt);
-  const unit = `${band.unit ?? ''} ${/LENGTHUNIT\["([^"]*)"/.exec(vertical)?.[1] ?? ''}`;
-  const perUnit = metresPer(unit);
+  // A grid whose system names no unit for heights has metres, also where its coordinates are in feet.
+  const units = unitsOf(wkt);
+  const perUnit = metresPer(band.unit ?? '') ?? (units.isUpStated ? units.up : 1);
   const scale = band.scale ?? 1;
   const shown = (value: number | undefined): number =>
     Math.round(((value ?? 0) * scale + (band.offset ?? 0)) * perUnit);
@@ -358,8 +358,14 @@ export async function inspectFile(
     if (typeof framed === 'string') return unusableFor(own, framed);
     return (await inspectRaster(framed, asked, runner, workDir)) ?? unusableFor(own, 'unreadable');
   }
-  // GDAL takes a table in even rows for a raster, whatever its columns are called and however its numbers are written.
-  const isTable = /\.csv$/i.test(file.path);
-  const raster = isTable ? null : await inspectRaster(own, asked, runner, workDir);
-  return raster ?? inspectFeatures(own, asked, runner, workDir);
+  if (!/\.csv$/i.test(file.path)) {
+    const raster = await inspectRaster(own, asked, runner, workDir);
+    return raster ?? inspectFeatures(own, asked, runner, workDir);
+  }
+  // GDAL takes a table in even rows for a raster, however its numbers are written and whatever unit its column
+  // names. So its columns are looked at first.
+  const table = await inspectFeatures(own, asked, runner, workDir);
+  if (table.kind === 'heights' || (asked.shapes !== null && asked.shapes !== 'height'))
+    return table;
+  return (await inspectRaster(own, asked, runner, workDir)) ?? table;
 }

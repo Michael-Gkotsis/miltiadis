@@ -27,6 +27,8 @@ export const GROUND_FILTER = {
   rim: 0.4,
   /** No roof is larger, in square metres. */
   largestRoof: 40_000,
+  /** Nor larger than this part of the survey: else the upper of two terraces is one. */
+  mostOfAll: 0.25,
   /** Roofs are widened by this: walls and gutters. */
   eaves: 2,
   /** Pieces between roofs smaller than this are yards or parts of a roof, in square metres. */
@@ -128,7 +130,7 @@ function forPairs(cols: number, size: number, each: (a: number, b: number) => vo
 /** Marks the cells of roofs: patches whose rim stands above what lies around them. */
 function roofsIn(heights: Float32Array, cols: number, cellM: number): Uint8Array {
   const size = heights.length;
-  const { step, drop, rim, largestRoof, eaves, leastYard } = GROUND_FILTER;
+  const { step, drop, rim, largestRoof, mostOfAll, eaves, leastYard } = GROUND_FILTER;
   const patches = new Patches(size);
   const rise = (a: number, b: number): number => (heights[b] ?? 0) - (heights[a] ?? 0);
   forPairs(cols, size, (a, b) => {
@@ -151,7 +153,7 @@ function roofsIn(heights: Float32Array, cols: number, cellM: number): Uint8Array
     if (rise(a, b) < -drop) count(high, first);
     if (rise(a, b) > drop) count(high, second);
   });
-  const largest = largestRoof / cellM ** 2;
+  const largest = Math.min(largestRoof / cellM ** 2, mostOfAll * size);
   let roofs = new Uint8Array(size);
   for (let at = 0; at < size; at += 1) {
     const own = patches.of(at);

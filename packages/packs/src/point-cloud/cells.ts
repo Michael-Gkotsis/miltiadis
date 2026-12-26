@@ -190,6 +190,10 @@ export class CellSums {
 /** Whether point `i` of a run is one of the ground. */
 export type IsGround = (run: PointRun, i: number) => boolean;
 
+/** Bare earth: only this says that somebody sorted the points. Water alone is marked in many other files. */
+const EARTH = new Set([2, 8]);
+export const isEarth: IsGround = (run, i) => EARTH.has(run.classOf(i));
+
 /** The ground as the maker of the points marked it. */
 export const isMarked: IsGround = (run, i) => GROUND.has(run.classOf(i));
 

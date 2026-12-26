@@ -190,7 +190,10 @@ export async function inspectFeatures(
   const holds = new Set<FeatureKind>();
   const leftOut: string[] = [];
   const boxes: Box[] = [];
-  const heights: { readonly layer: Pick<HeightLayer, 'name' | 'field'>; readonly box: Box }[] = [];
+  const heights: (Pick<HeightLayer, 'name' | 'field'> & {
+    readonly wkt: string;
+    readonly box: Box;
+  })[] = [];
   const counts: (BuildingCounts | null)[] = [];
   // A table of points is a list of places unless something says otherwise.
   const isTable = /\.csv$/i.test(file.ownPath ?? '');
@@ -207,7 +210,8 @@ export async function inspectFeatures(
     const isKnown = shapes !== null || selectionsOf(facts).length > 0;
     const isHeights = shapes === 'height';
     const height = isKnown && !isHeights ? null : heightLayerOf(facts, isHeights);
-    if (height !== null && box !== null) heights.push({ layer: height, box });
+    const wkt = layer.geometryFields[0]?.coordinateSystem?.wkt ?? '';
+    if (height !== null && box !== null) heights.push({ ...height, wkt, box });
     if (isTable && !isKnown && height === null) shapes = 'place';
     const selections = selectionsOf(facts, shapes);
     const kinds = selections.map(({ kind }) => kind);
@@ -229,15 +233,22 @@ export async function inspectFeatures(
   const mayBe = SHAPE_ANSWERS.filter((one) => may.has(one));
   // Beside roads or water the heights are left out: a file is one thing in the window.
   if (holds.size === 0 && heightBox !== null) {
-    const wkt = layers[0]?.geometryFields[0]?.coordinateSystem?.wkt ?? '';
-    const own = heights.map((one) => one.layer);
     const source = { path: file.path, openWith };
-    const found = await inspectShapes(source, own, { wkt, box: heightBox }, runner, workDir);
+    const found = await inspectShapes(source, heights, heightBox, runner, workDir);
     if (!found.ok) return unusable('unreadable');
     if (found.value === null) return unusable('empty');
+    const names = [...new Set(heights.map(({ wkt }) => crsName(wkt)))].join(', ');
+    // Layers that count from different places leave the question to the planner.
+    const [datum = null, ...others] = new Set(heights.map(({ wkt }) => statedDatum(wkt)));
     return {
-      ...{ ...file, ...set, ...found.value, kind: 'heights', crs: crsName(wkt), box: heightBox },
-      ...{ verticalDatum: statedDatum(wkt), toMetres: 1, isScaled: false, known: null, mayBe },
+      ...{ ...file, ...set, ...found.value, kind: 'heights', crs: names, box: heightBox },
+      ...{
+        verticalDatum: others.length === 0 ? datum : null,
+        toMetres: 1,
+        isScaled: false,
+        known: null,
+        mayBe,
+      },
     };
   }
   const box = joined(boxes);

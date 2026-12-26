@@ -90,7 +90,7 @@ function lettersOf(path: string): string[] {
 }
 
 /** The last lines of a drawing lie in so many bytes of its end. */
-const TAIL_BYTES = 1024;
+const TAIL_BYTES = 64 * 1024;
 
 /** Whether the drawing at `path` has its last line. One that was cut off would only lack some of its shapes. */
 function isWhole(path: string): boolean {
@@ -99,7 +99,8 @@ function isWhole(path: string): boolean {
     const { size } = fstatSync(file);
     const tail = Buffer.alloc(Math.min(TAIL_BYTES, size));
     readSync(file, tail, 0, tail.length, size - tail.length);
-    return /^\s*EOF\s*$/m.test(tail.toString('latin1'));
+    // Some programs fill the end with blanks, zeros or the end mark of DOS.
+    return /^[ \t]*EOF[\s\0\x1a]*$/im.test(tail.toString('latin1'));
   } finally {
     closeSync(file);
   }
@@ -331,7 +332,13 @@ async function heightsPart(
   // As every value of a drawing, a height has the unit of the system, also where it is a text.
   const { wkt, box } = placed;
   const source = { path: to, openWith: [] };
-  const found = await inspectShapes(source, own, { wkt, box }, from.runner, from.workDir);
+  const found = await inspectShapes(
+    source,
+    own.map((layer) => ({ ...layer, wkt })),
+    box,
+    from.runner,
+    from.workDir,
+  );
   if (!found.ok) return unusableFor(file, 'unreadable');
   if (found.value === null) return unusableFor(file, 'empty');
   return {

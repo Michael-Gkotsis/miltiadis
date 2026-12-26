@@ -116,15 +116,13 @@ export function readVertices(
 
 /** Numbers that programs write where nothing was measured. */
 const UNMEASURED = new Set([-9999, -32_767, -32_768, -99_999]);
+/** Any number beyond this is one of them too, in every unit. */
+const MOST = 100_000;
 
-/**
- * The number that a cell of a table holds; NaN without one. A comma is a decimal comma, unless the number has a
- * point or a second comma too: then commas part its thousands.
- */
-function numberIn(text: string): number {
+/** The number that a cell of a table holds; NaN without one. Its commas part thousands, or one is a decimal comma. */
+function numberIn(text: string, hasThousands: boolean): number {
   if (!/\d/.test(text)) return NaN;
   const plain = text.replaceAll('"', '').trim();
-  const hasThousands = plain.includes('.') || plain.indexOf(',') !== plain.lastIndexOf(',');
   return Number(hasThousands ? plain.replaceAll(',', '') : plain.replace(',', '.'));
 }
 
@@ -138,6 +136,8 @@ const PARTS = /\(([^()]+)\)/g;
  * @param crs - The coordinate system to write in, such as `EPSG:32635`.
  * @param to - The file to write; a table lies beside it for as long as this runs.
  * @param runner - Starts the GDAL programs.
+ * @param hasThousands - Commas in numbers part thousands. Found out from the numbers: they do where a number has
+ *   a point or two commas; then the file is read once more.
  * @returns What the vertices have in common, or null when no shape has a height.
  */
 export async function writeVertices(
@@ -145,19 +145,22 @@ export async function writeVertices(
   crs: string,
   to: string,
   runner: GdalRunner,
+  hasThousands = false,
 ): Promise<Result<VertexFacts | null, UserError>> {
   const out = new VertexWriter(to);
   const table = `${to}.csv`;
   let [count, points, lengthM, pieces] = [0, 0, 0, 0];
   let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
   let [minM, maxM] = [Infinity, -Infinity];
+  let [hasComma, hasOtherPoint] = [false, false];
 
   const addPart = (part: string, isLine: boolean, own: number, layer: HeightLayer): void => {
     let [lastX, lastY, inPiece] = [NaN, NaN, 0];
     for (const vertex of part.split(',')) {
       const [x = NaN, y = NaN, z = NaN] = vertex.trim().split(' ').map(Number);
       const stated = Number.isNaN(own) ? z : own;
-      if (UNMEASURED.has(stated) || (layer.isZeroUnset === true && stated === 0)) continue;
+      if (UNMEASURED.has(stated) || Math.abs(stated) > MOST) continue;
+      if (layer.isZeroUnset === true && stated === 0) continue;
       const height = stated * layer.toMetres;
       if (!Number.isFinite(x + y + height)) continue;
       if (!isLine || inPiece === PIECE_VERTICES || Number.isNaN(lastX)) {
@@ -189,7 +192,12 @@ export async function writeVertices(
         const [shape = '', cell = ''] = row.split('\t');
         const isLine = shape.includes('LINESTRING');
         if (!isLine && (isLinesOnly || !shape.includes('POINT'))) continue;
-        const own = field === null ? NaN : numberIn(cell);
+        if (field !== null && cell.includes(',')) {
+          hasComma = true;
+          hasOtherPoint ||= cell.indexOf(',') !== cell.lastIndexOf(',');
+        }
+        hasOtherPoint ||= field !== null && cell.includes('.');
+        const own = field === null ? NaN : numberIn(cell, hasThousands);
         // A shape without a number in its column has no height, whatever its vertices say.
         if (field !== null && Number.isNaN(own)) continue;
         for (const [, part = ''] of shape.matchAll(PARTS)) addPart(part, isLine, own, layer);
@@ -204,6 +212,8 @@ export async function writeVertices(
     out.close();
     rmSync(table, { force: true });
   }
+  if (hasComma && hasOtherPoint && !hasThousands)
+    return writeVertices(source, crs, to, runner, true);
   if (count === 0) return ok(null);
 
   const box = [west, south, east, north] as const;

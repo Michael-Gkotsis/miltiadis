@@ -78,9 +78,11 @@ const EDGE_STEPS = 32;
 /** The longest title that a manifest takes. */
 const TITLE_MAX = 200;
 const ESTIMATE = ' (estimated ground)';
-/** The title of heights whose ground was estimated: a patch has no other place that says so (ADR-0096). */
-const asEstimate = (title: string): string =>
-  `${title.slice(0, TITLE_MAX - ESTIMATE.length).toWellFormed()}${ESTIMATE}`;
+/** `title`, and that the ground of one of `files` was estimated: a patch has no other place for it (ADR-0096). */
+export const titleOf = (title: string, files: readonly HeightsFile[]): string =>
+  files.some(({ points }) => points?.isEstimate === true)
+    ? `${title.slice(0, TITLE_MAX - ESTIMATE.length).toWellFormed()}${ESTIMATE}`
+    : title;
 
 function refuse(code: string, message: string): Result<never, DataError> {
   return err(new DataError(code, { field: 'elevation' }, { message }));
@@ -240,7 +242,6 @@ async function build(
     !isPackOnEllipsoid && isOnEllipsoid(finest)
       ? convertedErrorMm(wishes.verticalErrorMm)
       : wishes.verticalErrorMm;
-  const isEstimate = files.some(({ points }) => points?.isEstimate === true);
   const steps = 2 ** level;
   const cut = (from: number, count: number, all: number): [number, number] => {
     const start = from * steps;
@@ -257,7 +258,7 @@ async function build(
     name: wishes.name,
     source: {
       ...wishes.source,
-      ...(isEstimate ? { title: asEstimate(wishes.source.title) } : {}),
+      title: titleOf(wishes.source.title, files),
       id: wishes.patchId,
       role: 'elevation',
       acquiredOn: wishes.acquiredOn,

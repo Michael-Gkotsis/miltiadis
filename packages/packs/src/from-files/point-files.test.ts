@@ -10,12 +10,13 @@ import { openDecoders } from '../decoders.ts';
 import { createProcessRunner } from '../gdal/process-runner.ts';
 import { withFile } from '../open-file.ts';
 import { openLas, pointsOf } from '../point-cloud/las.ts';
+import { titleOf } from '../patch/make-patch.ts';
 import { gdalBin } from '../testing.ts';
 import { readableHeights } from './height-shapes.ts';
 import { inspectFile } from './inspect.ts';
 
 const [WEST, SOUTH, SIDE] = [600_000, 4_400_000, 60] as const;
-const CLASS = { unsorted: 1, ground: 2, house: 6, noise: 7, wire: 14 } as const;
+const CLASS = { unsorted: 1, ground: 2, house: 6, noise: 7, water: 9, wire: 14 } as const;
 
 /** A slope that rises 1 m in 10 to the east and 1 in 20 to the north. */
 const slope = (x: number, y: number): number => 300 + x / 10 + y / 20;
@@ -73,6 +74,8 @@ for (let y = 0.1; y < SIDE; y += 0.5) {
     points.push(inHouse(x, y) ? [x, y, 320, CLASS.house] : [x, y, slope(x, y), CLASS.ground]);
   }
 }
+// Water alone does not say that somebody sorted the points.
+points.push([59.6, 59.6, slope(59.6, 59.6), CLASS.water]);
 points.push([40, 40, 100, CLASS.noise], [41, 41, 900, CLASS.noise], [45, 45, 340, CLASS.wire]);
 
 test.for([
@@ -104,6 +107,7 @@ test.for([
       points: { isEstimate },
     });
     if (file.kind !== 'heights') return;
+    expect(titleOf('Survey', [file])).toBe(isEstimate ? 'Survey (estimated ground)' : 'Survey');
 
     const read = await readableHeights([file], file.box, { leastCellMm: 1 }, context);
     if (!read.ok) throw read.error;

@@ -25,8 +25,28 @@ export const crsName = (wkt: string): string =>
   // The register renamed the Greek Grid; people know it by its older name.
   (/\["([^"]*)"/.exec(wkt)?.[1] ?? '').replace('GGRS87 / TM87', 'GGRS87 / Greek Grid');
 
+/** Quoted texts, brackets, and the EPSG numbers of elements. */
+const WKT_PIECES = /ID\["EPSG",(\d+)\]|"[^"]*"|\[|\]/g;
+
+/**
+ * `wkt` without the systems that it is bound to by a shift of its datum or a grid of the geoid: their units and
+ * heights are not those of the file.
+ */
+function ownSystem(wkt: string): string {
+  const bound = /(?:TARGETCRS|ABRIDGEDTRANSFORMATION)\[/.exec(wkt);
+  if (bound === null) return wkt;
+  const from = bound.index + bound[0].length;
+  let depth = 1;
+  for (const { 0: part, index } of wkt.slice(from).matchAll(WKT_PIECES)) {
+    if (part === '[') depth += 1;
+    if (part === ']') depth -= 1;
+    if (depth === 0) return wkt.slice(0, bound.index) + ownSystem(wkt.slice(from + index + 1));
+  }
+  return wkt.slice(0, bound.index);
+}
+
 /** The part of a compound system that says from where heights are measured. */
-export const verticalPart = (wkt: string): string => /VERTCRS\[[^]*/.exec(wkt)?.[0] ?? '';
+const verticalPart = (wkt: string): string => /VERTCRS\[[^]*/.exec(wkt)?.[0] ?? '';
 
 /**
  * The EPSG number of the vertical part at the start of `wkt`, else that of the compound system around it, which
@@ -34,7 +54,7 @@ export const verticalPart = (wkt: string): string => /VERTCRS\[[^]*/.exec(wkt)?.
  */
 function codeOf(wkt: string): string | undefined {
   let depth = 0;
-  for (const [part, id] of wkt.matchAll(/ID\["EPSG",(\d+)\]|"[^"]*"|\[|\]/g)) {
+  for (const [part, id] of wkt.matchAll(WKT_PIECES)) {
     if (id !== undefined && depth <= 1) return id;
     if (part === '[') depth += 1;
     if (part === ']') depth -= 1;
@@ -44,27 +64,37 @@ function codeOf(wkt: string): string | undefined {
 
 /** The vertical reference that the system `wkt` names, or null. */
 export function statedDatum(wkt: string): string | null {
-  const vertical = verticalPart(wkt);
+  const own = ownSystem(wkt);
+  const vertical = verticalPart(own);
   // Three axes on the ellipsoid: heights as a satellite receiver gives them.
-  if (wkt.includes('ellipsoidal,3]') || /ellipsoid/i.test(crsName(vertical))) return ELLIPSOID;
+  if (own.includes('ellipsoidal,3]') || /ellipsoid/i.test(crsName(vertical))) return ELLIPSOID;
   const code = codeOf(vertical);
   return code === undefined ? null : `EPSG:${code}`;
 }
 
-const METRES_PER_FOOT = 0.3048;
-/** The United States survey foot. */
+/** The international foot, and the United States survey foot. */
+export const METRES_PER_FOOT = 0.3048;
 const METRES_PER_SURVEY_FOOT = 1200 / 3937;
 
-/** Metres for the unit that `text` names: feet of either kind, else metres. */
-export function metresPer(text: string): number {
-  if (/survey|us-ft|ftus/i.test(text)) return METRES_PER_SURVEY_FOOT;
-  return /\b(?:ft|foot|feet)\b/i.test(text) ? METRES_PER_FOOT : 1;
+/** Metres for the unit of a band, named freely by the program that wrote it; null for one that is not known. */
+export function metresPer(name: string): number | null {
+  const plain = name
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ' ')
+    .trim();
+  if (/survey|\bus (?:ft|foot|feet)\b|\b(?:ft|foot|feet) us\b|usft|ftus/.test(plain)) {
+    return METRES_PER_SURVEY_FOOT;
+  }
+  if (/\b(?:ft|foot|feet)\b/.test(plain)) return METRES_PER_FOOT;
+  return /^(?:m|metres?|meters?)$/.test(plain) ? 1 : null;
 }
 
 /** Metres for each unit of the coordinates and of the heights. */
 export interface Units {
   readonly across: number;
   readonly up: number;
+  /** The system has a unit of its own for heights. */
+  readonly isUpStated: boolean;
 }
 
 /**
@@ -72,11 +102,14 @@ export interface Units {
  * the coordinates.
  */
 export function unitsOf(wkt: string): Units {
-  const vertical = verticalPart(wkt);
+  const own = ownSystem(wkt);
+  const vertical = verticalPart(own);
+  // The unit of the axes stands last. Its number counts: programs spell the names in many ways.
   const lengthIn = (text: string): number =>
-    metresPer([...text.matchAll(/LENGTHUNIT\["([^"]*)"/g)].at(-1)?.[1] ?? '');
-  const across = lengthIn(wkt.slice(0, wkt.length - vertical.length));
-  return { across, up: vertical === '' ? across : lengthIn(vertical) };
+    Number([...text.matchAll(/LENGTHUNIT\["[^"]*",\s*([\d.eE+-]+)/g)].at(-1)?.[1] ?? 1);
+  const across = lengthIn(own.slice(0, own.length - vertical.length));
+  const isUpStated = vertical !== '';
+  return { across, up: isUpStated ? lengthIn(vertical) : across, isUpStated };
 }
 
 /** GDAL keeps the vertical part of a system in older GeoTIFF tags to itself unless it is asked for it. */

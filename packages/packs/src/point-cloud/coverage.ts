@@ -7,7 +7,7 @@
  * Does not own: which points are looked at (`../from-files/point-files.ts`).
  * Runs in: Node 24 and 26, and an Electron utility process.
  *
- * Files keep their points in the order of the flight, whose stripes a sample crosses everywhere, or in blocks,
+ * Files keep their points in the order of the flight, whose stripes a sample meets in most places, or in blocks,
  * most of which a sample never meets. The squares that it met are then too few. Two bounds say how many more
  * there are: how seldom a square was met twice, and how dense the points lie in the blocks that were met.
  */

@@ -77,7 +77,7 @@ function* boxesIn(file: Bytes, start: number, end: number): Generator<Box> {
 
 /** The numbers in the text of the element `name` at its place `index`; empty when there are not two. */
 function numbersOf(gml: string, name: string, index = 0): number[] {
-  const all = [...gml.matchAll(new RegExp(`<(?:\\w+:)?${name}\\b[^>]*>([^<]*)<`, 'g'))];
+  const all = [...gml.matchAll(new RegExp(`<(?:\\w+:)?${name}\\b[^<>]*>([^<]*)<`, 'g'))];
   const numbers = (all[index]?.[1] ?? '')
     .trim()
     .split(/[\s,]+/)
@@ -89,12 +89,14 @@ function numbersOf(gml: string, name: string, index = 0): number[] {
 function positionIn(text: string): Jpeg2000['gml'] {
   const from = text.search(/<(?:\w+:)?RectifiedGrid\b/);
   if (from < 0) return null;
-  // Searched in a short text only: the patterns below take the square of its length.
+  // Every pattern here passes a text once: a file may hold thousands of such boxes, made to be slow.
   const rest = text.slice(from, from + MOST_GRID_TEXT);
   const end = rest.search(/<\/(?:\w+:)?RectifiedGrid>/);
   if (end < 0) return null;
   const grid = rest.slice(0, end);
-  const code = /srsName="[^"]*EPSG[^"\d]*(?:[\d.]*[:/])?(\d{4,6})"/.exec(grid)?.[1];
+  // As `EPSG:32634`, `urn:ogc:def:crs:EPSG::32634` or an address that ends in the number.
+  const name = /srsName="([^"]*)"/.exec(grid)?.[1] ?? '';
+  const code = name.includes('EPSG') ? /[:/](\d{4,6})$/.exec(name.slice(-10))?.[1] : undefined;
   const [x, y] = numbersOf(grid, grid.includes('coordinates>') ? 'coordinates' : 'pos');
   const [xc, yc] = numbersOf(grid, 'offsetVector', 0);
   const [xr, yr] = numbersOf(grid, 'offsetVector', 1);

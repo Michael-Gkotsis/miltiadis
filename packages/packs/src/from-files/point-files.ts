@@ -13,7 +13,7 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { DataError, err, ok, UserError, type Result } from '@miltiadis/domain';
-import { openDecoders } from '../decoders.ts';
+import { MOST_RECORDS, openDecoders } from '../decoders.ts';
 import {
   leftOutErrorMm,
   rasterOfTriangles,
@@ -27,6 +27,7 @@ import { withFile } from '../open-file.ts';
 import type { BuildContext } from '../pipeline.ts';
 import {
   cellsIn,
+  isEarth,
   isMarked,
   LowestPoints,
   transformOf,
@@ -85,6 +86,18 @@ export interface PointsFound {
   readonly maxZ: number;
 }
 
+/** The part of the golden section after the point: its multiples never fall into step with anything. */
+const GOLDEN = 0.618_033_988_75;
+
+/**
+ * The first record of the sample number `place` of a file with `count` points: each somewhere else in its own
+ * part of the file. At even distances they could meet every stripe of a flight in the same spot.
+ */
+export function sampleStart(place: number, count: number): number {
+  const part = count / SAMPLE.places;
+  return Math.floor(place * part + ((place * GOLDEN) % 1) * Math.max(0, part - MOST_RECORDS));
+}
+
 /** Calls `each` with runs of points spread over the whole file, or with all points of a small one. */
 async function sample(
   path: string,
@@ -98,7 +111,7 @@ async function sample(
     const isWhole = las.count <= SAMPLE.points;
     for (let place = 0; isWhole || place < SAMPLE.places; place += 1) {
       // A file without a list of its parts is read from the start.
-      if (!isWhole) reader.seek(Math.floor((place / SAMPLE.places) * las.count));
+      if (!isWhole) reader.seek(sampleStart(place, las.count));
       const run = reader.next();
       if (run === null) return;
       each(run);
@@ -254,7 +267,7 @@ async function groundInSample(
     cover.add(run);
     seen += run.count;
     for (let i = 0; i < run.count; i += 1) {
-      if (isMarked(run, i)) marked += 1;
+      if (isEarth(run, i)) marked += 1;
       if (run.classOf(i) >= 0 && !holds(run.coordinate(i, 0), run.coordinate(i, 1)))
         isOutside = true;
     }
