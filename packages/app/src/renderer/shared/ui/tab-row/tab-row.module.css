@@ -1,0 +1,41 @@
+/* The words over the panel at the left of the map (`docs/plans/top-bar.md`). */
+@layer components {
+  .tabs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+
+  /* The Greek words fit the narrowest panel because the room beside them gives way. */
+  .tab {
+    min-width: var(--size-target-min);
+    min-height: var(--size-target-min);
+    padding: 0 clamp(var(--space-3), 2.6cqw, var(--space-12));
+    border: 0;
+    border-bottom: var(--size-focus-ring) solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--type-tab-font-size);
+    font-weight: var(--type-tab-font-weight);
+    line-height: var(--type-tab-line-height);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tab[data-selected] {
+    border-bottom-color: var(--accent);
+    color: var(--ink-strong);
+  }
+
+  .tab[data-focus-visible] {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  @media (hover: hover) {
+    .tab[data-hovered]:not([data-selected]) {
+      color: var(--ink);
+    }
+  }
+}

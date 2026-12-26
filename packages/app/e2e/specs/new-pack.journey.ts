@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { drawn } from '../fixtures/pack.ts';
+import { drawn, showPanel } from '../fixtures/pack.ts';
 import { dropFiles, writeHeights } from '../fixtures/planner-files.ts';
 
 /** Cells of each grid along each side: at 0.0003 degrees each, about 4 km by 5 km in all. */
@@ -124,11 +124,10 @@ test('new-pack: a pack is made from files dropped on the window @journey @touch'
     const relief = page.getByRole('button', { name: /^3D map/ });
     await press(relief);
     await expect(note).toBeVisible();
-    const layers = page.getByRole('button', { name: 'Layers', exact: true });
-    await press(layers);
+    await showPanel(shell, 'Layers');
     await expect(page.getByRole('switch', { name: 'Buildings and trees in 3D' })).toBeChecked();
     await expectAccessible(page);
-    await press(page.getByRole('button', { name: 'Pack', exact: true }));
+    await showPanel(shell, 'Pack');
     await press(relief);
     await expect(note).toHaveCount(0);
   });

@@ -31,7 +31,8 @@ interface Said {
   readonly count: number;
 }
 
-const offered = createStore<ReadonlyMap<Shortcut, readonly Act[]>>()(() => new Map());
+/** Who offers what now; read it with `useCommandOf` or `offeredCommands`. */
+export const offered = createStore<ReadonlyMap<Shortcut, readonly Act[]>>()(() => new Map());
 export const said: StoreApi<Said> = createStore<Said>()(() => ({ text: '', count: 0 }));
 
 /** Puts `text` in the short line; an empty one clears it. */

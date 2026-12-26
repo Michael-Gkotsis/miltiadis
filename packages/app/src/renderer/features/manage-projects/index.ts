@@ -1,5 +1,5 @@
 /**
- * Projects as a whole and their versions: the menu of the open one, the windows, the versions at the right
+ * Projects as a whole and their versions: what can be done with them, the windows, the versions at the right
  * of the map and the messages (`docs/plans/map-projects.md` sections 4 and 5).
  *
  * @remarks
@@ -10,7 +10,8 @@
  */
 export { createProjectWindows } from './model/project-windows.ts';
 export type { ProjectWindows } from './model/project-windows.ts';
-export { ProjectMenu } from './ui/project-menu.tsx';
+export { ProjectName } from './ui/project-name.tsx';
+export { ProjectRows } from './ui/project-rows.tsx';
 export { ProjectMessages } from './ui/project-messages.tsx';
 export { ProjectWindows as ProjectWindow } from './ui/project-windows.tsx';
 export { SaveMark } from './ui/save-mark.tsx';

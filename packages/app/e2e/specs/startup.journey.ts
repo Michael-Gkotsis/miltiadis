@@ -9,6 +9,7 @@ import { DiagnosticRecord } from '@miltiadis/domain';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
+import { toolChip } from '../fixtures/bar.ts';
 
 const NOTHING = { violations: [], blocked: [], errors: [] };
 
@@ -150,10 +151,7 @@ test('startup: the shell starts, says what the machine can draw and keeps a sett
       await expectAccessible(page);
       // The button in the chapter puts the tool in the hand, and the guide stays.
       await shell.press(beside.getByRole('button', { name: /Start this tool/ }));
-      await expect(page.getByRole('button', { name: 'Distance (D)' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      await expect(toolChip(page, 'Distance')).toHaveAttribute('aria-pressed', 'true');
       // The row that was pressed is gone; Esc still belongs to the guide, which goes on where it was.
       await shell.press(beside.getByRole('button', { name: /Contents$/ }));
       await shell.press(beside.getByRole('button', { name: 'What a pack is, and what it needs' }));

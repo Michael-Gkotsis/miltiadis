@@ -1,22 +1,18 @@
-/* The top bar of the mockups (`common.py`), as the owner's pictures of 25 December 2026 show it. */
+/* The bar at the top, as the owner's pictures of 26 December 2026 show it (`docs/plans/top-bar.md`). */
 @layer components {
   .bar {
     display: flex;
     align-items: center;
-    gap: var(--space-6);
+    gap: var(--space-4);
     height: 100%;
-    padding: 0 var(--space-14);
+    padding: 0 var(--space-8) 0 var(--space-12);
     border-bottom: var(--size-border) solid var(--line);
     background: var(--chrome);
   }
 
   .product {
     display: inline-flex;
-    align-items: center;
-    gap: var(--space-10);
-    font-size: var(--type-title-font-size);
-    font-weight: var(--type-title-font-weight);
-    line-height: var(--type-title-line-height);
+    flex-shrink: 0;
   }
 
   .logo {
@@ -32,12 +28,60 @@
     fill: color-mix(in srgb, var(--accent) 74%, var(--bg));
   }
 
-  .slash {
-    margin-left: var(--space-4);
-    color: var(--muted);
-  }
-
   .space {
     flex: 1;
+  }
+
+  .chip {
+    display: inline-flex;
+    flex-shrink: 1;
+    gap: var(--space-6);
+    align-items: center;
+    min-width: var(--size-target-min);
+    min-height: var(--size-target-min);
+    margin-left: var(--space-8);
+    padding: 0 var(--space-12);
+    border: var(--size-border) solid var(--line);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--type-tab-font-size);
+    line-height: var(--type-tab-line-height);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .chip[data-selected] {
+    border-color: var(--line-selected);
+    background: var(--selected);
+    color: var(--accent);
+  }
+
+  .chip[data-focus-visible] {
+    outline: var(--size-focus-ring) solid var(--accent);
+    outline-offset: calc(-1 * var(--size-focus-ring));
+  }
+
+  .chip > svg {
+    flex-shrink: 0;
+    width: var(--space-18);
+    height: var(--space-18);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chipName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (hover: hover) {
+    .chip[data-hovered]:not([data-selected]) {
+      background: var(--control);
+      color: var(--ink-strong);
+    }
   }
 }

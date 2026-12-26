@@ -1,21 +1,14 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-} from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Api } from '@/shared/api/index.ts';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { MapSheets, Placing } from '@/features/map-sheets/index.ts';
 import { ViewsPart, type NamedViews } from '@/features/named-views/index.ts';
-import { useKeyOf } from '@/shared/lib/index.ts';
+import { PANEL_BUTTON, useKeyOf } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
-import { CLOSE_GLYPH, IconButton, IconStrip, SplitEdge, watchSize } from '@/shared/ui/index.ts';
+import { CLOSE_GLYPH, IconButton, SplitEdge, TabRow, watchSize } from '@/shared/ui/index.ts';
 import type { TerrainClient } from '@/shared/worker-client/index.ts';
-import { panelsOf, LEAST_WIDTH_PX, type PanelId } from '../model/panel-store.ts';
+import { panelsOf, LEAST_WIDTH_PX, type PanelId } from '@/shared/config/index.ts';
 import { DrawingsPart } from './drawings-part.tsx';
 import { LayersPart } from './layers-part.tsx';
 import { PackPart, type PackPartProps } from './pack-part.tsx';
@@ -35,18 +28,6 @@ export interface SidePanelProps {
   readonly api: Pick<Api, 'settings' | 'export'> & PackPartProps['api'];
 }
 
-const glyph = (path: string) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d={path} />
-  </svg>
-);
-const GLYPHS = {
-  // A list, not the pencil of the Draw tool: the strip and the rail can stand side by side.
-  drawings: glyph('M4 4.5h5v5H4zM4 14.5h5v5H4zM13 7h7M13 17h7'),
-  layers: glyph('M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'),
-  views: glyph('M7 4h10v16l-5-4-5 4z'),
-  pack: glyph('M9 5L3.5 7v12L9 17l6 2 5.5-2V5L15 7 9 5zM9 5v12M15 7v12'),
-};
 const SHOWN: readonly PanelId[] = ['drawings', 'layers', 'pack', 'views'];
 
 /** The width that `element` has now, in CSS pixels; 0 while it is closed. */
@@ -63,12 +44,11 @@ function useWidth() {
   return { element, widthPx };
 }
 
-/** The icon strip at the left edge of the workspace and the panel that its icons open and close. */
+/** The panel at the left of the map: one of the four lists, or nothing but the edge that pulls it out. */
 export function SidePanel(props: SidePanelProps) {
   const { map, packs, terrain, views, sheets, placing, api } = props;
   const { t } = useTranslation('side-panel');
   const keyOf = useKeyOf();
-  const base = useId();
   const panels = panelsOf(api.settings);
   const { state } = useSyncExternalStore(panels.store.subscribe, panels.store.getState);
   const [showPack] = useState(() => () => {
@@ -82,11 +62,10 @@ export function SidePanel(props: SidePanelProps) {
     views: t('views'),
   };
   const open = state?.isOpen === true ? state.panel : null;
-  const elementId = (id: PanelId): string => `${base}-${id}`;
-  // Whoever is inside goes back to the icon, or the focus would be nowhere.
+  // Whoever is inside goes back to the button in the bar, or the focus would be nowhere.
   const leave = (): void => {
-    if (open !== null && element.current?.contains(document.activeElement) === true)
-      document.getElementById(elementId(open))?.focus();
+    if (element.current?.contains(document.activeElement) === true)
+      document.getElementById(PANEL_BUTTON)?.focus();
   };
   usePanelKeys(panels, leave);
   const width = state?.widthPx ?? null;
@@ -145,39 +124,29 @@ export function SidePanel(props: SidePanelProps) {
 
   return (
     <div className={styles['side']}>
-      <IconStrip
-        label={t('strip')}
-        items={SHOWN.map((id) => ({
-          id,
-          label: names[id],
-          icon: GLYPHS[id],
-          shortcut: keyOf(PANEL_KEYS[id]),
-        }))}
-        selected={open}
-        onPress={panels.press}
-        elementId={elementId}
-      />
       <div ref={element} className={styles['panels']} style={style}>
         {SHOWN.map((id) => (
-          <section
-            key={id}
-            className={styles['panel']}
-            aria-labelledby={`${elementId(id)}-title`}
-            hidden={id !== open}
-          >
+          <section key={id} className={styles['panel']} aria-label={names[id]} hidden={id !== open}>
             {id === open && (
               <header className={styles['header']}>
-                <h2 id={`${elementId(id)}-title`} className={styles['title']}>
-                  {names[id]}
-                </h2>
+                <TabRow
+                  label={t('tabs')}
+                  items={SHOWN.map((each) => ({
+                    id: each,
+                    label: names[each],
+                    shortcut: keyOf(PANEL_KEYS[each]),
+                  }))}
+                  selected={id}
+                  onSelect={panels.show}
+                />
                 <IconButton
                   label={t('close')}
                   words=""
                   shortcut={keyOf('sidePanel')}
                   icon={CLOSE_GLYPH}
                   onPress={() => {
+                    leave();
                     panels.close();
-                    document.getElementById(elementId(id))?.focus();
                   }}
                 />
               </header>

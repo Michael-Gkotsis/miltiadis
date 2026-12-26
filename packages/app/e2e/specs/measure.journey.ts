@@ -13,6 +13,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, SOFTWARE_GL, test } from '../fixtures/app.ts';
+import { openCard, pressInCard } from '../fixtures/bar.ts';
 import { drawn, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 import { view } from '../fixtures/view.ts';
@@ -47,7 +48,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
   const main = chip.locator('[data-measure="main"]');
   const list = page.getByRole('group', { name: 'Everything drawn and kept on the map' });
   const row = (name: string) => list.getByRole('listitem').filter({ hasText: name });
-  const tool = (name: string) => press(page.getByRole('button', { name, exact: true }));
+  const tool = (name: string) => pressInCard(shell, 'Measure', name);
   const alpha = await pointOf(map, LANDMARKS.alpha);
   const bravo = await pointOf(map, LANDMARKS.bravo);
   const legs = (name: string) =>
@@ -117,9 +118,9 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
         .boundingBox();
       if (notice === null) throw new Error('e2e: no message about graphics');
       for (const part of [
-        page.getByRole('toolbar', { name: 'Measure' }),
+        page.getByRole('region', { name: 'Bar at the top' }),
         page.getByRole('toolbar', { name: 'Zoom' }),
-        page.getByRole('toolbar', { name: 'North and tilt' }),
+        page.getByRole('toolbar', { name: 'North and 3D' }),
         page.getByRole('region', { name: 'Drawings', exact: true }),
         radii,
         page.getByRole('button', { name: 'Set', exact: true }),
@@ -257,12 +258,12 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     if (input !== 'touch') {
       // On its way there: a tooltip waits for a mouse that moves after a key.
       await page.mouse.move(alpha.x, alpha.y);
-      await page.getByRole('button', { name: 'Bearing (N)' }).hover();
+      const card = await openCard(shell, 'Measure');
+      await card.getByRole('button', { name: 'Bearing (N)' }).hover();
       await expect(page.getByRole('tooltip')).toContainText('Bearing');
       await expectAccessible(page);
     }
-    await tool('Draw (X)');
-    await tool('Text (T)');
+    await pressInCard(shell, 'Draw', 'Text (T)');
     await pressAt({ x: alpha.x - 60, y: alpha.y + 60 });
     await page.getByRole('textbox', { name: 'Text' }).fill('Σημείο 1');
     await page.keyboard.press('Enter');
@@ -352,7 +353,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     const [a, b] = [await pointOf(map, LANDMARKS.alpha), await pointOf(map, LANDMARKS.bravo)];
     // Away from the points of the other drawings; the baseline lies under the same line, and the newest is meant.
     const part = { x: a.x + (b.x - a.x) * 0.87, y: a.y + (b.y - a.y) * 0.87 };
-    await press(page.getByRole('button', { name: 'Select (V)', exact: true }));
+    await tool('Select (V)');
     await openMenu(part);
     await press(page.getByRole('menuitem', { name: /^Add a point here/ }));
     // Two legs, within the pixel that was pressed.
@@ -401,7 +402,7 @@ test('measure: distance, bearing, area and range rings by pointer and by keys @j
     await expect.poll(metres).toBeGreaterThan(600);
     await expect(row('Distance 11')).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await press(page.getByRole('button', { name: 'Select (V)', exact: true }));
+    await tool('Select (V)');
     await press(drawing);
 
     await page.getByRole('textbox', { name: 'Label' }).fill('Δρόμος');

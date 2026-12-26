@@ -1,6 +1,6 @@
 import { createMemorySettings } from '@miltiadis/domain/testing';
 import { expect, test, vi } from 'vitest';
-import { createPanelStore, LEAST_WIDTH_PX } from './panel-store.ts';
+import { createPanelStore, LEAST_WIDTH_PX } from './panel-setting.ts';
 
 test(
   'a drag to the strip closes the panel and back opens it, and both the width and the panel are kept',

@@ -105,7 +105,31 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
       }),
     [region, packs, joinPacks],
   );
+  const canAddHeights = useSyncExternalStore(
+    packs.store.subscribe,
+    () => (packs.store.getState().pack?.manifest.analysisGrid ?? null) !== null,
+  );
+  const canJoin = useSyncExternalStore(
+    region.store.subscribe,
+    () => region.store.getState().rows.length > 1,
+  );
   useCommands({
+    ...(canAddHeights
+      ? {
+          betterHeights() {
+            addHeights.show();
+            return undefined;
+          },
+        }
+      : {}),
+    ...(canJoin
+      ? {
+          joinPacks() {
+            region.join({ beside: null, round: null });
+            return undefined;
+          },
+        }
+      : {}),
     openPack() {
       openPackOf(api, packs).show();
       return undefined;
@@ -138,10 +162,6 @@ export function PackPart({ map, packs, terrain, api, isOpen, onWork }: PackPartP
       .open(item)
       .then(() => map?.camera.fitBox({ west, south, east, north }));
   };
-  const canAddHeights = useSyncExternalStore(
-    packs.store.subscribe,
-    () => (packs.store.getState().pack?.manifest.analysisGrid ?? null) !== null,
-  );
   const offers = useMemo(
     () => ({
       'open-pack': { run: openPackOf(api, packs).show },

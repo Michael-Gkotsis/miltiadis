@@ -1,4 +1,4 @@
-/* The left side of the Map workspace (`docs/plans/left-panel.md`). */
+/* The left side of the Map workspace (`docs/plans/left-panel.md`, `docs/plans/top-bar.md`). */
 @layer components {
   /* The edge hangs over the map from here. */
   .side {
@@ -16,6 +16,7 @@
   /* Never over half of the window, so that a width chosen on a large screen fits a small one. */
   .panel {
     display: flex;
+    container-type: inline-size;
     flex-direction: column;
     box-sizing: border-box;
     width: clamp(
@@ -48,15 +49,8 @@
     align-items: center;
     justify-content: space-between;
     min-height: var(--size-topbar);
-    padding: 0 var(--space-8) 0 var(--space-14);
+    padding: 0 var(--space-2) 0 var(--space-3);
     border-bottom: var(--size-border) solid var(--line);
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--type-title-font-size);
-    font-weight: var(--type-title-font-weight);
-    line-height: var(--type-title-line-height);
   }
 
   /* The buttons of the status bar reach up over the foot of the panel. */

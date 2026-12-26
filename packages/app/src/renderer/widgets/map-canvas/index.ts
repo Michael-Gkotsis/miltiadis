@@ -15,4 +15,4 @@ export { MapOverlays } from './ui/map-overlays.tsx';
 export type { MapPartProps } from './ui/part-props.ts';
 export { ScaleBar } from './ui/scale-bar.tsx';
 export { TerrainResults } from './ui/terrain-results.tsx';
-export { ToolRail } from './ui/tool-rail.tsx';
+export { MapTools } from './ui/map-tools.tsx';

@@ -16,7 +16,7 @@
   },
   "controls": {
     "zoom": "Zoom",
-    "view": "North and tilt",
+    "view": "North and 3D",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "wholeMap": "Whole map",
@@ -150,7 +150,13 @@
     "drawingsLayer": "Drawings",
     "ringsLayer": "Range rings on the map",
     "fullScreen": "Full screen",
-    "inPalette": "Any drawing tool, by the letter in its corner"
+    "inPalette": "Any drawing tool, by the letter in its corner",
+    "projectDetails": "Name and marking of the project",
+    "versions": "Versions of the project",
+    "picture": "Save a picture of the map",
+    "betterHeights": "Add better heights",
+    "joinPacks": "Join packs",
+    "mapSheet": "Import a map sheet"
   },
   "press": {
     "click": "Click",

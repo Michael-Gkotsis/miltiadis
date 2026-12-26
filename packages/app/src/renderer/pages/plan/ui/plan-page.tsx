@@ -13,14 +13,14 @@ const VersionButton = lazy(() =>
 export interface PlanSlots {
   /** The row across the top. */
   readonly topBar: ReactNode;
-  /** The column at the left, as wide as it makes itself. */
+  /** The column at the left, as wide as it makes itself, and nothing while it is closed. */
   readonly panel: ReactNode;
   /** The column at the right, which takes no room while it is empty. */
   readonly side: ReactNode;
   /** Over the top of the map, under `notice`. */
   readonly messages: ReactNode;
-  /** Over the top left corner of the map. */
-  readonly toolRail: ReactNode;
+  /** Over the top left corner of the map: what the tool in hand asks for. */
+  readonly tools: ReactNode;
   /** Over the top right corner of the map. */
   readonly controls: ReactNode;
   /** Along the foot of the map, over the scale. */
@@ -59,7 +59,7 @@ export function PlanPage(props: PlanPageProps) {
           <div className={styles['panel']}>{slots.panel}</div>
           <div className={styles['area']}>
             <MapCanvas map={map} settings={settings} />
-            <div className={styles['toolRail']}>{slots.toolRail}</div>
+            <div className={styles['tools']}>{slots.tools}</div>
             <div className={styles['controls']}>{slots.controls}</div>
             <div className={styles['results']}>{slots.results}</div>
             <div className={styles['scale']}>{slots.scale}</div>

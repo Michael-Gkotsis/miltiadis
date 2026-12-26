@@ -15,6 +15,7 @@ import type { Locator } from '@playwright/test';
 import type { Bridge } from '../../src/preload/bridge.ts';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+import { openCard, pressInCard, terrainToolsReady } from '../fixtures/bar.ts';
 import {
   closeGraphicsNotice,
   drawn,
@@ -44,7 +45,6 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   // On a machine without graphics the notice of it would lie over the cards.
   const notice = page.getByRole('button', { name: 'Dismiss' });
   if ((await notice.count()) > 0) await press(notice);
-  const tool = (name: string) => page.getByRole('button', { name: new RegExp(`^${name} \\(`) });
   const card = (name: string) => page.getByRole('region', { name, exact: true });
   const place = (name: string) => page.getByRole('button', { name, exact: true });
   const sight = card('Line of sight');
@@ -55,7 +55,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       await viewshed.innerText(),
     )?.[1] ?? '';
   await closeGraphicsNotice(shell);
-  await expect(tool('Viewshed')).toBeEnabled();
+  await terrainToolsReady(shell);
 
   await test.step('slopes are drawn, with their legend', async () => {
     await showPanel(shell, 'Layers');
@@ -68,7 +68,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
     await page.getByRole('switch', { name: 'Slope' }).click({ force: true });
     // Without a panel the map has room for the cards.
     await press(page.getByRole('button', { name: 'Close the panel' }));
-    await press(page.getByRole('button', { name: /^Whole map/ }));
+    await pressInCard(shell, 'View', /^Whole map/);
     await drawn(() => map.screenshot());
   });
 
@@ -135,7 +135,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
   });
 
   await test.step('the profile reads the same line, follows a drag, and is a table too', async () => {
-    await press(tool('Elevation profile'));
+    await pressInCard(shell, 'Measure', /^Elevation profile/);
     const figures = profile.getByRole('status').filter({ hasText: 'm long' });
     await expect(figures).toContainText(/\d+ m long, from \d+ m to \d+ m high/);
     const before = await figures.innerText();
@@ -149,7 +149,7 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       ['Day', false],
       ['Dark', true],
     ] as const) {
-      await press(page.getByRole('button', { name: 'Display' }));
+      await openCard(shell, 'Project');
       await press(page.getByText(name, { exact: true }));
       await expect.poll(async () => (await graph()) === usual).toBe(isUsual);
       await page.keyboard.press('Escape');
@@ -322,10 +322,10 @@ test('slopes, a sight line, its heights and what can be seen from a place @journ
       (window as unknown as { bridge: Bridge }).bridge.settings.set('terrain.kernelSet', 'ts'),
     );
     // A window that is left with work that is not saved yet saves it and closes.
-    await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
+    await expect(page.getByRole('region', { name: 'Bar at the top' })).toContainText('Saved');
     await page.reload();
-    await expect(tool('Viewshed')).toBeEnabled({ timeout: 20_000 });
-    await press(page.getByRole('button', { name: /^Whole map/ }));
+    await terrainToolsReady(shell);
+    await pressInCard(shell, 'View', /^Whole map/);
     await drawn(() => map.screenshot());
     await page.keyboard.press('s');
     await page.keyboard.press('Enter');

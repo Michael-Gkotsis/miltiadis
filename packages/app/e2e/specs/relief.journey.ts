@@ -8,6 +8,7 @@
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+import { closeCard, openCard, pressInCard, terrainToolsReady } from '../fixtures/bar.ts';
 import {
   closeGraphicsNotice,
   drawn,
@@ -37,7 +38,7 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   const { alpha, gamma } = LANDMARKS;
 
   await closeGraphicsNotice(shell);
-  await expect(button(/^Viewshed \(/)).toBeEnabled();
+  await terrainToolsReady(shell);
   await page.keyboard.press('w');
   await pressAt(await pointOf(map, gamma));
   await pressAt(await pointOf(map, alpha));
@@ -56,8 +57,9 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   });
 
   await test.step('hills shown too high are said beside the scale, and nothing else changes', async () => {
-    await press(button('Heights ×1'));
+    await pressInCard(shell, 'View', 'Heights ×1');
     await expect(button('Heights ×2')).toBeVisible();
+    await closeCard(shell);
     await expect(page.getByText('Heights ×2', { exact: true })).not.toHaveCount(0);
     expect(await sight.innerText()).toBe(figures);
     await showPanel(shell, 'Views');
@@ -80,7 +82,7 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
     // For a picture of a part of the page Playwright puts the mouse in the middle of the window. By touch the
     // graph lies there and reads a place, so the card is taken as it stands after the first picture.
     const read = await sight.innerText();
-    await press(button('Display'));
+    await openCard(shell, 'Project');
     await press(page.getByText('Night', { exact: true }));
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await ground()).equals(before)).toBe(false);
@@ -117,15 +119,18 @@ test('the tools of the flat map work on raised hills, with the same figures @jou
   await test.step('the key lays the map flat, as it was', async () => {
     await page.keyboard.press('z');
     await expect(relief).toHaveAttribute('aria-pressed', 'false');
-    await expect(button(/^Heights ×/)).toHaveCount(0);
-    await expect(button('Tilt 0°')).toBeVisible();
+    const flatView = await openCard(shell, 'View');
+    await expect(flatView.getByRole('button', { name: /^Heights ×/ })).toBeDisabled();
+    await expect(flatView.getByRole('button', { name: /^Tilt 0°/ })).toBeVisible();
+    await closeCard(shell);
   });
 
   await test.step('a view that was kept brings the hills back as high as they were', async () => {
     await showPanel(shell, 'Views');
     await press(views.getByRole('button', { name: /^View 1/ }));
     await expect(relief).toHaveAttribute('aria-pressed', 'true');
-    await expect(button('Heights ×2')).toBeVisible();
+    const raisedView = await openCard(shell, 'View');
+    await expect(raisedView.getByRole('button', { name: /^Heights ×2/ })).toBeVisible();
   });
   expect(await shell.problems()).toEqual({ violations: [], blocked: [], errors: [] });
 });

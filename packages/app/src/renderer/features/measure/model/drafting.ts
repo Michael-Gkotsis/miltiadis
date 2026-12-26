@@ -106,9 +106,7 @@ export function createDrafting(
       : store.getState().committed;
     setList(kept?.committed ?? cleaned, {
       draft: next.state,
-      ...(event.type === 'choose'
-        ? { isBending: false, isPaletteOpen: false, nextTypeId: null }
-        : {}),
+      ...(event.type === 'choose' ? { isBending: false, nextTypeId: null } : {}),
       ...(event.type === 'choose' || event.type === 'extend' ? { isSuspended: false } : {}),
       onto: next.state.points.length > 0 ? onto : null,
       isByKeys,
@@ -145,7 +143,7 @@ export function createDrafting(
     extend,
     suspend() {
       send({ type: 'choose', tool: 'select' });
-      store.setState({ ...NONE_CHOSEN, isPaletteOpen: false, isSuspended: true });
+      store.setState({ ...NONE_CHOSEN, isSuspended: true });
     },
     resume() {
       store.setState({ isSuspended: false });

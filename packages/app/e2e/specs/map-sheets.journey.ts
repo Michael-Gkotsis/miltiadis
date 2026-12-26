@@ -123,7 +123,7 @@ test('map-sheets: a drawing saved as PDF lies on its place of the map @journey @
     await expectOnItsPlace(first, map);
     await page.screenshot({ path: info.outputPath('raised.png') });
     await press(page.getByRole('button', { name: /^3D map/ }));
-    await expect(page.getByRole('region', { name: 'Project bar' })).toContainText('Saved');
+    await expect(page.getByRole('region', { name: 'Bar at the top' })).toContainText('Saved');
   });
   expect(await first.problems()).toEqual({ violations: [], blocked: [], errors: [] });
   await first.quit();

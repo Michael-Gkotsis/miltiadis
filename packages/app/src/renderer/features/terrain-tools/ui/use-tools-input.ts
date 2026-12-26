@@ -1,6 +1,6 @@
 import type { Geodetic } from '@miltiadis/domain';
 import { useEffect } from 'react';
-import { shortcutOf, useCommands } from '@/shared/lib/index.ts';
+import { shortcutOf, showCard, useCommands } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { centreOf, isNear, pointerOf } from '../lib/places.ts';
 import { keptUnder } from '../lib/under.ts';
@@ -144,6 +144,7 @@ function followKeys(map: MapAdapter, tools: TerrainTools): () => void {
 /** `unready` says in words why the tools cannot calculate now; null when they can. */
 export function useToolsInput(map: MapAdapter, tools: TerrainTools, unready: string | null): void {
   const choose = (tool: 'sight' | 'profile' | 'view') => (): string | undefined => {
+    showCard(null);
     if (unready !== null) return unready;
     tools.choose(tool);
     map.focus();

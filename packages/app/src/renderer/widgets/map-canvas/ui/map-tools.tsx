@@ -1,14 +1,10 @@
 import { useEffect, useState, type FC } from 'react';
 import { measureSessionOf, MeasureTools } from '@/features/measure/index.ts';
-import {
-  TerrainToolbar,
-  terrainToolsOf,
-  type TerrainTools,
-} from '@/features/terrain-tools/index.ts';
+import { TerrainInput, terrainToolsOf, type TerrainTools } from '@/features/terrain-tools/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { MapContextMenu } from './map-context-menu.tsx';
 import type { MapPartProps } from './part-props.ts';
-import styles from './tool-rail.module.css';
+import styles from './map-tools.module.css';
 import { useBorrowing } from './use-borrowing.ts';
 import { useDrawnHeights } from './use-drawn-heights.ts';
 
@@ -50,14 +46,14 @@ function Tools(props: Props) {
   const { map, terrain, api } = props;
   useTools(props);
   return (
-    <div className={styles['rail']}>
+    <div className={styles['tools']}>
       <MeasureTools map={map} api={api} />
-      <TerrainToolbar map={map} terrain={terrain} api={api} />
+      <TerrainInput map={map} terrain={terrain} api={api} />
       <MapContextMenu map={map} api={api} terrain={terrain} />
     </div>
   );
 }
 
-/** The tools of the map (M1 plan 8; M2 plan 8), at its top left, and the menu of a place. */
-export const ToolRail: FC<MapPartProps> = ({ map, ...props }) =>
+/** What the tool in hand needs over the top left of the map (M1 plan 8; M2 plan 8), and the menu of a place. */
+export const MapTools: FC<MapPartProps> = ({ map, ...props }) =>
   map === null ? null : <Tools map={map} {...props} />;

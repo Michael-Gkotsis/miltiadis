@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test, type Shell } from '../fixtures/app.ts';
+import { openCard, pressInCard } from '../fixtures/bar.ts';
 import {
   answerFolder,
   closeGraphicsNotice,
@@ -65,11 +66,11 @@ function madeElsewhere(userData: string): void {
 }
 
 /** The parts of the window that this journey looks at. */
-function partsOf({ page, press }: Shell) {
-  const bar = page.getByRole('region', { name: 'Project bar' });
+function partsOf(shell: Shell) {
+  const { page } = shell;
+  const bar = page.getByRole('region', { name: 'Bar at the top' });
   const fromMenu = async (item: string | RegExp): Promise<void> => {
-    await press(bar.getByRole('button', { name: /^Project: / }));
-    await press(page.getByRole('menuitem', { name: item }));
+    await pressInCard(shell, 'Project', item);
   };
   const rows = page
     .getByRole('group', { name: 'Everything drawn and kept on the map' })
@@ -173,7 +174,7 @@ test('projects: work is there after a crash, and a version brings back what was 
     await press(other.getByRole('button', { name: 'Dismiss' }));
     await expect(scale).toHaveText(near);
     await page.screenshot({ path: info.outputPath('reopened.png') });
-    await press(page.getByRole('button', { name: /^Whole map/ }));
+    await pressInCard(shell, 'View', /^Whole map/);
     await expect(scale).not.toHaveText(near);
     await showPanel(shell, 'Views');
     await press(views.getByRole('button', { name: /^Crossing/ }));
@@ -238,9 +239,9 @@ test('projects: work is there after a crash, and a version brings back what was 
     await shell.app.evaluate(({ dialog: system }, filePath) => {
       system.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
     }, target);
-    await press(bar.getByRole('button', { name: 'Export' }));
+    await openCard(shell, 'Export');
     await page.screenshot({ path: info.outputPath('export.png') });
-    await press(page.getByRole('menuitem', { name: /GeoJSON/ }));
+    await pressInCard(shell, 'Export', /GeoJSON/);
     const written = (): string => (existsSync(target) ? readFileSync(target, 'utf8') : '');
     await expect.poll(written).toContain('"Way up"');
   });

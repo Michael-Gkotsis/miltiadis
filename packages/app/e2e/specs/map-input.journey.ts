@@ -7,6 +7,7 @@
  * movement ends, the turn from the compass needle and the tilt from the name of the tilt button.
  */
 import { expect, test } from '../fixtures/app.ts';
+import { openCard } from '../fixtures/bar.ts';
 import { view } from '../fixtures/view.ts';
 
 const DRAG_PX = 200;
@@ -59,7 +60,8 @@ test('map-input: the map pans and zooms by mouse, keys and touch @journey @touch
       await canvas.press('Shift+ArrowRight');
       await expect(needle).toHaveAttribute('transform', /^rotate\(-?[1-9]/);
       await canvas.press('Shift+ArrowUp');
-      await expect(page.getByRole('button', { name: /^Tilt [1-9]\d*° / })).toBeVisible();
+      const card = await openCard(shell, 'View');
+      await expect(card.getByRole('button', { name: /^Tilt [1-9]\d*° / })).toBeVisible();
     });
   }
 

@@ -1,5 +1,5 @@
 {
-  "label": "Project bar",
+  "label": "Bar at the top",
   "product": "Miltiadis",
   "unnamed": "Miltiadis drawings",
   "undo": "Undo",
@@ -11,7 +11,6 @@
     "noPack": "Open a terrain pack first."
   },
   "display": {
-    "button": "Display",
     "look": "Look",
     "looks": {
       "day": {
@@ -32,5 +31,59 @@
       "en": "English",
       "el": "Ελληνικά"
     }
+  },
+  "functions": "Functions",
+  "lists": "Lists",
+  "listsHint": "Drawings, layers, pack and views beside the map",
+  "find": "Find",
+  "words": {
+    "project": "Project",
+    "draw": "Draw",
+    "measure": "Measure",
+    "view": "View",
+    "data": "Map data",
+    "export": "Export"
+  },
+  "chip": {
+    "label": "Tool: {name}",
+    "putDown": "In hand. Press to put it down.",
+    "takeUp": "Press to take it up again."
+  },
+  "project": {
+    "keys": "Shortcuts…",
+    "about": "About and diagnostics"
+  },
+  "draw": {
+    "list": "List of drawings"
+  },
+  "measure": {
+    "onMap": "On the map",
+    "terrain": "Terrain",
+    "find": "Find",
+    "findRow": "A place, a position or a command…"
+  },
+  "view": {
+    "map": "The map",
+    "layers": "Layers",
+    "allLayers": "All about the layers",
+    "keep": "Keep this view…",
+    "kept": "Kept views",
+    "places": "Positions and bearings"
+  },
+  "data": {
+    "packs": "Map packs",
+    "open": "Open a pack…",
+    "new": "New pack from files…",
+    "heights": "Add better heights…",
+    "join": "Join packs…",
+    "shown": "Packs on the map, sources",
+    "sheets": "Map sheets",
+    "sheet": "Import a map sheet…",
+    "sheetsShown": "Sheets on the map"
+  },
+  "export": {
+    "studio": "Studio…",
+    "studioFor": "Videos of the map",
+    "drawings": "Drawings for other programs"
   }
 }

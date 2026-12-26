@@ -1,28 +1,42 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TITLE } from '@/entities/map-project/index.ts';
 import { isOnMap, type PackStore } from '@/entities/terrain-pack/index.ts';
 import { GuideButton } from '@/features/guide/index.ts';
 import {
-  ProjectMenu,
+  ProjectName,
   ProjectWindow,
   SaveMark,
   type ProjectWindows,
 } from '@/features/manage-projects/index.ts';
-import { BringInWindow, useExportItems, type DrawingExchange } from '@/features/measure/index.ts';
-import { PrintWindow, usePrintItem, type PrintSession } from '@/features/print-map/index.ts';
-import {
-  SavePicture,
-  usePictureItem,
-  type Pictures,
-  type Studio,
-} from '@/features/studio/index.ts';
+import { BringInWindow, type DrawingExchange } from '@/features/measure/index.ts';
+import { PrintWindow, type PrintSession } from '@/features/print-map/index.ts';
+import { SavePicture, type Pictures, type Studio } from '@/features/studio/index.ts';
 import type { Api } from '@/shared/api/index.ts';
-import { mapSettingsOf } from '@/shared/config/index.ts';
+import { mapSettingsOf, panelsOf } from '@/shared/config/index.ts';
 import { useGuideDoor, useGuideOffers } from '@/shared/guide-door/index.ts';
-import { say, useCommands, useKeyOf } from '@/shared/lib/index.ts';
-import { Button, ContextMenu, IconButton, type ContextMenuItem } from '@/shared/ui/index.ts';
-import { DisplayMenu } from './display-menu.tsx';
+import {
+  cardOnShow,
+  PANEL_BUTTON,
+  runCommand,
+  say,
+  showCard,
+  toggleCard,
+  useCommands,
+  useKeyOf,
+  type CardId,
+} from '@/shared/lib/index.ts';
+import type { MapAdapter } from '@/shared/map-adapter/index.ts';
+import { IconButton, WordBar, type Word } from '@/shared/ui/index.ts';
+import type { TerrainClient } from '@/shared/worker-client/index.ts';
+import { DataCard } from './cards/data-card.tsx';
+import { ExportCard } from './cards/export-card.tsx';
+import { ProjectCard } from './cards/project-card.tsx';
+import { DrawCard, MeasureCard } from './cards/tool-cards.tsx';
+import { ViewCard } from './cards/view-card.tsx';
+import { useDisplayCommand } from './display-choices.tsx';
+import { GLYPHS } from './glyphs.tsx';
+import { ToolChip } from './tool-chip.tsx';
 import styles from './top-bar.module.css';
 
 export interface TopBarProps {
@@ -31,33 +45,14 @@ export interface TopBarProps {
   readonly print: PrintSession;
   readonly pictures: Pictures;
   readonly studio: Studio;
+  /** `null` while the map is loading. */
+  readonly map: MapAdapter | null;
   readonly packs: PackStore;
+  readonly terrain: TerrainClient;
   readonly api: Pick<Api, 'settings'>;
+  /** Opens what the application says about itself. */
+  readonly onAbout: () => void;
 }
-
-const UNDO = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
-  </svg>
-);
-
-const REDO = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
-  </svg>
-);
-
-const EXPORT = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 15V4M7 8l5-5 5 5M4 14v6h16v-6" />
-  </svg>
-);
-
-const FILM = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4" />
-  </svg>
-);
 
 /** `docs/design/logo/mark-small.svg`. */
 const MARK = (
@@ -90,38 +85,32 @@ function useOneAtTheSide({ store, showVersions }: ProjectWindows): void {
   }, [door, store, showVersions]);
 }
 
-/** The first entry takes the focus, so that the arrows go on from there. */
-const BY_KEY = 'keyboard';
-
-/** The button for everything that leaves the application as a file, with its menu. */
-function ExportMenu({ items }: { readonly items: readonly ContextMenuItem[] }) {
-  const { t } = useTranslation('exchange');
-  const box = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<{ x: number; y: number; pointer: string } | null>(null);
-  const open = (): undefined => {
-    const { left = 0, bottom = 0 } = box.current?.getBoundingClientRect() ?? {};
-    setAt({ x: left, y: bottom, pointer: BY_KEY });
-  };
-  useCommands({ export: open });
+/** The button that opens and closes the panel with the lists, at the left of the map. */
+function ListsButton({ api }: Pick<TopBarProps, 'api'>) {
+  const { t } = useTranslation('top-bar');
+  const keyOf = useKeyOf();
+  const panels = panelsOf(api.settings);
+  const isOpen = useSyncExternalStore(
+    panels.store.subscribe,
+    () => panels.store.getState().state?.isOpen === true,
+  );
   return (
-    <div ref={box}>
-      <Button icon={EXPORT} onPress={open}>
-        {t('export.button')}
-      </Button>
-      <ContextMenu
-        at={at}
-        label={t('export.button')}
-        items={items}
-        onClose={() => {
-          setAt(null);
-        }}
-      />
-    </div>
+    <IconButton
+      id={PANEL_BUTTON}
+      label={t('lists')}
+      words=""
+      hint={t('listsHint')}
+      shortcut={keyOf('sidePanel')}
+      icon={GLYPHS.lists}
+      isSelected={isOpen}
+      onPress={panels.toggle}
+    />
   );
 }
 
-/** The bar across the top, and the windows for projects that it opens. */
-export function TopBar({ windows, exchange, print, pictures, studio, packs, api }: TopBarProps) {
+/** The bar across the top: every function of the map part under six words, and the windows that they open. */
+export function TopBar(props: TopBarProps) {
+  const { windows, exchange, print, pictures, studio, map, packs, terrain, api, onAbout } = props;
   const hasPack = useSyncExternalStore(
     packs.store.subscribe,
     () => packs.store.getState().pack !== null,
@@ -133,7 +122,7 @@ export function TopBar({ windows, exchange, print, pictures, studio, packs, api 
           windows.show({ kind: 'projects' });
         },
       },
-      studio: { run: studio.open, icon: FILM },
+      studio: { run: studio.open, icon: GLYPHS.film },
       picture: { run: pictures.open },
       print: { run: hasPack ? print.open : null },
     }),
@@ -169,6 +158,14 @@ export function TopBar({ windows, exchange, print, pictures, studio, packs, api 
       windows.show({ kind: 'projects' });
       return undefined;
     },
+    projectDetails() {
+      windows.show({ kind: 'details' });
+      return undefined;
+    },
+    versions() {
+      windows.showVersions(!windows.store.getState().isVersionsShown);
+      return undefined;
+    },
     newProject() {
       const { store } = windows.project;
       const isKept = store.getState().uid !== null;
@@ -186,60 +183,95 @@ export function TopBar({ windows, exchange, print, pictures, studio, packs, api 
       studio.open();
       return undefined;
     },
+    picture() {
+      pictures.open();
+      return undefined;
+    },
+    export() {
+      toggleCard('export');
+      return undefined;
+    },
     bringIn() {
       void exchange.open();
       return undefined;
     },
   });
   useOneAtTheSide(windows);
-  const printItem = usePrintItem(print, packs);
-  const { t: tx } = useTranslation('exchange');
-  const { t: ts } = useTranslation('studio');
+  useDisplayCommand(api);
+  const openId = useSyncExternalStore(cardOnShow.subscribe, () => cardOnShow.getState().id);
+  // The studio takes the page: no card is open when the map comes back.
+  useEffect(
+    () => () => {
+      showCard(null);
+    },
+    [],
+  );
   const settings = mapSettingsOf(api.settings);
   const title = useSyncExternalStore(document.store.subscribe, () => document.get(TITLE));
   const about = {
     title: title.name === '' ? t('unnamed') : title.name,
     marking: title.marking,
   };
-  const picture = usePictureItem(pictures);
-  const exports = [picture, ...useExportItems(exchange, settings, about)];
-  const bringIn = {
-    id: 'bring-in',
-    label: tx('bringIn'),
-    shortcut: keyOf('bringIn'),
-    onAction: () => void exchange.open(),
-  };
+  const ofMap = { map, packs, terrain, api };
+  const words: readonly Word<CardId>[] = [
+    {
+      id: 'project',
+      label: t('words.project'),
+      card: () => <ProjectCard windows={windows} api={api} onAbout={onAbout} />,
+    },
+    { id: 'draw', label: t('words.draw'), card: () => <DrawCard {...ofMap} /> },
+    { id: 'measure', label: t('words.measure'), card: () => <MeasureCard {...ofMap} /> },
+    { id: 'view', label: t('words.view'), card: () => <ViewCard {...ofMap} /> },
+    { id: 'data', label: t('words.data'), card: () => <DataCard api={api} /> },
+    {
+      id: 'export',
+      label: t('words.export'),
+      card: () => (
+        <ExportCard
+          exchange={exchange}
+          print={print}
+          pictures={pictures}
+          packs={packs}
+          settings={settings}
+          about={about}
+        />
+      ),
+    },
+  ];
   return (
     <section className={styles['bar']} aria-label={t('label')}>
-      <span className={styles['product']}>
+      <span className={styles['product']} title={t('product')}>
         {MARK}
-        {t('product')}
       </span>
-      <span className={styles['slash']} aria-hidden="true">
-        /
-      </span>
-      <ProjectMenu windows={windows} more={[bringIn]} />
+      <ListsButton api={api} />
+      <WordBar label={t('functions')} words={words} openId={openId} onOpen={showCard} />
+      {map !== null && <ToolChip {...ofMap} map={map} />}
       <span className={styles['space']} />
+      <ProjectName windows={windows} />
+      <SaveMark project={windows.project} />
       <IconButton
         label={t('undo')}
+        words=""
         shortcut={keyOf('undo')}
-        icon={UNDO}
+        icon={GLYPHS.undo}
         isDisabled={!canUndo}
         onPress={document.undo}
       />
       <IconButton
         label={t('redo')}
+        words=""
         shortcut={keyOf('redo')}
-        icon={REDO}
+        icon={GLYPHS.redo}
         isDisabled={!canRedo}
         onPress={document.redo}
       />
-      <SaveMark project={windows.project} />
-      <Button icon={FILM} onPress={studio.open}>
-        {ts('open')}
-      </Button>
-      <ExportMenu items={[printItem, ...exports]} />
-      <DisplayMenu settings={api.settings} />
+      <IconButton
+        label={t('find')}
+        words=""
+        shortcut={keyOf('find')}
+        icon={GLYPHS.find}
+        onPress={() => runCommand('find')}
+      />
       <GuideButton />
       <ProjectWindow windows={windows} />
       <PrintWindow session={print} settings={settings} />

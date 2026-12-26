@@ -5,6 +5,8 @@ import { Tooltip } from '../tooltip/tooltip.tsx';
 import styles from './icon-button.module.css';
 
 export interface IconButtonProps {
+  /** To bring the focus back to it from elsewhere. */
+  readonly id?: string;
   /** The accessible name, and the text shown beside the glyph on a device with touch. */
   readonly label: string;
   /** The start of `label`, shown beside the glyph instead of all of it where there is little room. */

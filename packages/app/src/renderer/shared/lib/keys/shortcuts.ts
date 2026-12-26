@@ -126,6 +126,13 @@ const SHORTCUTS = {
   ringsLayer: [{ code: 'KeyO', shift: true }],
   guide: [{ key: 'F1' }],
   help: [{ key: '?', anyShift: true }],
+  // Commands of the bar and the search box that have no key.
+  projectDetails: [],
+  versions: [],
+  picture: [],
+  betterHeights: [],
+  joinPacks: [],
+  mapSheet: [],
 } as const satisfies Readonly<Record<string, readonly Press[]>>;
 
 export type Shortcut = keyof typeof SHORTCUTS;

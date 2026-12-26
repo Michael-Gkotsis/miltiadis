@@ -27,7 +27,10 @@
     min-height: 0;
   }
 
+  /* Its cards lie over the map, which comes after it. */
   .topBar {
+    position: relative;
+    z-index: 1;
     grid-row: 1;
     grid-column: 1 / -1;
     min-width: 0;
@@ -40,9 +43,9 @@
   }
 
   /*
-   * The map and what lies over it. Along its top stand the tool rail, a message and the map controls,
-   * side by side, so that the message covers neither, however wide they are (by touch their buttons
-   * carry words, and a tool opens a card beside the rail). The map itself fills the whole area.
+   * The map and what lies over it. Along its top stand the card of the tool in hand, a message and the map
+   * controls, side by side, so that the message covers neither, however wide they are (by touch the buttons
+   * carry words). The map itself fills the whole area.
    */
   .area {
     position: relative;
@@ -70,10 +73,10 @@
   }
 
   /*
-   * Positioned, so that they are drawn over the map. The room between the tools and beside their cards is
-   * map: only they take the pointer.
+   * Positioned, so that they are drawn over the map. The room beside the cards is map: only they
+   * take the pointer.
    */
-  .toolRail {
+  .tools {
     pointer-events: none;
     position: relative;
     grid-row: 1;
@@ -88,13 +91,13 @@
     margin: var(--space-12) var(--space-12) 0 0;
   }
 
-  /* Between the rail and the edge; only its cards take the pointer. */
+  /* From edge to edge; only its cards take the pointer. */
   .results {
     position: absolute;
     top: var(--space-12);
     right: var(--space-12);
     bottom: calc(var(--space-20) + var(--size-control));
-    left: calc(var(--space-20) + var(--size-control) + var(--space-12));
+    left: var(--space-12);
     pointer-events: none;
   }
 

@@ -1,0 +1,7 @@
+@layer components {
+  /* The look of a type, as wide as in its window. */
+  .picture {
+    display: inline-flex;
+    width: 56px;
+  }
+}

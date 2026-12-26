@@ -26,7 +26,8 @@
     "hideVersions": "Hide versions",
     "save": "Save to a file",
     "saveTo": "Save to “{file}”",
-    "saveAs": "Save to another file…"
+    "saveAs": "Save to another file…",
+    "saveVersion": "Save a version…"
   },
   "saved": {
     "saving": "Saving…",

@@ -1,0 +1,197 @@
+/**
+ * A bar of words, each of which opens a card under itself (`docs/plans/top-bar.md`).
+ *
+ * @remarks
+ * Owns: the words, where the open card stands, closing it, and going through words and cards by keys.
+ * Does not own: which card is open (the caller), or what stands in it (`card-parts.tsx` has its parts).
+ * Runs in: Electron renderer.
+ */
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { Button } from 'react-aria-components/Button';
+import { Toolbar } from 'react-aria-components/Toolbar';
+import { neighbourOf, type Direction } from './neighbour.ts';
+import { CardContext } from './card-context.ts';
+import styles from './word-bar.module.css';
+
+export interface Word<Id extends string> {
+  readonly id: Id;
+  readonly label: string;
+  /** What stands in its card; called only while the card is open. */
+  readonly card: () => ReactNode;
+}
+
+export interface WordBarProps<Id extends string> {
+  /** The accessible name of the row of words. */
+  readonly label: string;
+  readonly words: readonly Word<Id>[];
+  /** The word whose card is open. */
+  readonly openId: Id | null;
+  /** Asks for the card of a word, or for none. */
+  readonly onOpen: (id: Id | null) => void;
+}
+
+const DIRECTIONS: Readonly<Record<string, Direction>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
+
+/** These have the arrow keys to themselves. */
+const HAS_ARROWS = 'input, [role="slider"]';
+const CAN_FOCUS = 'button:not(:disabled), input:not(:disabled)';
+
+export function WordBar<Id extends string>({ label, words, openId, onOpen }: WordBarProps<Id>) {
+  const base = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const wasPressHere = useRef(false);
+  const cardId = `${base}-card`;
+  const wordId = (id: Id): string => `${base}-${id}`;
+  const open = words.find(({ id }) => id === openId);
+
+  // Under its word, and moved to the left where the window ends.
+  useLayoutEffect(() => {
+    const word = openId === null ? null : document.getElementById(wordId(openId));
+    if (word === null || card.current === null || root.current === null) return;
+    const from = root.current.getBoundingClientRect().left;
+    const most = window.innerWidth - card.current.offsetWidth;
+    const left = Math.min(word.getBoundingClientRect().left, most) - from;
+    card.current.style.left = `${String(Math.round(left))}px`;
+  });
+  // Who works by keys goes on in the card.
+  useEffect(() => {
+    if (openId !== null) card.current?.querySelector<HTMLElement>(CAN_FOCUS)?.focus();
+  }, [openId]);
+
+  /** The word takes the focus, so that a window that is opened from the card gives it back to the word. */
+  const close = (): void => {
+    if (openId !== null) document.getElementById(wordId(openId))?.focus();
+    onOpen(null);
+  };
+
+  const onPressElsewhere = useEffectEvent(() => {
+    onOpen(null);
+  });
+  const onEscapeElsewhere = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    const { target } = event;
+    const isOfNobody = target === document.body || target instanceof HTMLCanvasElement;
+    if (event.key !== 'Escape' || !isOfNobody) return;
+    // It closes the card and nothing else: the tool in hand stays.
+    event.stopPropagation();
+    event.preventDefault();
+    onOpen(null);
+  });
+  const isOpen = open !== undefined;
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const listening = new AbortController();
+    const options = { capture: true, signal: listening.signal };
+    window.addEventListener(
+      'pointerdown',
+      () => {
+        wasPressHere.current = false;
+        // After React has said whether it was here: the list of a choice in the card hangs elsewhere in the
+        // page. What was pressed still does what it does.
+        window.setTimeout(() => {
+          if (!wasPressHere.current && !listening.signal.aborted) onPressElsewhere();
+        });
+      },
+      options,
+    );
+    window.addEventListener('keydown', onEscapeElsewhere, options);
+    return () => {
+      listening.abort();
+    };
+  }, [isOpen]);
+
+  const beside = (by: 1 | -1): void => {
+    const at = words.findIndex(({ id }) => id === openId);
+    const next = words[(at + by + words.length) % words.length];
+    if (next !== undefined) onOpen(next.id);
+  };
+  const onCardKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      event.preventDefault();
+      close();
+      return;
+    }
+    const direction = DIRECTIONS[event.key];
+    const { target } = event;
+    const isPlain = !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
+    if (direction === undefined || !isPlain || !(target instanceof HTMLElement)) return;
+    // The list of a choice hangs outside the card and has its own arrows.
+    if (card.current?.contains(target) !== true || target.matches(HAS_ARROWS)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const places = [...card.current.querySelectorAll<HTMLElement>(CAN_FOCUS)];
+    const next = neighbourOf(
+      places.map((place) => place.getBoundingClientRect()),
+      places.indexOf(target),
+      direction,
+    );
+    if (next !== null) places[next]?.focus();
+    else if (direction === 'left') beside(-1);
+    else if (direction === 'right') beside(1);
+    else if (direction === 'up') close();
+  };
+
+  return (
+    <div
+      ref={root}
+      className={styles['root']}
+      onPointerDownCapture={() => {
+        wasPressHere.current = true;
+      }}
+    >
+      <Toolbar aria-label={label} className={styles['words'] ?? ''}>
+        {words.map((word) => (
+          <Button
+            key={word.id}
+            id={wordId(word.id)}
+            className={styles['word'] ?? ''}
+            aria-expanded={word.id === openId}
+            {...(word.id === openId ? { 'aria-controls': cardId } : {})}
+            onPress={() => {
+              onOpen(word.id === openId ? null : word.id);
+            }}
+            onHoverStart={() => {
+              if (openId !== null) onOpen(word.id);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') onOpen(word.id);
+              else if (event.key === 'Escape' && openId !== null) onOpen(null);
+              else event.continuePropagation();
+            }}
+          >
+            {word.label}
+            <svg className={styles['chevron']} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 10l5 5 5-5" />
+            </svg>
+          </Button>
+        ))}
+      </Toolbar>
+      {open !== undefined && (
+        <section
+          ref={card}
+          key={open.id}
+          id={cardId}
+          aria-label={open.label}
+          className={styles['card']}
+          onKeyDown={onCardKey}
+        >
+          <CardContext value={close}>{open.card()}</CardContext>
+        </section>
+      )}
+    </div>
+  );
+}

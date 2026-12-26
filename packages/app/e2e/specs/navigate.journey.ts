@@ -5,10 +5,11 @@
  *
  * @remarks
  * The view's centre and zoom are read from the map region, the turn from the compass needle and the
- * tilt from the name of the tilt button.
+ * tilt from the name of the tilt button in the card View.
  */
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
+import { closeCard, openCard, pressInCard, toolChip } from '../fixtures/bar.ts';
 import { openPack } from '../fixtures/pack.ts';
 import type { Point } from '../fixtures/touch.ts';
 import { view } from '../fixtures/view.ts';
@@ -27,7 +28,6 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     y: box.y + box.height / 2 + dy,
   });
   const compass = page.getByRole('button', { name: 'Reset north' });
-  const tilt = page.getByRole('button', { name: /^Tilt/ });
   /** Degrees that the needle is turned by, either way; 0 is north up. */
   const turned = async (): Promise<number> => {
     const transform = await compass.locator('path').getAttribute('transform');
@@ -60,7 +60,6 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
   });
 
   await test.step('from far out and away, the whole map comes back by its button and by its key', async () => {
-    const whole = page.getByRole('button', { name: 'Whole map (F)' });
     const lost = async (): Promise<void> => {
       for (let i = 0; i < 3; i += 1) {
         const before = await zoom();
@@ -71,7 +70,10 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
       await shell.drag(at(-150, 150), at(150, 150));
       await soon(async () => (await view(map)).lonE7).toBeLessThan(lonE7);
     };
-    for (const back of [() => press(whole), () => page.keyboard.press('KeyF')]) {
+    for (const back of [
+      () => pressInCard(shell, 'View', 'Whole map (F)'),
+      () => page.keyboard.press('KeyF'),
+    ]) {
       await lost();
       await back();
       await soon(zoom).toBe(opened.zoomMilli);
@@ -101,10 +103,13 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
   });
 
   await test.step('the tilt button goes through its three tilts', async () => {
+    // The card stays open, for the next press.
+    const tilt = (await openCard(shell, 'View')).getByRole('button', { name: /^Tilt/ });
     for (const degrees of [45, 60, 0]) {
       await press(tilt);
       await expect(tilt).toHaveAccessibleName(`Tilt ${String(degrees)}° (Shift + T)`);
     }
+    await closeCard(shell);
   });
 
   await test.step('two fingers dragged up, or Ctrl and a drag, tilt the map', async () => {
@@ -121,13 +126,15 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
       await page.mouse.up();
       await page.keyboard.up('Control');
     }
-    await expect(tilt).toHaveAccessibleName(/^Tilt [1-9]\d*° /);
+    const card = await openCard(shell, 'View');
+    await expect(card.getByRole('button', { name: /^Tilt [1-9]\d*° / })).toBeVisible();
     await expectAccessible(page);
+    await closeCard(shell);
   });
 
   await test.step('the help lists the shortcuts, by its button and by its key, and keeps the keys to itself', async () => {
     const help = page.getByRole('dialog', { name: 'Shortcuts' });
-    await press(page.getByRole('button', { name: 'Shortcuts (?)' }));
+    await pressInCard(shell, 'Project', /^Shortcuts/);
     await expect(help.getByText('Whole map')).toBeVisible();
     await expectAccessible(page);
     const { zoomMilli } = await view(map);
@@ -158,7 +165,9 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await expect(own('Whole map: D.')).toBeFocused();
     await press(help.getByRole('button', { name: 'Close' }));
     await expect(help).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Whole map (D)' })).toBeVisible();
+    const looks = await openCard(shell, 'View');
+    await expect(looks.getByRole('button', { name: 'Whole map (D)' })).toBeVisible();
+    await closeCard(shell);
     await page.keyboard.press('?');
     await press(help.getByRole('button', { name: 'Put all keys back' }));
     await expect(own('Distance: D.')).toBeVisible();
@@ -174,7 +183,7 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await expectAccessible(page);
     await page.keyboard.press('Enter');
     await expect(box).toBeHidden();
-    const distance = page.getByRole('button', { name: 'Distance (D)' });
+    const distance = toolChip(page, 'Distance');
     await expect(distance).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('KeyV');
 
@@ -193,18 +202,17 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
 
   await test.step('a held key borrows a tool, and Space with a drag moves the map with a tool in hand', async () => {
     if (input === 'touch') return;
-    const tool = (name: string) => page.getByRole('button', { name, exact: true });
     const isOn = ['aria-pressed', 'true'] as const;
     await page.keyboard.press('KeyF');
     await page.keyboard.press('KeyW');
-    await expect(tool('Line of sight (W)')).toHaveAttribute(...isOn);
+    await expect(toolChip(page, 'Line of sight')).toHaveAttribute(...isOn);
     await page.keyboard.down('KeyD');
-    await expect(tool('Distance (D)')).toHaveAttribute(...isOn);
+    await expect(toolChip(page, 'Distance')).toHaveAttribute(...isOn);
     await shell.drag(at(-100, 0), at(0, 80));
     await page.keyboard.up('KeyD');
-    await expect(tool('Line of sight (W)')).toHaveAttribute(...isOn);
+    await expect(toolChip(page, 'Line of sight')).toHaveAttribute(...isOn);
     await page.keyboard.press('KeyV');
-    await expect(tool('Select (V)')).toHaveAttribute(...isOn);
+    await expect(toolChip(page, 'Line of sight')).toHaveAttribute('aria-pressed', 'false');
     // Select has the pointer again, though a terrain tool had it before: a drag moves the map.
     const first = await view(map);
     await shell.drag(at(-150, 150), at(-50, 150));
@@ -212,7 +220,7 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
 
     await page.keyboard.press('KeyA');
     // A press on a button beside the map leaves `Space` to the map.
-    await page.getByRole('button', { name: 'Shortcuts (?)' }).click();
+    await pressInCard(shell, 'Project', /^Shortcuts/);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Shortcuts' })).toBeHidden();
     const { lonE7 } = await view(map);
@@ -227,7 +235,7 @@ test('navigate: the map pans, zooms, turns and tilts, and returns north up @jour
     await page.keyboard.down('KeyD');
     await page.mouse.click(at(-60, 100).x, at(-60, 100).y);
     await page.keyboard.up('KeyD');
-    await expect(tool('Distance (D)')).toHaveAttribute(...isOn);
+    await expect(toolChip(page, 'Distance')).toHaveAttribute(...isOn);
     await page.mouse.click(at(60, 100).x, at(60, 100).y);
     await page.keyboard.press('Enter');
     // Two distances and no area: `Space` with a drag drew nothing.

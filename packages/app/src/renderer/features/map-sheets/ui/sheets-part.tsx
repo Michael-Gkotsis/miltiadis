@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { PackStore } from '@/entities/terrain-pack/index.ts';
 import type { FileExport } from '@/shared/api/index.ts';
 import { useGuideOffers } from '@/shared/guide-door/index.ts';
+import { useCommands } from '@/shared/lib/index.ts';
 import type { MapAdapter } from '@/shared/map-adapter/index.ts';
 import { Button, Dialog } from '@/shared/ui/index.ts';
 import { pointsFile } from '../lib/points-file.ts';
@@ -38,6 +39,16 @@ export function SheetsPart(props: SheetsPartProps) {
     [canImport, placing],
   );
   useGuideOffers(offers);
+  useCommands(
+    canImport
+      ? {
+          mapSheet() {
+            placing.open();
+            return undefined;
+          },
+        }
+      : {},
+  );
   return (
     <>
       {isOpen && (

@@ -239,10 +239,7 @@ function followKeys(map: MapAdapter, session: MeasureSession): () => void {
   };
   const cancel = (): void => {
     const { draft, shownId, ...state } = session.store.getState();
-    if (state.isPaletteOpen) {
-      session.store.setState({ isPaletteOpen: false });
-      map.focus();
-    } else if (state.isBending) session.setBending(false);
+    if (state.isBending) session.setBending(false);
     else if (state.carrying !== null) session.endCarry(false);
     else if (state.isChoosingSeveral) session.store.setState({ isChoosingSeveral: false });
     else if (draft.points.length > 0) session.send({ type: 'cancel' });

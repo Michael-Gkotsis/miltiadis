@@ -75,8 +75,10 @@ export async function showPanel(
   { page, press }: Pick<Shell, 'page' | 'press'>,
   name: PanelName,
 ): Promise<void> {
-  const icon = page.getByRole('toolbar', { name: 'Panels' }).getByRole('button', { name });
-  if ((await icon.getAttribute('aria-pressed')) !== 'true') await press(icon);
+  const lists = page.getByRole('button', { name: /^Lists/ });
+  if ((await lists.getAttribute('aria-pressed')) !== 'true') await press(lists);
+  const tab = page.getByRole('toolbar', { name: 'Lists' }).getByRole('button', { name });
+  if ((await tab.getAttribute('aria-pressed')) !== 'true') await press(tab);
   await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
 }
 
