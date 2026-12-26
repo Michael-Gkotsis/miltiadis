@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expectAccessible } from '../fixtures/accessibility.ts';
 import { expect, test } from '../fixtures/app.ts';
-import { closeGraphicsNotice, LANDMARKS, openPack, pointOf } from '../fixtures/pack.ts';
+import { closeGraphicsNotice, LANDMARKS, openPack, pointOf, showPanel } from '../fixtures/pack.ts';
+import { view } from '../fixtures/view.ts';
 
 /** How a Matroska file, and so a WebM file, begins. */
 const EBML = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
@@ -63,8 +64,17 @@ test('studio: a line fills up in a video that is saved as a file @journey @touch
     await pressAt(alpha);
     await pressAt(bravo);
     await page.keyboard.press('Enter');
+    // There and back: the panel is where it was, and the ground did not move aside for it.
+    await showPanel(shell, 'Drawings');
+    const before = await view(map);
+    const make = page.getByRole('button', { name: 'Make from all drawings' });
     await page.keyboard.press('F5');
-    await press(page.getByRole('button', { name: 'Make from all drawings' }));
+    await expect(make).toBeVisible();
+    await page.keyboard.press('F5');
+    await showPanel(shell, 'Drawings');
+    expect(await view(map)).toEqual(before);
+    await page.keyboard.press('F5');
+    await press(make);
     await expect(
       page.getByRole('button', { name: /^Distance 1, Line: Fills along it/ }),
     ).toBeVisible();

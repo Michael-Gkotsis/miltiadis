@@ -115,7 +115,7 @@ Only a sight line, a profile made with {{tool:profile}} and the viewshed of one 
 
 ## Do buildings and trees hide? {#objects}
 
-If the pack knows buildings or trees, they hide what lies behind them, and the cards have the switch {{terrain-tools:block.label}}. Switched off, only the bare ground hides.
+If the pack knows buildings or trees, they hide what lies behind them, and the cards have the switch {{terrain-tools:block.label}}. Switched off, only the bare ground hides. On the card of a profile the same switch is called {{terrain-tools:block.labelHeights}}: there it also takes them out of the graph.
 
 - Were they **measured** from above, the answer is **hidden**, as behind a hill.
 - Are their heights **estimated**, the answer is {{terrain-tools:view.probablyHidden}}. The card says what is in the way, about how high it is, and what would be seen over the bare ground.
